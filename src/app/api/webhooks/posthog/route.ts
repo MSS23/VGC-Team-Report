@@ -5,6 +5,60 @@ import { LINEAR_LABEL_IDS as LABELS, linearFetch } from "@/lib/linear";
 
 export const dynamic = "force-dynamic";
 
+// ── Payload coercion ─────────────────────────────────────────────────────────
+// PostHog payload fields are untyped: `event` can arrive as an object (Hog
+// destinations send the whole event), and properties can be numbers, arrays or
+// objects. Calling string methods on them threw "e.replace is not a function".
+// Coercion is primitive-only: objects/arrays become a neutral placeholder so
+// nested contents (tokens, private metadata) never reach Linear or Discord.
+const MAX_TEXT = 4000;
+const MAX_DESCRIPTION = 20000;
+
+function toText(value: unknown, max = MAX_TEXT): string {
+  if (value == null) return "";
+  const s = Array.isArray(value)
+    ? `[${value.length} items]`
+    : typeof value === "object" || typeof value === "function"
+      ? "[object]"
+      : String(value);
+  return s.length > max ? s.slice(0, max) : s;
+}
+
+// Allow-listed structured fields: the exception message falls back to the
+// first `$exception_list` entry's string `type`/`value`; the raw stack trace may
+// be a string or an array of string frames. Nothing else is read from them.
+function exceptionMessage(p: Record<string, unknown>, max = MAX_TEXT): string {
+  const direct = p.$exception_message ?? p.message;
+  if (direct != null && typeof direct !== "object") return toText(direct, max);
+  const first = Array.isArray(p.$exception_list) ? p.$exception_list[0] : undefined;
+  if (isRecord(first)) {
+    const type = typeof first.type === "string" ? first.type : "";
+    const value = typeof first.value === "string" ? first.value : "";
+    const msg = type && value ? `${type}: ${value}` : type || value;
+    if (msg) return toText(msg, max);
+  }
+  return toText(direct, max);
+}
+
+function stackTraceText(value: unknown): string {
+  if (typeof value === "string") return toText(value);
+  if (Array.isArray(value)) return toText(value.filter((f) => typeof f === "string").join("\n"));
+  return "";
+}
+
+function jsonSnippet(value: unknown, max = 300): string {
+  try {
+    const s = JSON.stringify(value) ?? "";
+    return s.length > max ? `${s.slice(0, max)}…` : s;
+  } catch {
+    return "[unserialisable]";
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 // ── Session timeline enrichment ──────────────────────────────────────────────
 // On every webhook, query PostHog for the user's last ~15 events leading up to
 // the exception. The webhook fires once per Linear ticket, so this is a single
@@ -83,7 +137,8 @@ function formatTimelineForLinear(events: TimelineEvent[]): string[] {
   lines.push("| Time | Event | Detail |");
   lines.push("|------|-------|--------|");
   for (const e of ordered) {
-    const time = e.timestamp ? new Date(e.timestamp).toISOString().slice(11, 19) : "?";
+    const date = new Date(e.timestamp);
+    const time = Number.isNaN(date.getTime()) ? "?" : date.toISOString().slice(11, 19);
     const detail = summariseEvent(e);
     lines.push(`| \`${time}\` | \`${e.event}\` | ${detail} |`);
   }
@@ -93,7 +148,7 @@ function formatTimelineForLinear(events: TimelineEvent[]): string[] {
 function summariseEvent(e: TimelineEvent): string {
   const p = e.properties;
   const path = (() => {
-    const url = String(p.$current_url ?? "");
+    const url = toText(p.$current_url ?? "");
     if (!url) return "";
     try {
       return new URL(url).pathname;
@@ -107,16 +162,16 @@ function summariseEvent(e: TimelineEvent): string {
     case "$pageleave":
       return path ? `Left \`${path}\`` : "Page leave";
     case "$autocapture": {
-      const action = String(p.$event_type ?? "interaction");
-      const text = String(p.$el_text ?? "").trim().slice(0, 60);
+      const action = toText(p.$event_type ?? "interaction");
+      const text = toText(p.$el_text ?? "").trim().slice(0, 60);
       return text ? `${action} on "${text}"` : action;
     }
     case "$rageclick": {
-      const text = String(p.$el_text ?? "").trim().slice(0, 60);
+      const text = toText(p.$el_text ?? "").trim().slice(0, 60);
       return text ? `Rage-clicked "${text}"` : "Rage click";
     }
     case "$exception":
-      return `\u26A0 ${String(p.$exception_message ?? p.message ?? "Error")}`.slice(0, 100);
+      return `\u26A0 ${exceptionMessage(p, 100) || "Error"}`.slice(0, 100);
     default:
       return path ? `at \`${path}\`` : "—";
   }
@@ -148,14 +203,14 @@ const DEDUP_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
 function getFingerprint(event: string, properties: Record<string, unknown>): string {
   if (event === "$exception" || event === "exception") {
-    const msg = String(properties.$exception_message ?? properties.message ?? "");
-    const source = String(properties.$exception_source ?? properties.$current_url ?? "");
+    const msg = exceptionMessage(properties, 100);
+    const source = toText(properties.$exception_source ?? properties.$current_url, 200);
     return `exc:${msg.slice(0, 100)}:${source}`;
   }
   if (event === "$rageclick" || event === "rageclick") {
-    return `rage:${String(properties.$current_url ?? "")}`;
+    return `rage:${toText(properties.$current_url, 200)}`;
   }
-  return `evt:${event}:${String(properties.$current_url ?? "")}`;
+  return `evt:${event}:${toText(properties.$current_url, 200)}`;
 }
 
 function isDuplicate(fingerprint: string): boolean {
@@ -187,14 +242,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
+    const raw: unknown = await request.json();
+    const body = isRecord(raw) ? raw : {};
 
-    // PostHog webhook payload varies by trigger type
-    const event = body.event ?? body.data?.event_name ?? "unknown_event";
-    const personEmail = body.person?.properties?.email ?? "anonymous";
-    const personId = body.person?.distinct_id ?? "unknown";
-    const timestamp = body.timestamp ?? new Date().toISOString();
-    const properties = body.properties ?? body.data ?? {};
+    // PostHog webhook payload varies by trigger type. Hog destinations send
+    // `event` as the whole event object ({ event, properties, timestamp, ... }).
+    const eventObj = isRecord(body.event) ? body.event : {};
+    const data = isRecord(body.data) ? body.data : {};
+    const person = isRecord(body.person) ? body.person : {};
+    const personProps = isRecord(person.properties) ? person.properties : {};
+    const event =
+      toText(isRecord(body.event) ? eventObj.event : body.event, 200) ||
+      toText(data.event_name, 200) ||
+      "unknown_event";
+    const personEmail = toText(personProps.email, 320) || "anonymous";
+    const personId = toText(person.distinct_id ?? eventObj.distinct_id, 200) || "unknown";
+    const timestamp = toText(body.timestamp ?? eventObj.timestamp, 64) || new Date().toISOString();
+    const properties: Record<string, unknown> = [body.properties, eventObj.properties, body.data].find(isRecord) ?? {};
 
     // Deduplicate — skip if we already created a ticket for this error recently
     const fingerprint = getFingerprint(event, properties);
@@ -205,7 +269,7 @@ export async function POST(request: Request) {
     // Build Linear issue. Fetch session timeline in parallel with title so the
     // Linear ticket lands with the user's last 15 events embedded — Claude can
     // diagnose root cause from the ticket alone, no replay UI needed.
-    const sessionId = properties.$session_id as string | undefined;
+    const sessionId = typeof properties.$session_id === "string" ? properties.$session_id : undefined;
     const timeline = sessionId
       ? await fetchSessionTimeline(sessionId, timestamp)
       : [];
@@ -271,7 +335,7 @@ export async function POST(request: Request) {
           embeds: [
             {
               title: `${severityEmoji} PostHog Alert → ${issue.identifier}`,
-              description: `**${title}**\n\n[View in Linear](${issue.url})\n\n**Event:** \`${event}\`\n**User:** ${personEmail}\n**Page:** ${properties.$current_url ?? "N/A"}`,
+              description: `**${title}**\n\n[View in Linear](${issue.url})\n\n**Event:** \`${event}\`\n**User:** ${personEmail}\n**Page:** ${toText(properties.$current_url, 500) || "N/A"}`,
               color: priority <= 2 ? 0xef4444 : 0xf9a825,
               footer: { text: "PostHog → Linear auto-triage" },
               timestamp: new Date().toISOString(),
@@ -300,24 +364,24 @@ function formatEventTitle(event: string, properties: Record<string, unknown>): s
   switch (event) {
     case "$exception":
     case "exception": {
-      const msg = String(properties.$exception_message ?? properties.message ?? "Unknown error");
+      const msg = exceptionMessage(properties, 200) || "Unknown error";
       // Truncate long error messages for the title
       return `Error: ${msg.length > 80 ? msg.slice(0, 77) + "..." : msg}`;
     }
     case "$rageclick":
     case "rageclick": {
-      const page = String(properties.$current_url ?? "unknown page");
+      const page = toText(properties.$current_url, 200) || "unknown page";
       // Strip domain for cleaner title
       const path = page.replace(/^https?:\/\/[^/]+/, "") || "/";
       return `Rage clicks on ${path}`;
     }
     case "$dead_click":
     case "dead_click": {
-      const deadPage = String(properties.$current_url ?? "unknown page").replace(/^https?:\/\/[^/]+/, "") || "/";
+      const deadPage = (toText(properties.$current_url, 200) || "unknown page").replace(/^https?:\/\/[^/]+/, "") || "/";
       return `Dead clicks on ${deadPage}`;
     }
     case "action_alert":
-      return (properties.alert_name as string) ?? "Action alert triggered";
+      return toText(properties.alert_name, 200) || "Action alert triggered";
     default:
       return event.replace(/[_$]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   }
@@ -331,11 +395,11 @@ function buildDescription(
   properties: Record<string, unknown>,
   timeline: TimelineEvent[] = [],
 ): string {
-  const url = properties.$current_url ?? properties.url ?? "N/A";
-  const browser = properties.$browser ?? "Unknown";
-  const os = properties.$os ?? "Unknown";
-  const device = properties.$device_type ?? "Unknown";
-  const sessionId = properties.$session_id as string | undefined;
+  const url = toText(properties.$current_url ?? properties.url, 500) || "N/A";
+  const browser = toText(properties.$browser, 100) || "Unknown";
+  const os = toText(properties.$os, 100) || "Unknown";
+  const device = toText(properties.$device_type, 100) || "Unknown";
+  const sessionId = typeof properties.$session_id === "string" ? properties.$session_id : undefined;
 
   const lines = [
     "## PostHog Auto-Detected Issue",
@@ -353,16 +417,18 @@ function buildDescription(
   // Link to session replay if available
   if (sessionId) {
     const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.posthog.com";
-    lines.push("", `> 🎬 [Watch session replay](${posthogHost}/replay/${sessionId})`);
+    lines.push("", `> 🎬 [Watch session replay](${posthogHost}/replay/${encodeURIComponent(sessionId.slice(0, 100))})`);
   }
 
   // Add error details if present
-  if (properties.$exception_message || properties.message) {
-    lines.push("", "### Error Details", "```", String(properties.$exception_message ?? properties.message));
-    if (properties.$exception_stack_trace_raw) {
-      lines.push(String(properties.$exception_stack_trace_raw));
+  const errorMessage = exceptionMessage(properties);
+  if (errorMessage) {
+    lines.push("", "### Error Details", "```", errorMessage);
+    const stack = stackTraceText(properties.$exception_stack_trace_raw);
+    if (stack) {
+      lines.push(stack);
     } else if (properties.$exception_source) {
-      lines.push(`Source: ${properties.$exception_source}`);
+      lines.push(`Source: ${toText(properties.$exception_source, 500)}`);
     }
     lines.push("```");
   }
@@ -375,7 +441,7 @@ function buildDescription(
   // Rage click context
   if (event === "$rageclick" || event === "rageclick") {
     const elements = properties.$elements as Array<Record<string, unknown>> | undefined;
-    const selector = properties.$el_text ?? elements?.[0]?.text;
+    const selector = toText(properties.$el_text ?? (Array.isArray(elements) ? elements[0]?.text : undefined), 200);
     if (selector) lines.push("", `**Clicked element:** \`${selector}\``);
     lines.push("", "User clicked rapidly on this element — likely frustrated by unresponsive UI or missing feedback.");
   }
@@ -387,13 +453,14 @@ function buildDescription(
   if (extras.length > 0) {
     lines.push("", "### Additional Context");
     for (const [key, value] of extras.slice(0, 10)) {
-      lines.push(`- **${key}:** ${JSON.stringify(value)}`);
+      lines.push(`- **${key.slice(0, 100)}:** ${jsonSnippet(value)}`);
     }
   }
 
   lines.push("", "---", "*Auto-created by PostHog → Linear integration. Review the session replay to understand the full user experience.*");
 
-  return lines.join("\n");
+  const text = lines.join("\n");
+  return text.length > MAX_DESCRIPTION ? `${text.slice(0, MAX_DESCRIPTION)}\n\n…(truncated)` : text;
 }
 
 function inferPriority(event: string, properties: Record<string, unknown>): number {
@@ -417,8 +484,8 @@ function inferLabels(event: string, properties: Record<string, unknown>): string
   }
 
   // Platform detection → Web App or Mobile
-  const deviceType = String(properties.$device_type ?? "").toLowerCase();
-  const os = String(properties.$os ?? "").toLowerCase();
+  const deviceType = toText(properties.$device_type ?? "").toLowerCase();
+  const os = toText(properties.$os ?? "").toLowerCase();
   if (deviceType === "mobile" || os === "android" || os === "ios") {
     labels.push(LABELS.mobile);
   } else {

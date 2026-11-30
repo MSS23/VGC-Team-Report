@@ -145,3 +145,139 @@ describe("POST /api/webhooks/posthog — accepted deliveries", () => {
     await expect(res.json()).resolves.toEqual({ ok: false, error: "internal" });
   });
 });
+
+describe("POST /api/webhooks/posthog — non-string payload fields (TypeError: e.replace is not a function)", () => {
+  const okLinear = () =>
+    vi.mocked(linearFetch).mockResolvedValue(new Response(JSON.stringify({
+      data: { issueCreate: { success: true, issue: { identifier: "VGC-9", url: "https://linear.test/VGC-9" } } },
+    })));
+
+  it("unwraps a Hog-destination payload where `event` is the whole event object", async () => {
+    okLinear();
+    const res = await POST(req({
+      event: {
+        event: "$exception",
+        distinct_id: "d-obj",
+        timestamp: "2026-11-30T09:26:00.000Z",
+        properties: { $exception_message: `object event ${++n}`, $current_url: "https://site.test/y" },
+      },
+      person: { properties: { email: "o@example.test" } },
+    }));
+
+    await expect(res.json()).resolves.toMatchObject({ ok: true, issue: { identifier: "VGC-9" } });
+    const vars = vi.mocked(linearFetch).mock.calls[0][1] as { title: string; description: string; priority: number };
+    expect(vars.title).toBe(`[PostHog] Error: object event ${n}`);
+    expect(vars.priority).toBe(2);
+    expect(vars.description).toContain("`d-obj`");
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("creates a ticket when event, message, URL, browser and timestamp are numbers, objects, arrays or null", async () => {
+    okLinear();
+    vi.mocked(resolveDiscordWebhook).mockReturnValue("https://discord.test/hook");
+    // Credentials set, so only the non-string guard keeps the timeline fetch from going out.
+    vi.stubEnv("POSTHOG_PERSONAL_API_KEY", "phx-test");
+    vi.stubEnv("POSTHOG_PROJECT_ID", "1");
+    const res = await POST(req({
+      event: 12345,
+      timestamp: 1764494760000,
+      person: { distinct_id: { id: 7 }, properties: { email: ["a@b.test"] } },
+      properties: {
+        $exception_message: { code: 500, n: ++n },
+        $exception_list: [{ type: "TypeError", value: null }],
+        $exception_stack_trace_raw: ["frame1", "frame2"],
+        $current_url: 42,
+        $browser: null,
+        $os: { name: "iOS" },
+        $device_type: ["Mobile"],
+        $session_id: 999,
+        alert_name: { nested: true },
+      },
+    }));
+
+    await expect(res.json()).resolves.toMatchObject({ ok: true });
+    const vars = vi.mocked(linearFetch).mock.calls[0][1] as { title: string; description: string };
+    expect(vars.title).toBe("[PostHog] 12345");
+    // Object message falls back to the allow-listed $exception_list type/value.
+    expect(vars.description).toContain("TypeError");
+    expect(vars.description).toContain("frame1\nframe2");
+    expect(vars.description).not.toContain('"code"');
+    expect(vars.description).toContain("| **Page** | 42 |");
+    expect(vars.description).not.toContain("[object Object]");
+    expect(postDiscordWebhook).toHaveBeenCalledTimes(1);
+    // A non-string session id never triggers the timeline query.
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("formats a rage click whose URL and element text are not strings", async () => {
+    okLinear();
+    const res = await POST(req({
+      event: "$rageclick",
+      properties: { $current_url: { href: `https://site.test/z${++n}` }, $el_text: 7, $elements: "not-an-array" },
+    }));
+    await expect(res.json()).resolves.toMatchObject({ ok: true });
+    const vars = vi.mocked(linearFetch).mock.calls[0][1] as { title: string; description: string };
+    expect(vars.title).toContain("Rage clicks on");
+    expect(vars.description).toContain("**Clicked element:** `7`");
+  });
+
+  it("does not throw for a JSON body that is null or an array", async () => {
+    okLinear();
+    for (const body of ["null", "[1,2]"]) {
+      const res = await POST(req(body));
+      expect(res.status).toBe(200);
+    }
+    expect(console.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/webhooks/posthog — object fields never leak nested contents", () => {
+  it("keeps a secret nested in object-valued fields out of both the Linear and Discord payloads", async () => {
+    vi.mocked(resolveDiscordWebhook).mockReturnValue("https://discord.test/hook");
+    vi.mocked(linearFetch).mockResolvedValue(new Response(JSON.stringify({
+      data: { issueCreate: { success: true, issue: { identifier: "VGC-10", url: "https://linear.test/VGC-10" } } },
+    })));
+    const SECRET = "sk_live_NESTED_SECRET_123";
+    const res = await POST(req({
+      event: "$exception",
+      person: { distinct_id: { token: SECRET }, properties: { email: { token: SECRET } } },
+      properties: {
+        $exception_message: { msg: `leak ${++n}`, token: SECRET },
+        $exception_list: [{ type: "Error", value: `boom ${n}`, extra: { token: SECRET } }],
+        $exception_stack_trace_raw: { token: SECRET },
+        $exception_source: { token: SECRET },
+        $current_url: { href: "https://site.test/a", token: SECRET },
+        $browser: [SECRET],
+        $os: { token: SECRET },
+        $device_type: { token: SECRET },
+      },
+    }));
+    await expect(res.json()).resolves.toMatchObject({ ok: true });
+    const linearVars = JSON.stringify(vi.mocked(linearFetch).mock.calls[0][1]);
+    const discordBody = JSON.stringify(vi.mocked(postDiscordWebhook).mock.calls[0]);
+    expect(linearVars).toContain(`Error: boom ${n}`);
+    expect(linearVars).toContain("[object]");
+    expect(linearVars).not.toContain(SECRET);
+    expect(discordBody).not.toContain(SECRET);
+    expect(discordBody).toContain("[object]");
+  });
+
+  it("renders '?' for an invalid timeline timestamp instead of failing the ticket", async () => {
+    vi.stubEnv("POSTHOG_PERSONAL_API_KEY", "phx-test");
+    vi.stubEnv("POSTHOG_PROJECT_ID", "1");
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({
+      results: [["$pageview", "not-a-date", { $current_url: "https://site.test/p" }]],
+    })));
+    vi.mocked(linearFetch).mockResolvedValue(new Response(JSON.stringify({
+      data: { issueCreate: { success: true, issue: { identifier: "VGC-11", url: "u" } } },
+    })));
+    const payload = exception();
+    const res = await POST(req({ ...payload, properties: { ...payload.properties, $session_id: "0190a0b1-2c3d-4e5f-8a9b-0c1d2e3f4a5b" } }));
+    await expect(res.json()).resolves.toMatchObject({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { description } = vi.mocked(linearFetch).mock.calls[0][1] as { description: string };
+    expect(description).toContain("| `?` | `$pageview` | Visited `/p` |");
+    expect(console.error).not.toHaveBeenCalled();
+  });
+});
