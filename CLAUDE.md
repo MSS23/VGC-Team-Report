@@ -34,6 +34,7 @@ node node_modules/next/dist/bin/next build        # prod build
 | `src/lib/data/` | Champions dexes, mega list, natures, base stats. |
 | `src/components/report/` | Report UI — `PokemonCard`, `PokemonDetailSlide` (via `pokemon-detail/`), `SpeedTierChart` all derive SP via `convertToChampionsSp`. |
 | `src/components/report/PokemonSprite.tsx`, `FallbackSprite.tsx` | `PokemonSprite` follows the gen theme and print mode; `FallbackSprite` (own file, so it never loads `useTheme`) is the theme-independent sprite with the URL fallback chain (`proxied` for canvas capture). Use one of these, not a local `<img>` fallback copy. |
+| `src/lib/sharing/og-sprite.ts` | Server-side sprites for `next/og` renders (team graphic, Mega og:image): `resolveOgSprite` fetches the static HOME → dex → gen5 PNGs (resvg draws nothing for GIFs), checks PNG bytes, returns a data URL or null (draw no sprite). Never pass a raw Showdown URL to `ImageResponse` — a 404 body fails the whole image. |
 | `src/app/champions/[pokemon]/` | SSG mega guide pages (SEO-critical). |
 | `src/app/api/cron/`, `src/app/api/cleanup/` | Crons in `vercel.json` (UTC): `cleanup` daily 03:00 (purge soft-deleted/stale shares), `daily-ops` daily 09:00 and `weekly-report` Fri 17:00 → Discord #builds, `posthog-errors` Mon 08:00 (PostHog errors → Linear tickets), `weekly-digest` Mon 09:00 (user emails via Resend). Keep crons daily/weekly max. |
 | `src/lib/db.ts` | Neon client + the whole schema in `ensureTable()` (run by `GET /api/setup`). `src/lib/db/migrations/*.sql` are hand-applied; nothing runs them. |

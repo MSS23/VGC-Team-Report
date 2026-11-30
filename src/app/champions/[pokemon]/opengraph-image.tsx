@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
-import { megaGuideSpriteUrl } from "./og-sprite";
+import { resolveOgSprite } from "@/lib/sharing/og-sprite";
+import { megaGuideSpecies } from "./og-sprite";
 
 // Node, not edge: fetches to play.pokemonshowdown.com from edge functions time out in production.
 export const runtime = "nodejs";
@@ -21,7 +22,8 @@ export default async function Image({
 }) {
   const { pokemon } = await params;
   const displayName = slugToDisplayName(pokemon);
-  const spriteUrl = megaGuideSpriteUrl(pokemon);
+  // Null when Showdown has no usable sprite (e.g. a new Mega missing from HOME): draw none.
+  const spriteUrl = await resolveOgSprite(megaGuideSpecies(pokemon));
 
   return new ImageResponse(
     (
@@ -104,14 +106,16 @@ export default async function Image({
             position: "relative",
           }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={spriteUrl}
-            alt={displayName}
-            width={180}
-            height={180}
-            style={{ objectFit: "contain", filter: "drop-shadow(0 8px 24px rgba(225,29,72,0.3))" }}
-          />
+          {spriteUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={spriteUrl}
+              alt={displayName}
+              width={180}
+              height={180}
+              style={{ objectFit: "contain", filter: "drop-shadow(0 8px 24px rgba(225,29,72,0.3))" }}
+            />
+          )}
         </div>
 
         {/* Pokemon name */}
