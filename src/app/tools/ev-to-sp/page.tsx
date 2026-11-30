@@ -16,8 +16,12 @@ const PAGE_URL = "https://pokemonvgcteamreport.com/tools/ev-to-sp";
 // Kept short so the root layout's "%s | VGC Team Report" template still fits
 // inside Google's ~60-character SERP title budget.
 const TITLE = "EV to SP Converter for Pokémon Champions";
+// The SP budget is identical in every Champions regulation, so the copy names
+// the current one (M-C) first and then the earlier regs it is a superset of —
+// rather than pinning the page to whichever reg happened to be live when it
+// was written.
 const DESCRIPTION =
-  "Free EV to SP converter for Pokémon Champions Regulation M-A. Convert EV spreads to Stat Points (and back) against the 66 SP budget and 32 SP per-stat cap, with a full conversion table.";
+  "Free EV to SP converter for Pokémon Champions Reg M-C, M-B and M-A. Convert EV spreads to Stat Points (and back) against the 66 SP budget and 32 SP per-stat cap, with a full conversion table.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -31,7 +35,7 @@ export const metadata: Metadata = {
     "Champions SP calculator",
     "66 SP budget",
     "32 SP per stat",
-    "Regulation M-A SP spread",
+    "Regulation M-C SP spread",
     "Pokemon Champions EV spread",
     "VGC 2026",
   ],
@@ -342,7 +346,8 @@ export default function EvToSpPage() {
           <p className="text-sm text-text-secondary mb-4">
             Paste your Showdown export and VGC Team Report converts every spread to
             Champions Stat Points automatically, then checks the whole team against
-            Regulation M-A legality.
+            the current Regulation M-C &mdash; or M-B or M-A, since each Champions
+            regulation is a superset of the one before it.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
