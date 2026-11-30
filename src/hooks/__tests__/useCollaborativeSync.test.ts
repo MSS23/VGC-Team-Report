@@ -305,3 +305,38 @@ describe("useCollaborativeSync — BUG-SYNC-UNNORMALIZED: the SSE payload is val
     hook.unmount();
   });
 });
+
+describe("useCollaborativeSync — BUG-SYNC-TIMEOUT: server-side stream end", () => {
+  async function wait(ms: number) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    });
+  }
+
+  it("reconnects with ?since after a normal `expired` end", async () => {
+    const hook = mountSync(vi.fn());
+    const es = FakeEventSource.instances[0];
+    await emitVersion(es, { version: 3, state: VALID });
+
+    await act(async () => es.emit("end", { reason: "expired" }));
+    expect(es.closeCount).toBe(1);
+    await wait(3100); // 1s + up to 2s jitter
+
+    expect(FakeEventSource.instances).toHaveLength(2);
+    expect(FakeEventSource.instances[1].url).toContain("since=3");
+    hook.unmount();
+  });
+
+  it("stops for good after a terminal `unavailable` end", async () => {
+    const hook = mountSync(vi.fn());
+    const es = FakeEventSource.instances[0];
+
+    await act(async () => es.emit("end", { reason: "unavailable" }));
+    expect(es.closeCount).toBe(1);
+    expect(hook.current.syncStatus).toBe("disconnected");
+    await wait(1500);
+
+    expect(FakeEventSource.instances).toHaveLength(1);
+    hook.unmount();
+  });
+});

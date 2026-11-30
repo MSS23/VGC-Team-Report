@@ -205,3 +205,157 @@ describe("GET /api/sync/[id] — BUG-SYNC-UNNORMALIZED: unmigrated legacy data r
     expect(await firstVersionFrame(res)).toBeNull();
   });
 });
+
+/** Read the stream while advancing fake time; resolves with the raw text and whether it ended. */
+async function drainFor(res: Response, ms: number): Promise<{ text: string; done: boolean }> {
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let done = false;
+  const pump = (async () => {
+    for (;;) {
+      const r = await reader.read();
+      if (r.done) { done = true; break; }
+      text += decoder.decode(r.value, { stream: true });
+    }
+  })();
+  await vi.advanceTimersByTimeAsync(ms);
+  if (!done) await reader.cancel().catch(() => {});
+  await pump;
+  return { text, done };
+}
+
+function endReason(text: string): string | null {
+  const m = text.match(/event: end\ndata: (.*)\n\n/);
+  return m ? (JSON.parse(m[1]) as { reason: string }).reason : null;
+}
+
+describe("GET /api/sync/[id] — BUG-SYNC-TIMEOUT: streams hit the 300s Vercel function timeout", () => {
+  /**
+   * Regression for the bug: the stream capped itself at 5 minutes, exactly the
+   * platform limit, so any slow poll pushed the close past 300s and Vercel
+   * killed the function. A deleted share also stopped polling but left the
+   * stream idling until that deadline, and setInterval let slow polls overlap.
+   */
+  it("declares a maxDuration below the platform limit", async () => {
+    const mod = await import("@/app/api/sync/[id]/route");
+    expect(mod.maxDuration).toBeLessThan(300);
+  });
+
+  it("ends the stream with an `expired` event well before maxDuration", async () => {
+    const { maxDuration } = await import("@/app/api/sync/[id]/route");
+    vi.mocked(getDb).mockReturnValue(makeSql({ paste: "x", notes: {}, matchupPlans: [] }) as never);
+    const res = await GET(req(), params());
+    // Leave at least 20s of headroom for a poll in flight at the deadline.
+    const { text, done } = await drainFor(res, (maxDuration - 20) * 1000);
+    expect(done).toBe(true);
+    expect(endReason(text)).toBe("expired");
+  });
+
+  it("ends with `timeout` soon after a DB query hangs forever", async () => {
+    let accessChecks = 0;
+    const sql = (strings: TemplateStringsArray) => {
+      const q = strings.join(" ? ");
+      // Let the pre-stream access check through, then hang every query.
+      if (/SELECT 1 FROM shares s/.test(q) && accessChecks++ === 0) return Promise.resolve([{ ok: 1 }]);
+      return new Promise(() => {});
+    };
+    vi.mocked(getDb).mockReturnValue(sql as never);
+    // First poll at 5s + 8s poll timeout: closed by 14s, far below the 90s cap.
+    const { text, done } = await drainFor(await GET(req(), params()), 14_000);
+    expect(done).toBe(true);
+    expect(endReason(text)).toBe("timeout");
+  });
+
+  it("closes immediately with `unavailable` when the share row disappears", async () => {
+    const base = makeSql({ paste: "x", notes: {}, matchupPlans: [] });
+    const sql = (strings: TemplateStringsArray) =>
+      /is_public/.test(strings.join(" ? ")) ? Promise.resolve([]) : base(strings);
+    vi.mocked(getDb).mockReturnValue(sql as never);
+    // One poll cycle (5s) plus a little slack — not the 90s deadline.
+    const { text, done } = await drainFor(await GET(req(), params()), 6000);
+    expect(done).toBe(true);
+    expect(endReason(text)).toBe("unavailable");
+    expect(text).not.toContain("event: version");
+  });
+
+  it("closes immediately with `unavailable` when access is revoked mid-stream", async () => {
+    const base = makeSql({ paste: "x", notes: {}, matchupPlans: [] });
+    let accessChecks = 0;
+    const sql = (strings: TemplateStringsArray) => {
+      if (/SELECT 1 FROM shares s/.test(strings.join(" ? "))) {
+        return Promise.resolve(accessChecks++ === 0 ? [{ ok: 1 }] : []);
+      }
+      return base(strings);
+    };
+    vi.mocked(getDb).mockReturnValue(sql as never);
+    const { text, done } = await drainFor(await GET(req(), params()), 6000);
+    expect(done).toBe(true);
+    expect(endReason(text)).toBe("unavailable");
+    expect(text).not.toContain("event: version");
+  });
+
+  it("never runs two polls at once, even when a poll is slower than the interval", async () => {
+    const base = makeSql({ paste: "x", notes: {}, matchupPlans: [] }, 1);
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let polls = 0;
+    const sql = (strings: TemplateStringsArray) => {
+      if (!/is_public/.test(strings.join(" ? "))) return base(strings);
+      polls++;
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      // 7s: slower than the 5s poll gap, inside the 8s poll timeout.
+      return new Promise((resolve) =>
+        setTimeout(() => { inFlight--; resolve([{ version: 1, is_public: true }]); }, 7000),
+      );
+    };
+    vi.mocked(getDb).mockReturnValue(sql as never);
+    await drainFor(await GET(req(`https://x.test/api/sync/${VALID_ID}?session=abc&since=1`), params()), 40_000);
+    expect(polls).toBeGreaterThanOrEqual(2);
+    expect(maxInFlight).toBe(1);
+    // No more DB polling than before: at most one poll per 5s gap + poll time.
+    expect(polls).toBeLessThanOrEqual(Math.ceil(40_000 / 12_000));
+  });
+
+  it("ends the stream on a poll slower than the timeout instead of polling beside it", async () => {
+    const base = makeSql({ paste: "x", notes: {}, matchupPlans: [] }, 9);
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let polls = 0;
+    const sql = (strings: TemplateStringsArray) => {
+      if (!/is_public/.test(strings.join(" ? "))) return base(strings);
+      polls++;
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      // 20s: longer than the 8s poll timeout + 5s gap, so a racing loop would
+      // start a second poll while this one is still running.
+      return new Promise((resolve) =>
+        setTimeout(() => { inFlight--; resolve([{ version: 9, is_public: true }]); }, 20_000),
+      );
+    };
+    vi.mocked(getDb).mockReturnValue(sql as never);
+    const { text, done } = await drainFor(await GET(req(), params()), 30_000);
+    expect(done).toBe(true);
+    expect(endReason(text)).toBe("timeout");
+    expect(polls).toBe(1);
+    expect(maxInFlight).toBe(1);
+    // The abandoned poll resolved at 25s, after the stream closed: it sends nothing.
+    expect(text).not.toContain("event: version");
+  });
+
+  it("clears every timer when the client cancels the stream", async () => {
+    vi.mocked(getDb).mockReturnValue(makeSql({ paste: "x", notes: {}, matchupPlans: [] }) as never);
+    const res = await GET(req(), params());
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    await res.body!.cancel();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("clears every timer when the stream ends on its own", async () => {
+    vi.mocked(getDb).mockReturnValue(makeSql({ paste: "x", notes: {}, matchupPlans: [] }) as never);
+    const { done } = await drainFor(await GET(req(), params()), 100_000);
+    expect(done).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
