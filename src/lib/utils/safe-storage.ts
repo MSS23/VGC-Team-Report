@@ -84,13 +84,22 @@ export function removeStorage(key: string): boolean {
 /**
  * Parsed JSON, or `fallback` when the value is missing, empty, unparseable or
  * unreadable — the `stored ? JSON.parse(stored) : fallback` + catch pattern.
- * The result is not validated; callers that migrate or check shape still must.
+ *
+ * A stored literal `"null"` counts as absent and yields `fallback` too.
+ * Without that guard the parsed `null` was returned as a `T`, so the type lied
+ * and every caller that reads a field straight off the result crashed during
+ * render (`useTeamMeta` reading `meta.roles`).
+ *
+ * The result is not validated beyond nullishness; callers that migrate or
+ * check shape still must.
  */
 export function readStorageJSON<T>(key: string, fallback: T): T {
   const stored = readStorage(key);
   if (!stored) return fallback;
   try {
-    return JSON.parse(stored) as T;
+    const parsed = JSON.parse(stored) as T | null;
+    // `??`, not `||`: a stored 0, "" or false is a real value — only nullish is absent.
+    return parsed ?? fallback;
   } catch {
     return fallback;
   }
