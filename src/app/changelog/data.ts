@@ -17,6 +17,15 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "November 2026",
+    version: "5.34",
+    title: "Most-Used Pokémon",
+    emoji: "\u{1F4CA}",
+    items: [
+      { type: "new", text: "A new Most-Used Pokémon page at /explore/spreads ranks every Pokémon by how many public team reports field it. Tap any of them to see its most common EV or Champions Stat Point spreads. Only public reports are counted, and Pokémon in fewer than three reports are left off so every number means something." },
+    ],
+  },
+  {
+    date: "November 2026",
     version: "5.33",
     title: "Broken Share Links Fail Gracefully",
     emoji: "🔗",

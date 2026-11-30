@@ -247,6 +247,7 @@ export default async function SpeciesSpreadsPage({
         items={[
           { name: "Home", url: BASE },
           { name: "Explore", url: `${BASE}/explore` },
+          { name: "Most-used Pokémon", url: `${BASE}/explore/spreads` },
           { name: `${data.species} EV spreads`, url: canonical },
         ]}
       />
@@ -294,8 +295,14 @@ export default async function SpeciesSpreadsPage({
 
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 sm:pb-12 sm:pt-12">
         <nav aria-label="Breadcrumb" className="mb-4 text-sm text-text-tertiary">
-          <Link href="/explore" className="rounded font-semibold hover:text-accent">
+          <Link href="/explore" className="inline-flex min-h-11 items-center rounded font-semibold hover:text-accent">
             Explore
+          </Link>
+          <span className="mx-2" aria-hidden="true">
+            /
+          </span>
+          <Link href="/explore/spreads" className="inline-flex min-h-11 items-center rounded font-semibold hover:text-accent">
+            See all Pokémon
           </Link>
           <span className="mx-2" aria-hidden="true">
             /

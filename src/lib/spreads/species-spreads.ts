@@ -344,22 +344,70 @@ export async function getSpeciesSpreads(slug: string): Promise<SpeciesSpreadAggr
   }
 }
 
+/** How many recent public reports the usage count reads. */
+export const USAGE_SAMPLE_LIMIT = 1000;
+
+/** One species' usage across the sampled public reports. */
+export interface SpeciesUsage {
+  /** URL slug / `POKEMON_DATA` key, e.g. `incineroar`. */
+  slug: string;
+  /** Canonical display name, e.g. `Incineroar`. */
+  species: string;
+  /** Sampled public reports that field this species (once per team). */
+  count: number;
+}
+
+export interface SpeciesUsageResult {
+  /** Public reports read — the denominator behind every `count`. */
+  sampledReports: number;
+  /** Species at or above the threshold, most used first. */
+  species: SpeciesUsage[];
+  /** True when the database could not be reached. Distinct from "no data". */
+  unavailable: boolean;
+}
+
 /**
- * Species that have enough public reports to be worth sitemapping.
- *
- * Used by `src/app/sitemap.ts`. Deliberately does NOT list all ~1,300
- * catalogue species: a sitemap full of empty spread pages is thin content that
- * costs crawl budget. Returns `[]` on any database failure, so the sitemap
- * degrades to its static entries exactly as its existing `catch` does.
+ * Pure ranking over already-fetched paste texts. Counts each catalogue
+ * species at most once per team, keeps those with at least `minReports`, and
+ * sorts count desc then slug asc so equal counts never reorder between
+ * revalidations of the cached pages that render this.
+ */
+export function rankSpeciesUsage(
+  pastes: unknown[],
+  minReports: number = MIN_INDEXABLE_REPORTS,
+): SpeciesUsage[] {
+  const counts = new Map<string, number>();
+  for (const paste of pastes) {
+    if (typeof paste !== "string") continue;
+    // De-dup within a team: a doubles team cannot field the same species
+    // twice, and species clause aside, counting it twice would skew usage.
+    const slugs = new Set(extractSpecies(paste).map(speciesSlug));
+    for (const slug of slugs) {
+      if (!isKnownSpeciesSlug(slug)) continue;
+      counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    }
+  }
+
+  return [...counts.entries()]
+    .filter(([, count]) => count >= minReports)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([slug, count]) => ({ slug, species: POKEMON_DATA[slug].name, count }));
+}
+
+/**
+ * Species usage across the most recent public, non-deleted reports. Backs
+ * both the sitemap's spread entries and the `/explore/spreads` usage hub.
+ * Never rejects: any database failure resolves to an empty result with
+ * `unavailable: true`.
  *
  * Cost note: this pulls paste text for up to `limit` recent public reports and
- * counts species in JS with `extractSpecies` (no full parse). The sitemap
- * revalidates hourly, so that is one bounded read per hour. Keep `limit`
- * modest — pastes are the largest column in `shares`.
+ * counts species in JS with `extractSpecies` (no full parse). Both callers are
+ * ISR-cached hourly, so that is a couple of bounded reads per hour. Keep
+ * `limit` modest — pastes are the largest column in `shares`.
  */
-export async function getSpeciesWithSpreadData(
-  { limit = 1000, minReports = MIN_INDEXABLE_REPORTS }: { limit?: number; minReports?: number } = {},
-): Promise<string[]> {
+export async function getSpeciesUsage(
+  { limit = USAGE_SAMPLE_LIMIT, minReports = MIN_INDEXABLE_REPORTS }: { limit?: number; minReports?: number } = {},
+): Promise<SpeciesUsageResult> {
   try {
     const sql = getDb();
     const rows = (await sql`
@@ -372,25 +420,27 @@ export async function getSpeciesWithSpreadData(
       LIMIT ${limit}
     `) as unknown as Array<Record<string, unknown>>;
 
-    const counts = new Map<string, number>();
-    for (const row of rows) {
-      const paste = row.paste;
-      if (typeof paste !== "string") continue;
-      // De-dup within a team: a doubles team cannot field the same species
-      // twice, and species clause aside, counting it twice would skew usage.
-      const slugs = new Set(extractSpecies(paste).map(speciesSlug));
-      for (const slug of slugs) {
-        if (!isKnownSpeciesSlug(slug)) continue;
-        counts.set(slug, (counts.get(slug) ?? 0) + 1);
-      }
-    }
-
-    return [...counts.entries()]
-      .filter(([, count]) => count >= minReports)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([slug]) => slug);
+    return {
+      sampledReports: rows.length,
+      species: rankSpeciesUsage(rows.map((row) => row.paste), minReports),
+      unavailable: false,
+    };
   } catch (e) {
-    console.error("Spread sitemap species unavailable:", e);
-    return [];
+    console.error("Species usage unavailable:", e);
+    return { sampledReports: 0, species: [], unavailable: true };
   }
+}
+
+/**
+ * Species that have enough public reports to be worth sitemapping.
+ *
+ * Used by `src/app/sitemap.ts`. Deliberately does NOT list all ~1,300
+ * catalogue species: a sitemap full of empty spread pages is thin content that
+ * costs crawl budget. Returns `[]` on any database failure, so the sitemap
+ * degrades to its static entries exactly as its existing `catch` does.
+ */
+export async function getSpeciesWithSpreadData(
+  options: { limit?: number; minReports?: number } = {},
+): Promise<string[]> {
+  return (await getSpeciesUsage(options)).species.map((s) => s.slug);
 }
