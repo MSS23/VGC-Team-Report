@@ -247,6 +247,9 @@ export default async function SpeciesSpreadsPage({
         items={[
           { name: "Home", url: BASE },
           { name: "Explore", url: `${BASE}/explore` },
+          // The spreads index exists now (VGC-346), so the trail no longer
+          // has to skip from /explore straight to a species.
+          { name: "EV spreads", url: `${BASE}/explore/spreads` },
           { name: `${data.species} EV spreads`, url: canonical },
         ]}
       />
@@ -294,8 +297,20 @@ export default async function SpeciesSpreadsPage({
 
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 sm:pb-12 sm:pt-12">
         <nav aria-label="Breadcrumb" className="mb-4 text-sm text-text-tertiary">
-          <Link href="/explore" className="rounded font-semibold hover:text-accent">
+          <Link
+            href="/explore"
+            className="rounded font-semibold hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
             Explore
+          </Link>
+          <span className="mx-2" aria-hidden="true">
+            /
+          </span>
+          <Link
+            href="/explore/spreads"
+            className="rounded font-semibold hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            EV spreads
           </Link>
           <span className="mx-2" aria-hidden="true">
             /

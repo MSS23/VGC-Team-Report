@@ -58,13 +58,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // threshold, so listing thin ones would contradict it. This self-catches to
   // [] on any DB failure, so it sits outside the try below and survives a
   // shares/creators failure.
-  const spreadPages: MetadataRoute.Sitemap = (
-    await getSpeciesWithSpreadData()
-  ).map((slug) => ({
-    url: `${BASE}/explore/spreads/${slug}`,
-    changeFrequency: "weekly" as const,
-    priority: 0.7,
-  }));
+  const spreadSlugs = await getSpeciesWithSpreadData();
+  const spreadPages: MetadataRoute.Sitemap =
+    spreadSlugs.length === 0
+      ? // The /explore/spreads index serves noindex while it has nothing to
+        // list, so it stays out of the sitemap in that state rather than
+        // contradicting itself (same rule as /compare above). (VGC-346)
+        []
+      : [
+          {
+            url: `${BASE}/explore/spreads`,
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+          },
+          ...spreadSlugs.map((slug) => ({
+            url: `${BASE}/explore/spreads/${slug}`,
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+          })),
+        ];
 
   try {
     const sql = getDb();

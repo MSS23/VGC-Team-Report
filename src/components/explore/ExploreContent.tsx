@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
 import { motion } from "motion/react";
 import { useAuth } from "@clerk/nextjs";
 import { usePostHog } from "@/components/providers/PostHogProvider";
@@ -22,6 +23,38 @@ export function ExploreContent() {
     <I18nProvider>
       <ExploreInner />
     </I18nProvider>
+  );
+}
+
+/**
+ * Entry point to the per-species spread pages (VGC-346). The whole
+ * /explore/spreads cluster was reachable only from the sitemap, so a reader
+ * browsing teams had no way to get from "these are the teams" to "this is what
+ * people actually invest in".
+ */
+function SpreadsIndexLink() {
+  return (
+    <Link
+      href="/explore/spreads"
+      className="group mb-4 flex min-h-11 items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors duration-200 hover:border-accent/40 hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent transition-colors group-hover:bg-accent/20">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M18 20V10M12 20V4M6 20v-6" />
+        </svg>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-text-primary">
+          EV spreads by Pok&eacute;mon
+        </span>
+        <span className="mt-0.5 block text-xs text-text-secondary">
+          The most common spreads, counted from public reports
+        </span>
+      </span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-text-tertiary transition-colors group-hover:text-accent" aria-hidden="true">
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+    </Link>
   );
 }
 
@@ -175,6 +208,8 @@ function ExploreInner() {
         <div className="hidden sm:block">
           <SpotlightSection />
         </div>
+
+        <SpreadsIndexLink />
 
         <ExploreFilters
           query={query}
