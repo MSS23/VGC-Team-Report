@@ -10,10 +10,13 @@ Paste a Pokémon Showdown team → get a shareable VGC team report. Supports cla
 
 ```bash
 cd "/c/Users/msidh/Documents/Projects & Code/VGC Team Report"
+node scripts/check.mjs                            # FULL GATE: eslint → cold tsc → vitest → next build (= npm run check)
 node node_modules/typescript/bin/tsc --noEmit --incremental false   # type-check (COLD — see below)
 node node_modules/vitest/vitest.mjs run           # unit tests
 node node_modules/next/dist/bin/next build        # prod build
 ```
+
+- `scripts/check.mjs` stops at the first failure and prints a step/PASS-FAIL/time table. Flags: `--no-build`, `--only=lint,typecheck,test,build`, `--clean` (delete `.next` and new root `*.tsbuildinfo` after the build — use it on this nearly full disk). Lint warnings don't fail it; errors do.
 
 - **The type gate must run cold.** `tsconfig.json` keeps `incremental: true` so `next build` stays fast, but a warm root `tsconfig.tsbuildinfo` has previously masked real errors — a green warm `tsc` is not evidence. Always pass `--incremental false` (or run `npm run typecheck`, which is exactly `tsc --noEmit --incremental false` and is the same command CI runs). Never treat a bare `tsc --noEmit` as the pre-commit gate.
 
@@ -42,9 +45,19 @@ node node_modules/next/dist/bin/next build        # prod build
 
 ## Git & deploy policy
 
-**Commit locally after every task. NEVER push without an explicit user signal** ("push", "deploy", "ship", "go live"). Ambiguous ⇒ ask. Work on `main`; feature branches only for large/risky changes (10+ files, migrations, auth, payments) or when asked.
+**Commit locally after every task. NEVER push without an explicit user signal** ("push", "deploy", "ship", "go live"). Ambiguous ⇒ ask.
 
-Pre-commit gate — every commit, no exceptions (delegate to the `verification-gate` subagent to keep output out of context): tsc, vitest, build must all pass. Never commit broken code. Two failed fix attempts ⇒ stop and ask.
+**Branch flow (dev branch):**
+
+- `dev` is the long-lived integration branch. Each change gets its own short-lived local branch (`fix/…`, `feat/…`, `chore/…`), squashed to ONE commit, merged into `dev` locally, then the branch is deleted locally (and remotely if it was ever pushed). Feature branches are normally never pushed.
+- Never open or merge a GitHub PR whose head is `dev` — GitHub auto-deletes head branches after merge.
+- Every change is reviewed by a different model from the one that wrote it (Codex reviews Claude-written code and vice versa) before it is merged into `dev`.
+- Gate before merging into `dev`: `npm run check` (or `node scripts/check.mjs`) passes.
+- Production promotion = merge `dev` into `main` locally, push `main`, then Vercel Promote (see Deploy model). Only with Manraj's go-ahead or a standing rule he has set. Reg M-D format work is held until he says ship.
+- Build-minute discipline: batch work and push at most once per working session. When GitHub Actions minutes are unavailable, add `[skip ci]` to the pushed commit messages. Never push a docs-only tip (see the Ignored Build Step gotcha).
+- Agents on Manraj's PC: never create git worktrees, clones, or copies of the project (the disk is nearly full). Use `git switch` in the one folder, and delete build output you created (`node scripts/check.mjs --clean`).
+
+Pre-commit gate — every commit, no exceptions (delegate to the `verification-gate` subagent to keep output out of context): `npm run check` — eslint, cold tsc, vitest, build must all pass. Never commit broken code. Two failed fix attempts ⇒ stop and ask.
 
 Commit messages: `VGC-XX: description` for Linear work, `fix:`/`chore:`/`ci:` otherwise.
 
