@@ -1,7 +1,7 @@
 # Swarm run meta — 2026-11-30 00:16 GMT
 
 - BRANCH: `swarm-nightly-2026-11-30`
-- REMOTE_EXISTS: 0 — branch cut fresh from `main` @ e936efc. Not yet pushed at this point; once pushed, MERGE-ONLY (never rebase).
+- REMOTE_EXISTS: 0 — branch cut fresh from `main` @ e936efc. **PUSHED at pre-flight, so history is published — MERGE-ONLY from here, never rebase, never force-push.**
 - Existing PR for this branch: none (checked `list_pull_requests` — repo has **0 open PRs** at run start).
 - Baseline gate on a clean checkout of main: cold tsc ✅ 0 errors · build ✅ · **vitest ❌ 1 failed / 1319 passed (140 files)**
 
