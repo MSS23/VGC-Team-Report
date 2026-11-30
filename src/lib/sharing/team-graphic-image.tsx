@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { normalizePrivateFields, redactPasteFields } from "@/lib/sharing/redact-paste";
+import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { resolveSlug as toSpriteSlug } from "@/lib/utils/sprite-slug";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
 
@@ -83,16 +83,14 @@ export function renderTeamGraphic(
   cacheControl: string,
 ): ImageResponse {
   // Honour creator-hidden fields (`privateFields`, VGC-142) through the same
-  // helper the report API uses, so the PNG can never reveal what the report
-  // page redacts — today that is the held item, and anything the helper
-  // learns to hide later is covered automatically. Applied for every viewer,
-  // owner included: a graphic exists to be posted somewhere public, and a
-  // viewer-dependent body is exactly what must not be edge-cached.
-  const privateFields = normalizePrivateFields(data.privateFields as string[] | undefined);
-  const rawPaste = (data.paste as string) ?? "";
-  const paste = privateFields.length > 0
-    ? redactPasteFields(rawPaste, privateFields)
-    : rawPaste;
+  // single helper the report API, the `/s/[id]` hero and the fork route use, so
+  // the PNG can never reveal what the report page redacts — today that is the
+  // held item, and anything the helper learns to hide later is covered
+  // automatically (VGC-358). Applied for every viewer, owner included: a
+  // graphic exists to be posted somewhere public, and a viewer-dependent body
+  // is exactly what must not be edge-cached.
+  const { data: viewable } = applyPrivateFieldRedaction(data);
+  const paste = (viewable.paste as string) ?? "";
   const tournamentName = (data.tournamentName as string) ?? "";
   const placement = (data.placement as string) ?? "";
   const creatorName = (data.creatorName as string) ?? "";
