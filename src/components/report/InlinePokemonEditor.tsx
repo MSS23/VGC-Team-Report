@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { allSpecies } from "@/lib/data/dex-subset";
+import type { TeraType } from "@/lib/types/pokemon";
+import { TYPE_COLORS } from "@/lib/utils/type-colors";
 import { PokemonSprite } from "./PokemonSprite";
 
 interface InlinePokemonEditorProps {
@@ -72,13 +74,19 @@ function searchSpecies(query: string, currentName: string): SpeciesSuggestion[] 
   return remaining > 0 ? [...prefixSlice, ...contains.slice(0, remaining)] : prefixSlice;
 }
 
-const TYPE_BG: Record<string, string> = {
-  Normal: "#A8A77A", Fire: "#EE8130", Water: "#6390F0", Electric: "#F7D02C",
-  Grass: "#7AC74C", Ice: "#96D9D6", Fighting: "#C22E28", Poison: "#A33EA1",
-  Ground: "#E2BF65", Flying: "#A98FF0", Psychic: "#F95587", Bug: "#A6B91A",
-  Rock: "#B6A136", Ghost: "#735797", Dragon: "#6F35FC", Dark: "#705746",
-  Steel: "#B7B7CE", Fairy: "#D685AD",
-};
+// The type pills take their colours from the canonical palette rather than a
+// local copy. The copy that used to live here held the same backgrounds but
+// paired them with a hardcoded `text-white`, which measured 1.50:1 (Electric)
+// against the 4.5:1 AA floor for this 10px text — 13 of 18 types failed
+// (VGC-344). `TYPE_COLORS` ships the readable ink colour with each background.
+// `types` comes from the generated dex subset, so an unknown string (e.g.
+// "Bird") degrades to the neutral pill; white on #4B5563 is 7.56:1.
+const NEUTRAL_TYPE = { bg: "#4B5563", text: "#FFFFFF" };
+
+function typePillStyle(type: string): { backgroundColor: string; color: string } {
+  const { bg, text } = TYPE_COLORS[type as TeraType] ?? NEUTRAL_TYPE;
+  return { backgroundColor: bg, color: text };
+}
 
 export function InlinePokemonEditor({
   currentSpecies,
@@ -198,8 +206,8 @@ export function InlinePokemonEditor({
                     {s.types.map((t) => (
                       <span
                         key={t}
-                        className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-px rounded text-white"
-                        style={{ backgroundColor: TYPE_BG[t] ?? "#666" }}
+                        className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-px rounded"
+                        style={typePillStyle(t)}
                       >
                         {t}
                       </span>

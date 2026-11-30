@@ -1,12 +1,41 @@
+import { TYPE_COLORS } from "@/lib/utils/type-colors";
+
 /**
- * Type badge colours for the /champions pages. Deliberately not the canonical
- * `@/lib/utils/type-colors` map: the values differ, and swapping them would
- * change what these SEO pages render.
+ * Pill colours for the /champions pages.
+ *
+ * This is a projection of the canonical `@/lib/utils/type-colors` palette, not
+ * a second palette of its own: the /champions pills show the same 18 Pokémon
+ * types as every other type badge in the app, so they use the same
+ * test-guarded background/ink pairs. The copy that used to live here carried
+ * pre-fix hexes with a hardcoded `text-white` and measured 1.49:1 (Electric) —
+ * 13 of 18 types failed WCAG AA (VGC-344). Entries therefore ship the ink
+ * colour alongside the background so callers never hardcode a foreground
+ * again, and `__tests__/type-colors.a11y.test.ts` fails if any pair drops
+ * below 4.5:1.
+ *
+ * Only `Stellar` is left out: it is a Tera-only type and nothing on
+ * /champions renders a Tera type.
  */
-export const CHAMPIONS_TYPE_COLORS: Record<string, string> = {
-  Normal: "#A8A878", Fire: "#F08030", Water: "#6890F0", Electric: "#F8D030",
-  Grass: "#78C850", Ice: "#98D8D8", Fighting: "#C03028", Poison: "#A040A0",
-  Ground: "#E0C068", Flying: "#A890F0", Psychic: "#F85888", Bug: "#A8B820",
-  Rock: "#B8A038", Ghost: "#705898", Dragon: "#7038F8", Dark: "#705848",
-  Steel: "#B8B8D0", Fairy: "#EE99AC",
-};
+export interface ChampionsTypeColor {
+  bg: string;
+  text: string;
+}
+
+export const CHAMPIONS_TYPE_COLORS: Record<string, ChampionsTypeColor> = Object.fromEntries(
+  Object.entries(TYPE_COLORS)
+    .filter(([type]) => type !== "Stellar")
+    .map(([type, { bg, text }]) => [type, { bg, text }]),
+);
+
+/**
+ * Fallback pill for type strings that are not in the dex (generated data has
+ * shipped oddities like "Bird"). White on #4B5563 is 7.56:1; the old `#888`
+ * fallback with white text was 3.54:1.
+ */
+export const NEUTRAL_TYPE_COLOR: ChampionsTypeColor = { bg: "#4B5563", text: "#FFFFFF" };
+
+/** Inline style for a /champions type pill — always a readable bg/ink pair. */
+export function championsTypeStyle(type: string): { backgroundColor: string; color: string } {
+  const { bg, text } = CHAMPIONS_TYPE_COLORS[type] ?? NEUTRAL_TYPE_COLOR;
+  return { backgroundColor: bg, color: text };
+}
