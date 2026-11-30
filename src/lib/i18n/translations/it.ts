@@ -276,6 +276,53 @@ const it: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "Pokémon",
+  highlightTypeColumn: "Evidenzia la colonna {type}",
+  legendNeutral: "Neutro",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "Profilo offensivo",
+  offensiveCoverageDesc: "La migliore copertura di ogni Pokémon contro ogni tipo, in base alle sue mosse.",
+  offensiveDescSuperEffective: "= super efficace,",
+  offensiveDescDoubleSe: "= doppia efficacia.",
+  noSeCoverage: "nessuna copertura super efficace",
+  hitSeCount: "{count} colpiscono super efficacemente",
+  teamSeCoverageRow: "Sq. SE",
+  legendDoubleSe: "Doppia efficacia",
+  legendSuperEffective: "Super efficace",
+  legendNotVeryEffective: "Poco efficace",
+  legendNoEffect: "Nessun effetto",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "Profilo difensivo",
+  defensiveCoverageDesc: "Come ogni Pokémon gestisce gli attacchi che subisce. Attenzione alle",
+  defensiveDescDoubleWeak: "doppie debolezze.",
+  weakCountBadge: "{count} debolezze",
+  resistCountBadge: "{count} resistono",
+  teamWeakRow: "Sq. debolezze",
+  legendDoubleWeak: "Doppia debolezza",
+  legendWeak: "Debole",
+  legendResist: "Resiste",
+  legendDoubleResist: "Doppia resistenza",
+  legendImmune: "Immunità",
+
+  // Comment section (VGC-361)
+  comments: "Commenti",
+  displayNameLabel: "Nome visualizzato (opzionale)",
+  commentLabel: "Commento",
+  commentPlaceholder: "Condividi la tua opinione su questa squadra...",
+  postComment: "Pubblica commento",
+  postingComment: "Pubblicazione...",
+  commentPosted: "Commento pubblicato!",
+  commentPostFailed: "Impossibile pubblicare il commento",
+  noComments: "Ancora nessun commento. Scrivi il primo!",
+  loadMoreComments: "Carica altri commenti",
+  deleteComment: "Elimina il commento di {name}",
+  flagComment: "Segnala il commento di {name}",
+  flagThisComment: "Segnala questo commento",
+  flag: "Segnala",
 };
 
 export default it;

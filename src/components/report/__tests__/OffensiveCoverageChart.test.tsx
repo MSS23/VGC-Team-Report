@@ -18,6 +18,9 @@ vi.mock("@/lib/data/type-chart", async (importOriginal) => {
 });
 
 const { OffensiveCoverageChart, buildOffensiveCoverage } = await import("../OffensiveCoverageChart");
+const { I18nProvider } = await import("@/lib/i18n");
+const { default: en } = await import("@/lib/i18n/translations/en");
+const { default: ja } = await import("@/lib/i18n/translations/ja");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -125,6 +128,54 @@ describe("buildOffensiveCoverage", () => {
       typeConversion: "Normal→Fairy via Pixilate",
     });
     expect(mega.rows[0].hasTypeChangingAbility).toBe(true);
+  });
+});
+
+/**
+ * VGC-361: the chart called `useTranslation()` but consumed only `language`, so
+ * every heading, badge, column header and legend label rendered in English for
+ * es/fr/it/ja/ko/zh. Rendering it under a non-English locale is the regression
+ * guard — any label that goes back to a hardcoded English literal fails here.
+ */
+describe("OffensiveCoverageChart localisation (VGC-361)", () => {
+  /** Labels the chart renders as text, as opposed to Pokemon/type data. */
+  const CHROME = [
+    "offensiveProfile", "offensiveCoverageDesc", "offensiveDescSuperEffective",
+    "offensiveDescDoubleSe", "pokemonColumnHeader", "teamSeCoverageRow",
+    "legendDoubleSe", "legendSuperEffective", "legendNeutral",
+    "legendNotVeryEffective", "legendNoEffect",
+  ] as const;
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("renders every label from the active locale, never hardcoded English", async () => {
+    localStorage.setItem("vgc-report-lang", "ja");
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const chart = createElement(OffensiveCoverageChart, {
+      pokemon: team(), speciesKeys: KEYS, megaStates: NO_MEGAS,
+    });
+    await act(async () => root.render(createElement(I18nProvider, null, chart)));
+    // The provider lazy-imports the locale module, so flush that microtask too.
+    await act(async () => {});
+
+    const text = container.textContent ?? "";
+    for (const key of CHROME) {
+      expect(text).toContain(ja[key]);
+      expect(text).not.toContain(en[key]);
+    }
+    // Grass is hit super-effectively by 5 of the six — the interpolated badge.
+    expect(text).toContain(ja.hitSeCount.replace("{count}", "5"));
+    expect(text).not.toContain("hit SE");
+    expect(highlightButton(container, "Normal")).toBeNull();
+    expect(container.querySelector("thead button")?.getAttribute("aria-label"))
+      .toBe(ja.highlightTypeColumn.replace("{type}", "Normal"));
+
+    await act(async () => root.unmount());
+    container.remove();
   });
 });
 

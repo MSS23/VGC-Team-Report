@@ -276,6 +276,53 @@ const ja: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "ポケモン",
+  highlightTypeColumn: "{type}の列を強調表示",
+  legendNeutral: "等倍",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "攻撃プロフィール",
+  offensiveCoverageDesc: "各ポケモンが覚えている技をもとに、全タイプに対する最大の打点を表示します。",
+  offensiveDescSuperEffective: "＝効果抜群、",
+  offensiveDescDoubleSe: "＝4倍の効果抜群。",
+  noSeCoverage: "効果抜群の技なし",
+  hitSeCount: "{count}体が効果抜群",
+  teamSeCoverageRow: "チーム抜群",
+  legendDoubleSe: "4倍抜群",
+  legendSuperEffective: "効果抜群",
+  legendNotVeryEffective: "効果はいまひとつ",
+  legendNoEffect: "効果なし",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "防御プロフィール",
+  defensiveCoverageDesc: "各ポケモンが受ける技への耐性です。",
+  defensiveDescDoubleWeak: "4倍弱点に注意してください。",
+  weakCountBadge: "{count}体が弱点",
+  resistCountBadge: "{count}体が耐性",
+  teamWeakRow: "チーム弱点",
+  legendDoubleWeak: "4倍弱点",
+  legendWeak: "弱点",
+  legendResist: "耐性",
+  legendDoubleResist: "4分の1耐性",
+  legendImmune: "無効",
+
+  // Comment section (VGC-361)
+  comments: "コメント",
+  displayNameLabel: "表示名（任意）",
+  commentLabel: "コメント",
+  commentPlaceholder: "このチームへの感想を書いてください...",
+  postComment: "コメントを投稿",
+  postingComment: "投稿中...",
+  commentPosted: "コメントを投稿しました！",
+  commentPostFailed: "コメントを投稿できませんでした",
+  noComments: "まだコメントはありません。最初のコメントを書きましょう！",
+  loadMoreComments: "コメントをもっと読む",
+  deleteComment: "{name}のコメントを削除",
+  flagComment: "{name}のコメントを報告",
+  flagThisComment: "このコメントを報告",
+  flag: "報告",
 };
 
 export default ja;

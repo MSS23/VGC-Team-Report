@@ -7,6 +7,7 @@ import { getDefensiveProfile } from "@/lib/data/type-chart";
 import { resolveEffectiveTyping } from "@/lib/utils/effective-typing";
 import { TYPE_COLORS } from "@/lib/utils/type-colors";
 import { hapticLight } from "@/lib/utils/haptics";
+import { useTranslation } from "@/lib/i18n";
 
 const ALL_TYPES: PokemonType[] = [
   "Normal", "Fire", "Water", "Electric", "Grass", "Ice",
@@ -105,6 +106,7 @@ export function buildDefensiveCoverage(
 }
 
 export function DefensiveCoverageChart({ pokemon, speciesKeys, megaStates }: DefensiveCoverageChartProps) {
+  const { t } = useTranslation();
   const [highlightedType, setHighlightedType] = useState<PokemonType | null>(null);
 
   // Keyed on the team data only — `highlightedType` is absent by design, so a
@@ -121,12 +123,12 @@ export function DefensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Def
     <div className="flex flex-col gap-5">
       <div>
         <h3 className="text-sm font-semibold uppercase tracking-widest text-text-tertiary mb-1">
-          Defensive Profile
+          {t.defensiveProfile}
         </h3>
         <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-          How each Pok&eacute;mon handles incoming attacks. Watch for
+          {t.defensiveCoverageDesc}
           <span className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded-md text-[10px] font-black ring-2 ring-red-500/80" style={{ backgroundColor: "var(--def-4x)", color: "var(--def-4x-text)" }}>4&times;</span>
-          double weaknesses.
+          {t.defensiveDescDoubleWeak}
         </p>
       </div>
 
@@ -145,7 +147,7 @@ export function DefensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Def
                 </svg>
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: tc.bg }} />
                 {type}
-                <span className="text-red-700 dark:text-red-400/70">&mdash; {weakCount} weak</span>
+                <span className="text-red-700 dark:text-red-400/70">&mdash; {t.weakCountBadge.replace("{count}", String(weakCount))}</span>
               </span>
             );
           })}
@@ -161,7 +163,7 @@ export function DefensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Def
                 </svg>
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: tc.bg }} />
                 {type}
-                <span className="text-emerald-700 dark:text-emerald-400/70">&mdash; {resistCount + immuneCount} resist</span>
+                <span className="text-emerald-700 dark:text-emerald-400/70">&mdash; {t.resistCountBadge.replace("{count}", String(resistCount + immuneCount))}</span>
               </span>
             );
           })}
@@ -174,7 +176,7 @@ export function DefensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Def
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 z-10 bg-background px-1.5 sm:px-2 py-2 text-left text-[10px] sm:text-xs font-bold text-text-tertiary uppercase tracking-wider w-14 sm:w-32">
-                Pok&eacute;mon
+                {t.pokemonColumnHeader}
               </th>
               {ALL_TYPES.map((type) => {
                 const tc = TYPE_COLORS[type];
@@ -186,7 +188,7 @@ export function DefensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Def
                     <button
                       type="button"
                       aria-pressed={highlightedType === type}
-                      aria-label={`Highlight ${type} column`}
+                      aria-label={t.highlightTypeColumn.replace("{type}", type)}
                       onClick={() => {
                         hapticLight();
                         setHighlightedType((prev) => (prev === type ? null : type));
@@ -237,7 +239,7 @@ export function DefensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Def
             {/* Team summary row */}
             <tr className="border-t-2 border-border/60">
               <td className="sticky left-0 z-10 bg-background px-1.5 sm:px-2 py-2 text-left text-[10px] sm:text-xs font-extrabold text-text-tertiary uppercase tracking-tight sm:tracking-wider">
-                Team Weak
+                {t.teamWeakRow}
               </td>
               {teamSummary.map(({ type, weakCount }) => {
                 const isHighlighted = highlightedType === type;
@@ -265,23 +267,23 @@ export function DefensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Def
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-text-secondary">
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg ring-2 ring-red-500/80 inline-flex items-center justify-center text-[11px] font-black" style={{ backgroundColor: "var(--def-4x)", color: "var(--def-4x-text)" }}>4&times;</span>
-          Double weak
+          {t.legendDoubleWeak}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-extrabold" style={{ backgroundColor: "var(--cell-nve)", color: "var(--cell-nve-text)" }}>2&times;</span>
-          Weak
+          {t.legendWeak}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-bold" style={{ backgroundColor: "var(--cell-se)", color: "var(--cell-se-text)" }}>&frac12;</span>
-          Resist
+          {t.legendResist}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-bold" style={{ backgroundColor: "var(--cell-dse)", color: "var(--cell-dse-text)" }}>&frac14;</span>
-          Double resist
+          {t.legendDoubleResist}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-bold" style={{ backgroundColor: "var(--cell-immune)", color: "var(--cell-immune-text)" }}>0</span>
-          Immune
+          {t.legendImmune}
         </span>
       </div>
     </div>

@@ -276,6 +276,53 @@ const zh: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "宝可梦",
+  highlightTypeColumn: "高亮 {type} 列",
+  legendNeutral: "一般",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "进攻概览",
+  offensiveCoverageDesc: "根据每只宝可梦的招式，展示它对每种属性的最佳打击面。",
+  offensiveDescSuperEffective: "＝效果绝佳，",
+  offensiveDescDoubleSe: "＝4倍效果绝佳。",
+  noSeCoverage: "无效果绝佳打点",
+  hitSeCount: "{count} 只打出效果绝佳",
+  teamSeCoverageRow: "全队绝佳",
+  legendDoubleSe: "4倍绝佳",
+  legendSuperEffective: "效果绝佳",
+  legendNotVeryEffective: "效果不佳",
+  legendNoEffect: "没有效果",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "防御概览",
+  defensiveCoverageDesc: "每只宝可梦承受攻击的能力。注意",
+  defensiveDescDoubleWeak: "4倍弱点。",
+  weakCountBadge: "{count} 只弱点",
+  resistCountBadge: "{count} 只抗性",
+  teamWeakRow: "全队弱点",
+  legendDoubleWeak: "4倍弱点",
+  legendWeak: "弱点",
+  legendResist: "抗性",
+  legendDoubleResist: "双重抗性",
+  legendImmune: "免疫",
+
+  // Comment section (VGC-361)
+  comments: "评论",
+  displayNameLabel: "显示名称（可选）",
+  commentLabel: "评论内容",
+  commentPlaceholder: "分享你对这支队伍的看法...",
+  postComment: "发表评论",
+  postingComment: "发表中...",
+  commentPosted: "评论已发表！",
+  commentPostFailed: "评论发表失败",
+  noComments: "还没有评论，来当第一个吧！",
+  loadMoreComments: "加载更多评论",
+  deleteComment: "删除 {name} 的评论",
+  flagComment: "举报 {name} 的评论",
+  flagThisComment: "举报这条评论",
+  flag: "举报",
 };
 
 export default zh;

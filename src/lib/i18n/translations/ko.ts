@@ -276,6 +276,53 @@ const ko: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "포켓몬",
+  highlightTypeColumn: "{type} 열 강조",
+  legendNeutral: "보통",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "공격 프로필",
+  offensiveCoverageDesc: "각 포켓몬이 가진 기술을 기준으로 모든 타입에 대한 최고 타점을 보여 줍니다.",
+  offensiveDescSuperEffective: "= 효과가 굉장함,",
+  offensiveDescDoubleSe: "= 4배 효과.",
+  noSeCoverage: "효과가 굉장한 기술 없음",
+  hitSeCount: "{count}마리가 효과 굉장함",
+  teamSeCoverageRow: "팀 굉장함",
+  legendDoubleSe: "4배 효과",
+  legendSuperEffective: "효과가 굉장함",
+  legendNotVeryEffective: "효과가 별로임",
+  legendNoEffect: "효과 없음",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "방어 프로필",
+  defensiveCoverageDesc: "각 포켓몬이 받는 공격을 어떻게 버티는지 보여 줍니다.",
+  defensiveDescDoubleWeak: "4배 약점에 주의하세요.",
+  weakCountBadge: "{count}마리 약점",
+  resistCountBadge: "{count}마리 반감",
+  teamWeakRow: "팀 약점",
+  legendDoubleWeak: "4배 약점",
+  legendWeak: "약점",
+  legendResist: "반감",
+  legendDoubleResist: "4배 반감",
+  legendImmune: "무효",
+
+  // Comment section (VGC-361)
+  comments: "댓글",
+  displayNameLabel: "표시 이름 (선택)",
+  commentLabel: "댓글",
+  commentPlaceholder: "이 팀에 대한 생각을 남겨 주세요...",
+  postComment: "댓글 작성",
+  postingComment: "작성 중...",
+  commentPosted: "댓글을 작성했습니다!",
+  commentPostFailed: "댓글을 작성할 수 없습니다",
+  noComments: "아직 댓글이 없습니다. 첫 댓글을 남겨 보세요!",
+  loadMoreComments: "댓글 더 보기",
+  deleteComment: "{name}의 댓글 삭제",
+  flagComment: "{name}의 댓글 신고",
+  flagThisComment: "이 댓글 신고",
+  flag: "신고",
 };
 
 export default ko;

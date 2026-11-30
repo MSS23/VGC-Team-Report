@@ -276,6 +276,53 @@ const fr: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "Pokémon",
+  highlightTypeColumn: "Mettre en surbrillance la colonne {type}",
+  legendNeutral: "Neutre",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "Profil offensif",
+  offensiveCoverageDesc: "La meilleure couverture de chaque Pokémon contre chaque type, d'après ses capacités.",
+  offensiveDescSuperEffective: "= super efficace,",
+  offensiveDescDoubleSe: "= double efficacité.",
+  noSeCoverage: "aucune couverture super efficace",
+  hitSeCount: "{count} frappent super efficacement",
+  teamSeCoverageRow: "Éq. SE",
+  legendDoubleSe: "Double efficacité",
+  legendSuperEffective: "Super efficace",
+  legendNotVeryEffective: "Peu efficace",
+  legendNoEffect: "Aucun effet",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "Profil défensif",
+  defensiveCoverageDesc: "Comment chaque Pokémon encaisse les attaques reçues. Attention aux",
+  defensiveDescDoubleWeak: "faiblesses doubles.",
+  weakCountBadge: "{count} faibles",
+  resistCountBadge: "{count} résistent",
+  teamWeakRow: "Éq. faibles",
+  legendDoubleWeak: "Double faiblesse",
+  legendWeak: "Faible",
+  legendResist: "Résiste",
+  legendDoubleResist: "Double résistance",
+  legendImmune: "Immunisé",
+
+  // Comment section (VGC-361)
+  comments: "Commentaires",
+  displayNameLabel: "Nom affiché (optionnel)",
+  commentLabel: "Commentaire",
+  commentPlaceholder: "Partagez votre avis sur cette équipe...",
+  postComment: "Publier le commentaire",
+  postingComment: "Publication...",
+  commentPosted: "Commentaire publié !",
+  commentPostFailed: "Échec de la publication du commentaire",
+  noComments: "Aucun commentaire pour le moment. Soyez le premier !",
+  loadMoreComments: "Charger plus de commentaires",
+  deleteComment: "Supprimer le commentaire de {name}",
+  flagComment: "Signaler le commentaire de {name}",
+  flagThisComment: "Signaler ce commentaire",
+  flag: "Signaler",
 };
 
 export default fr;
