@@ -296,6 +296,53 @@ const en = {
   publicReports: "Public Reports",
   totalReactions: "Total Reactions",
   noCreatorReports: "This creator has no public reports yet.",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "Pokémon",
+  highlightTypeColumn: "Highlight {type} column",
+  legendNeutral: "Neutral",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "Offensive Profile",
+  offensiveCoverageDesc: "Best coverage each Pokémon has against every type based on their moves.",
+  offensiveDescSuperEffective: "= super effective,",
+  offensiveDescDoubleSe: "= double SE.",
+  noSeCoverage: "no SE coverage",
+  hitSeCount: "{count} hit SE",
+  teamSeCoverageRow: "Team SE",
+  legendDoubleSe: "Double SE",
+  legendSuperEffective: "Super effective",
+  legendNotVeryEffective: "Not very effective",
+  legendNoEffect: "No effect",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "Defensive Profile",
+  defensiveCoverageDesc: "How each Pokémon handles incoming attacks. Watch for",
+  defensiveDescDoubleWeak: "double weaknesses.",
+  weakCountBadge: "{count} weak",
+  resistCountBadge: "{count} resist",
+  teamWeakRow: "Team Weak",
+  legendDoubleWeak: "Double weak",
+  legendWeak: "Weak",
+  legendResist: "Resist",
+  legendDoubleResist: "Double resist",
+  legendImmune: "Immune",
+
+  // Comment section (VGC-361)
+  comments: "Comments",
+  displayNameLabel: "Display name (optional)",
+  commentLabel: "Comment",
+  commentPlaceholder: "Share your thoughts on this team...",
+  postComment: "Post Comment",
+  postingComment: "Posting...",
+  commentPosted: "Comment posted!",
+  commentPostFailed: "Failed to post comment",
+  noComments: "No comments yet. Be the first!",
+  loadMoreComments: "Load more comments",
+  deleteComment: "Delete comment by {name}",
+  flagComment: "Flag comment by {name}",
+  flagThisComment: "Flag this comment",
+  flag: "Flag",
 } as const;
 
 export type TranslationKeys = { [K in keyof typeof en]: string };

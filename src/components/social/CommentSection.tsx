@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSessionId } from "@/hooks/useSessionId";
 import { relativeTime } from "@/lib/utils/relative-time";
+import { useTranslation } from "@/lib/i18n";
 
 interface Comment {
   id: number;
@@ -20,6 +21,7 @@ interface CommentSectionProps {
 const DISPLAY_NAME_KEY = "vgc-display-name";
 
 export function CommentSection({ shareId, canModerate = false }: CommentSectionProps) {
+  const { t } = useTranslation();
   const sessionId = useSessionId();
   const [comments, setComments] = useState<Comment[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -104,11 +106,11 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
         setTimeout(() => setPostSuccess(false), 3000);
       } else {
         const data = await res.json().catch(() => null);
-        setPostError(data?.error ?? "Failed to post comment");
+        setPostError(data?.error ?? t.commentPostFailed);
         setTimeout(() => setPostError(null), 4000);
       }
     } catch {
-      setPostError("Failed to post comment");
+      setPostError(t.commentPostFailed);
       setTimeout(() => setPostError(null), 4000);
     } finally {
       setSubmitting(false);
@@ -177,7 +179,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
           >
             <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
           </svg>
-          <span className="text-sm font-bold text-text-primary">Comments</span>
+          <span className="text-sm font-bold text-text-primary">{t.comments}</span>
           {total > 0 && (
             <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-accent-surface text-accent">
               {total}
@@ -205,27 +207,27 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
           <div className="px-5 py-4 space-y-3 bg-surface-alt/30">
             <div className="flex gap-2">
               <label htmlFor="comment-display-name" className="sr-only">
-                Display name (optional)
+                {t.displayNameLabel}
               </label>
               <input
                 id="comment-display-name"
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Display name (optional)"
+                placeholder={t.displayNameLabel}
                 maxLength={50}
                 className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-xs text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all"
               />
             </div>
             <div className="relative">
               <label htmlFor="comment-body" className="sr-only">
-                Comment
+                {t.commentLabel}
               </label>
               <textarea
                 id="comment-body"
                 value={body}
                 onChange={(e) => setBody(e.target.value.slice(0, 500))}
-                placeholder="Share your thoughts on this team..."
+                placeholder={t.commentPlaceholder}
                 rows={2}
                 maxLength={500}
                 className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all resize-none"
@@ -240,7 +242,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
               disabled={!body.trim() || submitting}
               className="px-4 py-2 bg-accent text-accent-foreground text-xs font-bold rounded-lg hover:brightness-110 active:scale-[0.97] shadow-sm shadow-accent/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide"
             >
-              {submitting ? "Posting..." : "Post Comment"}
+              {submitting ? t.postingComment : t.postComment}
             </button>
             {postSuccess && (
               <span
@@ -248,7 +250,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
                 aria-live="polite"
                 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 animate-fade-in"
               >
-                Comment posted!
+                {t.commentPosted}
               </span>
             )}
             {postError && (
@@ -264,11 +266,11 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
           <div className="divide-y divide-border">
             {loading ? (
               <div className="px-5 py-6 text-center text-xs text-text-tertiary">
-                Loading...
+                {t.loading}
               </div>
             ) : comments.length === 0 ? (
               <div className="px-5 py-6 text-center text-xs text-text-tertiary">
-                No comments yet. Be the first!
+                {t.noComments}
               </div>
             ) : (
               comments.map((comment) => (
@@ -289,21 +291,21 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
                         <button
                           type="button"
                           onClick={() => handleDelete(comment.id)}
-                          aria-label={`Delete comment by ${comment.displayName}`}
+                          aria-label={t.deleteComment.replace("{name}", comment.displayName)}
                           className="text-[10px] text-text-tertiary hover:text-danger cursor-pointer"
                         >
-                          Delete
+                          {t.delete}
                         </button>
                       )}
                       {!comment.isOwn && (
                         <button
                           type="button"
                           onClick={() => handleFlag(comment.id)}
-                          aria-label={`Flag comment by ${comment.displayName}`}
-                          title="Flag this comment"
+                          aria-label={t.flagComment.replace("{name}", comment.displayName)}
+                          title={t.flagThisComment}
                           className="text-[10px] text-text-tertiary hover:text-warning cursor-pointer"
                         >
-                          Flag
+                          {t.flag}
                         </button>
                       )}
                     </div>
@@ -323,7 +325,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
                 onClick={loadMore}
                 className="text-xs font-bold text-accent hover:text-accent/80 transition-colors cursor-pointer"
               >
-                Load more comments
+                {t.loadMoreComments}
               </button>
             </div>
           )}

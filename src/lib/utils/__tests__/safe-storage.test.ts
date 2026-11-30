@@ -57,6 +57,27 @@ describe("safe-storage JSON", () => {
     expect(readStorageJSON("bad", fallback)).toBe(fallback);
   });
 
+  // Regression: a stored literal `"null"` parsed to null and was returned as a
+  // `T`, so the signature lied and callers that read a field off the result
+  // (useTeamMeta's `meta.roles`) threw "cannot read properties of null" during
+  // render. A stored `"null"` must read as absent, never as a present value.
+  it("treats a stored \"null\" as absent, not as a value typed T", () => {
+    const fallback = { roles: {}, summary: "" };
+    localStorage.setItem("nullish", "null");
+    const result = readStorageJSON("nullish", fallback);
+    expect(result).toBe(fallback);
+    expect(result).not.toBeNull();
+    // What the crashing caller actually does with the result.
+    expect(result.roles).toEqual({});
+  });
+
+  it("keeps falsy-but-real stored values instead of falling back", () => {
+    localStorage.setItem("zero", "0");
+    expect(readStorageJSON<number>("zero", 7)).toBe(0);
+    localStorage.setItem("false", "false");
+    expect(readStorageJSON<boolean>("false", true)).toBe(false);
+  });
+
   it("writes the same string as the inline JSON.stringify call", () => {
     expect(writeStorageJSON("k", ["a", "b"])).toBe(true);
     expect(localStorage.getItem("k")).toBe('["a","b"]');

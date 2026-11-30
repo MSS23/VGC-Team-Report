@@ -23,7 +23,7 @@ import {
   type MegaPokemonEntry,
 } from "@/lib/data/mega-pokemon";
 import { MetaSnapshot } from "@/components/champions/MetaSnapshot";
-import { CHAMPIONS_TYPE_COLORS as TYPE_COLORS } from "@/components/champions/type-colors";
+import { championsTypeStyle } from "@/components/champions/type-colors";
 
 interface MegaCard {
   name: string;
@@ -229,8 +229,8 @@ export function ChampionsContent() {
                           {mon.types.map((t) => (
                             <span
                               key={t}
-                              className="text-[10px] font-bold text-white px-2 py-0.5 rounded-full"
-                              style={{ backgroundColor: TYPE_COLORS[t] ?? "#888" }}
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                              style={championsTypeStyle(t)}
                             >
                               {t}
                             </span>
@@ -242,8 +242,13 @@ export function ChampionsContent() {
                       // page — Showdown ships no usable sprite, so the page would
                       // render broken. Surfaced as a non-clickable "Coming Soon"
                       // card instead.
+                      // `opacity-60` used to dim the whole card, which dragged
+                      // even the corrected type pills down to 2.2–3.5:1
+                      // (VGC-344). The muted tokens, the amber "Coming Soon"
+                      // badge and `cursor-not-allowed` already read as
+                      // unavailable without fading the text.
                       <div
-                        className="h-full rounded-xl border border-border bg-surface/60 p-4 opacity-60 cursor-not-allowed"
+                        className="h-full rounded-xl border border-border bg-surface/60 p-4 cursor-not-allowed"
                         aria-disabled="true"
                       >
                         <div className="flex items-start justify-between gap-2 flex-wrap">
@@ -257,8 +262,8 @@ export function ChampionsContent() {
                           {mon.types.map((t) => (
                             <span
                               key={t}
-                              className="text-[10px] font-bold text-white/70 px-2 py-0.5 rounded-full"
-                              style={{ backgroundColor: TYPE_COLORS[t] ?? "#888" }}
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                              style={championsTypeStyle(t)}
                             >
                               {t}
                             </span>

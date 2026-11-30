@@ -203,7 +203,7 @@ export function buildOffensiveCoverage(
 }
 
 export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: OffensiveCoverageChartProps) {
-  const { language } = useTranslation();
+  const { language, t } = useTranslation();
   const [highlightedType, setHighlightedType] = useState<PokemonType | null>(null);
 
   // Keyed on the team data only — `highlightedType` is absent by design, so a
@@ -220,14 +220,14 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
     <div className="flex flex-col gap-5">
       <div>
         <h3 className="text-sm font-semibold uppercase tracking-widest text-text-tertiary mb-1">
-          Offensive Profile
+          {t.offensiveProfile}
         </h3>
         <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-          Best coverage each Pok&eacute;mon has against every type based on their moves.
+          {t.offensiveCoverageDesc}
           <span className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold" style={{ backgroundColor: "var(--cell-se)", color: "var(--cell-se-text)" }}>2&times;</span>
-          = super effective,
+          {t.offensiveDescSuperEffective}
           <span className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded-md text-[10px] font-black ring-2 ring-cyan-400/80" style={{ backgroundColor: "var(--cell-dse)", color: "var(--cell-dse-text)" }}>4&times;</span>
-          = double SE.
+          {t.offensiveDescDoubleSe}
         </p>
       </div>
 
@@ -246,7 +246,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
                 </svg>
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: tc.bg }} />
                 {type}
-                <span className="text-red-700 dark:text-red-400/70">&mdash; no SE coverage</span>
+                <span className="text-red-700 dark:text-red-400/70">&mdash; {t.noSeCoverage}</span>
               </span>
             );
           })}
@@ -262,7 +262,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
                 </svg>
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: tc.bg }} />
                 {type}
-                <span className="text-emerald-700 dark:text-emerald-400/70">&mdash; {seCount} hit SE</span>
+                <span className="text-emerald-700 dark:text-emerald-400/70">&mdash; {t.hitSeCount.replace("{count}", String(seCount))}</span>
               </span>
             );
           })}
@@ -275,7 +275,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 z-10 bg-background px-1.5 sm:px-2 py-2 text-left text-[10px] sm:text-xs font-bold text-text-tertiary uppercase tracking-wider w-14 sm:w-32">
-                Pok&eacute;mon
+                {t.pokemonColumnHeader}
               </th>
               {ALL_TYPES.map((type) => {
                 const tc = TYPE_COLORS[type];
@@ -287,7 +287,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
                     <button
                       type="button"
                       aria-pressed={highlightedType === type}
-                      aria-label={`Highlight ${type} column`}
+                      aria-label={t.highlightTypeColumn.replace("{type}", type)}
                       onClick={() => {
                         hapticLight();
                         setHighlightedType((prev) => (prev === type ? null : type));
@@ -344,7 +344,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
             {/* Team coverage summary row */}
             <tr className="border-t-2 border-border/60">
               <td className="sticky left-0 z-10 bg-background px-1.5 sm:px-2 py-2 text-left text-[10px] sm:text-xs font-extrabold text-text-tertiary uppercase tracking-tight sm:tracking-wider">
-                Team SE
+                {t.teamSeCoverageRow}
               </td>
               {teamSummary.map(({ type, seCount }) => {
                 const isHighlighted = highlightedType === type;
@@ -374,23 +374,23 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-text-secondary">
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg ring-2 ring-cyan-400/80 inline-flex items-center justify-center text-[11px] font-black" style={{ backgroundColor: "var(--cell-dse)", color: "var(--cell-dse-text)" }}>4&times;</span>
-          Double SE
+          {t.legendDoubleSe}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-extrabold" style={{ backgroundColor: "var(--cell-se)", color: "var(--cell-se-text)" }}>2&times;</span>
-          Super effective
+          {t.legendSuperEffective}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-text-tertiary text-[11px] font-bold" style={{ opacity: 0.45 }}>&bull;</span>
-          Neutral
+          {t.legendNeutral}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-bold" style={{ backgroundColor: "var(--cell-nve)", color: "var(--cell-nve-text)" }}>&frac12;</span>
-          Not very effective
+          {t.legendNotVeryEffective}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-bold" style={{ backgroundColor: "var(--cell-immune)", color: "var(--cell-immune-text)" }}>0</span>
-          No effect
+          {t.legendNoEffect}
         </span>
       </div>
     </div>

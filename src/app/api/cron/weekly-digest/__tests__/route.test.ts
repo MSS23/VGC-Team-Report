@@ -40,9 +40,12 @@ it("sets a List-Unsubscribe link and does not claim one-click against the auth-w
       }),
     },
   } as never);
-  vi.mocked(sendEmail).mockResolvedValue({ id: "email_1" } as never);
+  vi.mocked(sendEmail).mockResolvedValue({ ok: true, data: { id: "email_1" } });
 
-  expect((await GET(new Request("https://example.test/api/cron/weekly-digest"))).status).toBe(200);
+  const res = await GET(new Request("https://example.test/api/cron/weekly-digest"));
+  expect(res.status).toBe(200);
+  // A delivered email counts as sent, not as an error.
+  await expect(res.json()).resolves.toMatchObject({ sent: 1, errors: 0 });
   expect(sendEmail).toHaveBeenCalledTimes(1);
 
   const headers = vi.mocked(sendEmail).mock.calls[0][0].headers ?? {};

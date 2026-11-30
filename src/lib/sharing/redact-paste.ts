@@ -108,8 +108,14 @@ export function redactPasteFields(paste: string, fields: readonly PrivateField[]
  * banner.
  *
  * This lives here rather than in a route so every reader of a report goes
- * through one call shape — the share GET, the team graphic and the fork route
- * each have to honour the same promise.
+ * through one call shape — the share GET, the `/s/[id]` hero, the team graphic
+ * and the fork route each have to honour the same promise.
+ *
+ * VGC-358: this is the ONLY entry point share-data readers should use.
+ * `normalizePrivateFields` + `redactPasteFields` are the lower-level pair it is
+ * built from; calling them directly from a reader is how the fork route ended
+ * up with its own (missing) copy of the control. A reader that needs just the
+ * paste reads it back off the returned `data`.
  */
 export function applyPrivateFieldRedaction(data: Record<string, unknown>): {
   data: Record<string, unknown>;
@@ -117,7 +123,10 @@ export function applyPrivateFieldRedaction(data: Record<string, unknown>): {
 } {
   const fields = normalizePrivateFields(data.privateFields);
   if (fields.length === 0) return { data, redactedFields: [] };
-  const paste = (data.paste as string) ?? "";
+  // `paste` comes out of a JSONB column, so it can be anything. A non-string
+  // used to reach `redactPasteFields` as a bogus cast and throw; fail closed to
+  // an empty paste instead — a reader must never serve an unredactable paste.
+  const paste = typeof data.paste === "string" ? data.paste : "";
   const redacted = redactPasteFields(paste, fields);
   return {
     data: { ...data, paste: redacted },

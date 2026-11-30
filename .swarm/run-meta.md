@@ -1,67 +1,145 @@
-# Swarm run meta — 2026-11-23 00:10 GMT
+# Swarm run meta — 2026-11-30 00:16 GMT
 
-- BRANCH: swarm-nightly-2026-11-23
-- REMOTE_EXISTS: 0 (branch created fresh; PUSHED at pre-flight, so history is now published — MERGE-ONLY from here, never rebase)
-- Preflight: LINEAR_API_KEY ✅ | DISCORD_BUILDS_WEBHOOK ✅ | POSTHOG_API_KEY ❌ (skip all run) | VERCEL_TOKEN ❌ (skip Vercel MCP checks)
-Fresh branch cut from main.
+- BRANCH: `swarm-nightly-2026-11-30`
+- REMOTE_EXISTS: 0 — branch cut fresh from `main` @ e936efc. **PUSHED at pre-flight, so history is published — MERGE-ONLY from here, never rebase, never force-push.**
+- Existing PR for this branch: none (checked `list_pull_requests` — repo has **0 open PRs** at run start).
+- Baseline gate on a clean checkout of main: cold tsc ✅ 0 errors · build ✅ · **vitest ❌ 1 failed / 1319 passed (140 files)**
 
-## Outcome — run 23-11-26
+## Pre-flight connectivity (probed, not assumed)
 
-Commits on `swarm-nightly-2026-11-23` (8 total, 0 pushes to main):
-- 2950829  swarm: pre-flight notes
-- dae820e  VGC-343: malformed #data= share link no longer white-screens the report
-- f2d7cef  swarm: research reports and ticket bodies
-- 7d5ba55  VGC-235: share-flow integration test actually runs, never touches a live DB
-- 751ca8c  fix: pin the List-Unsubscribe invariant instead of claiming one-click
-- 74e8f3c  VGC-347: delete 76 orphaned i18n keys from all 7 locale files
-- 57d6083  VGC-350: catch VAPID private keys, unquoted env secrets, abcdef-containing tokens
-- f8f54c1  swarm: update Updates page for November 2026 (v5.33)
+| Target | Result |
+|---|---|
+| `LINEAR_API_KEY` | ✅ present; GraphQL verified (viewer + team states resolve) |
+| `DISCORD_BUILDS_WEBHOOK` | ✅ present; webhook GET → 200, `channel_id = 1487202217298493493` ("VGC Team Report Build") — matches the mandated #builds channel |
+| `GITHUB_TOKEN` | ✅ GitHub MCP working |
+| `POSTHOG_API_KEY` / `POSTHOG_PROJECT_ID` | ❌ absent from the container — all PostHog steps skipped this run (VGC-220) |
+| `VERCEL_TOKEN` / Vercel MCP | ❌ neither present (MCP servers attached: Linear, GitHub, claude-code-remote) — no env-var or invocation-log checks possible |
+| General web egress | ❌ **allowlisted.** `pokemonvgcteamreport.com`, `pikalytics.com`, `reddit.com` all fail DNS (ENOTFOUND / curl 000). Reachable: `registry.npmjs.org`, `api.linear.app`, `api.github.com`, `discord.com` |
 
-Subagents dispatched: 9 of the 25 cap.
-- Wave 1, read-only (5): merge-order/conflict map, Backlog triage vs free-file
-  constraint, C4 security, C1 dead-code/i18n verification, C5 commit review.
-- Wave 2, implementation (4): VGC-343, VGC-347 i18n, VGC-350 + guard gaps,
-  and a combined List-Unsubscribe / share-flow-DB agent.
+**VGC-255 ("[INFRA] Swarm container egress policy blocks every external data
+source", P1) is therefore confirmed still live, not stale.**
 
-Budget deliberately underspent. The constraint on this run was never agent
-capacity — it was that 152 files are owned by three unmerged PRs and most
-actionable tickets say so in their own descriptions. Dispatching 15 more agents
-would have produced either duplicate work or conflicts. Research breadth was
-cut for the same reason: the board already carries 76 `auto-research` Backlog
-tickets against three unreviewed PRs, so adding more findings would have
-deepened the exact problem VGC-265 and VGC-342 are filed about. Budget went to
-shipping and to the merge plan instead.
+## Linear MCP limitation
 
-Gate at end of run: cold tsc 0 · 803 tests / 84 files (from 795) · eslint 0
-errors · build clean.
+This session's Linear MCP build exposes no issue CRUD (no `list_issues`,
+`get_issue`, `save_issue`, `create_comment`). Only labels, templates,
+releases, diffs, notifications. All Linear reads/writes this run go through the
+GraphQL API directly with `LINEAR_API_KEY`, which is what
+`.claude/scripts/linear.sh` does.
 
-## Linear actions taken
+## Board at run start
 
-Moved to In Review (never Done — that is the human's call after merging):
-- VGC-343, VGC-347, VGC-350
+143 open issues: **64 In Review**, 78 Backlog (all `auto-research`), 1 Todo,
+and **0 In Progress**.
 
-Commented, state deliberately unchanged:
-- VGC-235 (already Done — follow-up work recorded, not reopened)
-- VGC-213, VGC-222 (webhook handler audited healthy; only the dashboard
-  re-enable remains, so no duplicate filed)
-- VGC-351 (premise needs a `next` carve-out; still correct for the other 22)
-- VGC-305 (unanswerable from a shallow clone; rotation is the only close)
-- VGC-265, VGC-342 (the merge plan, with the live privacy leak on #93 called out)
-- VGC-318 (correction: #93 already implements it; not blocked)
+Of the 79 Backlog+Todo tickets, 58 are eligible (21 skipped: `no-claude`
+non-bugs, mostly user-feedback threads and outbound-marketing asks).
 
-Filed in Backlog with `auto-research` (9):
-- VGC-354 [P1] next GHSA-f3mh reaches 6 edge routes, in-range patch
-- VGC-355 Clerk webhook permanent-misconfig retry loop
-- VGC-356 private report leaves a public og:image blob
-- VGC-357 Clerk webhook logs a user email
-- VGC-358 promote applyPrivateFieldRedaction to one call site
-- VGC-359 RFC 8058 unsubscribe endpoint + two divergent opt-out stores
-- VGC-360 setTimeout(50) latent CI flake
-- VGC-361 coverage charts / comments English-only in 6 locales
-- VGC-362 shares.species missing from ensureTable()
+⚠️ **Board-integrity finding for the human:** 64 tickets sit In Review while the
+repo has **zero open PRs** — every nightly branch that fed them has been merged
+to main. Their code is live. Under the run guardrail the swarm never moves a
+ticket to Done, so this run leaves all 64 untouched; clearing them is a human
+action. This is the condition VGC-342 and VGC-265 were filed about.
 
-PostHog-sourced tickets filed: 0 — no PostHog credentials in this container.
+## Deliberate Wave 1 reallocation
 
-PR: https://github.com/MSS23/VGC-Team-Report/pull/94 (DRAFT)
-Discord: posted to #builds via DISCORD_BUILDS_WEBHOOK, HTTP 204.
-Pushes to `main`: 0. origin/main is still 10dfd74, untouched all night.
+The prompt's Wave 1 roster allocates 7 of 13 slots to web research (R1–R7:
+competitor teardowns, Reddit/Twitter sentiment, mobile-UX patterns, SEO-vs-live
+site, AEO/GEO citation scans). **Every one of those requires egress that this
+container does not have** — verified above, not assumed. Dispatching them would
+spend 7 of the 25-agent cap to have 7 agents independently rediscover
+ENOTFOUND.
+
+Compounding that: the board already carries **78 `auto-research` Backlog
+tickets** and `.swarm/` holds 203 prior report files including multiple
+existing competitor teardowns, Reddit scrapes and AEO audits. More research
+would deepen exactly the backlog-bloat problem VGC-265 and VGC-342 are open
+about, against GOAL A (drain the board), which is priority 1.
+
+So Wave 1 runs **4 read-only agents on the code and the board** — the audits
+that can actually complete here and that feed implementation directly — and the
+freed budget goes to Wave 2 implementation. R1–R7 are not "skipped silently":
+they are blocked on VGC-255, which is already filed at P1.
+
+---
+
+## Outcome — run 30-11-26
+
+**17 commits on `swarm-nightly-2026-11-30`. 0 pushes to `main`** — `origin/main` is
+byte-identical at `e936efc` from run start to run end.
+
+Every push used the guarded explicit refspec `git push origin "$BRANCH:refs/heads/$BRANCH"`
+behind the branch-guard check. No force-push, no rebase after the branch was
+published, no merge into `main`.
+
+### Commits
+
+| SHA | Subject |
+|---|---|
+| `2cf5f55` | fix: hermetic discord-webhook test (unblocked the run's own gate) |
+| `4e9412e` | swarm: pre-flight notes |
+| `60a55cd` | swarm: Wave 1 research reports |
+| `93c4a9d` | VGC-355 + VGC-357: tagged EmailResult, retry loop, email out of logs |
+| `c2a5f35` | VGC-345 + VGC-358: collaborator fork fidelity, readers converged |
+| `fb7ee34` | VGC-344: type pills derive from the canonical palette |
+| `803df92` | VGC-346: orphan-page links + the missing spreads index |
+| `614d59d` | VGC-361: coverage charts + comments translated |
+| `469eeaf` | VGC-349: /tools/ev-to-sp Reg M-C copy |
+| `b74277e` | VGC-353: Trick Room regression tests |
+| `a0d21e3` | fix: soft-delete authz hole + user-search oracle |
+| `f529d71` | fix: Discord replay freshness + session id out of URLs |
+| `e934028` | fix: safe-storage "null" crash + PostHog body typing + dead code |
+| `57e8f64` | swarm: run notes |
+| `3844adb` | swarm: Updates page v5.34 |
+| `d6cd9d2` | swarm: Discord 403/1010 user-agent gotcha |
+
+### Budget
+
+**13 of the 25 agent cap.** 4 read-only (board triage, security, dead-code/TS,
+SEO+a11y+commit review) and 9 implementation.
+
+Underspent on purpose, for two reasons that are evidence-based rather than
+cautious: 7 of the prompt's Wave 1 slots require web egress this container does
+not have (probed, see pre-flight), and the board already carries 78
+`auto-research` tickets against the exact bloat VGC-265/VGC-342 are filed
+about. The budget went to shipping.
+
+### Gate at end of run
+
+cold `tsc --noEmit --incremental false` **0 errors** · vitest **1440/1440,
+147 files** (from 1320/140 at run start, +120 tests) · `next build` **136/136
+static pages** · eslint **0 errors** across all 54 changed files (1 pre-existing
+`<img>` warning).
+
+### Linear
+
+**Implemented → In Review** (13): VGC-344, VGC-345, VGC-346, VGC-349, VGC-353,
+VGC-355, VGC-357, VGC-358, VGC-361, plus VGC-374/375/376/377 filed for fixes
+that had no ticket.
+
+**Commented, state deliberately unchanged** (10): VGC-354, VGC-362, VGC-356,
+VGC-360, VGC-289, VGC-120 (all six provably already shipped — recommend
+closing); VGC-330, VGC-290, VGC-301, VGC-351 (need a human decision).
+
+**Process comments**: VGC-342 (the 49/64 reconciliation), VGC-255 (egress
+re-verified), VGC-220 (PostHog gap + the allowlist half it misses), VGC-359
+(why it was pulled).
+
+**Filed in Backlog** (13): VGC-363 … VGC-373 with `auto-research`, plus
+VGC-378 and VGC-379 for known remainders of work that did land.
+
+**Done transitions: 0.** Verified programmatically across all 33 touched
+tickets — no ticket is in Done, and every state matches its expected group.
+
+**PostHog-sourced tickets: 0** — no credentials, and the host is off the
+allowlist (VGC-220, VGC-255).
+
+### Delivery
+
+- PR **#99**, DRAFT, `swarm-nightly-2026-11-30` → `main`. Exactly one PR; no
+  existing PR for this branch was found at pre-flight or before creation.
+- Discord: posted to #builds (`1487202217298493493`), **HTTP 204**, after a
+  first attempt failed 403/Cloudflare-1010 on user agent.
+- Updates page: 8 items as **v5.34**, appended to the existing November 2026
+  section. Prior months untouched.
+- Drafts: none produced, so `.swarm/drafts/` is unchanged.

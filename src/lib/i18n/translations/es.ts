@@ -276,6 +276,53 @@ const es: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "Pokémon",
+  highlightTypeColumn: "Resaltar la columna {type}",
+  legendNeutral: "Neutro",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "Perfil ofensivo",
+  offensiveCoverageDesc: "La mejor cobertura de cada Pokémon contra cada tipo, según sus movimientos.",
+  offensiveDescSuperEffective: "= supereficaz,",
+  offensiveDescDoubleSe: "= doble eficacia.",
+  noSeCoverage: "sin cobertura supereficaz",
+  hitSeCount: "{count} golpean supereficaz",
+  teamSeCoverageRow: "Eq. SE",
+  legendDoubleSe: "Doble eficacia",
+  legendSuperEffective: "Supereficaz",
+  legendNotVeryEffective: "Poco eficaz",
+  legendNoEffect: "Sin efecto",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "Perfil defensivo",
+  defensiveCoverageDesc: "Cómo aguanta cada Pokémon los ataques que recibe. Cuidado con las",
+  defensiveDescDoubleWeak: "debilidades dobles.",
+  weakCountBadge: "{count} débiles",
+  resistCountBadge: "{count} resisten",
+  teamWeakRow: "Eq. débiles",
+  legendDoubleWeak: "Debilidad doble",
+  legendWeak: "Débil",
+  legendResist: "Resiste",
+  legendDoubleResist: "Resistencia doble",
+  legendImmune: "Inmune",
+
+  // Comment section (VGC-361)
+  comments: "Comentarios",
+  displayNameLabel: "Nombre visible (opcional)",
+  commentLabel: "Comentario",
+  commentPlaceholder: "Comparte tu opinión sobre este equipo...",
+  postComment: "Publicar comentario",
+  postingComment: "Publicando...",
+  commentPosted: "¡Comentario publicado!",
+  commentPostFailed: "No se pudo publicar el comentario",
+  noComments: "Aún no hay comentarios. ¡Sé el primero!",
+  loadMoreComments: "Cargar más comentarios",
+  deleteComment: "Eliminar el comentario de {name}",
+  flagComment: "Reportar el comentario de {name}",
+  flagThisComment: "Reportar este comentario",
+  flag: "Reportar",
 };
 
 export default es;

@@ -31,11 +31,20 @@ export async function GET(
     const url = new URL(request.url);
     const cursor = url.searchParams.get("cursor");
     const limit = Math.min(parseInt(url.searchParams.get("limit") ?? "20", 10) || 20, 50);
-    // Caller's own session id (query param, same value the DELETE handler
-    // authorizes against). Used only to compute `isOwn` server-side — the
-    // raw session_id of each comment is NEVER returned, since it is the
-    // exact credential the DELETE handler trusts.
-    const callerSessionId = url.searchParams.get("sessionId") ?? "";
+    // Caller's own session id — the same value the DELETE handler authorizes
+    // against. Used only to compute `isOwn` server-side; the raw session_id of
+    // each comment is NEVER returned, since it is the exact credential the
+    // DELETE handler trusts.
+    //
+    // Because it IS a credential it must not travel in the query string:
+    // query strings are recorded in server logs, proxy logs and browser
+    // history. Preferred transport is the x-session-id header (a GET has no
+    // body). The ?sessionId= query param is still read for backward
+    // compatibility with the current client; follow-up: once
+    // components/social/CommentSection.tsx sends the header, delete the query
+    // fallback here.
+    const callerSessionId =
+      request.headers.get("x-session-id") ?? url.searchParams.get("sessionId") ?? "";
 
     const sql = getDb();
 

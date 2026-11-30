@@ -3,6 +3,7 @@ import { apiGuard } from "@/lib/security/api-guard";
 import { getClientIp } from "@/lib/security/input-validation";
 import { cacheInvalidatePrefix } from "@/lib/cache";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
+import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { generateAlphanumericId, generateEditToken, ShareIdSchema } from "@/lib/api/ids";
 import { weightedSearchVector } from "@/lib/api/search-vector";
@@ -17,7 +18,8 @@ import { NextResponse } from "next/server";
  *   - is private (unlisted) by default — the forker can publish it later
  *   - keeps the team paste, notes, calcs, roles, summary, matchup plans, tags
  *   - redacts any fields the source creator marked private, unless the forker
- *     is the source owner (tiered publishing, VGC-142)
+ *     already sees the full report — the source owner or an accepted
+ *     collaborator (tiered publishing, VGC-142; collaborators, VGC-345)
  *   - clears event-specific fields (tournament name, placement, record, rental code)
  *   - clears the creator name (forker should set their own)
  *   - tracks the original via the `forked_from_id` column for attribution
@@ -80,10 +82,19 @@ export async function POST(
     // GET /api/share/{forkId} serves it through the owner branch, which does
     // not redact. Copying the raw paste here would turn one click on Fork into
     // a full bypass of the creator's hidden fields (the same control
-    // `team-graphic` was fixed to honour). The owner forking their own report
-    // keeps full fidelity.
-    const isSelfFork = (sourceRows[0].owner_id as string | null) === userId;
-    const { data: copyableData, redactedFields } = isSelfFork
+    // `team-graphic` was fixed to honour).
+    //
+    // Full fidelity goes to exactly the people who already see the unredacted
+    // report on screen: the owner, and accepted collaborators, who read it
+    // through the owner branch of GET /api/share/{id} and were handed a
+    // redacted fork of their own team (VGC-345). The collaborator lookup runs
+    // only when the forker is not the owner. Everyone else — a pending or
+    // declined invite, or any signed-in stranger — still gets the redacted
+    // copy, which is the direction this has to fail in.
+    const sourceOwnerId = sourceRows[0].owner_id as string | null;
+    const forkerSeesFullReport =
+      sourceOwnerId === userId || (await isAcceptedCollaborator(sql, sourceId, userId));
+    const { data: copyableData, redactedFields } = forkerSeesFullReport
       ? { data: sourceData, redactedFields: [] as string[] }
       : applyPrivateFieldRedaction(sourceData);
 
@@ -148,7 +159,7 @@ export async function POST(
     captureServerEvent(ip, "report_forked", {
       report_id: newId,
       source_report_id: sourceId,
-      source_owner_id: (sourceRows[0].owner_id as string | null) ?? null,
+      source_owner_id: sourceOwnerId ?? null,
     });
 
     return NextResponse.json({

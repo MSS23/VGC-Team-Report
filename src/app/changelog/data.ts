@@ -17,6 +17,22 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "November 2026",
+    version: "5.34",
+    title: "Readable Type Labels, Translated Charts & Findable Spread Pages",
+    emoji: "🎨",
+    items: [
+      { type: "fixed", text: "Type labels on the Champions pages and in the Pok\u00e9mon swap picker are readable again. Pale types like Electric, Ice and Grass were printing white text on a pale background, so the type name all but vanished \u2014 they now use dark text. The \"Coming Soon\" card also no longer dims its whole contents to the point of being hard to read." },
+      { type: "improved", text: "Switch the site to Japanese, Korean, Chinese, Spanish, French or Italian and the offensive and defensive type-coverage charts and the comment section now read in that language too. Their headings, legends, warning badges and comment box were still coming up in English." },
+      { type: "new", text: "The blog and the per-Pok\u00e9mon EV spread pages are now linked from the footer on every page, and there is a new EV Spreads hub on Explore listing every Pok\u00e9mon that has enough public reports to show its most common spreads. Both were previously reachable only by search engines." },
+      { type: "fixed", text: "If you are an accepted collaborator on someone's report, forking it now gives you the full team \u2014 including the items, spreads, IVs and nature the creator hid \u2014 because you could already see them on screen. Forks by anyone else still leave those out, and a pending or declined invite counts as anyone else." },
+      { type: "fixed", text: "Fixed a crash that could leave a report blank when you reopened it. Your saved team roles, summary and tournament details now load reliably again." },
+      { type: "fixed", text: "Searching for a teammate to invite now matches only usernames and display names, so typing someone's email address no longer confirms whether they have an account here. A report you have deleted also no longer shows its collaborator list to the people it was shared with." },
+      { type: "fixed", text: "The EV to SP converter no longer says it checks your team against Regulation M-A, which has not been the live format since September. It now leads with the current Regulation M-C, while still noting it applies to M-B and M-A, since each Champions regulation builds on the one before it." },
+      { type: "improved", text: "Internal safety work with no visible change: a new account is now accepted once instead of being queued and retried forever when the welcome email cannot be sent, and no new player's email address is written into the server logs. Replayed admin actions are refused, a private identifier has been taken out of server logs, and the Trick Room speed-order fix from last month is now pinned by its own tests so it cannot come back unnoticed." },
+    ],
+  },
+  {
+    date: "November 2026",
     version: "5.33",
     title: "Broken Share Links Fail Gracefully",
     emoji: "🔗",

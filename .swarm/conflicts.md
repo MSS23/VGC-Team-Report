@@ -1,51 +1,45 @@
-# Merge conflicts — run 23-11-26
+# Merge conflicts and contention — run 30-11-26
 
-## None. Zero conflicts at any stage.
+## Git conflicts: none
 
-| Stage | Result |
-|---|---|
-| Step 0A branch cut | `REMOTE_EXISTS=0`, fresh branch from `main` at `10dfd74`. Clean. |
-| Step 0B sync with main | `BEHIND=0` — nothing to bring in. No rebase, no merge needed. |
-| Step 4 commit loop | No conflict markers in any staged file (checked per commit with `grep -lE '^(<<<<<<< \|>>>>>>> )'`). |
-| Step 4 post-commit sync | `git merge origin/main` → "Already up to date." `main` has had **zero commits in 7 days**, so nothing moved under the branch all night. |
-| Step 5 push | All four pushes fast-forward. No rejection, no force, no history rewrite. |
+- Branch cut fresh from `main` @ `e936efc`; `AHEAD=0 BEHIND=0` at pre-flight.
+- `REMOTE_EXISTS=0`, so no resumed-branch divergence.
+- Conflict-marker scan (`^(<<<<<<< |>>>>>>> )`) across all 54 changed files: clean.
+- Zero unclaimed working-tree changes — every modified file was reported by an
+  agent, so nothing needed stashing.
+- Post-commit sync with `origin/main`: see the outcome section of `run-meta.md`.
 
-No stash was needed: the working tree was clean at Step 0B, and every file
-modified during the run was claimed by a subagent report.
+File-overlap control worked: two ticket pairs were deliberately merged into one
+agent each because they shared a file — VGC-355+VGC-357 (`clerk/route.ts`) and
+VGC-358+VGC-345 (`fork/route.ts`) — and VGC-359 was held back entirely because
+it collides with VGC-355 on `weekly-digest/route.ts`. No two parallel agents
+were ever given the same file, and no agent reported an edit collision.
 
-## How conflicts were PREVENTED rather than resolved
+## Contention that DID occur: shared-working-tree interference
 
-The run's defining constraint was that PRs #91, #92 and #93 are all open,
-unmerged, and cut from this same commit, and own **152 files** between them.
-Every file touched tonight was checked against `.swarm/pr-owned-files.txt` by
-exact-line match before editing, by the orchestrator and again by each
-implementing agent. Nothing tonight touches an owned file.
+Nine agents sharing one working tree and one `node_modules` interfered with each
+other's **verification**, though never with each other's files:
 
-Two cases where that constraint changed the work rather than just filtering it:
+1. **Phantom type errors.** The VGC-361 agent's in-flight i18n edits left
+   `TranslationKeys` incomplete for a period, so `tsc` and `next build` failed
+   on `CommentSection.tsx` and both coverage charts. **Five** other agents saw
+   this and correctly attributed it to a neighbour rather than to their own work
+   (reported as 43–45 errors). It cleared when that agent finished.
+2. **`next build` lock.** At least three agents hit "Another next build process
+   is already running" and passed on retry.
+3. **PGlite `beforeAll` timeouts.** Under parallel CPU load, up to 4 Postgres-backed
+   suites timed out at 30s (`collaboration-access`, `collaboration/postgres`,
+   `quick-share/postgres`, `creator-profile-ownership`). All passed in isolation.
+   One agent raised its new suite's hook timeout to 60s for this reason.
 
-- **VGC-343** — the ticket's prescribed fix site (`url-codec.ts:140`) is owned by
-  #91, and the normaliser it wanted to reuse (`src/lib/utils/calc-category.ts`)
-  does not exist on `main` at all — it is on unmerged #93. The fix went to the
-  validation boundary in the free `url-codec.schemas.ts` instead, which is
-  arguably where it belonged.
-- **VGC-343's test** — `url-codec.test.ts` is owned by #92, so the regression
-  test went into a new file.
+**Mitigation used:** four agents independently verified in a throwaway worktree
+or `git archive` copy of HEAD plus only their own files. That is the right
+instinct and it is worth making the standard instruction for future runs.
 
-File-overlap control across concurrent agents also held: the three implementation
-agents running simultaneously touched disjoint sets (7 i18n locales /
-weekly-digest + share-flow / the secret guard), so no two ever had the same file
-open.
+**Consequence for trust:** every agent's self-reported gate was measured on a
+contended tree, so none of those numbers was taken at face value. The
+orchestrator re-ran the full gate on the quiescent integrated state before
+committing anything (green: tsc 0, 1440/1440, build 136/136).
 
-## The one conflict this branch WILL cause, by necessity
-
-`src/app/changelog/data.ts`. Tonight's v5.33 entry is the fourth November entry;
-#91, #92 and #93 add 5.30, 5.31 and 5.32. All four open with identical
-`{` / `date: "November 2026"` lines, so git conflicts **inside one object
-literal** and naive marker deletion produces duplicate keys that will not
-compile.
-
-This is unavoidable — the Updates-page append is mandatory for the run, and the
-file is append-at-top by design. It is mitigated by the version numbering
-(5.33 collides with nothing) and by merging in date order, which makes every
-resolution a pure prepend. Verified recipe in
-`.swarm/merge-order-plan-23-11-26.md` §3.1.
+One agent's `git archive` verification copy was wiped externally mid-build; it
+fell back to the main tree once the interfering errors cleared, and said so.

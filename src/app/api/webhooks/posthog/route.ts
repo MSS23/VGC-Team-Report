@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { readJsonBody } from "@/lib/api/json-body";
 import { postDiscordWebhook, resolveDiscordWebhook } from "@/lib/discord-webhook";
 import { LINEAR_LABEL_IDS as LABELS, linearFetch } from "@/lib/linear";
 
@@ -158,6 +160,39 @@ function getFingerprint(event: string, properties: Record<string, unknown>): str
   return `evt:${event}:${String(properties.$current_url ?? "")}`;
 }
 
+// ── Request body ─────────────────────────────────────────────────────────────
+// PostHog sends a different payload shape per trigger (Action webhooks,
+// Destinations, alerts) and this endpoint must keep acknowledging the shapes it
+// doesn't recognise rather than rejecting them — a run of non-2xx responses
+// makes PostHog auto-disable the destination. So the schema is deliberately
+// tolerant and only pins the few fields the handler reads: every field is
+// optional, unknown keys pass through, and a field of the wrong type degrades
+// to `undefined` via `.catch()` instead of failing the whole delivery. It
+// exists to stop `any` flowing into the `string` / `Record` helpers below, not
+// to filter events.
+const optionalString = z.string().optional().catch(undefined);
+const propertyBag = z.record(z.string(), z.unknown()).optional().catch(undefined);
+
+const PostHogWebhookBody = z
+  .object({
+    event: optionalString,
+    timestamp: optionalString,
+    person: z
+      .looseObject({
+        distinct_id: optionalString,
+        properties: z.looseObject({ email: optionalString }).optional().catch(undefined),
+      })
+      .optional()
+      .catch(undefined),
+    properties: propertyBag,
+    // Alert-style deliveries nest the event under `data`, which doubles as the
+    // property bag when there is no top-level `properties`.
+    data: z.looseObject({ event_name: optionalString }).optional().catch(undefined),
+  })
+  .loose();
+
+type PostHogWebhookBody = z.infer<typeof PostHogWebhookBody>;
+
 function isDuplicate(fingerprint: string): boolean {
   const now = Date.now();
   // Clean stale entries
@@ -187,9 +222,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
+    const read = await readJsonBody(request);
+    // readJsonBody answers 400, but PostHog auto-disables a destination after
+    // repeated non-2xx responses, so an unreadable body keeps this route's
+    // existing 200 { ok: false } shape.
+    if ("error" in read) {
+      console.error("PostHog webhook error: body was not valid JSON");
+      return NextResponse.json({ ok: false, error: "internal" }, { status: 200 });
+    }
 
-    // PostHog webhook payload varies by trigger type
+    // PostHog webhook payload varies by trigger type. An unrecognised shape
+    // parses to `{}` and is still acknowledged below, as before.
+    const parsed = PostHogWebhookBody.safeParse(read.body);
+    const body: PostHogWebhookBody = parsed.success ? parsed.data : {};
+
     const event = body.event ?? body.data?.event_name ?? "unknown_event";
     const personEmail = body.person?.properties?.email ?? "anonymous";
     const personId = body.person?.distinct_id ?? "unknown";
@@ -205,7 +251,7 @@ export async function POST(request: Request) {
     // Build Linear issue. Fetch session timeline in parallel with title so the
     // Linear ticket lands with the user's last 15 events embedded — Claude can
     // diagnose root cause from the ticket alone, no replay UI needed.
-    const sessionId = properties.$session_id as string | undefined;
+    const sessionId = typeof properties.$session_id === "string" ? properties.$session_id : undefined;
     const timeline = sessionId
       ? await fetchSessionTimeline(sessionId, timestamp)
       : [];
