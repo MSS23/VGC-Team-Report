@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Webhook } from "standardwebhooks";
 
 // Real Clerk verifyWebhook (svix / standardwebhooks HMAC); only the side effects are mocked.
-vi.mock("@/lib/email", () => ({ sendWelcomeEmail: vi.fn(async () => ({ id: "email_1" })) }));
+vi.mock("@/lib/email", () => ({
+  // sendWelcomeEmail returns a tagged EmailResult (VGC-355). The old mock
+  // returned a bare { id } and still passed, because the route narrows on
+  // `result.ok === false` and a truthy object fell through to the success
+  // path these tests assert — green while asserting nothing about the shape.
+  sendWelcomeEmail: vi.fn(async () => ({ ok: true, data: { id: "email_1" } })),
+}));
 vi.mock("@/lib/cache", () => ({
   cacheSetIfAbsentResult: vi.fn(async () => "acquired"),
   cacheDel: vi.fn(async () => {}),

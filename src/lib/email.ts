@@ -26,19 +26,41 @@ const LINEAR_URL = "https://linear.app/vgc-team-report";
 const GITHUB_URL = "https://github.com/MSS23/VGC-Team-Report";
 
 /**
+ * Why an email send failed.
+ *
+ * - `unconfigured` — PERMANENT. RESEND_API_KEY is not set in this environment,
+ *   so no email can ever be sent here. Retrying cannot change the outcome: a
+ *   caller driving a webhook retry must acknowledge the delivery instead of
+ *   asking for another one (VGC-355).
+ * - `upstream` — TRANSIENT. The request reached Resend (or the network) and
+ *   failed there. A retry may well succeed.
+ */
+export type EmailFailureReason = "unconfigured" | "upstream";
+
+/**
+ * Result of an email send. Deliberately NOT `T | null`: a missing API key and a
+ * Resend outage used to be indistinguishable to callers, which made the Clerk
+ * webhook answer a permanent misconfiguration with a retryable 500 forever.
+ */
+export type EmailResult =
+  | { ok: true; data: unknown }
+  | { ok: false; reason: EmailFailureReason; status?: number };
+
+/**
  * Generic email sender via Resend.
- * Returns null if RESEND_API_KEY is not set or the request fails.
+ * Returns `{ ok: false, reason }` rather than throwing for the two expected
+ * failures — see EmailFailureReason for which of them a retry can fix.
  */
 export async function sendEmail(opts: {
   to: string;
   subject: string;
   html: string;
   headers?: Record<string, string>;
-}) {
+}): Promise<EmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.warn("RESEND_API_KEY not set, skipping email");
-    return null;
+    return { ok: false, reason: "unconfigured" };
   }
 
   const from = (process.env.RESEND_FROM_EMAIL || DEFAULT_FROM).replace(/[\r\n]/g, "");
@@ -65,10 +87,10 @@ export async function sendEmail(opts: {
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     console.error("Resend error:", res.status, text);
-    return null;
+    return { ok: false, reason: "upstream", status: res.status };
   }
 
-  return res.json();
+  return { ok: true, data: await res.json() };
 }
 
 /** @deprecated Use sendEmail instead */
@@ -183,7 +205,7 @@ function buildCommentNotificationHtml(
 export async function sendWelcomeEmail(opts: {
   to: string;
   firstName: string | null;
-}) {
+}): Promise<EmailResult> {
   try {
     const displayName = opts.firstName || "there";
     const html = buildWelcomeEmailHtml(displayName);
@@ -193,8 +215,10 @@ export async function sendWelcomeEmail(opts: {
       html,
     });
   } catch (e: unknown) {
+    // A throw out of sendEmail is a network or response-parse failure, i.e.
+    // transient — never the missing-API-key case, which returns a result.
     console.warn("Failed to send welcome email:", e);
-    return null;
+    return { ok: false, reason: "upstream" };
   }
 }
 
