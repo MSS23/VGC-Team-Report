@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { getRegMCMegasWithSprites } from "@/lib/data/mega-pokemon";
 import { INDY_TOP_CUT } from "@/data/indy-top-cut";
 import { homeSpriteUrl, resolveSlug } from "@/lib/utils/sprite-slug";
-import { megaGuideSpriteUrl } from "../og-sprite";
+import { megaGuideSpecies } from "../og-sprite";
+
+const megaGuideSpriteUrl = (slug: string) => homeSpriteUrl(megaGuideSpecies(slug));
 
 const HOME = "https://play.pokemonshowdown.com/sprites/home";
 

@@ -4,6 +4,28 @@
 
 ---
 
+## Overnight 30 Nov – 1 Dec 2026
+
+Landed on `dev` (**not yet in production**):
+
+- `npm run check` local gate (`scripts/check.mjs`: eslint → cold tsc → vitest → next build) and the dev-branch flow documented in CLAUDE.md.
+- OG/team-graphic sprite resolver (`src/lib/sharing/og-sprite.ts`): a missing or unsupported sprite no longer fails the whole image (fixes "Unsupported image type", 51 events / 42 users). GIF-only Megas (e.g. Scrafty-Mega, Raichu-Mega-X) render without a sprite.
+- `/api/sync/[id]`: streams end at 90 s (`maxDuration` 120), polls are bounded and never overlap, and every server-initiated termination ends with an `end` event that gives the reason (a client abort just shuts the stream down). Fixes the 300 s function timeouts.
+- PostHog webhook: the normalized (known) payload fields are coerced to primitives only and payloads are size-bounded. Custom (non-`$`) properties in "Additional Context" are still JSON-stringified (capped at 300 chars); see follow-ups. Fixes the `e.replace` TypeError.
+- Public "most-used Pokémon" usage hub at `/explore/spreads` (ISR hourly), linking to each `/explore/spreads/[species]` page.
+- CI minutes: `concurrency` cancels superseded runs, the job has a 15 min timeout, and binary images under `public/` are path-ignored. Markdown, docs and `.swarm/` stay in scope because the secrets test scans them. The flaky secrets test now has an explicit 30 s timeout.
+
+Follow-ups:
+
+- [ ] OG sprites: decode the first GIF frame to PNG so GIF-only Megas get a sprite (no new dependency; use zlib). Cancel response bodies on non-OK responses and on oversized Content-Length. Add a Content-Length test.
+- [ ] Sync: check `closed` after the full-data query. Hoist the per-poll timeout handle into cleanup. Add multi-tab rate-limit coverage (10/min/IP).
+- [ ] PostHog webhook: custom (non-`$`) property objects in "Additional Context" are still JSON-stringified (capped at 300 chars); consider primitive-only. Add strict caps on the assembled title and description.
+- [ ] Vercel: consider an `ignoreCommand` that skips builds for docs-only or `[skip vercel]` commits, and `deploymentEnabled: false` for `chore/*`, `review/*` and `dev` if previews of those aren't needed.
+- [ ] Revisit `ci.yml` `paths-ignore` (public images) before making CI a required status check — skipped workflows leave required checks pending.
+- [ ] The orphan T3 worktree for the PR #98 review under `~/.t3/worktrees/VGC Team Report/` can be removed by its owner.
+
+---
+
 ## Execution status — updated 2026-07-05
 
 Most of this plan is now implemented (see git history). Verified state:

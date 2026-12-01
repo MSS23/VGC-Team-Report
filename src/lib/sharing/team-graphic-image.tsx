@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { normalizePrivateFields, redactPasteFields } from "@/lib/sharing/redact-paste";
-import { resolveSlug as toSpriteSlug } from "@/lib/utils/sprite-slug";
+import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
 
 interface OGPokemon {
@@ -77,11 +77,11 @@ function getPlacementStyle(placement: string) {
  * publish-time og:image pre-render (`publishShareOgImage`), so the unfurl card
  * and the downloadable graphic can never drift apart.
  */
-export function renderTeamGraphic(
+export async function renderTeamGraphic(
   data: Record<string, unknown>,
   style: string,
   cacheControl: string,
-): ImageResponse {
+): Promise<ImageResponse> {
   // Honour creator-hidden fields (`privateFields`, VGC-142) through the same
   // helper the report API uses, so the PNG can never reveal what the report
   // page redacts — today that is the held item, and anything the helper
@@ -99,6 +99,9 @@ export function renderTeamGraphic(
   const record = (data.record as string) ?? "";
   const tags = (data.tags as { archetype?: string[]; regulation?: string; eventType?: string }) ?? {};
   const team = parseTeamForGraphic(paste);
+  // Resolved up front: a missing or non-image sprite URL handed to the renderer
+  // throws and fails the whole PNG. Null means "draw no sprite".
+  const sprites = await Promise.all(team.map((mon) => resolveOgSprite(mon.species)));
 
   const isWrapped = style === "wrapped";
   const isWide = style === "wide";
@@ -107,7 +110,6 @@ export function renderTeamGraphic(
     : isWide
       ? { width: 1200, height: 400 }
       : { width: 800, height: 600 };
-  const SPRITE_BASE = "https://play.pokemonshowdown.com/sprites";
   const placementColors = placement ? getPlacementStyle(placement) : null;
 
   // ── Wrapped (Spotify-Wrapped style) layout ───────────────────────
@@ -251,7 +253,7 @@ export function renderTeamGraphic(
             }}
           >
             {team.map((mon, i) => {
-              const spriteUrl = `${SPRITE_BASE}/home/${toSpriteSlug(mon.species)}.png`;
+              const spriteUrl = sprites[i];
               return (
                 <div
                   key={i}
@@ -270,14 +272,18 @@ export function renderTeamGraphic(
                       "0 12px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)",
                   }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={spriteUrl}
-                    alt={mon.species}
-                    width={180}
-                    height={180}
-                    style={{ objectFit: "contain" }}
-                  />
+                  {spriteUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={spriteUrl}
+                      alt={mon.species}
+                      width={180}
+                      height={180}
+                      style={{ objectFit: "contain" }}
+                    />
+                  ) : (
+                    <div style={{ width: 180, height: 180 }} />
+                  )}
                   {mon.types.length > 0 && (
                     <div style={{ display: "flex", gap: 4 }}>
                       {mon.types.map((t, ti) => (
@@ -446,7 +452,7 @@ export function renderTeamGraphic(
           gap: isWide ? 10 : 14, flexWrap: "wrap",
         }}>
           {team.map((mon, i) => {
-            const spriteUrl = `${SPRITE_BASE}/home/${toSpriteSlug(mon.species)}.png`;
+            const spriteUrl = sprites[i];
             const spriteSize = isWide ? 68 : 84;
             const cardW = isWide ? 110 : 130;
 
@@ -461,8 +467,12 @@ export function renderTeamGraphic(
                   border: "1px solid rgba(255,255,255,0.055)",
                   boxShadow: "0 6px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.04)",
                 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={spriteUrl} alt={mon.species} width={spriteSize} height={spriteSize} style={{ objectFit: "contain" }} />
+                  {spriteUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={spriteUrl} alt={mon.species} width={spriteSize} height={spriteSize} style={{ objectFit: "contain" }} />
+                  ) : (
+                    <div style={{ width: spriteSize, height: spriteSize }} />
+                  )}
                   {/* Type badges */}
                   {mon.types.length > 0 && (
                     <div style={{ display: "flex", gap: 3, marginBottom: 4 }}>

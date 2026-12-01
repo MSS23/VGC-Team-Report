@@ -99,7 +99,7 @@ export async function publishShareOgImage(
   if (existing?.fp === fp) return;
 
   try {
-    const image = renderTeamGraphic(data, OG_IMAGE_STYLE, "no-store");
+    const image = await renderTeamGraphic(data, OG_IMAGE_STYLE, "no-store");
     const png = await image.arrayBuffer();
     const { url } = await put(blobPath(shareId), png, {
       access: "public",

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit --incremental false",
+    "check": "node scripts/check.mjs",
     "generate:move-names": "node scripts/generate-move-names.mjs",
     "cy:open": "cypress open",
     "cy:run": "cypress run",

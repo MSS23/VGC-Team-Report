@@ -153,6 +153,27 @@ export function useCollaborativeSync({
         retryCount = 0;
       });
 
+      // The server ends every stream with an `end` event before closing it.
+      // Close first so the browser's own auto-reconnect (and our onerror
+      // backoff) never fires for a deliberate close.
+      es.addEventListener("end", (e) => {
+        let reason: unknown;
+        try { reason = JSON.parse(e.data)?.reason; } catch { /* treat as expired */ }
+        es.close();
+        eventSource = null;
+        if (disposed) return;
+        if (reason === "unavailable") {
+          // Terminal: the share was deleted or our access was revoked.
+          // Reconnecting would only 403 again, so stop for good.
+          setSyncStatus("disconnected");
+          return;
+        }
+        // Budget expiry or a slow poll: resume from the version we know. Jitter
+        // keeps several tabs from reconnecting in step into the per-IP limit.
+        retryCount = 0;
+        retryTimer = setTimeout(connect, 1000 + Math.random() * 2000);
+      });
+
       es.onopen = () => {
         setSyncStatus("idle");
         retryCount = 0;

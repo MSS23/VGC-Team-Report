@@ -237,7 +237,12 @@ const FAKE = {
 };
 
 describe("no hardcoded secrets in the tracked tree", () => {
-  it("finds no real credentials in any tracked, non-binary file", () => {
+  // Explicit timeout (flaky at the default 5 s, 30 Nov 2026): this one test spawns
+  // `git ls-files` and regex-scans every tracked file (~900 files, ~2.6 MB) a single time.
+  // Alone it takes ~0.7 s, but under the full parallel suite on Windows the I/O and CPU
+  // contention pushed it past 5 s. The scan is already one pass, so the fix is headroom,
+  // not a narrower scan — the gate still covers the whole tracked tree.
+  it("finds no real credentials in any tracked, non-binary file", { timeout: 30_000 }, () => {
     const offenders = scanTrackedTree().map((f) => `${f.file}:${f.line} [${f.rule}]`);
     expect(offenders).toEqual([]);
   });

@@ -15,6 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: BASE, changeFrequency: "weekly", priority: 1.0 },
     { url: `${BASE}/explore`, changeFrequency: "daily", priority: 0.9 },
+    // Usage hub — links every indexable /explore/spreads/[species] page.
+    { url: `${BASE}/explore/spreads`, changeFrequency: "daily", priority: 0.8 },
     { url: `${BASE}/champions`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/faq`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/tools/ev-to-sp`, changeFrequency: "monthly", priority: 0.8 },

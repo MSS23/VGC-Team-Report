@@ -33,9 +33,12 @@ vi.mock("next/og", () => ({
 vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/security/api-guard", () => ({ apiGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
+// No network in tests: sprites resolve to null (no sprite) unless a test says otherwise.
+vi.mock("@/lib/sharing/og-sprite", () => ({ resolveOgSprite: vi.fn(async () => null) }));
 
 import { auth } from "@clerk/nextjs/server";
 import { getDb } from "@/lib/db";
+import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { GET } from "@/app/api/team-graphic/route";
 import { GET as OEMBED_GET } from "@/app/api/oembed/route";
 
@@ -283,6 +286,47 @@ describe("GET /api/team-graphic — creator-hidden fields", () => {
     const text = renderedText(lastRender().element);
     expect(text).toContain("Incineroar");
     expect(text).toContain("Assault Vest");
+  });
+});
+
+describe("GET /api/team-graphic — sprites (regression: 'Unsupported image type: unknown')", () => {
+  /** Every <img> src in the element tree. */
+  function imgSrcs(element: unknown): unknown[] {
+    const out: unknown[] = [];
+    const walk = (node: unknown) => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== "object") return;
+      const { type, props } = node as { type?: unknown; props?: Record<string, unknown> };
+      if (type === "img") out.push(props?.src);
+      if (props) walk(props.children);
+    };
+    walk(element);
+    return out;
+  }
+
+  it.each(["wide", "compact", "wrapped"])(
+    "a sprite missing from Showdown still renders the %s graphic, with no <img> for it",
+    async (style) => {
+      vi.mocked(getDb).mockReturnValue(
+        makeSql({ is_public: true, is_unlisted: false, owner_id: "owner-1" }) as never,
+      );
+
+      const response = await GET(request("abcd1234", style));
+      expect(response.status).toBe(200);
+      expect(vi.mocked(resolveOgSprite)).toHaveBeenCalledWith("Incineroar");
+      expect(imgSrcs(lastRender().element)).toEqual([]);
+      expect(renderedText(lastRender().element)).toContain("Incineroar");
+    },
+  );
+
+  it("hands the renderer the resolved data URL, never a raw Showdown URL", async () => {
+    vi.mocked(resolveOgSprite).mockResolvedValueOnce("data:image/png;base64,AAAA");
+    vi.mocked(getDb).mockReturnValue(
+      makeSql({ is_public: true, is_unlisted: false, owner_id: "owner-1" }) as never,
+    );
+
+    await GET(request());
+    expect(imgSrcs(lastRender().element)).toEqual(["data:image/png;base64,AAAA"]);
   });
 });
 

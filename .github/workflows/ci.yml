@@ -1,13 +1,41 @@
 name: CI
 
+# Only binary images are path-ignored. Markdown, docs/, .swarm/, .planning/ and
+# .claude/ stay IN scope on purpose: src/lib/security/__tests__/no-hardcoded-secrets.test.ts
+# scans every tracked text file, and those are exactly where a real secret gets pasted by
+# accident. public/ text files (llms*.txt, sw.js) are read by tests too. The scanner skips
+# these image extensions, and no test reads them.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "public/**/*.png"
+      - "public/**/*.ico"
+      - "public/**/*.jpg"
+      - "public/**/*.jpeg"
+      - "public/**/*.webp"
+      - "public/**/*.gif"
+      - "public/**/*.avif"
   pull_request:
+    paths-ignore:
+      - "public/**/*.png"
+      - "public/**/*.ico"
+      - "public/**/*.jpg"
+      - "public/**/*.jpeg"
+      - "public/**/*.webp"
+      - "public/**/*.gif"
+      - "public/**/*.avif"
+
+# A newer push to the same branch or PR cancels the run it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ci:
     runs-on: ubuntu-latest
+    # A normal run is a few minutes; a hung step should not burn the 6 h default.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

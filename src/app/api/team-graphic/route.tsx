@@ -5,7 +5,8 @@ import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-export const runtime = "edge";
+// Node, not edge: fetches to play.pokemonshowdown.com from edge functions time out in production.
+export const runtime = "nodejs";
 
 /**
  * Cache-Control for the generated PNG.

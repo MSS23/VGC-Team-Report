@@ -421,3 +421,89 @@ describe("getSpeciesWithSpreadData — sitemap species list", () => {
     vi.resetModules();
   });
 });
+
+describe("rankSpeciesUsage — usage hub ranking", () => {
+  const team = (...mons: string[]) => mons.map((m) => `${m} @ Sitrus Berry\nEVs: 252 HP`).join("\n\n");
+
+  it("counts each species once per team, ranks most used first and attaches display names", async () => {
+    const { rankSpeciesUsage } = await import("@/lib/spreads/species-spreads");
+    const ranked = rankSpeciesUsage(
+      [
+        // Incineroar twice in one team still counts once for that team.
+        team("Incineroar", "Rillaboom", "Incineroar"),
+        team("Incineroar", "Rillaboom"),
+        team("Incineroar", "Pelipper"),
+        null,
+        42,
+      ],
+      1,
+    );
+    expect(ranked).toEqual([
+      { slug: "incineroar", species: "Incineroar", count: 3 },
+      { slug: "rillaboom", species: "Rillaboom", count: 2 },
+      { slug: "pelipper", species: "Pelipper", count: 1 },
+    ]);
+  });
+
+  it("drops species below the threshold and breaks count ties by slug", async () => {
+    const { rankSpeciesUsage } = await import("@/lib/spreads/species-spreads");
+    const ranked = rankSpeciesUsage(
+      [team("Rillaboom", "Amoonguss"), team("Rillaboom", "Amoonguss"), team("Pelipper")],
+      2,
+    );
+    expect(ranked.map((s) => s.slug)).toEqual(["amoonguss", "rillaboom"]);
+  });
+
+  it("ignores names outside the species catalogue", async () => {
+    const { rankSpeciesUsage } = await import("@/lib/spreads/species-spreads");
+    expect(rankSpeciesUsage([team("Notamon"), team("Notamon")], 1)).toEqual([]);
+  });
+});
+
+describe("getSpeciesUsage — usage hub data", () => {
+  it("reads only public, non-deleted shares and reports the sampled denominator", async () => {
+    const pastes = [
+      { paste: "Incineroar @ Sitrus Berry\nEVs: 252 HP" },
+      { paste: "Incineroar @ Sitrus Berry\nEVs: 252 HP" },
+      { paste: "Pelipper @ Focus Sash\nEVs: 252 SpA" },
+    ];
+    vi.resetModules();
+    const queries: string[] = [];
+    vi.doMock("@/lib/db", () => ({
+      getDb: () => (strings: TemplateStringsArray) => {
+        queries.push(strings.join("?"));
+        return Promise.resolve(pastes);
+      },
+    }));
+    const mod = await import("@/lib/spreads/species-spreads");
+    const result = await mod.getSpeciesUsage({ minReports: 2 });
+    // Privacy guard: private, unlisted and soft-deleted reports never count.
+    expect(queries).toHaveLength(1);
+    expect(queries[0]).toMatch(/s.is_public = TRUE/);
+    expect(queries[0]).toMatch(/s.deleted_at IS NULL/);
+    expect(result).toEqual({
+      sampledReports: 3,
+      species: [{ slug: "incineroar", species: "Incineroar", count: 2 }],
+      unavailable: false,
+    });
+    vi.doUnmock("@/lib/db");
+    vi.resetModules();
+  });
+
+  it("flags unavailable instead of throwing when the database is down", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/db", () => ({
+      getDb: () => {
+        throw new Error("No database connection string was provided");
+      },
+    }));
+    const mod = await import("@/lib/spreads/species-spreads");
+    await expect(mod.getSpeciesUsage()).resolves.toEqual({
+      sampledReports: 0,
+      species: [],
+      unavailable: true,
+    });
+    vi.doUnmock("@/lib/db");
+    vi.resetModules();
+  });
+});
