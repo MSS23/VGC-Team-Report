@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
+import { cacheDel, cacheSetIfAbsentResult } from "@/lib/cache";
 import { postDiscordWebhook, resolveDiscordWebhook } from "@/lib/discord-webhook";
 import { LINEAR_LABEL_IDS as LABELS, linearFetch } from "@/lib/linear";
 
@@ -192,6 +193,7 @@ function summariseEvent(e: TimelineEvent): string {
  *
  * Deduplication: uses a 1-hour in-memory window per error fingerprint
  * to prevent the same error from flooding Linear with duplicate tickets.
+ * Rage clicks are also deduped per page for 24h across instances via Upstash.
  */
 
 // ── Deduplication ────────────────────────────────────────────────────────────
@@ -224,7 +226,37 @@ function isDuplicate(fingerprint: string): boolean {
   return false;
 }
 
+// ── Cross-instance rage-click dedupe (Upstash) ───────────────────────────────
+// The in-memory window above dies with each serverless instance, so the same
+// noisy page (e.g. number-input spinners on /tools/ev-to-sp) kept opening fresh
+// tickets. Rage clicks only: one ticket per page per cooldown, whoever clicked.
+// Exceptions and other events are never deduped here.
+const RAGECLICK_COOLDOWN_SECONDS = 24 * 60 * 60;
+const MAX_DEDUPE_PATH = 200;
+
+function isRageclick(event: string): boolean {
+  return event === "$rageclick" || event === "rageclick";
+}
+
+/** Lowercased pathname (no query/hash, capped) from `$pathname` or `$current_url`. */
+function rageclickDedupeKey(properties: Record<string, unknown>): string {
+  let path = typeof properties.$pathname === "string" ? properties.$pathname : "";
+  if (!path && typeof properties.$current_url === "string") {
+    try {
+      path = new URL(properties.$current_url).pathname;
+    } catch {
+      path = properties.$current_url;
+    }
+  }
+  path = path.split(/[?#]/)[0].trim().toLowerCase().slice(0, MAX_DEDUPE_PATH) || "unknown";
+  return `posthog-dedupe:rageclick:${path}`;
+}
+
 export async function POST(request: Request) {
+  // Set only when this request acquired a rage-click dedupe key; released in
+  // `finally` unless the Linear issue was created.
+  let dedupeKey: string | null = null;
+  let issueCreated = false;
   try {
     // Verify webhook authenticity using timing-safe comparison to prevent
     // timing side-channel attacks.
@@ -264,6 +296,21 @@ export async function POST(request: Request) {
     const fingerprint = getFingerprint(event, properties);
     if (isDuplicate(fingerprint)) {
       return NextResponse.json({ ok: true, skipped: true, reason: "duplicate within dedup window" });
+    }
+
+    // Claim the page with SET NX *before* creating the issue: two concurrent
+    // deliveries for one page can't both pass, which "set after create" can't
+    // guarantee. If creation then fails, `finally` deletes the key so the next
+    // alert retries instead of being swallowed for 24h. Redis unconfigured =>
+    // "acquired" (no-op key); Redis error => fail open and create anyway.
+    if (isRageclick(event)) {
+      const key = rageclickDedupeKey(properties);
+      const claim = await cacheSetIfAbsentResult(key, RAGECLICK_COOLDOWN_SECONDS).catch(() => "error" as const);
+      if (claim === "exists") {
+        return NextResponse.json({ ok: true, deduped: true });
+      }
+      if (claim === "acquired") dedupeKey = key;
+      else console.warn("PostHog webhook: rage-click dedupe unavailable, creating issue without it");
     }
 
     // Build Linear issue. Fetch session timeline in parallel with title so the
@@ -322,6 +369,7 @@ export async function POST(request: Request) {
     }
 
     const issue = linearRes.data.issueCreate.issue;
+    issueCreated = true;
 
     // Notify Discord if a valid webhook is configured. Non-critical: the
     // helper validates the URL, times out, redacts the token in logs and
@@ -355,6 +403,8 @@ export async function POST(request: Request) {
     // Return 200 even on internal errors so PostHog doesn't auto-disable the
     // webhook destination after repeated non-2xx responses.
     return NextResponse.json({ ok: false, error: "internal" }, { status: 200 });
+  } finally {
+    if (dedupeKey && !issueCreated) await cacheDel(dedupeKey);
   }
 }
 

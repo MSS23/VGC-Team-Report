@@ -4,6 +4,18 @@ vi.mock("@/lib/linear", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/linear")>()),
   linearFetch: vi.fn(),
 }));
+// In-memory stand-in for Upstash SET NX / DEL so dedupe behaves like the real thing.
+const redisStore = new Set<string>();
+vi.mock("@/lib/cache", () => ({
+  cacheSetIfAbsentResult: vi.fn(async (key: string) => {
+    if (redisStore.has(key)) return "exists";
+    redisStore.add(key);
+    return "acquired";
+  }),
+  cacheDel: vi.fn(async (key: string) => {
+    redisStore.delete(key);
+  }),
+}));
 vi.mock("@/lib/discord-webhook", () => ({
   resolveDiscordWebhook: vi.fn(() => null),
   postDiscordWebhook: vi.fn(async () => true),
@@ -11,6 +23,7 @@ vi.mock("@/lib/discord-webhook", () => ({
 
 import { LINEAR_LABEL_IDS, linearFetch } from "@/lib/linear";
 import { postDiscordWebhook, resolveDiscordWebhook } from "@/lib/discord-webhook";
+import { cacheDel, cacheSetIfAbsentResult } from "@/lib/cache";
 import { GET, POST } from "../route";
 
 const TOKEN = "posthog-shared-token-for-tests";
@@ -40,6 +53,9 @@ beforeEach(() => {
   vi.mocked(linearFetch).mockReset();
   vi.mocked(resolveDiscordWebhook).mockReset().mockReturnValue(null);
   vi.mocked(postDiscordWebhook).mockClear();
+  vi.mocked(cacheSetIfAbsentResult).mockClear();
+  vi.mocked(cacheDel).mockClear();
+  redisStore.clear();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("POSTHOG_WEBHOOK_SECRET", TOKEN);
@@ -279,5 +295,97 @@ describe("POST /api/webhooks/posthog — object fields never leak nested content
     const { description } = vi.mocked(linearFetch).mock.calls[0][1] as { description: string };
     expect(description).toContain("| `?` | `$pageview` | Visited `/p` |");
     expect(console.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/webhooks/posthog — per-page rage-click dedupe (Upstash)", () => {
+  const okLinear = () =>
+    // A Response body reads once, so build a fresh one per call.
+    vi.mocked(linearFetch).mockImplementation(async () => new Response(JSON.stringify({
+      data: { issueCreate: { success: true, issue: { identifier: "VGC-20", url: "https://linear.test/VGC-20" } } },
+    })));
+  // Distinct full URLs per call so the module's in-memory window never answers first.
+  const rage = (url: string, extra: Record<string, unknown> = {}) => ({
+    event: "$rageclick",
+    person: { distinct_id: `d${++n}` },
+    properties: { $current_url: url, $session_id: `not-a-uuid-${n}`, ...extra },
+  });
+
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  it("creates an issue for the first rage click on a page, dedupes the next one on that page", async () => {
+    okLinear();
+    const page = `tools/ev-to-sp-${++n}`;
+    const first = await POST(req(rage(`https://site.test/${page.toUpperCase()}?a=1`)));
+    await expect(first.json()).resolves.toMatchObject({ ok: true, issue: { identifier: "VGC-20" } });
+    expect(cacheSetIfAbsentResult).toHaveBeenCalledWith(`posthog-dedupe:rageclick:/${page}`, 86400);
+
+    // Same path, other query/hash/case/user: still one page.
+    const second = await POST(req(rage(`https://site.test/${page}?b=2#x`)));
+    expect(second.status).toBe(200);
+    await expect(second.json()).resolves.toEqual({ ok: true, deduped: true });
+    expect(linearFetch).toHaveBeenCalledTimes(1);
+    expect(postDiscordWebhook).not.toHaveBeenCalled();
+    expect(cacheDel).not.toHaveBeenCalled();
+  });
+
+  it("prefers $pathname over $current_url for the key", async () => {
+    okLinear();
+    await POST(req(rage(`https://site.test/ignored-${++n}`, { $pathname: "/Builder?x=1" })));
+    expect(cacheSetIfAbsentResult).toHaveBeenCalledWith("posthog-dedupe:rageclick:/builder", 86400);
+  });
+
+  it("does not dedupe a rage click on a different page", async () => {
+    okLinear();
+    await POST(req(rage(`https://site.test/page-a-${++n}`)));
+    const res = await POST(req(rage(`https://site.test/page-b-${n}`)));
+    await expect(res.json()).resolves.toMatchObject({ ok: true, issue: { identifier: "VGC-20" } });
+    expect(linearFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("never dedupes exceptions or other events through Redis", async () => {
+    okLinear();
+    await POST(req(exception()));
+    await POST(req(exception()));
+    await POST(req({ event: "$dead_click", properties: { $current_url: `https://site.test/dead-${++n}` } }));
+    expect(linearFetch).toHaveBeenCalledTimes(3);
+    expect(cacheSetIfAbsentResult).not.toHaveBeenCalled();
+  });
+
+  it("fails open when Redis errors or throws, and creates the issue", async () => {
+    okLinear();
+    vi.mocked(cacheSetIfAbsentResult).mockResolvedValueOnce("error");
+    const a = await POST(req(rage(`https://site.test/redis-down-${++n}`)));
+    await expect(a.json()).resolves.toMatchObject({ ok: true, issue: { identifier: "VGC-20" } });
+
+    vi.mocked(cacheSetIfAbsentResult).mockRejectedValueOnce(new Error("ECONNRESET"));
+    const b = await POST(req(rage(`https://site.test/redis-throws-${++n}`)));
+    await expect(b.json()).resolves.toMatchObject({ ok: true, issue: { identifier: "VGC-20" } });
+
+    expect(linearFetch).toHaveBeenCalledTimes(2);
+    expect(console.warn).toHaveBeenCalledTimes(2);
+    // Nothing was acquired, so nothing is released.
+    expect(cacheDel).not.toHaveBeenCalled();
+  });
+
+  it("releases the key when Linear creation fails so the next alert for that page still opens an issue", async () => {
+    const page = `release-${++n}`;
+    vi.mocked(linearFetch).mockResolvedValueOnce(new Response(JSON.stringify({ data: { issueCreate: { success: false } } })));
+    const failed = await POST(req(rage(`https://site.test/${page}?try=1`)));
+    await expect(failed.json()).resolves.toEqual({ ok: false, error: "Linear creation failed" });
+    expect(cacheDel).toHaveBeenCalledWith(`posthog-dedupe:rageclick:/${page}`);
+
+    okLinear();
+    const retry = await POST(req(rage(`https://site.test/${page}?try=2`)));
+    await expect(retry.json()).resolves.toMatchObject({ ok: true, issue: { identifier: "VGC-20" } });
+  });
+
+  it("releases the key when Linear is not configured", async () => {
+    vi.stubEnv("LINEAR_TEAM_ID", "");
+    const page = `unconfigured-${++n}`;
+    await POST(req(rage(`https://site.test/${page}`)));
+    expect(cacheDel).toHaveBeenCalledWith(`posthog-dedupe:rageclick:/${page}`);
   });
 });

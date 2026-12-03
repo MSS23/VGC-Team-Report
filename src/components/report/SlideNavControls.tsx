@@ -220,7 +220,7 @@ export function SlideNavControls({
       }}
       disabled={isFirst}
       aria-label="Previous slide"
-      className="flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] sm:pointer-fine:min-w-0 sm:pointer-fine:min-h-0 sm:w-9 sm:h-9 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all"
+      className="ph-no-rageclick flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] sm:pointer-fine:min-w-0 sm:pointer-fine:min-h-0 sm:w-9 sm:h-9 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all"
     >
       <ChevronLeftIcon width="18" height="18" strokeWidth="2.5" />
     </button>
@@ -241,7 +241,7 @@ export function SlideNavControls({
         onNext();
       }}
       aria-label="Next slide"
-      className="flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] sm:pointer-fine:min-w-0 sm:pointer-fine:min-h-0 sm:w-9 sm:h-9 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-95 transition-all"
+      className="ph-no-rageclick flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] sm:pointer-fine:min-w-0 sm:pointer-fine:min-h-0 sm:w-9 sm:h-9 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-95 transition-all"
     >
       <ChevronRightIcon width="18" height="18" strokeWidth="2.5" />
     </button>
