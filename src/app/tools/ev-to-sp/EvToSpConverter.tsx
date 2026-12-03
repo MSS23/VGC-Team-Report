@@ -164,7 +164,7 @@ export function EvToSpConverter() {
                   onChange={(e) => setEv(key, e.target.value)}
                   aria-label={`${label} EVs`}
                   aria-describedby="ev-sp-budget-status"
-                  className="w-full min-h-11 px-3 py-2 bg-surface border border-border rounded-xl text-sm font-semibold text-text-primary tabular-nums focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
+                  className="ph-no-rageclick w-full min-h-11 px-3 py-2 bg-surface border border-border rounded-xl text-sm font-semibold text-text-primary tabular-nums focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
                 />
               </div>
 
@@ -184,7 +184,7 @@ export function EvToSpConverter() {
                   aria-label={`${label} Stat Points`}
                   aria-invalid={overCap || undefined}
                   aria-describedby="ev-sp-budget-status"
-                  className={`w-full min-h-11 px-3 py-2 bg-surface border rounded-xl text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-accent/40 ${
+                  className={`ph-no-rageclick w-full min-h-11 px-3 py-2 bg-surface border rounded-xl text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-accent/40 ${
                     overCap
                       ? "border-danger text-danger focus:border-danger"
                       : "border-border text-text-primary focus:border-accent"
