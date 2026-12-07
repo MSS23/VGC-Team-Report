@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@clerk/nextjs/server", () => ({
   auth: vi.fn(),
@@ -6,11 +6,24 @@ vi.mock("@clerk/nextjs/server", () => ({
 }));
 vi.mock("@/lib/security/api-guard", () => ({ apiGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
+// The real og-image helper runs here (only its Blob and cache dependencies are
+// stubbed) so the OG test below asserts the Blob delete itself, exactly as
+// src/app/api/user/reports/[shareId]/__tests__/route.test.ts does.
+const ogStore = new Map<string, unknown>();
 vi.mock("@/lib/cache", () => ({
   cacheInvalidatePrefix: vi.fn(async () => undefined),
+  cacheGet: vi.fn(async (k: string) => ogStore.get(k) ?? null),
+  cacheSet: vi.fn(async (k: string, v: unknown) => { ogStore.set(k, v); }),
+  cacheDel: vi.fn(async (k: string) => { ogStore.delete(k); }),
+  cacheSetIfAbsent: vi.fn(async () => true),
+}));
+vi.mock("@vercel/blob", () => ({
+  put: vi.fn(async (path: string) => ({ url: `https://blob.example/${path}` })),
+  del: vi.fn(async () => {}),
 }));
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
+import { del } from "@vercel/blob";
 import { getDb } from "@/lib/db";
 import { DELETE } from "@/app/api/user/delete/route";
 
@@ -67,6 +80,11 @@ async function runDelete(ids: string[]) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  ogStore.clear();
+  process.env.BLOB_READ_WRITE_TOKEN = "test-token";
+});
+afterEach(() => {
+  delete process.env.BLOB_READ_WRITE_TOKEN;
 });
 
 describe("DELETE /api/user/delete — satellite purge (VGC-288)", () => {
@@ -165,5 +183,57 @@ describe("DELETE /api/user/delete — satellite purge (VGC-288)", () => {
     const response = await DELETE(request());
     expect(response.status).toBe(401);
     expect(transactions).toHaveLength(0);
+  });
+});
+
+/**
+ * Regression (VGC-356): deleting the account hard-deleted every share row but
+ * left each report's pre-rendered og:image card live on its public,
+ * constructible Blob URL (og/<shareId>.png) — showing species, items,
+ * abilities, tera types, tournament, placement and creator name of someone who
+ * had just erased their account. The only pointer to the Blob is a 90-day
+ * Redis key that this path never cleared either, so once the rows were gone no
+ * code path could find the card again: the exposure was permanent.
+ */
+describe("DELETE /api/user/delete — og:image cards of destroyed shares (VGC-356)", () => {
+  it("deletes the card Blob of every share the account owned", async () => {
+    await runDelete(SHARE_IDS);
+
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(del).toHaveBeenCalledWith(["og/share-1.png", "og/share-2.png"]);
+  });
+
+  it("deletes the card Blob even when the Redis pointer has already expired", async () => {
+    // nothing seeded in ogStore: the pointer is gone, the Blob is not
+    await runDelete(["share-1"]);
+
+    expect(del).toHaveBeenCalledWith(["og/share-1.png"]);
+  });
+
+  it("clears the Redis card pointer so no stale URL survives the account", async () => {
+    ogStore.set("og:share-1", { url: "https://blob.example/og/share-1.png?v=x", fp: "x" });
+
+    await runDelete(SHARE_IDS);
+
+    expect(ogStore.has("og:share-1")).toBe(false);
+  });
+
+  it("issues no Blob delete for an account that owned no shares", async () => {
+    await runDelete([]);
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it("does not revoke any card when the Clerk deletion aborts the purge", async () => {
+    const { sql } = makeSql(shareRows(SHARE_IDS));
+    vi.mocked(auth).mockResolvedValue({ userId: USER_ID } as never);
+    vi.mocked(clerkClient).mockResolvedValue({
+      users: { deleteUser: vi.fn(async () => { throw new Error("clerk down"); }) },
+    } as never);
+    vi.mocked(getDb).mockReturnValue(sql as never);
+
+    const response = await DELETE(request());
+
+    expect(response.status).toBe(500);
+    expect(del).not.toHaveBeenCalled();
   });
 });
