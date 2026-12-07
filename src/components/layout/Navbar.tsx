@@ -183,7 +183,9 @@ export function Navbar(props: NavbarProps) {
     darkMode, onDarkModeChange,
     genTheme, onGenThemeChange,
     warnings, saveFlash, autoSaveStatus, draftSaveStatus, draftSaveError, onSaveDraft,
-    collaborators, syncStatus,
+    // syncStatus stays in NavbarProps (callers pass it) but is not yet
+    // rendered anywhere, so it is deliberately left undestructured.
+    collaborators,
     isSampleTeam,
     shareStatus, shareButtonText, lastShareResult,
     onShareClick, onReshare, onViewerShare, creatorRequired,
