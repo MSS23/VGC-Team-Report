@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { buildAccountSatellitePurge } from "@/lib/db/purge-satellites";
 import { apiGuard } from "@/lib/security/api-guard";
 import { cacheInvalidatePrefix } from "@/lib/cache";
+import { removeShareOgImages } from "@/lib/sharing/og-image";
 
 export async function DELETE(request: Request) {
   const guard = await apiGuard(request, { rateLimit: { key: "account-delete", max: 2 } });
@@ -135,7 +136,16 @@ export async function DELETE(request: Request) {
 
     await sql.transaction(statements);
 
-    // Step 3: Flush Redis cache (FINAL step)
+    // Step 3: Revoke the pre-rendered og:image cards of the shares just
+    // destroyed. Each card sits on a public, constructible Blob URL
+    // (og/<shareId>.png) whose only index is a 90-day Redis key, so deleting
+    // the rows without this left the cards publicly fetchable — and, once the
+    // rows and the key were gone, unreachable by any code path, i.e. permanent
+    // (VGC-356). Runs after the transaction so cards are only revoked for
+    // content that really went away; failures are logged inside the helper.
+    await removeShareOgImages(shareIds);
+
+    // Step 4: Flush Redis cache (FINAL step)
     for (const id of shareIds) {
       await cacheInvalidatePrefix(`share:${id}`);
     }

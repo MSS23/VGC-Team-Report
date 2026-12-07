@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { I18nProvider } from "@/lib/i18n";
 
 import { useRandomAccent } from "@/hooks/useRandomAccent";
@@ -58,6 +58,7 @@ export function ChangelogContent({ entries }: ChangelogContentProps) {
 
 function ChangelogInner({ entries }: ChangelogContentProps) {
   useRandomAccent();
+  const shouldReduceMotion = useReducedMotion();
 
   const [filter, setFilter] = useState<FilterType>("all");
   const [query, setQuery] = useState("");
@@ -119,9 +120,9 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
       <main className="relative max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 pb-24 sm:pb-20">
         {/* Hero */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
+          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.45 }}
           className="mb-10"
         >
           <div className="flex items-center gap-3 mb-3">
@@ -161,9 +162,9 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
 
         {/* Controls — search + type filter + expand/collapse */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08, duration: 0.4 }}
+          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={shouldReduceMotion ? { duration: 0.1 } : { delay: 0.08, duration: 0.4 }}
           className="mb-8 flex flex-col sm:flex-row gap-3 sm:items-center"
         >
           <div className="relative flex-1">
@@ -265,9 +266,13 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                   <motion.section
                     key={entry.version}
                     id={anchorId}
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.08 + i * 0.04, duration: 0.4 }}
+                    initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                    animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0.1 }
+                        : { delay: 0.08 + i * 0.04, duration: 0.4 }
+                    }
                     className="relative sm:pl-14 scroll-mt-24"
                   >
                     {/* Timeline node. Highlight versions get the accent
@@ -372,7 +377,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.5, duration: 0.4 }}
+          transition={shouldReduceMotion ? { duration: 0.1 } : { delay: 0.5, duration: 0.4 }}
           className="text-center mt-16"
         >
           <p className="text-sm text-text-tertiary mb-4">Have an idea for the next update?</p>

@@ -1,51 +1,87 @@
-# Merge conflicts — run 23-11-26
+# Merge-conflict log — run 07-12-26
 
-## None. Zero conflicts at any stage.
+- Step 0B: branch cut fresh from `origin/main` @062c22c. ahead=0 behind=0. No merge or rebase needed.
+- Step 0B: working tree clean, nothing stashed.
 
-| Stage | Result |
+## PR #99 avoidance (the main conflict story of this run)
+
+Draft PR #99 (`swarm-nightly-2026-11-30` → `main`) is open with 17 commits touching 56 source
+files, none of it on `main`. Rather than discover conflicts at merge time, this run built an
+explicit denylist from `git diff --name-only origin/main...origin/swarm-nightly-2026-11-30`
+and handed it to every Wave 2 agent.
+
+**Six tickets were deliberately NOT implemented** because their target files are in PR #99:
+
+| Ticket | Blocking file |
 |---|---|
-| Step 0A branch cut | `REMOTE_EXISTS=0`, fresh branch from `main` at `10dfd74`. Clean. |
-| Step 0B sync with main | `BEHIND=0` — nothing to bring in. No rebase, no merge needed. |
-| Step 4 commit loop | No conflict markers in any staged file (checked per commit with `grep -lE '^(<<<<<<< \|>>>>>>> )'`). |
-| Step 4 post-commit sync | `git merge origin/main` → "Already up to date." `main` has had **zero commits in 7 days**, so nothing moved under the branch all night. |
-| Step 5 push | All four pushes fast-forward. No rejection, no force, no history rewrite. |
+| VGC-363 | `src/app/champions/[pokemon]/MegaLandingContent.tsx` |
+| VGC-364 | `src/app/explore/spreads/[species]/page.tsx` |
+| VGC-365 part 1 | `src/app/explore/spreads/[species]/page.tsx` |
+| VGC-378 | `src/components/social/CommentSection.tsx`, `api/reactions/[shareId]/route.ts` |
+| VGC-379 | `src/app/api/share/[id]/collaborators/route.ts` |
+| VGC-385–389 root cause | `src/app/api/webhooks/posthog/route.ts` |
 
-No stash was needed: the working tree was clean at Step 0B, and every file
-modified during the run was claimed by a subagent report.
+VGC-366 and VGC-365 were implemented **partially**, scoped to the files PR #99 does not own.
+Each ticket carries a comment naming exactly what remains.
 
-## How conflicts were PREVENTED rather than resolved
+## Known unavoidable conflict
 
-The run's defining constraint was that PRs #91, #92 and #93 are all open,
-unmerged, and cut from this same commit, and own **152 files** between them.
-Every file touched tonight was checked against `.swarm/pr-owned-files.txt` by
-exact-line match before editing, by the orchestrator and again by each
-implementing agent. Nothing tonight touches an owned file.
+`src/app/changelog/data.ts`. PR #99 adds a top entry numbered **5.34**; `main` already has a
+different **5.34**; this run adds **5.35**. All three insert at the top of the same array, so a
+conflict is structural. It is a mechanical resolution (keep all three entries, renumber PR #99's
+to 5.35 and this run's to 5.36, or whatever order the human merges in).
 
-Two cases where that constraint changed the work rather than just filtering it:
+**Recommended merge order: PR #99 first, then this run's PR.**
 
-- **VGC-343** — the ticket's prescribed fix site (`url-codec.ts:140`) is owned by
-  #91, and the normaliser it wanted to reuse (`src/lib/utils/calc-category.ts`)
-  does not exist on `main` at all — it is on unmerged #93. The fix went to the
-  validation boundary in the free `url-codec.schemas.ts` instead, which is
-  arguably where it belonged.
-- **VGC-343's test** — `url-codec.test.ts` is owned by #92, so the regression
-  test went into a new file.
+## Non-hermetic test, and what the gate does about it
 
-File-overlap control across concurrent agents also held: the three implementation
-agents running simultaneously touched disjoint sets (7 i18n locales /
-weekly-digest + share-flow / the secret guard), so no two ever had the same file
-open.
+`src/lib/__tests__/discord-webhook.test.ts:146` ("skips silently when the env var is unset")
+fails in this container because the swarm preflight exports `DISCORD_BUILDS_WEBHOOK` as a real
+env var, which is exactly what the test asserts is absent. Verified both ways:
 
-## The one conflict this branch WILL cause, by necessity
+- with the var set: 21/22 pass
+- `env -u DISCORD_BUILDS_WEBHOOK`: 22/22 pass
 
-`src/app/changelog/data.ts`. Tonight's v5.33 entry is the fourth November entry;
-#91, #92 and #93 add 5.30, 5.31 and 5.32. All four open with identical
-`{` / `date: "November 2026"` lines, so git conflicts **inside one object
-literal** and naive marker deletion produces duplicate keys that will not
-compile.
+Neither the test nor `src/lib/discord-webhook.ts` is modified by this run. **This run's gate
+therefore runs vitest under `env -u DISCORD_BUILDS_WEBHOOK`** — otherwise every commit would be
+rejected for an environmental reason unrelated to its change. This is already tracked as
+VGC-377, which is implemented on PR #99.
 
-This is unavoidable — the Updates-page append is mandatory for the run, and the
-file is append-at-top by design. It is mitigated by the version numbering
-(5.33 collides with nothing) and by merging in date order, which makes every
-resolution a pure prepend. Verified recipe in
-`.swarm/merge-order-plan-23-11-26.md` §3.1.
+## GitHub push protection blocked the first push (resolved, no real secret)
+
+The first `git push` was rejected by GitHub push protection:
+
+```
+—— Stripe API Key ——
+  commit: 9b5b61e
+  path: src/lib/security/__tests__/no-hardcoded-secrets.test.ts:447
+```
+
+**There was no real credential.** Line 447 was an explanatory *comment* in the hardened
+committed-secret guard, and the flagged string was a live-Stripe-style prefix followed by
+twenty-four **zeros**. The comment existed precisely to explain why that string could not be
+used as a positive test fixture (runs of zeros are in the guard's own PLACEHOLDER list, so a
+zero-padded sample proves nothing). GitHub's detector matches the prefix-plus-length shape
+regardless of the payload, so the explanation tripped on the thing it was explaining.
+
+**Resolution:** the comment was reworded to describe the shape in prose rather than spell it
+out, and a note was added telling the next person not to write such a token out in full even as
+an all-zero placeholder. **The push-protection unblock URL was deliberately NOT used** — a
+swarm should never whitelist a secret-shaped finding, even a provably fake one, and rewording
+costs nothing.
+
+Because the branch had **never been pushed** (origin held nothing — the push was rejected
+outright), the offending commit was rewritten rather than patched over: a follow-up commit would
+not have helped, since push protection scans every commit in the push, not just the tip.
+`git reset --mixed c0c6f8e` followed by re-creating the three affected commits. This is within
+the guardrail that permits history rewriting only on a branch never pushed to origin; no
+force-push was used, then or later.
+
+Re-verified after the reword, because this test file scans its own source: cold tsc exit 0,
+`src/lib/security` 66/66 passing.
+
+A broad scan of every file in the branch diff for other scannable vendor-token shapes
+(`ghp_`, `whsec_`, `re_`, `npm_`, `glpat-`, `vercel_blob_rw_`, `AIza`, `xox?-`, `sk-ant-`,
+`AKIA`/`ASIA`, PEM bodies) found nothing new — the only hits were the pre-existing
+all-letters `whsec_test_not_a_real_one` fixture that is already on `main`, and PEM banners
+with no key bodies.

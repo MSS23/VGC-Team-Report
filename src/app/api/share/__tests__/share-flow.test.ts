@@ -13,20 +13,24 @@
  * for this project, the production Neon database. There is no live-database
  * path left: `@/lib/db` is mocked, so DATABASE_URL is never read.
  *
- * The CREATE TABLE below mirrors the real `shares` table — `ensureTable()` in
- * src/lib/db.ts plus src/lib/db/migrations/add-species-column.sql. Keep it in
- * step when the real table changes; a column that exists here but not in Neon
- * (or vice versa) is the one thing this suite cannot catch.
+ * The CREATE TABLE below mirrors the real `shares` table as `ensureTable()` in
+ * src/lib/db.ts builds it. Keep it in step when the real table changes; a
+ * column that exists here but not in Neon (or vice versa) is the one thing
+ * this suite cannot catch. Note there is no `species` column: it was added by
+ * add-species-column.sql and then deliberately dropped by VGC-218
+ * (src/lib/db/migrations/drop-species-column.sql), and no live code path reads
+ * or writes it — every consumer parses species out of `data->>'paste'`.
  *
- * Two past regressions motivate this suite:
+ * Three past regressions motivate this suite:
  *   - 17-05: INSERT column/value mismatch silently corrupted owner_id
  *   - 24-05: dedup SELECT omitted is_unlisted, silently demoting unlisted → private
+ *   - VGC-371: this schema kept a `species` column production had dropped, so the
+ *     suite asserted a shape prod no longer had and could not catch a real drift
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from "vitest";
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 import { PGlite } from "@electric-sql/pglite";
 import { getDb } from "@/lib/db";
-import { extractSpecies } from "@/lib/utils/extract-species";
 
 const SAMPLE_PASTE = `Garchomp @ Life Orb
 Ability: Rough Skin
@@ -90,8 +94,7 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
       owner_id TEXT,
       forked_from_id TEXT,
       deleted_at TIMESTAMPTZ,
-      is_draft BOOLEAN DEFAULT FALSE,
-      species TEXT[] DEFAULT NULL
+      is_draft BOOLEAN DEFAULT FALSE
     )`);
 
     // Neon's tagged-template client, backed by PGlite. Same adapter shape as
@@ -119,10 +122,9 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
   it("INSERT writes all columns correctly — owner_id must not be clobbered", async () => {
     const id = makeId();
     const editToken = makeToken();
-    const species = extractSpecies(SAMPLE_PASTE);
 
     await sql`
-      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, species)
+      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id)
       VALUES (
         ${id},
         ${editToken},
@@ -130,13 +132,12 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
         1,
         false,
         false,
-        ${TEST_OWNER},
-        ${species}
+        ${TEST_OWNER}
       )
     `;
 
     const rows = await sql`
-      SELECT id, edit_token, version, is_public, is_unlisted, owner_id, species,
+      SELECT id, edit_token, version, is_public, is_unlisted, owner_id,
              data->>'creatorName' AS creator_name
       FROM shares WHERE id = ${id}
     `;
@@ -154,11 +155,6 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
     expect(row.is_public).toBe(false);
     expect(row.is_unlisted).toBe(false);
     expect(row.creator_name).toBe(BASE_STATE.creatorName);
-
-    // Species extraction
-    expect(Array.isArray(row.species)).toBe(true);
-    expect(row.species).toContain("Garchomp");
-    expect(row.species).toContain("Flutter Mane");
   });
 
   // ── 2. UPDATE via edit_token ───────────────────────────────────────────────
@@ -167,10 +163,10 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
     const editToken = makeToken();
 
     await sql`
-      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, species)
+      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id)
       VALUES (
         ${id}, ${editToken}, ${JSON.stringify(BASE_STATE)}::jsonb,
-        1, false, false, ${TEST_OWNER}, ${extractSpecies(SAMPLE_PASTE)}
+        1, false, false, ${TEST_OWNER}
       )
     `;
 
@@ -181,8 +177,7 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
           updated_at = NOW(),
           version    = COALESCE(version, 1) + 1,
           is_public  = false,
-          is_unlisted = false,
-          species    = ${extractSpecies(SAMPLE_PASTE)}
+          is_unlisted = false
       WHERE id = ${id} AND edit_token = ${editToken}
     `;
 
@@ -216,10 +211,10 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
 
     // Create an unlisted share
     await sql`
-      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, species)
+      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id)
       VALUES (
         ${id}, ${editToken}, ${JSON.stringify(BASE_STATE)}::jsonb,
-        1, false, true, ${TEST_OWNER}, ${extractSpecies(SAMPLE_PASTE)}
+        1, false, true, ${TEST_OWNER}
       )
     `;
 
@@ -248,8 +243,7 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
           updated_at  = NOW(),
           version     = COALESCE(version, 1) + 1,
           is_public   = ${!!dup.is_public},
-          is_unlisted = ${dup.is_unlisted as boolean},
-          species     = ${extractSpecies(SAMPLE_PASTE)}
+          is_unlisted = ${dup.is_unlisted as boolean}
       WHERE id = ${dup.id}
     `;
 

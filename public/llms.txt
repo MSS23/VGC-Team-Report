@@ -26,7 +26,7 @@ Source: https://pokemonvgcteamreport.com
 ## Key concepts
 
 - **Team report:** A structured document covering a VGC team's six Pokémon builds (moves, item, EVs/IVs, nature, tera type), overall team strategy, matchup plans against common threats, damage calculations, and speed tier comparisons.
-- **SP (Stat Points) vs EVs:** SP is the stat-investment system used by Pokémon Champions (Regulation M-A/M-B/M-C) in place of EVs. The conversion is not 1:1 — the first SP in a stat costs 4 EVs and every SP after that costs 8 (so 32 SP = 248+ EVs). The budget is 66 SP total per Pokémon with a maximum of 32 SP per stat, compared to the 510-EV / 252-per-stat budget of standard VGC formats.
+- **SP (Stat Points) vs EVs:** SP is the stat-investment system used by Pokémon Champions (Regulation M-A/M-B/M-C) in place of EVs. The conversion is not 1:1 — the first SP in a stat costs 4 EVs and every SP after that costs 8, except for the final rung, which is the per-stat cap and is reached early (so 32 SP = 248+ EVs, rather than the 252 the 4-then-8 steps on their own would imply). The budget is 66 SP total per Pokémon with a maximum of 32 SP per stat, compared to the 510-EV / 252-per-stat budget of standard VGC formats.
 - **Regulation / Format:** VGC rotates formats seasonally. Regulation G and Regulation H are recent standard formats. Pokémon Champions Regulations M-A, M-B and M-C (current, Sep 9 – Dec 2 2026) add Mega Evolutions; each is a superset of the last.
 - **PokePaste import:** Reports can be imported from Pokémon Showdown team format text or a pokepast.es URL.
 

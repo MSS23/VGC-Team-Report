@@ -1,67 +1,44 @@
-# Swarm run meta — 2026-11-23 00:10 GMT
+# Swarm run meta — 07-12-2026
 
-- BRANCH: swarm-nightly-2026-11-23
-- REMOTE_EXISTS: 0 (branch created fresh; PUSHED at pre-flight, so history is now published — MERGE-ONLY from here, never rebase)
-- Preflight: LINEAR_API_KEY ✅ | DISCORD_BUILDS_WEBHOOK ✅ | POSTHOG_API_KEY ❌ (skip all run) | VERCEL_TOKEN ❌ (skip Vercel MCP checks)
-Fresh branch cut from main.
+- Branch: `swarm-nightly-2026-12-07`
+- REMOTE_EXISTS at start: 0 (fresh branch, cut from `main` at 062c22c)
+- Rebase allowed until first push; after that merge-only.
+- Ahead of origin/main: 0 · Behind: 0
+- Existing PR for this branch at start: none
+- Working tree clean at Step 0B: yes
+- PostHog credentials: ABSENT from container env (no POSTHOG_API_KEY / POSTHOG_PROJECT_ID) — PostHog pull skipped, see `.swarm/posthog-insights.md`
+- Linear + Discord credentials: present (LINEAR_API_KEY, DISCORD_BUILDS_WEBHOOK)
 
-## Outcome — run 23-11-26
+## Dispatch log
 
-Commits on `swarm-nightly-2026-11-23` (8 total, 0 pushes to main):
-- 2950829  swarm: pre-flight notes
-- dae820e  VGC-343: malformed #data= share link no longer white-screens the report
-- f2d7cef  swarm: research reports and ticket bodies
-- 7d5ba55  VGC-235: share-flow integration test actually runs, never touches a live DB
-- 751ca8c  fix: pin the List-Unsubscribe invariant instead of claiming one-click
-- 74e8f3c  VGC-347: delete 76 orphaned i18n keys from all 7 locale files
-- 57d6083  VGC-350: catch VAPID private keys, unquoted env secrets, abcdef-containing tokens
-- f8f54c1  swarm: update Updates page for November 2026 (v5.33)
+### Board snapshot at Step 1 (via Linear GraphQL, not MCP — see note below)
+- In Progress: **0**
+- Todo: 1 (VGC-136, `no-claude`, skipped)
+- Backlog: 87
+- In Review: **77** ← tickets from prior swarm runs the human has not yet merged/closed
+- Duplicate: 1
 
-Subagents dispatched: 9 of the 25 cap.
-- Wave 1, read-only (5): merge-order/conflict map, Backlog triage vs free-file
-  constraint, C4 security, C1 dead-code/i18n verification, C5 commit review.
-- Wave 2, implementation (4): VGC-343, VGC-347 i18n, VGC-350 + guard gaps,
-  and a combined List-Unsubscribe / share-flow-DB agent.
+### Linear access note
+The attached **Linear MCP server is authenticated to a different workspace** ("Atlaria"/ADV)
+and cannot see the VGC team at all (`list_teams` returns only Atlaria; `list_issues` returns
+empty). The `LINEAR_API_KEY` env var *does* reach team `VGC` (viewer = Manraj Sidhu), so every
+Linear read and write this run goes through the GraphQL API directly, the same path
+`.claude/scripts/linear.sh` uses. Worth reconnecting the MCP integration to the right
+workspace — a Backlog ticket is filed for this.
 
-Budget deliberately underspent. The constraint on this run was never agent
-capacity — it was that 152 files are owned by three unmerged PRs and most
-actionable tickets say so in their own descriptions. Dispatching 15 more agents
-would have produced either duplicate work or conflicts. Research breadth was
-cut for the same reason: the board already carries 76 `auto-research` Backlog
-tickets against three unreviewed PRs, so adding more findings would have
-deepened the exact problem VGC-265 and VGC-342 are filed about. Budget went to
-shipping and to the merge plan instead.
-
-Gate at end of run: cold tsc 0 · 803 tests / 84 files (from 795) · eslint 0
-errors · build clean.
-
-## Linear actions taken
-
-Moved to In Review (never Done — that is the human's call after merging):
-- VGC-343, VGC-347, VGC-350
-
-Commented, state deliberately unchanged:
-- VGC-235 (already Done — follow-up work recorded, not reopened)
-- VGC-213, VGC-222 (webhook handler audited healthy; only the dashboard
-  re-enable remains, so no duplicate filed)
-- VGC-351 (premise needs a `next` carve-out; still correct for the other 22)
-- VGC-305 (unanswerable from a shallow clone; rotation is the only close)
-- VGC-265, VGC-342 (the merge plan, with the live privacy leak on #93 called out)
-- VGC-318 (correction: #93 already implements it; not blocked)
-
-Filed in Backlog with `auto-research` (9):
-- VGC-354 [P1] next GHSA-f3mh reaches 6 edge routes, in-range patch
-- VGC-355 Clerk webhook permanent-misconfig retry loop
-- VGC-356 private report leaves a public og:image blob
-- VGC-357 Clerk webhook logs a user email
-- VGC-358 promote applyPrivateFieldRedaction to one call site
-- VGC-359 RFC 8058 unsubscribe endpoint + two divergent opt-out stores
-- VGC-360 setTimeout(50) latent CI flake
-- VGC-361 coverage charts / comments English-only in 6 locales
-- VGC-362 shares.species missing from ensureTable()
-
-PostHog-sourced tickets filed: 0 — no PostHog credentials in this container.
-
-PR: https://github.com/MSS23/VGC-Team-Report/pull/94 (DRAFT)
-Discord: posted to #builds via DISCORD_BUILDS_WEBHOOK, HTTP 204.
-Pushes to `main`: 0. origin/main is still 10dfd74, untouched all night.
+### Deliberate deviations from the stored prompt, and why
+1. **Wave 1 trimmed from 13 agents to 8.** R1+R2 merged into one competitor teardown,
+   R3+R4 into one community-sentiment pass, R6+R7 into one SEO/AEO pass; R5 (mobile share
+   patterns) and R8 (a11y audit) dropped. Reasons: `.swarm/` already holds 203 reports from
+   prior runs covering this exact ground; a11y is already represented by two concrete,
+   actionable tickets (VGC-363, VGC-366) that this run *implements* rather than re-audits;
+   and the backlog is 87 deep with 77 In Review, so GOAL B has sharply diminishing returns
+   against GOAL A. The freed budget went to Wave 2 implementation.
+2. **L0 triage run inline, not delegated.** The full board was read directly, so the
+   dispatch costs nothing and the orchestrator keeps complete context. Explicitly permitted
+   by the prompt's budget note.
+3. **Implementation subagents run `tsc --noEmit --incremental false` + `vitest run`, not
+   `next build`.** 12+ concurrent Next builds on one container thrash CPU and risk OOM. The
+   authoritative gate is unchanged and never skipped: Step 4's sequential commit loop runs
+   the full lint → cold tsc → vitest → build on the *integrated* tree before every single
+   commit, which is strictly stronger than each agent building its own isolated tree.

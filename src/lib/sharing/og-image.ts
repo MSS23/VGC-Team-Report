@@ -80,6 +80,32 @@ export async function removeShareOgImage(shareId: string): Promise<void> {
   await cacheDel(cardKey(shareId));
 }
 
+/** Blob's /delete takes many paths per call; keep each request small. */
+const REMOVE_BATCH_SIZE = 100;
+
+/**
+ * Revoke the cards for many shares at once (account deletion / bulk purge).
+ *
+ * Deletion goes by the path derived from the share id, never by the Redis
+ * pointer: these shares are being destroyed, so after this runs there is no
+ * row and no pointer left that could ever find the Blob again. `del` ignores
+ * paths that hold no blob, so ids that never had a card cost nothing, and
+ * every id is passed — a report that was public at some point may still have
+ * a card even if its row now reads private.
+ */
+export async function removeShareOgImages(shareIds: string[]): Promise<void> {
+  if (!ogImageEnabled() || shareIds.length === 0) return;
+  for (let i = 0; i < shareIds.length; i += REMOVE_BATCH_SIZE) {
+    const batch = shareIds.slice(i, i + REMOVE_BATCH_SIZE);
+    try {
+      await del(batch.map(blobPath));
+    } catch (err) {
+      console.error("og image batch delete failed:", err);
+    }
+  }
+  await Promise.all(shareIds.map((shareId) => cacheDel(cardKey(shareId))));
+}
+
 /**
  * Render and store the card for a share in its current state. Private reports
  * lose any card they had, since the Blob URL is public.

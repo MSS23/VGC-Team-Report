@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useAuth, useUser, SignInButton } from "@clerk/nextjs";
 import { useSessionId } from "@/hooks/useSessionId";
 import { useTranslation } from "@/lib/i18n";
@@ -61,6 +61,7 @@ export function ReportCard({
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   const sessionId = useSessionId();
+  const shouldReduceMotion = useReducedMotion();
 
   const initialLikes = report.likeCount ?? (report.reactionCounts
     ? Object.values(report.reactionCounts).reduce((sum, c) => sum + c, 0)
@@ -147,10 +148,17 @@ export function ReportCard({
     <motion.a
       href={`/s/${report.id}`}
       className="relative block bg-surface rounded-xl border border-border shadow-sm hover:shadow-md hover:border-accent/30 overflow-hidden group card-hover"
-      variants={{
-        hidden: { opacity: 0, y: 12 },
-        visible: { opacity: 1, y: 0 },
-      }}
+      variants={
+        shouldReduceMotion
+          ? {
+              hidden: { opacity: 0 },
+              visible: { opacity: 1 },
+            }
+          : {
+              hidden: { opacity: 0, y: 12 },
+              visible: { opacity: 1, y: 0 },
+            }
+      }
     >
       {report.tags?.regulation && (
         <span

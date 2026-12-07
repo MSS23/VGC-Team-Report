@@ -36,8 +36,26 @@ export function parseArgs(argv) {
     } else throw new Error(`Unknown argument: ${arg}`);
   }
   let steps = only ? STEP_NAMES.filter((s) => only.includes(s)) : [...STEP_NAMES];
-  if (noBuild) steps = steps.filter((s) => s !== "build");
+  if (noBuild) {
+    const kept = steps.filter((s) => s !== "build");
+    if (steps.length > 0 && kept.length === 0) {
+      throw new Error(`--no-build cancels every step selected by --only (${steps.join(", ")}): nothing would run`);
+    }
+    steps = kept;
+  }
   return { steps, clean };
+}
+
+/** Exit code for a finished run. A run that executed no steps is never a pass. */
+export function exitCode(results) {
+  if (results.length === 0) return 2;
+  return results.every((r) => r.ok) ? 0 : 1;
+}
+
+/** What --clean will actually do once the steps are resolved: "off" | "clean" | "noop". */
+export function cleanMode({ steps, clean }) {
+  if (!clean) return "off";
+  return steps.includes("build") ? "clean" : "noop";
 }
 
 const tsbuildinfos = () => new Set(readdirSync(ROOT).filter((f) => f.endsWith(".tsbuildinfo")));
@@ -78,7 +96,9 @@ function main() {
   }
   const skipped = opts.steps.slice(results.length);
   if (skipped.length) console.log(`(not run: ${skipped.join(", ")})`);
-  process.exit(results.every((r) => r.ok) ? 0 : 1);
+  if (cleanMode(opts) === "noop") console.log("[check] --clean: nothing to clean (the build step did not run)");
+  if (results.length === 0) console.error("[check] no steps ran — this is NOT a pass. Check your --only/--no-build flags.");
+  process.exit(exitCode(results));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

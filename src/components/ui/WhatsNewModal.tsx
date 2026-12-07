@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 
 const STORAGE_KEY = "vgc-whats-new-v10";
 const RETURNING_KEY = "vgc-has-visited";
@@ -58,6 +58,7 @@ export function WhatsNewModal() {
   const [show, setShow] = useState(false);
   const [isNewUser, setIsNewUser] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     const seen = localStorage.getItem(STORAGE_KEY);
@@ -139,9 +140,11 @@ export function WhatsNewModal() {
       >
         <motion.div
           className="relative bg-surface border border-border rounded-2xl shadow-2xl max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
+          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 20 }}
+          animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+          transition={
+            shouldReduceMotion ? { duration: 0.1 } : { duration: 0.3, ease: "easeOut" }
+          }
         >
           {/* Close button */}
           <button

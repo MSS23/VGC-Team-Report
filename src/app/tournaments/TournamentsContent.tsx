@@ -203,7 +203,10 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
 
 export function TournamentsContent() {
   const posthog = usePostHog();
-  useRandomAccent(posthog);
+  // No dependencies: the palette is a post-mount one-shot. Passing `posthog`
+  // re-rolled it when the deferred import resolved, flashing a new accent
+  // colour shortly after load (VGC-366).
+  useRandomAccent();
   useEffect(() => {
     posthog?.capture("tournaments_page_visited");
   }, [posthog]);
