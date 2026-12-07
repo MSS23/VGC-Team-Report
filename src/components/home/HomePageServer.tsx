@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { I18nProvider } from "@/lib/i18n";
 import { resolveSlug } from "@/lib/utils/sprite-slug";
+import { HomeLandingShell } from "./HomeLandingShell";
 import HomePageClient from "./HomePageClient";
 
 const POKEMON_SPRITES = ["kangaskhan-mega", "salamence-mega", "incineroar", "charizard-megay", "groudon-primal", "metagross-mega"];
@@ -14,7 +15,13 @@ export function HomePageServer() {
   // policy requires the described content to be visible. /faq owns the
   // visible Q&A and the HowTo steps, and carries the matching schema.
   return <I18nProvider>
-    <Suspense fallback={<p role="status" className="p-8 text-center text-text-secondary">Loading team builder...</p>}>
+    {/* VGC-369: `useHomePage` reads useSearchParams, which throws
+        BailoutToCSRError during a static prerender and unwinds to this
+        boundary — so whatever sits in `fallback` IS the homepage's server
+        HTML. It used to be one 85-character paragraph; HomeLandingShell
+        makes it a real document (h1, intro, nav anchors). It is still a
+        fallback, discarded as soon as the client tree hydrates. */}
+    <Suspense fallback={<HomeLandingShell sprites={<LandingSprites />} steps={<LandingSteps />} />}>
       <HomePageClient sprites={<LandingSprites />} steps={<LandingSteps />} feedback={<LandingFeedback />} />
     </Suspense>
   </I18nProvider>;
