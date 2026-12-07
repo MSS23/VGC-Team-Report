@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { I18nProvider } from "@/lib/i18n";
 
@@ -56,6 +56,7 @@ export function FeedbackContent() {
 function FeedbackInner() {
   const { isLoaded, isSignedIn } = useAuth();
   useRandomAccent();
+  const shouldReduceMotion = useReducedMotion();
 
   const [type, setType] = useState<string>("feature");
   const [title, setTitle] = useState("");
@@ -123,8 +124,8 @@ function FeedbackInner() {
         ) : !isSignedIn ? (
           <motion.div
             className="text-center py-16"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
           >
             <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-5">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
@@ -144,15 +145,19 @@ function FeedbackInner() {
         ) : submitted ? (
           <motion.div
             className="text-center py-16"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4 }}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+            transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.4 }}
           >
             <motion.div
               className="w-20 h-20 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-6 border-2 border-emerald-500/20"
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.1 }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { scale: 0, rotate: -180 }}
+              animate={shouldReduceMotion ? { opacity: 1 } : { scale: 1, rotate: 0 }}
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0.1 }
+                  : { type: "spring", stiffness: 200, damping: 15, delay: 0.1 }
+              }
             >
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500">
                 <polyline points="20 6 9 17 4 12" />
@@ -175,7 +180,11 @@ function FeedbackInner() {
             </div>
           </motion.div>
         ) : (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <motion.div
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.5 }}
+          >
             {/* Hero */}
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl bg-accent-surface flex items-center justify-center">
@@ -201,9 +210,13 @@ function FeedbackInner() {
                   type="button"
                   onClick={() => setType(t.value)}
                   aria-pressed={type === t.value}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15 + i * 0.05, duration: 0.35 }}
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0.1 }
+                      : { delay: 0.15 + i * 0.05, duration: 0.35 }
+                  }
                   className={`flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl border-2 transition-all cursor-pointer ${
                     type === t.value
                       ? `${t.activeColor} shadow-sm`
@@ -233,7 +246,7 @@ function FeedbackInner() {
               }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 0.3, duration: 0.4 }}
+              transition={shouldReduceMotion ? { duration: 0.1 } : { delay: 0.3, duration: 0.4 }}
             >
               {/* Title */}
               <div>
@@ -318,8 +331,8 @@ function FeedbackInner() {
               {/* Error */}
               {error && (
                 <motion.p
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                   role="alert"
                   className="text-sm text-danger font-bold px-3 py-2 bg-danger/10 border border-danger/20 rounded-lg"
                 >

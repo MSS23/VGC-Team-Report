@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { I18nProvider, useTranslation } from "@/lib/i18n";
 
@@ -42,7 +42,12 @@ export function CreatorProfileWrapper({ name }: { name: string }) {
 function CreatorProfileInner({ name }: { name: string }) {
   const { t } = useTranslation();
   const posthog = usePostHog();
-  useRandomAccent(name, posthog);
+  // Only `name` re-rolls the palette: a new creator page deserves a new accent.
+  // `posthog` must NOT be a dependency — it is a deferred import, so its
+  // identity changes when it resolves and the palette visibly re-rolled
+  // moments after load (VGC-366).
+  useRandomAccent(name);
+  const shouldReduceMotion = useReducedMotion();
   useEffect(() => { posthog?.capture("creator_profile_visited", { creator_name: name }); }, [name, posthog]);
   const [data, setData] = useState<CreatorData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -99,7 +104,11 @@ function CreatorProfileInner({ name }: { name: string }) {
             </div>
           </div>
         ) : (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          <motion.div
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.4 }}
+          >
             <div className="relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-br from-accent/15 via-accent/5 to-transparent" />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />

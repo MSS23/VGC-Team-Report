@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
 
@@ -23,13 +23,14 @@ export function ExploreEmpty({
   onClearFilters,
 }: ExploreEmptyProps) {
   const { t } = useTranslation();
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <motion.div
       className="flex flex-col items-center justify-center py-20 text-center"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+      animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+      transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.4 }}
     >
       <img
         src={SUBSTITUTE_URL}
