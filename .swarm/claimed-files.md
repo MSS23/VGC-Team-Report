@@ -1,48 +1,21 @@
-package-lock.json
-package.json
-public/llms-full.txt
-src/app/api/cleanup/route.ts
-src/app/api/oembed/route.ts
-src/app/api/share/__tests__/route.test.ts
-src/app/api/share/route.ts
-src/app/api/team-graphic/__tests__/route.test.ts
-src/app/api/team-graphic/route.tsx
-src/app/api/user/delete/__tests__/route.test.ts
-src/app/api/user/delete/route.ts
-src/app/globals.css
-src/app/s/[id]/__tests__/metadata.test.ts
-src/app/s/[id]/page.tsx
-src/app/sitemap.ts
-src/components/compare/CompareContent.tsx
-src/components/report/MatchupPlanSlide.tsx
-src/components/report/PokemonSprite.tsx
-src/components/report/TeamReport.tsx
-src/components/report/TeamStats.tsx
-src/components/report/TournamentMode.tsx
-src/components/report/TypeBadge.tsx
-src/components/report/__tests__/PokemonSprite.test.tsx
-src/components/report/__tests__/TypeBadge.test.tsx
-src/components/ui/PdfExport.tsx
-src/components/ui/ShareViewCTA.tsx
-src/components/ui/__tests__/ShareViewCTA.test.tsx
-src/lib/analysis/__tests__/sp-docs-drift.test.ts
-src/lib/analysis/__tests__/spread-builder.test.ts
-src/lib/analysis/spread-builder.ts
-src/lib/data/__tests__/pkmn-dex-fallback.test.ts
-src/lib/data/pkmn-dex-fallback.ts
-src/lib/db/__tests__/purge-satellites.test.ts
-src/lib/db/purge-satellites.ts
-src/lib/explore/__tests__/chronological-cursor.test.ts
-src/lib/explore/chronological-cursor.ts
-src/lib/parser/__tests__/showdown-parser.test.ts
-src/lib/parser/showdown-parser.ts
-src/lib/security/__tests__/api-guard.test.ts
-src/lib/security/api-guard.ts
-src/lib/types/pokemon.ts
-src/lib/utils/__tests__/effective-form.test.ts
-src/lib/utils/__tests__/random-accent.test.ts
-src/lib/utils/__tests__/sprite-url.test.ts
-src/lib/utils/effective-form.ts
-src/lib/utils/random-accent.ts
-src/lib/utils/sprite-url.ts
-src/lib/utils/type-colors.ts
+# Claimed-files manifest — run 07-12-26
+
+Every file each Wave 2 agent reported changing. Anything in `git status` that is NOT here was
+to be stashed and logged as unclaimed.
+
+| Agent | Ticket | Files |
+|---|---|---|
+| W-A | VGC-371 | `src/app/api/share/__tests__/share-flow.test.ts` |
+| W-B | VGC-356 | `src/lib/sharing/og-image.ts`, `src/lib/sharing/__tests__/og-image.test.ts`, `src/app/api/user/delete/route.ts`, `src/app/api/user/delete/__tests__/route.test.ts` |
+| W-C | VGC-369 | `src/components/home/HomeLandingShell.tsx` (new), `src/components/home/HomePageServer.tsx`, `src/components/home/__tests__/HomeLandingShell.ssr.test.tsx` (new) |
+| W-D | VGC-372 | `public/llms-full.txt`, `public/llms.txt` |
+| W-F | VGC-366 | `src/app/changelog/ChangelogContent.tsx`, `src/app/dashboard/profile/page.tsx`, `src/app/feedback/FeedbackContent.tsx`, `src/app/tournaments/TournamentsContent.tsx`, `src/components/explore/ExploreEmpty.tsx`, `src/components/explore/ReportCard.tsx`, `src/components/social/CreatorProfile.tsx`, `src/components/ui/WhatsNewModal.tsx`, `src/hooks/useRandomAccent.ts` (comment only), `src/hooks/__tests__/useRandomAccent.test.ts` |
+| W-G | VGC-365 pt2 | `src/app/faq/__tests__/page.test.tsx` (new) |
+| W-H | VGC-367 | `tsconfig.json`, `src/components/layout/Navbar.tsx`, `src/hooks/useSlideSystem.ts`, `src/components/report/MatchupPlanSlide.tsx` |
+| W-I | — | `src/lib/security/__tests__/no-hardcoded-secrets.test.ts` |
+| W-J | — | `src/components/ui/TeamCardExport.tsx`, `src/components/ui/__tests__/TeamCardExport.test.tsx` (new) |
+| W-K | — | `scripts/check.mjs`, `scripts/__tests__/check.test.mjs` |
+| orchestrator | — | `src/app/changelog/data.ts`, `.swarm/**` |
+
+Agents that changed NOTHING, deliberately: the 8 Wave 1 auditors (read-only by brief, reports
+only). W-E (VGC-236) was never dispatched — see `.swarm/run-meta.md`.
