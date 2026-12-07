@@ -16,6 +16,22 @@ export interface ChangelogEntry {
 
 export const ENTRIES: ChangelogEntry[] = [
   {
+    date: "December 2026",
+    version: "5.35",
+    title: "Private Cards Come Down, Team Cards Show Your Team & a Readable Home Page",
+    emoji: "\u{1F512}",
+    highlight: true,
+    items: [
+      { type: "fixed", text: "Making a report private now also takes down its link-preview card, and deleting your account takes down the cards for every report you had. Until now that preview image — your species, held items, abilities, Tera types, tournament and placement — stayed publicly fetchable at its own fixed address after you switched a report to private or closed your account, so anyone who still had the link could keep pulling up a report you thought you had locked down." },
+      { type: "fixed", text: "Team Card downloads now show your Pokémon again. Every sprite on the card was requested the wrong way and came back broken, so the card you downloaded — and the preview in the share dialog — had six blank boxes where your team should be." },
+      { type: "improved", text: "The home page now sends real content straight from the server: the title, a short description of what the tool does, and links to Explore, the Champions guides, Compare and the rest of the site. Before this, anyone or anything that could not run the site's JavaScript — including search engines and AI assistants — saw a blank page with a single loading line. Pasting a team works exactly as before." },
+      { type: "improved", text: "If you have asked your device to reduce motion, most of the site now respects it. The changelog, the feedback form, creator pages, the team cards on Explore and the What's New popup now fade in gently instead of sliding, spinning or springing into place. A couple of pages, including the Mega guides and the main Explore grid, are still being updated. Separately, creator and tournament pages no longer flash a second accent colour a moment after they finish loading." },
+      { type: "fixed", text: "The reference pages we publish for AI assistants no longer give a single rounding rule for turning EVs into Stat Points, which came out one point short at the very top of the scale. They now say plainly that the last step is the cap: a stat with 248 EVs or more is worth the full 32 SP, exactly as the converter on the site has always worked." },
+      { type: "improved", text: "The step-by-step guide to sharing a team on the FAQ page is now pinned as machine-readable, so search engines and AI assistants can quote the exact steps when someone asks how to share a VGC team. Nothing changes on screen — this only affects how the page is understood by software." },
+      { type: "improved", text: "Internal safety work with no visible change: the check that stops credentials ever being committed now also catches secrets hidden as fallback values, private-key files, keys tucked inside config files, and tokens from eleven more services it used to walk straight past. Our pre-release check script can no longer report success without actually running its checks, the TypeScript compiler now catches unused code automatically, and a database test that was looking for a column the live site stopped using months ago now matches what the site actually saves." },
+    ],
+  },
+  {
     date: "November 2026",
     version: "5.34",
     title: "Most-Used Pokémon",
