@@ -11,22 +11,27 @@
  * not providing, while a local run with a real DATABASE_URL inserted
  * `owner_id = "vitest-share-flow-owner"` rows into whatever that pointed at —
  * for this project, the production Neon database. There is no live-database
- * path left: `@/lib/db` is mocked, so DATABASE_URL is never read.
+ * path left: `@/lib/db` is mocked, and the real `ensureTable()` is handed an
+ * explicit PGlite client, so DATABASE_URL is never read.
  *
- * The CREATE TABLE below mirrors the real `shares` table — `ensureTable()` in
- * src/lib/db.ts plus src/lib/db/migrations/add-species-column.sql. Keep it in
- * step when the real table changes; a column that exists here but not in Neon
- * (or vice versa) is the one thing this suite cannot catch.
+ * VGC-396: the schema below is NOT restated by hand any more. `beforeAll` runs
+ * the real `ensureTable()` from src/lib/db.ts against PGlite, so the fixture is
+ * byte-for-byte the schema a fresh Neon database gets. A column added to (or
+ * removed from) `ensureTable()` shows up here with no edit, which is what the
+ * previous hand-written CREATE TABLE could not do — it had grown a `species`
+ * column that production dropped under VGC-218 and was missing the
+ * `search_vector` column that every share write actually sets.
  *
- * Two past regressions motivate this suite:
+ * Three past regressions motivate this suite:
  *   - 17-05: INSERT column/value mismatch silently corrupted owner_id
  *   - 24-05: dedup SELECT omitted is_unlisted, silently demoting unlisted → private
+ *   - 14-12: fixture schema had drifted from ensureTable() in both directions
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from "vitest";
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 import { PGlite } from "@electric-sql/pglite";
 import { getDb } from "@/lib/db";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { weightedSearchVector } from "@/lib/api/search-vector";
 
 const SAMPLE_PASTE = `Garchomp @ Life Orb
 Ability: Rough Skin
@@ -58,6 +63,16 @@ const BASE_STATE = {
   tournamentName: "Test Regional",
 };
 
+/** Same shape route.ts hands to weightedSearchVector on every share write. */
+function searchFields(state: typeof BASE_STATE) {
+  return {
+    creator: state.creatorName,
+    tournament: state.tournamentName,
+    paste: state.paste,
+    summary: state.teamSummary,
+  };
+}
+
 function makeId(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   const bytes = new Uint8Array(8);
@@ -73,36 +88,55 @@ function makeToken(): string {
 
 const db = new PGlite();
 
+/** Statements ensureTable() logged as skipped, i.e. SQL PGlite refused. */
+const skippedStatements: string[] = [];
+
 describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
   let sql: ReturnType<typeof getDb>;
 
   beforeAll(async () => {
-    await db.exec(`CREATE TABLE shares (
-      id TEXT PRIMARY KEY,
-      edit_token TEXT NOT NULL,
-      data JSONB NOT NULL,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      updated_at TIMESTAMPTZ DEFAULT NOW(),
-      version INTEGER DEFAULT 1,
-      is_public BOOLEAN DEFAULT FALSE,
-      is_unlisted BOOLEAN NOT NULL DEFAULT FALSE,
-      view_count INTEGER DEFAULT 0,
-      owner_id TEXT,
-      forked_from_id TEXT,
-      deleted_at TIMESTAMPTZ,
-      is_draft BOOLEAN DEFAULT FALSE,
-      species TEXT[] DEFAULT NULL
-    )`);
+    // Lazy like Neon's client: a query runs only when awaited, so a nested
+    // fragment (e.g. weightedSearchVector) is inlined into its parent instead
+    // of being stringified as a Promise.
+    type Fragment = { strings: TemplateStringsArray; values: unknown[] };
+    const compile = (f: Fragment, params: unknown[]): string => f.strings.reduce((text, chunk, i) => {
+      if (i === 0) return chunk;
+      const value = f.values[i - 1];
+      if (value && typeof value === "object" && "strings" in value) {
+        return text + compile(value as Fragment, params) + chunk;
+      }
+      params.push(value);
+      return text + `$${params.length}` + chunk;
+    }, "");
 
-    // Neon's tagged-template client, backed by PGlite. Same adapter shape as
-    // the collaboration and quick-share postgres tests.
-    vi.mocked(getDb).mockReturnValue((async (strings: TemplateStringsArray, ...values: unknown[]) => {
-      const query = strings.reduce((acc, fragment, i) => acc + (i ? `$${i}` : "") + fragment, "");
-      return (await db.query(query, values)).rows;
-    }) as never);
+    const adapter = ((strings: TemplateStringsArray, ...values: unknown[]) => {
+      const fragment: Fragment & PromiseLike<unknown[]> = {
+        strings,
+        values,
+        then(resolve, reject) {
+          const params: unknown[] = [];
+          const query = compile(fragment, params);
+          return db.query(query, params).then((r) => r.rows).then(resolve, reject);
+        },
+      };
+      return fragment;
+    }) as never;
 
+    vi.mocked(getDb).mockReturnValue(adapter);
     sql = getDb();
-  }, 30000);
+
+    // Derive the fixture from the real provisioner rather than restating it.
+    // `@/lib/db` is mocked for getDb, so reach past the mock for ensureTable;
+    // the explicit client means its own getDb() is never called.
+    const { ensureTable } = await vi.importActual<typeof import("@/lib/db")>("@/lib/db");
+    const warn = vi.spyOn(console, "warn").mockImplementation((...args: unknown[]) => {
+      if (String(args[0]).startsWith("Migration statement skipped")) {
+        skippedStatements.push(args.map(String).join(" "));
+      }
+    });
+    await ensureTable(adapter);
+    warn.mockRestore();
+  }, 120000);
 
   // Each test owns the table outright: the dedup SELECT below is reproduced
   // verbatim from route.ts, so it must not be able to match a row another test
@@ -115,14 +149,36 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
     await db.close();
   });
 
+  // ── 0. The fixture really is ensureTable()'s schema ────────────────────────
+  it("provisions the fixture from ensureTable() with no statement skipped", () => {
+    // A skipped statement means PGlite refused SQL that Neon accepts, which
+    // would silently hand the tests below a different schema from production.
+    expect(skippedStatements).toEqual([]);
+  });
+
+  it("gives shares exactly the columns ensureTable() defines — no hand-maintained copy", async () => {
+    const rows = await db.query<{ column_name: string }>(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'shares' ORDER BY column_name"
+    );
+    const columns = rows.rows.map((r) => r.column_name);
+    // Every column the /api/share write path touches must be present.
+    expect(columns).toEqual(expect.arrayContaining([
+      "id", "edit_token", "data", "created_at", "updated_at", "version",
+      "is_public", "is_unlisted", "view_count", "owner_id", "forked_from_id",
+      "deleted_at", "is_draft", "search_vector",
+    ]));
+    // VGC-218 dropped shares.species; nothing reads or writes it. If it comes
+    // back, the write amplification that migration removed is back with it.
+    expect(columns).not.toContain("species");
+  });
+
   // ── 1. INSERT ──────────────────────────────────────────────────────────────
   it("INSERT writes all columns correctly — owner_id must not be clobbered", async () => {
     const id = makeId();
     const editToken = makeToken();
-    const species = extractSpecies(SAMPLE_PASTE);
 
     await sql`
-      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, species)
+      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, search_vector)
       VALUES (
         ${id},
         ${editToken},
@@ -131,12 +187,14 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
         false,
         false,
         ${TEST_OWNER},
-        ${species}
+        ${weightedSearchVector(sql, searchFields(BASE_STATE))}
       )
     `;
 
     const rows = await sql`
-      SELECT id, edit_token, version, is_public, is_unlisted, owner_id, species,
+      SELECT id, edit_token, version, is_public, is_unlisted, owner_id,
+             search_vector::text AS search_vector,
+             search_vector @@ to_tsquery('english', 'garchomp') AS paste_searchable,
              data->>'creatorName' AS creator_name
       FROM shares WHERE id = ${id}
     `;
@@ -155,22 +213,26 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
     expect(row.is_unlisted).toBe(false);
     expect(row.creator_name).toBe(BASE_STATE.creatorName);
 
-    // Species extraction
-    expect(Array.isArray(row.species)).toBe(true);
-    expect(row.species).toContain("Garchomp");
-    expect(row.species).toContain("Flutter Mane");
+    // search_vector is written, and written with the production weights
+    // (creator/tournament A, paste B, summary C). The old fixture had no such
+    // column, so this whole class of mismatch was invisible (VGC-396).
+    expect(row.paste_searchable).toBe(true);
+    expect(row.search_vector).toMatch(/'creator':\d+A/);
+    expect(row.search_vector).toMatch(/'region':\d+A/);
+    expect(row.search_vector).toMatch(/'garchomp':\d+B/);
+    expect(row.search_vector).toMatch(/'summari':\d+C/);
   });
 
   // ── 2. UPDATE via edit_token ───────────────────────────────────────────────
-  it("UPDATE via edit_token: owner_id not clobbered, version increments, data updates", async () => {
+  it("UPDATE via edit_token: owner_id not clobbered, version increments, data and search_vector update", async () => {
     const id = makeId();
     const editToken = makeToken();
 
     await sql`
-      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, species)
+      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, search_vector)
       VALUES (
         ${id}, ${editToken}, ${JSON.stringify(BASE_STATE)}::jsonb,
-        1, false, false, ${TEST_OWNER}, ${extractSpecies(SAMPLE_PASTE)}
+        1, false, false, ${TEST_OWNER}, ${weightedSearchVector(sql, searchFields(BASE_STATE))}
       )
     `;
 
@@ -182,12 +244,13 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
           version    = COALESCE(version, 1) + 1,
           is_public  = false,
           is_unlisted = false,
-          species    = ${extractSpecies(SAMPLE_PASTE)}
+          search_vector = ${weightedSearchVector(sql, searchFields(updatedState))}
       WHERE id = ${id} AND edit_token = ${editToken}
     `;
 
     const rows = await sql`
       SELECT owner_id, version, is_public, is_unlisted,
+             search_vector::text AS search_vector,
              data->>'teamSummary' AS team_summary
       FROM shares WHERE id = ${id}
     `;
@@ -204,6 +267,9 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
     // data updated
     expect(row.team_summary).toBe("Updated summary");
 
+    // search_vector tracks the new summary instead of going stale or NULL
+    expect(row.search_vector).toMatch(/'updat':\d+C/);
+
     // visibility unchanged
     expect(row.is_public).toBe(false);
     expect(row.is_unlisted).toBe(false);
@@ -216,10 +282,10 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
 
     // Create an unlisted share
     await sql`
-      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, species)
+      INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, search_vector)
       VALUES (
         ${id}, ${editToken}, ${JSON.stringify(BASE_STATE)}::jsonb,
-        1, false, true, ${TEST_OWNER}, ${extractSpecies(SAMPLE_PASTE)}
+        1, false, true, ${TEST_OWNER}, ${weightedSearchVector(sql, searchFields(BASE_STATE))}
       )
     `;
 
@@ -229,6 +295,7 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
       FROM shares
       WHERE owner_id = ${TEST_OWNER}
         AND deleted_at IS NULL
+        AND is_draft = FALSE
         AND data->>'paste' = ${SAMPLE_PASTE}
       ORDER BY updated_at DESC
       LIMIT 1
@@ -242,14 +309,15 @@ describe("shares INSERT/UPDATE/dedup — SQL column correctness", () => {
     expect(dup.is_unlisted).toBe(true);
 
     // Confirm the dedup UPDATE preserves unlisted status
+    const reShared = { ...BASE_STATE, teamSummary: "Re-shared" };
     await sql`
       UPDATE shares
-      SET data        = ${JSON.stringify({ ...BASE_STATE, teamSummary: "Re-shared" })}::jsonb,
+      SET data        = ${JSON.stringify(reShared)}::jsonb,
           updated_at  = NOW(),
           version     = COALESCE(version, 1) + 1,
           is_public   = ${!!dup.is_public},
           is_unlisted = ${dup.is_unlisted as boolean},
-          species     = ${extractSpecies(SAMPLE_PASTE)}
+          search_vector = ${weightedSearchVector(sql, searchFields(reShared))}
       WHERE id = ${dup.id}
     `;
 
