@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { motion } from "motion/react";
 import { useAuth, useUser, SignInButton } from "@clerk/nextjs";
 import { useSessionId } from "@/hooks/useSessionId";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { useTranslation } from "@/lib/i18n";
 import { relativeTime } from "@/lib/utils/relative-time";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
@@ -137,6 +138,8 @@ export function ReportCard({
     }
   }, [report.id, bookmarked, bookmarkLoading]);
 
+  const motionSafe = useMotionSafe();
+
   const archetypes = report.tags?.archetype ?? [];
   const visibleArchetypes = archetypes.slice(0, 3);
   const overflowArchetypes = archetypes.length > 3 ? archetypes.length - 3 : 0;
@@ -147,10 +150,16 @@ export function ReportCard({
     <motion.a
       href={`/s/${report.id}`}
       className="relative block bg-surface rounded-xl border border-border shadow-sm hover:shadow-md hover:border-accent/30 overflow-hidden group card-hover"
-      variants={{
-        hidden: { opacity: 0, y: 12 },
-        visible: { opacity: 1, y: 0 },
-      }}
+      {...motionSafe({
+        // Driven by the stagger container that renders the grid (/explore,
+        // the Mega guides): the card only animates when the parent runs its
+        // "visible" variant, and motionSafe zeroes the transition so the
+        // cards are simply there under prefers-reduced-motion.
+        variants: {
+          hidden: { opacity: 0, y: 12 },
+          visible: { opacity: 1, y: 0 },
+        },
+      })}
     >
       {report.tags?.regulation && (
         <span

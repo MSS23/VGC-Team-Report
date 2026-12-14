@@ -140,7 +140,7 @@ function SideModifierToggle({
               aria-pressed={active}
               className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 min-h-11 text-[10px] sm:text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                 active
-                  ? "bg-accent text-white border-accent shadow-sm shadow-accent/20"
+                  ? "bg-accent text-accent-foreground border-accent shadow-sm shadow-accent/20"
                   : "bg-surface-alt/50 text-text-secondary border-border hover:border-accent/30 hover:text-accent"
               }`}
               title={`${cfg.label} on ${label}: ${cfg.description}`}
@@ -527,7 +527,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
               title="Trick Room: the slowest Pokemon moves first. Speed values stay the same; only the turn order flips."
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                 trickRoom
-                  ? "bg-accent text-white border-accent shadow-sm shadow-accent/20"
+                  ? "bg-accent text-accent-foreground border-accent shadow-sm shadow-accent/20"
                   : "bg-surface-alt/50 text-text-secondary border-border hover:border-accent/30 hover:text-accent"
               }`}
             >

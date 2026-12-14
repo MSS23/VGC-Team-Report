@@ -9,6 +9,7 @@ import { I18nProvider, useTranslation } from "@/lib/i18n";
 import { PageFooter } from "@/components/layout/PageFooter";
 import { ReportCard, type ExploreReport } from "@/components/explore/ReportCard";
 import { useRandomAccent } from "@/hooks/useRandomAccent";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { FollowButton } from "@/components/social/FollowButton";
 import { SpinnerIcon, UserIcon, EyeIcon, UsersIcon } from "@/components/ui/icons";
 
@@ -42,7 +43,8 @@ export function CreatorProfileWrapper({ name }: { name: string }) {
 function CreatorProfileInner({ name }: { name: string }) {
   const { t } = useTranslation();
   const posthog = usePostHog();
-  useRandomAccent(name, posthog);
+  useRandomAccent(name);
+  const motionSafe = useMotionSafe();
   useEffect(() => { posthog?.capture("creator_profile_visited", { creator_name: name }); }, [name, posthog]);
   const [data, setData] = useState<CreatorData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -99,7 +101,7 @@ function CreatorProfileInner({ name }: { name: string }) {
             </div>
           </div>
         ) : (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          <motion.div {...motionSafe({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.4 } })}>
             <div className="relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-br from-accent/15 via-accent/5 to-transparent" />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />

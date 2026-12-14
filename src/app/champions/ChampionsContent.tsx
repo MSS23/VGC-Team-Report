@@ -90,7 +90,7 @@ const TOTAL_MEGAS = MEGA_GROUPS.reduce((n, g) => n + g.megas.length, 0);
 
 export function ChampionsContent() {
   const posthog = usePostHog();
-  useRandomAccent(posthog);
+  useRandomAccent();
   useEffect(() => {
     posthog?.capture("champions_page_visited");
   }, [posthog]);
@@ -304,7 +304,7 @@ export function ChampionsContent() {
                 </div>
                 <Link
                   href={`/?sample=${team.id}`}
-                  className="mt-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-accent-surface text-accent text-xs font-bold rounded-lg hover:bg-accent hover:text-white transition-colors"
+                  className="mt-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-accent-surface text-accent text-xs font-bold rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors"
                 >
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polygon points="5 3 19 12 5 21 5 3" />

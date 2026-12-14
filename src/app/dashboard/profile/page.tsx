@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { I18nProvider } from "@/lib/i18n";
 
 import { useRandomAccent } from "@/hooks/useRandomAccent";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { applyAccentTheme, ACCENT_THEMES } from "@/lib/accent-themes";
 import { Show, SignInButton } from "@clerk/nextjs";
 
@@ -158,6 +159,7 @@ function ProfilePreview({
 /* ------------------------------------------------------------------ */
 function ProfileInner() {
   useRandomAccent();
+  const motionSafe = useMotionSafe();
 
   const [creatorName, setCreatorName] = useState("");
   const [clerkImageUrl, setClerkImageUrl] = useState<string | null>(null);
@@ -237,7 +239,7 @@ function ProfileInner() {
               <SpinnerIcon className="animate-spin h-5 w-5 text-text-secondary" />
             </div>
           ) : (
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+            <motion.div {...motionSafe({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } })}>
               {/* Page header */}
               <div className="mb-8">
                 <h1 className="text-2xl font-extrabold tracking-tight mb-1">Creator Profile</h1>
@@ -468,10 +470,12 @@ function ProfileInner() {
       <AnimatePresence>
         {hasChanges && !loading && (
           <motion.div
-            initial={{ y: 80, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 80, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 400, damping: 30 }}
+            {...motionSafe({
+              initial: { y: 80, opacity: 0 },
+              animate: { y: 0, opacity: 1 },
+              exit: { y: 80, opacity: 0 },
+              transition: { type: "spring", stiffness: 400, damping: 30 },
+            })}
             className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-surface/95 backdrop-blur-md shadow-[0_-4px_20px_rgb(0_0_0/0.08)]"
           >
             <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
