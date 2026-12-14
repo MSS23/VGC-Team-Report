@@ -55,18 +55,24 @@ export async function cacheSet(key: string, value: unknown, ttlSeconds: number):
 }
 
 /**
- * Outcome of an atomic set-if-absent. The error case is explicit because
- * "the key already existed" and "I could not reach Redis to find out" are
- * different facts and some callers must not conflate them.
+ * Outcome of an atomic set-if-absent. The error and unconfigured cases are
+ * explicit because "the key already existed", "I could not reach Redis to find
+ * out" and "there is no Redis at all" are different facts and some callers must
+ * not conflate them.
  *
- * - `"acquired"` — the key was set (first call within the TTL window), or
- *   Redis is not configured (no env vars, e.g. local dev) so the caller's
- *   side-effect should still run.
+ * - `"acquired"` — the key was really written (first call within the TTL window).
  * - `"exists"` — the key was already there: a genuine dedup hit.
  * - `"error"` — Redis threw / timed out / rate-limited. Duplicate-ness is
  *   UNKNOWN. The caller decides which direction is safe for it.
+ * - `"unconfigured"` — no Upstash credentials (local dev, or a missing env var
+ *   in a deployed environment). NOTHING was written and nothing ever will be,
+ *   so there is no cross-instance dedup at all. Reporting this as `"acquired"`
+ *   is what let the PostHog rage-click guard "claim" a key that was never
+ *   stored and re-file the same ticket on every cold start (VGC-390). A caller
+ *   that needs a real claim must treat it as "no claim"; a caller for whom
+ *   running the side-effect is the point may treat it like `"acquired"`.
  */
-export type SetIfAbsentResult = "acquired" | "exists" | "error";
+export type SetIfAbsentResult = "acquired" | "exists" | "error" | "unconfigured";
 
 /**
  * Atomic set-if-absent with TTL, reporting the error case separately. Used
@@ -80,7 +86,7 @@ export async function cacheSetIfAbsentResult(
 ): Promise<SetIfAbsentResult> {
   try {
     const r = getRedis();
-    if (!r) return "acquired";
+    if (!r) return "unconfigured";
     const res = await r.set(key, 1, { ex: ttlSeconds, nx: true });
     return res === "OK" ? "acquired" : "exists";
   } catch (e) {
@@ -105,10 +111,16 @@ export async function cacheSetIfAbsentResult(
  * Upstash outage into one dedup-free DB write per pageview on the hottest
  * path (the share_versions incident shape). Any caller whose side-effect must
  * NOT be silently dropped (webhook idempotency guards) must call
- * `cacheSetIfAbsentResult` and handle `"error"` deliberately.
+ * `cacheSetIfAbsentResult` and handle `"error"`/`"unconfigured"` deliberately.
+ *
+ * `"unconfigured"` is the one open direction here: with no Upstash at all
+ * (local dev, previews) these callers would otherwise never count a view or
+ * render an og-image. It is a missing cache, not an unreliable one, so there is
+ * no outage-stampede risk to protect against.
  */
 export async function cacheSetIfAbsent(key: string, ttlSeconds: number): Promise<boolean> {
-  return (await cacheSetIfAbsentResult(key, ttlSeconds)) === "acquired";
+  const result = await cacheSetIfAbsentResult(key, ttlSeconds);
+  return result === "acquired" || result === "unconfigured";
 }
 
 /**
