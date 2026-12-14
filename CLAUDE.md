@@ -2,7 +2,10 @@
 
 Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, vitest + Cypress. Vercel (Pro), Neon Postgres, Clerk auth, PostHog analytics.
 
-Paste a Pokémon Showdown team → get a shareable VGC team report. Supports classic VGC formats and Pokémon Champions Reg M-A/M-B/M-C (nested supersets; M-C is current, Sep 9 – Dec 2 2026), which uses **SP (Stat Points: 66 total, max 32 per stat)** instead of EVs.
+Paste a Pokémon Showdown team → get a shareable VGC team report. Supports classic VGC formats and Pokémon Champions Reg M-A/M-B/M-C (nested supersets), which use **SP (Stat Points: 66 total, max 32 per stat)** instead of EVs.
+
+> **Live format vs supported formats — read this before reasoning about "current".**
+> **Reg M-D has been the live format since 2 Dec 2026** (it runs to 3 Mar 2027; the sets are additive, so everything legal in M-C stays legal). **M-C is the newest format this app supports**, and that gap is deliberate: M-D support is held until Manraj says ship (see Git & deploy policy). Do not treat M-C as the live format, and do not implement M-D without the go-ahead.
 
 ## Environment quirks (read first)
 
@@ -30,7 +33,7 @@ node node_modules/next/dist/bin/next build        # prod build
 |------|------------------|
 | `src/lib/parser/showdown-parser.ts` | Showdown paste → `ParsedTeam`. No EVs line ⇒ all-zero spread. |
 | `src/lib/analysis/stat-calculator.ts` | Stat formulas + Champions SP: `convertToChampionsSp` (EV→SP, passthrough for SP-form pastes), budget constants. |
-| `src/lib/validation/champions-legality.ts` | Reg M-A/M-B/M-C legality (`getChampionsDex(reg)`): dex, per-reg Mega Stones, restricted (max 2), item/species clauses, SP/EV budgets. |
+| `src/lib/validation/champions-legality.ts` | Reg M-A/M-B/M-C legality (`getChampionsDex(reg)`): dex, per-reg Mega Stones, restricted (max 2), item/species clauses, SP/EV budgets. M-D is not modelled here yet — see the live-format note at the top. |
 | `src/lib/data/` | Champions dexes, mega list, natures, base stats. |
 | `src/components/report/` | Report UI — `PokemonCard`, `PokemonDetailSlide` (via `pokemon-detail/`), `SpeedTierChart` all derive SP via `convertToChampionsSp`. |
 | `src/components/report/PokemonSprite.tsx`, `FallbackSprite.tsx` | `PokemonSprite` follows the gen theme and print mode; `FallbackSprite` (own file, so it never loads `useTheme`) is the theme-independent sprite with the URL fallback chain (`proxied` for canvas capture). Use one of these, not a local `<img>` fallback copy. |
