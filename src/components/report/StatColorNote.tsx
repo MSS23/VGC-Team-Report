@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 /**
  * "Bar color = stat type, not quality" caption under stat bars, with a
@@ -9,7 +10,6 @@ import { useCallback, useSyncExternalStore } from "react";
  * PokemonCard + the detail slide) in sync within the tab.
  */
 
-const KEY = "vgc.display.hideStatColorNote";
 const EVENT = "vgc:stat-color-note-dismissed";
 
 function subscribe(callback: () => void) {
@@ -18,22 +18,15 @@ function subscribe(callback: () => void) {
 }
 
 function getSnapshot(): boolean {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readStorage(STORAGE_KEYS.hideStatColorNote) === "1";
 }
 
 export function StatColorNote() {
   const dismissed = useSyncExternalStore(subscribe, getSnapshot, () => false);
 
   const dismiss = useCallback(() => {
-    try {
-      localStorage.setItem(KEY, "1");
-    } catch {
-      // private browsing / quota exceeded — hides for this tab only
-    }
+    // A failed write (private browsing / quota exceeded) hides it for this tab only.
+    writeStorage(STORAGE_KEYS.hideStatColorNote, "1");
     window.dispatchEvent(new Event(EVENT));
   }, []);
 

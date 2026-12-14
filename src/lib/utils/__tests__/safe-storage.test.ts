@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  SESSION_STORAGE_KEYS,
   STORAGE_KEYS,
   STORAGE_KEY_BUILDERS,
+  isStorageAvailable,
+  readSessionStorage,
+  readSessionStorageJSON,
   readStorage,
   readStorageJSON,
+  removeSessionStorage,
   removeStorage,
+  writeSessionStorage,
+  writeSessionStorageJSON,
   writeStorage,
   writeStorageJSON,
 } from "@/lib/utils/safe-storage";
@@ -13,6 +20,7 @@ import {
 afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 function blockStorage() {
@@ -37,6 +45,34 @@ describe("safe-storage strings", () => {
     expect(readStorage("k")).toBeNull();
     expect(writeStorage("k", "v")).toBe(false);
     expect(removeStorage("k")).toBe(false);
+  });
+
+  it("reports whether storage can be reached at all", () => {
+    expect(isStorageAvailable()).toBe(true);
+    blockStorage();
+    expect(isStorageAvailable()).toBe(false);
+  });
+});
+
+describe("safe-storage sessionStorage", () => {
+  it("round-trips, removes, and parses JSON per tab", () => {
+    expect(writeSessionStorage("k", "v")).toBe(true);
+    expect(readSessionStorage("k")).toBe("v");
+    expect(removeSessionStorage("k")).toBe(true);
+    expect(readSessionStorage("k")).toBeNull();
+    expect(writeSessionStorageJSON("j", { a: 1 })).toBe(true);
+    expect(sessionStorage.getItem("j")).toBe('{"a":1}');
+    expect(readSessionStorageJSON("j", null)).toEqual({ a: 1 });
+  });
+
+  it("swallows blocked storage and falls back", () => {
+    const fallback = { a: 0 };
+    blockStorage();
+    expect(readSessionStorage("k")).toBeNull();
+    expect(writeSessionStorage("k", "v")).toBe(false);
+    expect(removeSessionStorage("k")).toBe(false);
+    expect(readSessionStorageJSON("j", fallback)).toBe(fallback);
+    expect(writeSessionStorageJSON("j", { a: 1 })).toBe(false);
   });
 });
 
@@ -101,6 +137,15 @@ describe("storage key strings", () => {
         "visited": "vgc-visited",
         "walkthroughSeen": "vgc-walkthrough-seen",
         "whatsNewSeen": "vgc-whats-new-v10",
+      }
+    `);
+  });
+
+  it("match the inline sessionStorage keys exactly", () => {
+    expect(SESSION_STORAGE_KEYS).toMatchInlineSnapshot(`
+      {
+        "chunkReload": "chunk-reload",
+        "spotlight": "vgc-spotlight",
       }
     `);
   });

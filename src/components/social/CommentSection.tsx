@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSessionId } from "@/hooks/useSessionId";
 import { relativeTime } from "@/lib/utils/relative-time";
+import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 interface Comment {
   id: number;
@@ -17,7 +18,6 @@ interface CommentSectionProps {
   canModerate?: boolean;
 }
 
-const DISPLAY_NAME_KEY = "vgc-display-name";
 
 export function CommentSection({ shareId, canModerate = false }: CommentSectionProps) {
   const sessionId = useSessionId();
@@ -35,7 +35,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
   const nameRef = useRef(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem(DISPLAY_NAME_KEY);
+    const saved = readStorage(STORAGE_KEYS.displayName);
     if (saved) setDisplayName(saved);
     nameRef.current = true;
   }, []);
@@ -43,7 +43,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
   useEffect(() => {
     if (!nameRef.current) return;
     if (displayName.trim()) {
-      localStorage.setItem(DISPLAY_NAME_KEY, displayName.trim());
+      writeStorage(STORAGE_KEYS.displayName, displayName.trim());
     }
   }, [displayName]);
 

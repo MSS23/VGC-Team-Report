@@ -10,7 +10,7 @@ import { SpotlightCard } from "@/components/explore/SpotlightCard";
 import type { ExploreReport } from "@/components/explore/ReportCard";
 import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
-import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
+import { readStorage, writeStorage, readSessionStorageJSON, writeSessionStorageJSON, STORAGE_KEYS, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
 import { QuickShare } from "./QuickShare";
 
@@ -129,25 +129,25 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const [isReturningUser, setIsReturningUser] = useState(false);
   useEffect(() => {
-    const visited = localStorage.getItem("vgc-visited");
+    const visited = readStorage(STORAGE_KEYS.visited);
     if (visited) {
       setIsReturningUser(true);
     } else {
       setHowItWorksOpen(true);
-      localStorage.setItem("vgc-visited", "1");
+      writeStorage(STORAGE_KEYS.visited, "1");
     }
     // Seed hint-seen flag from localStorage
-    if (localStorage.getItem("vgc-paste-hint-seen")) {
+    if (readStorage(STORAGE_KEYS.pasteHintSeen)) {
       setPasteHintSeen(true);
     }
   }, []);
   const [championsBannerDismissed, setChampionsBannerDismissed] = useState(true);
   useEffect(() => {
-    setChampionsBannerDismissed(localStorage.getItem("vgc-champions-banner-dismissed") === "1");
+    setChampionsBannerDismissed(readStorage(STORAGE_KEYS.championsBannerDismissed) === "1");
   }, []);
   const dismissChampionsBanner = () => {
     setChampionsBannerDismissed(true);
-    localStorage.setItem("vgc-champions-banner-dismissed", "1");
+    writeStorage(STORAGE_KEYS.championsBannerDismissed, "1");
   };
 
   const [spotlight, setSpotlight] = useState<ExploreReport | null>(null);
@@ -156,9 +156,9 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
   // Fetch spotlight report once per session (delayed to avoid blocking render)
   useEffect(() => {
     // Check session cache first
-    const cached = sessionStorage.getItem("vgc-spotlight");
+    const cached = readSessionStorageJSON<ExploreReport | null>(SESSION_STORAGE_KEYS.spotlight, null);
     if (cached) {
-      try { setSpotlight(JSON.parse(cached)); } catch { /* ignore */ }
+      setSpotlight(cached);
       return;
     }
     // Delay fetch to avoid blocking initial paint
@@ -168,7 +168,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
         .then((data) => {
           if (data?.spotlight) {
             setSpotlight(data.spotlight);
-            sessionStorage.setItem("vgc-spotlight", JSON.stringify(data.spotlight));
+            writeSessionStorageJSON(SESSION_STORAGE_KEYS.spotlight, data.spotlight);
           }
         })
         .catch(() => {});
@@ -359,7 +359,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
             if (!isReturningUser && !paste.trim() && !pasteHintSeen) {
               setShowPasteHint(true);
               setPasteHintSeen(true);
-              localStorage.setItem("vgc-paste-hint-seen", "1");
+              writeStorage(STORAGE_KEYS.pasteHintSeen, "1");
             }
           }}
           onBlur={() => {

@@ -1,11 +1,11 @@
-const KEY = "vgc-session-id";
+import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 export function getSessionId(): string {
   if (typeof window === "undefined") return "";
-  let id = localStorage.getItem(KEY);
+  let id = readStorage(STORAGE_KEYS.sessionId);
   if (!id) {
     id = crypto.randomUUID();
-    localStorage.setItem(KEY, id);
+    writeStorage(STORAGE_KEYS.sessionId, id);
   }
   return id;
 }

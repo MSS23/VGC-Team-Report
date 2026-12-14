@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { DEFAULT_CALC_CATEGORY, toCalcCategory, type CalcCategory } from "@/lib/utils/calc-category";
-import { writeStorageJSON, STORAGE_KEY_BUILDERS } from "@/lib/utils/safe-storage";
+import { readStorage, writeStorageJSON, STORAGE_KEY_BUILDERS } from "@/lib/utils/safe-storage";
 import { isSharePath } from "@/hooks/share-path";
 
 // `CalcCategory` now lives in `@/lib/utils/calc-category` so the server-side
@@ -50,7 +50,7 @@ export function useDamageCalcs(speciesKeys: string[], persist = true) {
   const [calcs, setCalcs] = useState<DamageCalcsMap>(() => {
     if (!persist || speciesKeys.length === 0) return {};
     try {
-      const stored = localStorage.getItem(teamKey);
+      const stored = readStorage(teamKey);
       return stored ? migrateCalcs(JSON.parse(stored)) : {};
     } catch {
       return {};
@@ -71,7 +71,7 @@ export function useDamageCalcs(speciesKeys: string[], persist = true) {
     if (!persist) return;
 
     try {
-      const stored = localStorage.getItem(teamKey);
+      const stored = readStorage(teamKey);
       setCalcs(stored ? migrateCalcs(JSON.parse(stored)) : {});
     } catch {
       setCalcs({});

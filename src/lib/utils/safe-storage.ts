@@ -40,6 +40,15 @@ export const STORAGE_KEYS = {
   championsBannerDismissed: "vgc-champions-banner-dismissed",
 } as const;
 
+/**
+ * The per-tab sessionStorage keys, copied verbatim from the code. Same rule as
+ * above: never rename a value.
+ */
+export const SESSION_STORAGE_KEYS = {
+  spotlight: "vgc-spotlight",
+  chunkReload: "chunk-reload",
+} as const;
+
 /** Builders for the per-team and per-share keys, matching the inline templates exactly. */
 const teamSuffix = (speciesKeys: string[]) => [...speciesKeys].sort().join(",");
 export const STORAGE_KEY_BUILDERS = {
@@ -50,6 +59,21 @@ export const STORAGE_KEY_BUILDERS = {
   hiddenSlides: (speciesKeys: string[]) => `vgc-hidden-slides-v2-${teamSuffix(speciesKeys)}`,
   shareCtaDismissed: (shareId: string) => `vgc-share-cta-dismissed:${shareId}`,
 } as const;
+
+/**
+ * Whether localStorage can be reached at all. Only for the rare call site that
+ * must tell "nothing stored yet" apart from "storage is blocked" — everything
+ * else should use the helpers below, which treat both as a miss.
+ */
+export function isStorageAvailable(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    localStorage.getItem(STORAGE_KEYS.darkMode);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Stored string, or null when absent, on the server, or when storage throws. */
 export function readStorage(key: string): string | null {
@@ -82,6 +106,39 @@ export function removeStorage(key: string): boolean {
 }
 
 /**
+ * The same three operations against sessionStorage (per-tab, cleared when the
+ * tab closes), which throws under the same blocked-site-data conditions.
+ */
+export function readSessionStorage(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeSessionStorage(key: string, value: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    sessionStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function removeSessionStorage(key: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    sessionStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Parsed JSON, or `fallback` when the value is missing, empty, unparseable or
  * unreadable — the `stored ? JSON.parse(stored) : fallback` + catch pattern.
  * The result is not validated; callers that migrate or check shape still must.
@@ -105,4 +162,25 @@ export function writeStorageJSON(key: string, value: unknown): boolean {
     return false;
   }
   return writeStorage(key, serialized);
+}
+
+/** `readStorageJSON` / `writeStorageJSON` against sessionStorage. */
+export function readSessionStorageJSON<T>(key: string, fallback: T): T {
+  const stored = readSessionStorage(key);
+  if (!stored) return fallback;
+  try {
+    return JSON.parse(stored) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeSessionStorageJSON(key: string, value: unknown): boolean {
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(value);
+  } catch {
+    return false;
+  }
+  return writeSessionStorage(key, serialized);
 }

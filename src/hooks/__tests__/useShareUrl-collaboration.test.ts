@@ -10,15 +10,18 @@ let hook: ReturnType<typeof renderHook<ReturnType<typeof useShareUrl>>>;
 beforeEach(async () => {
   window.history.replaceState({}, "", "/?s=abcd1234");
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...state, _editable: true, _isOwner: true, _isUnlisted: true, _isPublic: false, _editToken: "token", _version: 1 }))));
+  // The fetch path `await import()`s the zod schemas before it validates the
+  // body and seeds the conflict baseline (BUG-SHARE-BASELINE-ORDER). Resolve
+  // that import here so the hook's own `import()` is served from the module
+  // cache instead of paying a cold zod transform, then wait on the hook state
+  // itself. Never sleep a fixed interval for it: that passes on a warm machine
+  // and flakes on a loaded CI runner (VGC-360).
+  await import("@/lib/sharing/url-codec.schemas");
   hook = renderHook(useShareUrl);
-  // Wait for the fetch path to actually settle rather than sleeping a fixed
-  // interval: it `await import()`s the zod schemas before it validates the
-  // body and seeds the conflict baseline (BUG-SHARE-BASELINE-ORDER), and a
-  // cold vitest worker transforms zod in well over 50ms.
-  for (let i = 0; i < 100; i++) {
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
-    if (hook.current.isSharedView || hook.current.decodeFailed) break;
-  }
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(hook.current.isSharedView || hook.current.decodeFailed).toBe(true);
+  }, { timeout: 5000, interval: 10 });
 });
 afterEach(() => { hook.unmount(); vi.unstubAllGlobals(); });
 it("preserves unsaved local edits when a newer remote version arrives", () => {

@@ -99,6 +99,24 @@ async function emitVersion(es: FakeEventSource, data: unknown) {
   await flush();
 }
 
+/**
+ * Wait until the hook's reconnect timer has opened the nth EventSource.
+ *
+ * The reconnect delays are real and jittered (1s + up to 2s after a
+ * server-side `end`, 1s after an error), so sleeping just past the nominal
+ * delay leaves a few ms of margin and flakes on a loaded runner — poll the
+ * actual condition instead (VGC-360).
+ */
+async function waitForInstanceCount(count: number) {
+  await vi.waitFor(
+    async () => {
+      await act(async () => {});
+      expect(FakeEventSource.instances).toHaveLength(count);
+    },
+    { timeout: 8000, interval: 25 },
+  );
+}
+
 describe("useCollaborativeSync echo suppression", () => {
   it("connects with account cookies and never places edit credentials in the URL", () => {
     mountSync(vi.fn());
@@ -297,10 +315,7 @@ describe("useCollaborativeSync — BUG-SYNC-UNNORMALIZED: the SSE payload is val
     await act(async () => {
       es.onerror?.();
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 1100));
-    });
-    expect(FakeEventSource.instances).toHaveLength(2);
+    await waitForInstanceCount(2);
     expect(FakeEventSource.instances[1].url).toContain("since=6");
     hook.unmount();
   });
@@ -320,12 +335,11 @@ describe("useCollaborativeSync — BUG-SYNC-TIMEOUT: server-side stream end", ()
 
     await act(async () => es.emit("end", { reason: "expired" }));
     expect(es.closeCount).toBe(1);
-    await wait(3100); // 1s + up to 2s jitter
+    await waitForInstanceCount(2);
 
-    expect(FakeEventSource.instances).toHaveLength(2);
     expect(FakeEventSource.instances[1].url).toContain("since=3");
     hook.unmount();
-  });
+  }, 10_000);
 
   it("stops for good after a terminal `unavailable` end", async () => {
     const hook = mountSync(vi.fn());
@@ -334,6 +348,9 @@ describe("useCollaborativeSync — BUG-SYNC-TIMEOUT: server-side stream end", ()
     await act(async () => es.emit("end", { reason: "unavailable" }));
     expect(es.closeCount).toBe(1);
     expect(hook.current.syncStatus).toBe("disconnected");
+    // Proving a negative, so a fixed sleep is sound here: it only ever gives
+    // the (absent) reconnect timer more time than its longest delay, and a
+    // slower machine makes the assertion stricter, not flakier.
     await wait(1500);
 
     expect(FakeEventSource.instances).toHaveLength(1);

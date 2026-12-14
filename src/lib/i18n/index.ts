@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import React from "react";
 import en from "./translations/en";
 import type { TranslationKeys } from "./translations/en";
+import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 // Supported languages — the 7 official Pokemon game languages
 export const LANGUAGES = [
@@ -18,8 +19,6 @@ export const LANGUAGES = [
 ] as const;
 
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
-
-const STORAGE_KEY = "vgc-report-lang";
 
 // Lazy-load translation modules to avoid bundling all languages upfront
 const translationLoaders: Record<LanguageCode, () => Promise<{ default: TranslationKeys }>> = {
@@ -50,7 +49,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   // Load saved language on mount
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY) as LanguageCode | null;
+    const saved = readStorage(STORAGE_KEYS.reportLang) as LanguageCode | null;
     if (saved && translationLoaders[saved]) {
       document.documentElement.lang = saved;
       translationLoaders[saved]().then((mod) => {
@@ -62,7 +61,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLanguage = useCallback((code: LanguageCode) => {
     setLanguageState(code);
-    localStorage.setItem(STORAGE_KEY, code);
+    writeStorage(STORAGE_KEYS.reportLang, code);
     if (code === "en") {
       setTranslations(en);
     } else {

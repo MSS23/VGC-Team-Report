@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-
-const STORAGE_KEY = "vgc-swipe-hint-seen";
+import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 /**
  * One-time gesture hint shown on mobile when first viewing a report.
@@ -14,7 +13,7 @@ export function SwipeHint() {
   useEffect(() => {
     // Only show on touch devices
     if (typeof window === "undefined" || !("ontouchstart" in window)) return;
-    if (localStorage.getItem(STORAGE_KEY)) return;
+    if (readStorage(STORAGE_KEYS.swipeHintSeen)) return;
 
     // Small delay so it doesn't flash during page load
     const showTimer = setTimeout(() => setVisible(true), 1200);
@@ -26,14 +25,14 @@ export function SwipeHint() {
     if (!visible) return;
     const hideTimer = setTimeout(() => {
       setVisible(false);
-      localStorage.setItem(STORAGE_KEY, "1");
+      writeStorage(STORAGE_KEYS.swipeHintSeen, "1");
     }, 4000);
     return () => clearTimeout(hideTimer);
   }, [visible]);
 
   const dismiss = () => {
     setVisible(false);
-    localStorage.setItem(STORAGE_KEY, "1");
+    writeStorage(STORAGE_KEYS.swipeHintSeen, "1");
   };
 
   if (!visible) return null;
