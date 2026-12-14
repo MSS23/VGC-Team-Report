@@ -83,10 +83,57 @@ export function OrganizationJsonLd() {
 export interface SportsEventData {
   name: string;
   startDate: string;
+  /** Last day of a multi-day event (ISO yyyy-mm-dd). Omit for single-day events. */
+  endDate?: string;
   location: string;
   url: string;
   description?: string;
+  /** Only set this to override the date-derived status (cancelled, postponed, …). */
   eventStatus?: string;
+}
+
+/**
+ * The single source of truth for SportsEvent `eventStatus`. Callers must not
+ * re-derive it: `SportsEventJsonLd` applies this to every node, so a page's
+ * own markup can never disagree with the list markup rendered inside it.
+ *
+ * schema.org's EventStatusType has no "completed" member (only EventScheduled,
+ * EventCancelled, EventPostponed, EventRescheduled and EventMovedOnline), so an
+ * event that has already finished gets no `eventStatus` at all. Stamping a past
+ * date with EventScheduled advertises a finished tournament as upcoming, and an
+ * invented `EventCompleted` IRI is not a valid enum value.
+ */
+export function eventStatusForDate(
+  startDate: string,
+  endDate?: string,
+  now: Date = new Date(),
+): string | undefined {
+  const today = now.toISOString().slice(0, 10);
+  const lastDay = endDate && endDate > startDate ? endDate : startDate;
+  return lastDay >= today ? "https://schema.org/EventScheduled" : undefined;
+}
+
+function sportsEventNode(event: SportsEventData) {
+  const status = event.eventStatus ?? eventStatusForDate(event.startDate, event.endDate);
+  return {
+    "@type": "SportsEvent",
+    name: event.name,
+    startDate: event.startDate,
+    ...(event.endDate ? { endDate: event.endDate } : {}),
+    location: {
+      "@type": "Place",
+      name: event.location,
+    },
+    url: event.url,
+    sport: "Pokémon Video Game Championship (VGC)",
+    ...(event.description ? { description: event.description } : {}),
+    ...(status ? { eventStatus: status } : {}),
+    organizer: {
+      "@type": "Organization",
+      name: "The Pokémon Company International",
+      url: "https://www.pokemon.com",
+    },
+  };
 }
 
 export function SportsEventJsonLd({ events }: { events: SportsEventData[] }) {
@@ -95,45 +142,10 @@ export function SportsEventJsonLd({ events }: { events: SportsEventData[] }) {
   // Emit an array of SportsEvent nodes so Google can index each event individually
   const schemaData =
     events.length === 1
-      ? {
-          "@context": "https://schema.org",
-          "@type": "SportsEvent",
-          name: events[0].name,
-          startDate: events[0].startDate,
-          location: {
-            "@type": "Place",
-            name: events[0].location,
-          },
-          url: events[0].url,
-          sport: "Pokémon Video Game Championship (VGC)",
-          ...(events[0].description ? { description: events[0].description } : {}),
-          eventStatus: events[0].eventStatus ?? "https://schema.org/EventScheduled",
-          organizer: {
-            "@type": "Organization",
-            name: "The Pokémon Company International",
-            url: "https://www.pokemon.com",
-          },
-        }
+      ? { "@context": "https://schema.org", ...sportsEventNode(events[0]) }
       : {
           "@context": "https://schema.org",
-          "@graph": events.map((e) => ({
-            "@type": "SportsEvent",
-            name: e.name,
-            startDate: e.startDate,
-            location: {
-              "@type": "Place",
-              name: e.location,
-            },
-            url: e.url,
-            sport: "Pokémon Video Game Championship (VGC)",
-            ...(e.description ? { description: e.description } : {}),
-            eventStatus: e.eventStatus ?? "https://schema.org/EventScheduled",
-            organizer: {
-              "@type": "Organization",
-              name: "The Pokémon Company International",
-              url: "https://www.pokemon.com",
-            },
-          })),
+          "@graph": events.map(sportsEventNode),
         };
 
   return <JsonLd data={schemaData as Record<string, unknown>} />;

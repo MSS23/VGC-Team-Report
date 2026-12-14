@@ -13,7 +13,6 @@ interface Tournament {
   date: string;
   location: string;
   format: string;
-  reportCount: number;
   topPokemon: string[];
   eventType: "Worlds" | "International" | "Regional" | "Online";
 }
@@ -25,7 +24,6 @@ const TOURNAMENTS: Tournament[] = [
     date: "2025-08-15",
     location: "Washington D.C., USA",
     format: "Regulation G",
-    reportCount: 8,
     topPokemon: ["Calyrex-Ice", "Incineroar", "Flutter Mane", "Raging Bolt"],
     eventType: "Worlds",
   },
@@ -35,7 +33,6 @@ const TOURNAMENTS: Tournament[] = [
     date: "2025-06-20",
     location: "Columbus, Ohio, USA",
     format: "Regulation G",
-    reportCount: 6,
     topPokemon: ["Miraidon", "Raging Bolt", "Incineroar", "Urshifu-Rapid"],
     eventType: "International",
   },
@@ -45,7 +42,6 @@ const TOURNAMENTS: Tournament[] = [
     date: "2025-04-11",
     location: "London, England",
     format: "Regulation G",
-    reportCount: 5,
     topPokemon: ["Calyrex-Ice", "Incineroar", "Tornadus", "Flutter Mane"],
     eventType: "International",
   },
@@ -55,7 +51,6 @@ const TOURNAMENTS: Tournament[] = [
     date: "2025-02-15",
     location: "San Diego, California, USA",
     format: "Regulation G",
-    reportCount: 4,
     topPokemon: ["Miraidon", "Raging Bolt", "Iron Hands", "Incineroar"],
     eventType: "Regional",
   },
@@ -65,7 +60,6 @@ const TOURNAMENTS: Tournament[] = [
     date: "2025-01-18",
     location: "Charlotte, North Carolina, USA",
     format: "Regulation G",
-    reportCount: 3,
     topPokemon: ["Calyrex-Ice", "Incineroar", "Flutter Mane", "Urshifu-Single"],
     eventType: "Regional",
   },
@@ -75,7 +69,6 @@ const TOURNAMENTS: Tournament[] = [
     date: "2026-05-01",
     location: "Online",
     format: "Regulation M-A",
-    reportCount: 2,
     topPokemon: ["Charizard-Mega", "Incineroar", "Rillaboom", "Tornadus"],
     eventType: "Online",
   },
@@ -171,11 +164,12 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between mt-auto pt-2 border-t border-border/50">
-        <span className="text-xs text-text-tertiary">
-          <span className="font-bold text-text-primary">{tournament.reportCount}</span>{" "}
-          {tournament.reportCount === 1 ? "report" : "reports"}
-        </span>
+      {/*
+        This row used to lead with a "N reports" count from a hardcoded
+        reportCount field. No database backed those numbers, so the card
+        stated a made-up fact; the count is gone until a real one exists.
+      */}
+      <div className="flex items-center justify-end mt-auto pt-2 border-t border-border/50">
         <Link
           href={`/explore?q=${encodeURIComponent(tournament.name)}&searchType=tournament`}
           className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs font-bold text-accent bg-accent-surface rounded-lg hover:brightness-105 active:scale-[0.97] transition-all"
@@ -203,7 +197,7 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
 
 export function TournamentsContent() {
   const posthog = usePostHog();
-  useRandomAccent(posthog);
+  useRandomAccent();
   useEffect(() => {
     posthog?.capture("tournaments_page_visited");
   }, [posthog]);
@@ -225,6 +219,13 @@ export function TournamentsContent() {
           },
         }}
       />
+      {/*
+        eventStatus is deliberately not set here: SportsEventJsonLd derives it
+        from the dates (eventStatusForDate) so this list and the page's own
+        SportsEvent markup cannot disagree. This call site used to emit
+        schema.org/EventCompleted for past events, which is not a member of
+        schema.org's EventStatusType at all.
+      */}
       <SportsEventJsonLd
         events={TOURNAMENTS.map((t) => ({
           name: t.name,
@@ -232,10 +233,6 @@ export function TournamentsContent() {
           location: t.location,
           url: `https://pokemonvgcteamreport.com/explore?q=${encodeURIComponent(t.name)}&searchType=tournament`,
           description: `Team reports from the ${t.name} (${t.format}). Browse the top Pokémon and winning strategies from this VGC event.`,
-          eventStatus:
-            t.date > new Date().toISOString().slice(0, 10)
-              ? "https://schema.org/EventScheduled"
-              : "https://schema.org/EventCompleted",
         }))}
       />
 
