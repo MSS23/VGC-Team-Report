@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { buildAccountSatellitePurge } from "@/lib/db/purge-satellites";
 import { apiGuard } from "@/lib/security/api-guard";
 import { cacheInvalidatePrefix } from "@/lib/cache";
+import { removeShareOgImages } from "@/lib/sharing/og-image";
 
 export async function DELETE(request: Request) {
   const guard = await apiGuard(request, { rateLimit: { key: "account-delete", max: 2 } });
@@ -135,13 +136,27 @@ export async function DELETE(request: Request) {
 
     await sql.transaction(statements);
 
-    // Step 3: Flush Redis cache (FINAL step)
+    // Step 3: Remove the public og:image cards for every share just deleted.
+    //
+    // This runs AFTER the transaction on purpose: the Blob is public and the
+    // rows are already gone, so there is no key left to find the PNGs by —
+    // `removeShareOgImages` deletes by the share-id-derived path, which is why
+    // it still works here. Skipping this left a deleted account's team cards
+    // publicly fetchable forever (the same orphaning VGC-392 fixed in the
+    // cleanup cron; this route had the identical gap).
+    //
+    // It cannot throw: the deletes are committed, so a Blob outage must not
+    // turn a successful account deletion into a 500 that invites a retry.
+    const { purged: ogImagesPurged, failed: ogImagesFailed } =
+      await removeShareOgImages(shareIds);
+
+    // Step 4: Flush Redis cache (FINAL step)
     for (const id of shareIds) {
       await cacheInvalidatePrefix(`share:${id}`);
     }
     await cacheInvalidatePrefix("explore:");
 
-    return NextResponse.json({ deleted: true });
+    return NextResponse.json({ deleted: true, ogImagesPurged, ogImagesFailed });
   } catch (e) {
     console.error("Account deletion error:", e);
     return NextResponse.json({ error: "Deletion failed" }, { status: 500 });
