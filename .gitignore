@@ -58,3 +58,6 @@ cypress/videos/
 *.jfif
 Screenshot*.png
 manraj app.png
+
+# design.how ui-review reports (local-only)
+.ui-review/

@@ -98,6 +98,17 @@ On the push signal: `git push origin main` (once), then hand the recorded `VGC-X
 
 All UI work follows `.claude/skills/ui-ux-pro-max/SKILL.md`: contrast 4.5:1, focus rings, aria-labels, keyboard nav, 44×44px touch targets, SVG icons only, semantic color tokens, one primary CTA per screen, `max-w-5xl`, 4/8px spacing rhythm, 150–300ms transform/opacity animations, reduced-motion respected. Run `ui-checklist-reviewer` before shipping UI changes.
 
+## Design skills
+
+- **Source of truth:** the existing UI and its tokens in `src/app/globals.css` (accent palettes in `src/lib/accent-themes.ts`, rules in "UI standards" above). It always wins over any skill default, `design/taste.md` or component library. Never install or apply a new design system over it (no design.how Quartz/Glaze/Lime/Sodium, no theme swaps, no design-system-boss/build/migrate playbooks).
+- **Install:** skills live in `.claude/skills/` (gitignored); `skills-lock.json` pins them. Restoring them (`npx skills@latest install`, project scope, never `-g`) downloads and runs a package, so ask Manraj first.
+- **Before UI work:** read the source of truth and `design/taste.md`, then use emil-design-eng, apple-design and frontend-design. design-taste-frontend is not vendored here (it ships scripts and a Stop hook); use the user-level `taste-skill:design-taste-frontend` plugin (already installed on this PC), and only for its taste rules, never its redesign or gate flow. Never install, update or restore any skill or plugin without asking Manraj first. Propose 2–3 directions only for genuinely new screens with no existing pattern.
+- **How they fit with ui-ux-pro-max:** ui-ux-pro-max is for picking or generating styles/patterns for NEW UI; `ui-review` is the pre-ship check; `token-mapping` is the read-only audit before restyling. Where they disagree, the repo's existing design wins.
+- **Before restyling:** run `token-mapping` on the files you'll touch. It is a read-only report; use existing tokens and list gaps for Manraj rather than inventing new tokens.
+- **Before shipping any UI change:** run `ui-review` (alongside `ui-checklist-reviewer`) on the changed screens against a local build at 390 and 1280 px (keyboard, focus, loading and error states). It reports, it does not auto-fix: fix `blocking` items, list `should-fix` items in the PR or handoff. Save reports to `.ui-review/` (gitignored). Never click anything that writes to shared or production data.
+- **Screenshots:** use Playwright with the Chromium already in `%LOCALAPPDATA%\ms-playwright`; never download more browsers.
+- **Components:** 21st.dev, Magic UI, OriginKit, MotionSites (see `ui-component-sources` in Manraj's Notion Agent HQ > Skills; it is not an installed skill). The 21st MCP now signs in with OAuth; its Claude Code plugin is `/plugin install 21st --marketplace 21st-dev/magic-mcp` (user-level, ask Manraj before installing).
+
 ## Production breakage
 
 For genuine prod breakage: `git revert <commit>`, treat the user's "revert it" as the push signal, and remember prod also needs the Promote step. After the revert lands: notify Discord, move the Linear issue back to In Progress (`$STATE_IN_PROGRESS`). Use `/incident` or `/hotfix` for the structured flow.
