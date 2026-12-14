@@ -16,6 +16,14 @@ import {
 
 const BASE = "https://pokemonvgcteamreport.com";
 
+/** The /explore segment's OG card, shared with the spreads hub. */
+const ogImage = {
+  url: "/explore/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: "Most-used VGC Pokémon across public team reports",
+};
+
 /**
  * Per-species spread landing pages (VGC-217). Targets the largest keyword gap
  * vs Pikalytics: "<species> EV spread" queries.
@@ -56,7 +64,14 @@ export async function generateMetadata({
   const data = await loadSpreads(slug);
   const canonical = `${BASE}/explore/spreads/${slug}`;
 
-  const title = `${name} EV Spreads — Most Common VGC Builds`;
+  // The template adds an 18-char " | VGC Team Report" suffix and the longest
+  // species name in POKEMON_DATA is 25 chars, so the page title has 42 chars to
+  // play with. " EV Spreads — Most Common VGC Builds" was a 36-char suffix on
+  // its own, which put every species page at 60–74 chars (VGC-365). An 11-char
+  // suffix keeps the worst case at 54. Social cards are not budgeted the same
+  // way, so they keep the longer, more compelling phrasing.
+  const title = `${name} EV Spreads`;
+  const socialTitle = `${name} EV Spreads — Most Common VGC Builds`;
   const description =
     data.totalReports > 0
       ? `The ${data.spreads.length} most common ${name} EV spreads in VGC, aggregated from ${data.totalReports} public team reports. See exactly what percentage of teams run each spread, with the natures, items and full reports behind them.`
@@ -74,13 +89,18 @@ export async function generateMetadata({
         ? undefined
         : { index: false, follow: true },
     openGraph: {
-      title,
+      title: socialTitle,
       description,
       type: "website",
       siteName: "VGC Team Report",
       url: canonical,
+      // Next does not deep-merge this block with the root `openGraph`, so
+      // declaring it without `images` dropped og:image entirely and left the
+      // summary_large_image card below with nothing to show (VGC-364). Reuse
+      // the /explore segment's own OG route, same as the spreads hub.
+      images: [ogImage],
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title: socialTitle, description, images: [ogImage] },
     keywords: [
       `${name} EV spread`,
       `${name} EV spreads`,
@@ -219,7 +239,7 @@ function EmptyState({ data }: { data: SpeciesSpreadAggregate }) {
       )}
       <Link
         href="/"
-        className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white transition-opacity duration-200 hover:opacity-90"
+        className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-foreground transition-opacity duration-200 hover:opacity-90"
       >
         Paste your team to add the first {data.species} spread
       </Link>
