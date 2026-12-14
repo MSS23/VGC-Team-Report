@@ -2,12 +2,15 @@ import { getDb } from "@/lib/db";
 import { auth } from "@clerk/nextjs/server";
 import { cacheDel, CacheKeys } from "@/lib/cache";
 import { reportSummaryFields } from "@/lib/api/report-summary";
+import { ShareIdSchema } from "@/lib/api/ids";
+import { readJsonBody } from "@/lib/api/json-body";
+import { hasPendingInvite } from "@/lib/collaboration-access";
 import { apiGuard } from "@/lib/security/api-guard";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const collaborationActionSchema = z.object({
-  shareId: z.string().min(1).max(50),
+  shareId: ShareIdSchema,
   action: z.enum(["accept", "decline"]),
 });
 
@@ -69,8 +72,9 @@ export async function POST(request: Request) {
     const { userId } = await auth();
     if (!userId) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
 
-    const rawBody = await request.json().catch(() => null);
-    const parsed = collaborationActionSchema.safeParse(rawBody);
+    const rawBody = await readJsonBody(request);
+    if ("error" in rawBody) return rawBody.error;
+    const parsed = collaborationActionSchema.safeParse(rawBody.body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "shareId and action (accept/decline) required", details: parsed.error.flatten() },
@@ -81,12 +85,11 @@ export async function POST(request: Request) {
 
     const sql = getDb();
 
-    // Verify this user has a pending invite for this share
-    const existing = await sql`
-      SELECT 1 FROM collaborators
-      WHERE share_id = ${shareId} AND user_id = ${userId} AND COALESCE(status, 'accepted') = 'pending'
-    `;
-    if (existing.length === 0) {
+    // Verify this user has a pending invite on a report that still exists.
+    // Shared with every other collaboration check (CLAUDE.md): the local copy
+    // this replaced queried `collaborators` alone, so an invite to a
+    // soft-deleted report could still be accepted.
+    if (!(await hasPendingInvite(sql, shareId, userId))) {
       return NextResponse.json({ error: "No pending invite found" }, { status: 404 });
     }
 
