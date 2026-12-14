@@ -846,6 +846,72 @@ export const MEGA_POKEMON_LIST: MegaPokemonEntry[] = [
     megaStone: "Golisopite",
     description: "Mega Golisopod is a 175 Defense Bug/Steel Tough Claws attacker for Trick Room, newly legal in Pokemon Champions Regulation M-C.",
   },
+
+  // ── Regulation M-D Megas (Pokémon Champions, Dec 2026 – Mar 2027) ─────
+  // Newly legal in Reg M-D, NOT in M-A/M-B/M-C. Verified against the official
+  // Pokémon HOME "Regular Roster M-D" news, pokemon.com and Serebii (Dec 2026).
+  // All three Tatsugiri forms Mega Evolve with the same Tatsugirinite; each
+  // form is its own entry so the stone resolves by the holder's form.
+  {
+    slug: "mega-latias",
+    dataKey: "latias-mega",
+    displayName: "Mega Latias",
+    baseName: "Latias",
+    types: ["Dragon", "Psychic"],
+    ability: "Levitate",
+    megaStone: "Latiasite",
+    description: "Mega Latias is a Dragon/Psychic Levitate support with 150 Special Defense and 110 Speed, newly legal in Pokemon Champions Regulation M-D.",
+  },
+  {
+    slug: "mega-latios",
+    dataKey: "latios-mega",
+    displayName: "Mega Latios",
+    baseName: "Latios",
+    types: ["Dragon", "Psychic"],
+    ability: "Levitate",
+    megaStone: "Latiosite",
+    description: "Mega Latios is a 160 Special Attack, 110-Speed Dragon/Psychic attacker with Levitate, newly legal in Pokemon Champions Regulation M-D.",
+  },
+  {
+    slug: "mega-heatran",
+    dataKey: "heatran-mega",
+    displayName: "Mega Heatran",
+    baseName: "Heatran",
+    types: ["Fire", "Steel"],
+    ability: "Water Compaction",
+    megaStone: "Heatranite",
+    description: "Mega Heatran is a 175 Special Attack Fire/Steel attacker with Water Compaction, newly legal in Pokemon Champions Regulation M-D.",
+  },
+  {
+    slug: "mega-tatsugiri-curly",
+    dataKey: "tatsugiri-curly-mega",
+    displayName: "Mega Tatsugiri (Curly)",
+    baseName: "Tatsugiri",
+    types: ["Dragon", "Water"],
+    ability: "Special Order",
+    megaStone: "Tatsugirinite",
+    description: "Mega Tatsugiri (Curly Form) is a 135 Special Attack Dragon/Water attacker whose Special Order raises its Special Attack on entry, newly legal in Pokemon Champions Regulation M-D.",
+  },
+  {
+    slug: "mega-tatsugiri-droopy",
+    dataKey: "tatsugiri-droopy-mega",
+    displayName: "Mega Tatsugiri (Droopy)",
+    baseName: "Tatsugiri-Droopy",
+    types: ["Dragon", "Water"],
+    ability: "Special Order",
+    megaStone: "Tatsugirinite",
+    description: "Mega Tatsugiri (Droopy Form) is a 135 Special Attack Dragon/Water attacker whose Special Order raises its Special Attack on entry, newly legal in Pokemon Champions Regulation M-D.",
+  },
+  {
+    slug: "mega-tatsugiri-stretchy",
+    dataKey: "tatsugiri-stretchy-mega",
+    displayName: "Mega Tatsugiri (Stretchy)",
+    baseName: "Tatsugiri-Stretchy",
+    types: ["Dragon", "Water"],
+    ability: "Special Order",
+    megaStone: "Tatsugirinite",
+    description: "Mega Tatsugiri (Stretchy Form) is a 135 Special Attack Dragon/Water attacker whose Special Order raises its Special Attack on entry, newly legal in Pokemon Champions Regulation M-D.",
+  },
 ];
 
 /**
@@ -927,6 +993,26 @@ export function getRegMCMegas(): MegaPokemonEntry[] {
 }
 
 /**
+ * Megas introduced in Regulation M-D (Dec 2 2026 – Mar 3 2027) that are NOT
+ * legal in M-A, M-B or M-C — the unambiguous "this team is Reg M-D" signal.
+ */
+export const CHAMPIONS_REG_MD_ONLY_MEGAS = new Set<string>([
+  "latias-mega", "latios-mega", "heatran-mega",
+  "tatsugiri-curly-mega", "tatsugiri-droopy-mega", "tatsugiri-stretchy-mega",
+]);
+
+/** Full set of Mega dataKeys legal in Reg M-D (superset of M-C). */
+export const CHAMPIONS_REG_MD_MEGAS = new Set<string>([
+  ...CHAMPIONS_REG_MC_MEGAS,
+  ...CHAMPIONS_REG_MD_ONLY_MEGAS,
+]);
+
+/** Filtered list of MEGA_POKEMON_LIST entries that are legal in Reg M-D. */
+export function getRegMDMegas(): MegaPokemonEntry[] {
+  return MEGA_POKEMON_LIST.filter((m) => CHAMPIONS_REG_MD_MEGAS.has(m.dataKey));
+}
+
+/**
  * Megas with at least one usable sprite on Pokemon Showdown's CDN
  * (probed across all 4 sprite paths: ani.gif, gen5ani.gif, home.png,
  * gen5.png — "has sprite" = at least one returns 200). Probed
@@ -981,6 +1067,11 @@ export const MEGAS_WITH_SPRITES = new Set<string>([
   // static gen5 PNG only.
   "salamence-mega", "garchomp-mega-z", "lucario-mega-z", "absol-mega-z",
   "baxcalibur-mega", "golisopod-mega",
+  // Reg M-D Megas (probed Dec 2026): Latias/Latios fully animated, Heatran
+  // and the three Tatsugiri forms static gen5 PNG only (Tatsugiri under the
+  // joined `tatsugiri-curlymega` style slug — see sprite-slug.ts).
+  "latias-mega", "latios-mega", "heatran-mega",
+  "tatsugiri-curly-mega", "tatsugiri-droopy-mega", "tatsugiri-stretchy-mega",
 ]);
 
 /** Reg M-A Megas that have sprites on Showdown — the only ones we link to. */
@@ -988,22 +1079,31 @@ export function getRegMAMegasWithSprites(): MegaPokemonEntry[] {
   return getRegMAMegas().filter((m) => MEGAS_WITH_SPRITES.has(m.dataKey));
 }
 
-/**
- * Reg M-C Megas that have sprites on Showdown. This is the set the public
- * /champions surfaces build from — index grid links, generateStaticParams,
- * relatedMegas, and the sitemap — because M-C is the current (and widest)
- * Champions regulation. Sprite-less Megas are still shown on the index as
- * non-clickable "Coming Soon" cards.
- */
+/** Reg M-C Megas that have sprites on Showdown. */
 export function getRegMCMegasWithSprites(): MegaPokemonEntry[] {
   return getRegMCMegas().filter((m) => MEGAS_WITH_SPRITES.has(m.dataKey));
 }
 
-export type ChampionsReg = "M-A" | "M-B" | "M-C";
+/**
+ * Reg M-D Megas that have sprites on Showdown. This is the set the public
+ * /champions surfaces build from — index grid links, generateStaticParams,
+ * relatedMegas, and the sitemap — because M-D is the current (and widest)
+ * Champions regulation. Sprite-less Megas are still shown on the index as
+ * non-clickable "Coming Soon" cards.
+ */
+export function getRegMDMegasWithSprites(): MegaPokemonEntry[] {
+  return getRegMDMegas().filter((m) => MEGAS_WITH_SPRITES.has(m.dataKey));
+}
+
+export type ChampionsReg = "M-A" | "M-B" | "M-C" | "M-D";
+
+/** Every Champions regulation, oldest first. */
+export const CHAMPIONS_REG_ORDER: readonly ChampionsReg[] = ["M-A", "M-B", "M-C", "M-D"];
 
 /**
  * Earliest Champions regulation a Mega is legal in. Each reg is a superset of
- * the last (M-A ⊂ M-B ⊂ M-C), so a Mega is legal from this reg onward.
+ * the last (M-A ⊂ M-B ⊂ M-C ⊂ M-D), so a Mega is legal from this reg onward.
+ * Unknown keys fall back to the newest reg, as before.
  *
  * SEO-critical: the /champions/[pokemon] pages are statically generated, so a
  * hard-coded "legal in Regulation M-A" string would publish a factually false
@@ -1012,12 +1112,13 @@ export type ChampionsReg = "M-A" | "M-B" | "M-C";
 export function getMegaRegulation(dataKey: string): ChampionsReg {
   if (CHAMPIONS_REG_MA_MEGAS.has(dataKey)) return "M-A";
   if (CHAMPIONS_REG_MB_ONLY_MEGAS.has(dataKey)) return "M-B";
-  return "M-C";
+  if (CHAMPIONS_REG_MC_ONLY_MEGAS.has(dataKey)) return "M-C";
+  return "M-D";
 }
 
-/** "Regulation M-A, M-B and M-C" style prose for the regs a Mega is legal in. */
+/** "Regulation M-A, M-B, M-C and M-D" style prose for the regs a Mega is legal in. */
 export function getMegaLegalInLabel(dataKey: string): string {
-  const all: ChampionsReg[] = ["M-A", "M-B", "M-C"];
+  const all = CHAMPIONS_REG_ORDER;
   const regs = all.slice(all.indexOf(getMegaRegulation(dataKey)));
   if (regs.length === 1) return `Regulation ${regs[0]}`;
   return `Regulation ${regs.slice(0, -1).join(", ")} and ${regs[regs.length - 1]}`;

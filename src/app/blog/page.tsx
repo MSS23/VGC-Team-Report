@@ -26,6 +26,7 @@ export const metadata: Metadata = {
     "VGC blog",
     "Pokemon Champions guides",
     "VGC team report blog",
+    "Regulation M-D",
     "Regulation M-C",
     "Pokemon Champions SP",
     "VGC 2026",

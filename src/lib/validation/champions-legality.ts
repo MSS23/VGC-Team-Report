@@ -137,7 +137,7 @@ function getSpeciesClauseKey(species: string): string {
 
 export function validateChampionsTeam(
   pokemon: ParsedPokemon[],
-  regulation: "Reg M-A" | "Reg M-B" | "Reg M-C" = "Reg M-A",
+  regulation: "Reg M-A" | "Reg M-B" | "Reg M-C" | "Reg M-D" = "Reg M-A",
 ): LegalityResult {
   const issues: LegalityIssue[] = [];
 

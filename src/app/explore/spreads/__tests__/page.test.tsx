@@ -1,4 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+// Hoisted mock + static page import: the page's cold module graph (its CTA
+// pulls in @clerk/nextjs through PostHogProvider, ~1s+ cold) loads ONCE at
+// file collection, which no test timeout covers. Re-importing it inside each
+// test after vi.resetModules() put that load on the first test's 5s clock,
+// which the full parallel suite's CPU contention pushed past.
+vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
+
+import { getDb } from "@/lib/db";
+import Page, { metadata } from "@/app/explore/spreads/page";
+
+beforeEach(() => {
+  vi.mocked(getDb).mockReset();
+});
 
 /**
  * Render-level cover for the `/explore/spreads` usage hub. The ranking maths
@@ -13,9 +28,11 @@ const team = (...mons: string[]) => ({
 });
 
 async function renderPage() {
-  const { renderToStaticMarkup } = await import("react-dom/server");
-  const { default: Page } = await import("@/app/explore/spreads/page");
   return renderToStaticMarkup(await Page());
+}
+
+function mockDbRows(rows: unknown[]) {
+  vi.mocked(getDb).mockReturnValue((() => Promise.resolve(rows)) as never);
 }
 
 function ldPayloads(html: string): string[] {
@@ -26,7 +43,6 @@ function ldPayloads(html: string): string[] {
 
 describe("/explore/spreads — metadata", () => {
   it("has a canonical, a short title and reuses the /explore OG image", async () => {
-    const { metadata } = await import("@/app/explore/spreads/page");
     expect(metadata.alternates?.canonical).toBe(
       "https://pokemonvgcteamreport.com/explore/spreads",
     );
@@ -38,14 +54,13 @@ describe("/explore/spreads — metadata", () => {
 
 describe("/explore/spreads — populated", () => {
   it("ranks species by report count, links their spread pages and emits a matching ItemList", async () => {
-    vi.resetModules();
     const rows = [
       team("Incineroar", "Rillaboom"),
       team("Incineroar", "Rillaboom"),
       team("Incineroar", "Rillaboom"),
       team("Incineroar", "Pelipper"),
     ];
-    vi.doMock("@/lib/db", () => ({ getDb: () => () => Promise.resolve(rows) }));
+    mockDbRows(rows);
 
     const html = await renderPage();
 
@@ -67,20 +82,14 @@ describe("/explore/spreads — populated", () => {
       position: 1,
       url: "https://pokemonvgcteamreport.com/explore/spreads/incineroar",
     });
-
-    vi.doUnmock("@/lib/db");
-    vi.resetModules();
   });
 });
 
 describe("/explore/spreads — no data", () => {
   it("renders an unavailable state and no ItemList when the database is down", async () => {
-    vi.resetModules();
-    vi.doMock("@/lib/db", () => ({
-      getDb: () => {
-        throw new Error("No database connection string was provided");
-      },
-    }));
+    vi.mocked(getDb).mockImplementation(() => {
+      throw new Error("No database connection string was provided");
+    });
 
     const html = await renderPage();
 
@@ -89,21 +98,14 @@ describe("/explore/spreads — no data", () => {
     expect(html).not.toContain("<ol");
     // The CTA still shows — the page is still useful without data.
     expect(html).toContain("Make your own team report");
-
-    vi.doUnmock("@/lib/db");
-    vi.resetModules();
   });
 
   it("says there is not enough data yet when no species meets the threshold", async () => {
-    vi.resetModules();
-    vi.doMock("@/lib/db", () => ({ getDb: () => () => Promise.resolve([]) }));
+    mockDbRows([]);
 
     const html = await renderPage();
 
     expect(html).toContain("Not enough public team reports yet");
     expect(html).not.toContain('"ItemList"');
-
-    vi.doUnmock("@/lib/db");
-    vi.resetModules();
   });
 });

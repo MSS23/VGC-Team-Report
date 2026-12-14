@@ -1,4 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+// Hoisted mock + static page import: the page's cold module graph (the full
+// POKEMON_DATA table, next/navigation, the paste parser) loads ONCE at file
+// collection, which no test timeout covers. Re-importing it inside each test
+// after vi.resetModules() put that load on the first test's 5s clock, which
+// the full parallel suite's CPU contention pushed past.
+vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
+
+import { getDb } from "@/lib/db";
+import Page from "@/app/explore/spreads/[species]/page";
+
+beforeEach(() => {
+  vi.mocked(getDb).mockReset();
+});
 
 /**
  * Render-level cover for the two states the landing page can be in. The
@@ -21,27 +36,22 @@ const INCINEROAR_PASTE = [
 ].join("\n");
 
 async function renderPage(slug: string) {
-  const { renderToStaticMarkup } = await import("react-dom/server");
-  const { default: Page } = await import("@/app/explore/spreads/[species]/page");
   const element = await Page({ params: Promise.resolve({ species: slug }) });
   return renderToStaticMarkup(element);
 }
 
 function mockDbRows(rows: unknown[]) {
-  vi.doMock("@/lib/db", () => ({ getDb: () => () => Promise.resolve(rows) }));
+  vi.mocked(getDb).mockReturnValue((() => Promise.resolve(rows)) as never);
 }
 
 function mockDbDown() {
-  vi.doMock("@/lib/db", () => ({
-    getDb: () => {
-      throw new Error("No database connection string was provided");
-    },
-  }));
+  vi.mocked(getDb).mockImplementation(() => {
+    throw new Error("No database connection string was provided");
+  });
 }
 
 describe("/explore/spreads/[species] — populated", () => {
   it("prints the spread, its share of reports and an example report link", async () => {
-    vi.resetModules();
     mockDbRows([
       { id: "rep-aaa", data: { paste: INCINEROAR_PASTE, creatorName: "Ada" } },
       { id: "rep-bbb", data: { paste: INCINEROAR_PASTE, creatorName: "Bo" } },
@@ -64,13 +74,9 @@ describe("/explore/spreads/[species] — populated", () => {
     expect(html).toContain("Aggregated from 3 public reports");
     // Exactly one h1.
     expect(html.match(/<h1/g)).toHaveLength(1);
-
-    vi.doUnmock("@/lib/db");
-    vi.resetModules();
   });
 
   it("emits Dataset JSON-LD whose percentages match the rendered rows", async () => {
-    vi.resetModules();
     mockDbRows([
       { id: "rep-aaa", data: { paste: INCINEROAR_PASTE } },
       { id: "rep-bbb", data: { paste: INCINEROAR_PASTE } },
@@ -96,15 +102,11 @@ describe("/explore/spreads/[species] — populated", () => {
       value: 100,
       unitText: "PERCENT",
     });
-
-    vi.doUnmock("@/lib/db");
-    vi.resetModules();
   });
 });
 
 describe("/explore/spreads/[species] — no data", () => {
   it("renders an honest unavailable state and no Dataset markup when the database is down", async () => {
-    vi.resetModules();
     mockDbDown();
 
     const html = await renderPage("incineroar");
@@ -116,35 +118,21 @@ describe("/explore/spreads/[species] — no data", () => {
     expect(html).not.toContain("<ol");
     // No usage bars either — nothing to draw a bar from.
     expect(html).not.toContain("h-full rounded-full bg-accent");
-
-    vi.doUnmock("@/lib/db");
-    vi.resetModules();
   });
 
   it("says plainly that no reports field the species when the query returns nothing", async () => {
-    vi.resetModules();
     mockDbRows([]);
 
     const html = await renderPage("incineroar");
 
     expect(html).toContain("No public team reports");
     expect(html).not.toContain('"Dataset"');
-
-    vi.doUnmock("@/lib/db");
-    vi.resetModules();
   });
 });
 
 describe("/explore/spreads/[species] — untrusted segment", () => {
   it("404s on a slug outside the species catalogue without touching the database", async () => {
-    vi.resetModules();
-    const getDb = vi.fn();
-    vi.doMock("@/lib/db", () => ({ getDb }));
-
     await expect(renderPage("'; DROP TABLE shares; --")).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404|NEXT_NOT_FOUND/);
     expect(getDb).not.toHaveBeenCalled();
-
-    vi.doUnmock("@/lib/db");
-    vi.resetModules();
   });
 });

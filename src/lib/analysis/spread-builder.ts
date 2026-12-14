@@ -16,7 +16,7 @@ export function initialSpread(pokemon: ParsedPokemon, regulation?: string): Stat
  * Regulation-aware stats for display. The single helper every report surface
  * should use when it needs the numbers a player sees on the card.
  *
- * Champions (Reg M-A/M-B/M-C) spends **SP**, not EVs, so running the EV
+ * Champions (Reg M-A/M-B/M-C/M-D) spends **SP**, not EVs, so running the EV
  * formula over a Champions paste misreads the SP values in the `EVs:` line as
  * EVs and lands badly low — a Timid Dragapult (base 142 Spe) reads 182 Speed
  * instead of 213 (VGC-292). Mirrors the SP path `PokemonCard` and

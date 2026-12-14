@@ -1907,6 +1907,35 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
     abilities: ["Aura Guard"],
   },
 
+  // ── Regulation M-D Megas (Pokémon Champions) ──────────────────────────
+  // Newly legal in Reg M-D. Stats match dex-subset.json; abilities are the
+  // Champions ones from Serebii (Showdown's dex lists placeholders). Mega
+  // Latias / Latios live further down.
+  "heatran-mega": {
+    name: "Heatran-Mega",
+    types: ["Fire", "Steel"],
+    baseStats: { hp: 91, atk: 120, def: 106, spa: 175, spd: 141, spe: 67 },
+    abilities: ["Water Compaction"],
+  },
+  "tatsugiri-curly-mega": {
+    name: "Tatsugiri-Curly-Mega",
+    types: ["Dragon", "Water"],
+    baseStats: { hp: 68, atk: 65, def: 90, spa: 135, spd: 125, spe: 92 },
+    abilities: ["Special Order"],
+  },
+  "tatsugiri-droopy-mega": {
+    name: "Tatsugiri-Droopy-Mega",
+    types: ["Dragon", "Water"],
+    baseStats: { hp: 68, atk: 65, def: 90, spa: 135, spd: 125, spe: 92 },
+    abilities: ["Special Order"],
+  },
+  "tatsugiri-stretchy-mega": {
+    name: "Tatsugiri-Stretchy-Mega",
+    types: ["Dragon", "Water"],
+    baseStats: { hp: 68, atk: 65, def: 90, spa: 135, spd: 125, spe: 92 },
+    abilities: ["Special Order"],
+  },
+
   "charizard-mega-x": {
     name: "Charizard-Mega-X",
     types: ["Fire", "Dragon"],

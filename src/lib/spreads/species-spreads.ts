@@ -15,7 +15,7 @@
  * parse step, so the denominator is always "reports that really field it".
  *
  * ── Units: EVs vs Champions SP ──────────────────────────────────────────────
- * Champions (Reg M-A/M-B/M-C) spends Stat Points, not EVs, and the report UI
+ * Champions (Reg M-A/M-B/M-C/M-D) spends Stat Points, not EVs, and the report UI
  * renders those reports through `convertToChampionsSp`. Pooling a `32 HP /
  * 32 Atk` SP spread into the same bucket as a `252 HP / 252 Atk` EV spread
  * would produce a number that is true of neither, so the unit is part of the

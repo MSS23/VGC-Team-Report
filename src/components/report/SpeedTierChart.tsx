@@ -452,7 +452,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
   const fieldSummary = trickRoom ? "Trick Room (slowest first)" : "";
 
   // Which meta benchmark list is in play, derived from the report's regulation.
-  // Champions formats (Reg M-A/M-B/M-C) pull META_THREATS_CHAMPIONS; everything else
+  // Champions formats (Reg M-A/M-B/M-C/M-D) pull META_THREATS_CHAMPIONS; everything else
   // uses the standard list. Surface this so the source is never a mystery.
   const metaSourceLabel = regulation
     ? `${regulation} meta`
@@ -582,7 +582,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                 ) : (
                 <>
                   No Mega forms to show — a team member needs a matching Mega Stone equipped.
-                  {regulation && !isChampionsFormat(regulation) && " Mega Evolution is only legal in Pokémon Champions (Reg M-A/M-B/M-C)."}
+                  {regulation && !isChampionsFormat(regulation) && " Mega Evolution is only legal in Pokémon Champions (Reg M-A/M-B/M-C/M-D)."}
                 </>
                 )
               ) : (

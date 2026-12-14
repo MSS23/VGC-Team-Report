@@ -6,12 +6,15 @@ import {
 } from "@/lib/data/pkmn-dex-fallback";
 
 /**
- * Lookup mega stone name → MegaPokemonEntry.
- * Handles Charizard dual-mega by matching both baseName and megaStone.
+ * Lookup mega stone name → MegaPokemonEntry candidates. One stone can serve
+ * several forms (Tatsugirinite → Curly/Droopy/Stretchy), so the holder's
+ * form picks the entry by baseName.
  */
-const MEGA_STONE_MAP = new Map<string, MegaPokemonEntry>(
-  MEGA_POKEMON_LIST.map((m) => [m.megaStone.toLowerCase(), m]),
-);
+const MEGA_STONE_MAP = new Map<string, MegaPokemonEntry[]>();
+for (const m of MEGA_POKEMON_LIST) {
+  const key = m.megaStone.toLowerCase();
+  MEGA_STONE_MAP.set(key, [...(MEGA_STONE_MAP.get(key) ?? []), m]);
+}
 
 /**
  * Given a Pokemon's item string, return the matching MegaPokemonEntry if the item
@@ -22,13 +25,14 @@ export function detectMegaFromItem(
   species: string,
 ): MegaPokemonEntry | null {
   if (!item) return null;
-  const entry = MEGA_STONE_MAP.get(item.toLowerCase());
-  if (entry) {
-    // For dual-mega Pokemon (Charizard X/Y), verify the stone matches the base form
-    const baseSpecies = species
-      .replace(/-Mega(-[XYZ])?$/i, "");
-    if (entry.baseName.toLowerCase() === baseSpecies.toLowerCase()) return entry;
-  }
+  // Verify the stone matches the holder's base form (Charizard X/Y, Tatsugiri forms)
+  const baseSpecies = species
+    .replace(/-Mega(-[XYZ])?$/i, "")
+    .replace(/^Tatsugiri-Curly$/i, "Tatsugiri")
+    .toLowerCase();
+  const entry = MEGA_STONE_MAP.get(item.toLowerCase())
+    ?.find((m) => m.baseName.toLowerCase() === baseSpecies);
+  if (entry) return entry;
   // Dynamic fallback — covers mega stones not yet in our static list.
   return detectMegaFromItemDex(item, species);
 }

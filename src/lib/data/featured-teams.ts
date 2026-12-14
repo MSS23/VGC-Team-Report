@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { extractSpecies } from "@/lib/utils/extract-species";
-import { getRegMCMegasWithSprites } from "@/lib/data/mega-pokemon";
+import { getRegMDMegasWithSprites } from "@/lib/data/mega-pokemon";
 import { isDatabaseConfigured, warnDatabaseUnavailableOnce } from "@/lib/db-availability";
 import type { ExploreReport } from "@/components/explore/ReportCard";
 
@@ -9,8 +9,8 @@ import type { ExploreReport } from "@/components/explore/ReportCard";
  *
  * The data is genuinely per-species — each Mega matches on its own Mega Stone
  * or its exact Mega species form — but it used to be fetched with one query
- * *per statically generated page*. With 81 sprited Reg M-C Megas that is 81
- * round-trips to a free-tier Neon database on every single build (and 81
+ * *per statically generated page*. With 87 sprited Reg M-D Megas that is 87
+ * round-trips to a free-tier Neon database on every single build (and 87
  * identical error lines when there is no `DATABASE_URL` at all).
  *
  * So: still per-species, but fetched as ONE batched query for every Mega at
@@ -21,7 +21,9 @@ import type { ExploreReport } from "@/components/explore/ReportCard";
  * The row sets are identical to the old per-page query by construction: the
  * batch runs the same `is_public / deleted_at / ILIKE stone OR species` filter
  * with the same `ORDER BY updated_at DESC LIMIT 9`, once per Mega, inside a
- * LATERAL join instead of once per HTTP round-trip.
+ * LATERAL join instead of once per HTTP round-trip. The one deliberate
+ * difference: Megas that share a stone (the three Tatsugiri forms) also
+ * require the stone's holder to be their own form — see SHARED_STONE_HOLDERS.
  */
 
 /** Teams shown per Mega guide page. Must match the old per-page `LIMIT 9`. */
@@ -31,7 +33,7 @@ const TEAMS_PER_MEGA = 9;
  * How long the in-process batch is reused. Matches `export const revalidate =
  * 3600` on the Mega guide pages, so a long-lived server can never serve
  * featured teams staler than the page itself already is. A whole `next build`
- * finishes well inside this window, which is what collapses 81 queries into 1.
+ * finishes well inside this window, which is what collapses 87 queries into 1.
  */
 const BATCH_TTL_MS = 3_600_000;
 
@@ -40,7 +42,7 @@ const BATCH_TTL_MS = 3_600_000;
  * transient Neon blip self-heals at runtime, long enough that a hard outage
  * during a build logs a handful of lines instead of one per page. During a
  * production build we never retry at all (see `isBuildPhase`) — a build is a
- * single shot and 81 copies of the same failure is pure noise.
+ * single shot and 87 copies of the same failure is pure noise.
  */
 const FAILURE_TTL_MS = 60_000;
 
@@ -63,6 +65,39 @@ function megaSpeciesForm(dataKey: string): string {
     .split("-")
     .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
     .join("-");
+}
+
+/**
+ * Postgres ARE (used with case-insensitive `~*`): a set header line whose
+ * species is `species` and whose item is `stone`. `(?n)` makes `^` match at
+ * every line start. The species must sit directly before `@` (optionally in
+ * nickname parentheses and/or followed by a `(M)`/`(F)` gender tag), so a
+ * nickname such as `Tatsugiri (Tatsugiri-Droopy) @ Tatsugirinite` counts as
+ * Droopy, never Curly, and `Tatsugiri` never matches `Tatsugiri-Droopy`.
+ */
+function stoneHolderPattern(species: string, stone: string): string {
+  return `(?n)(^|[\\s(])${species}\\)?(\\s*\\([MF]\\))?\\s*@\\s*${stone}`;
+}
+
+/**
+ * Extra predicate for Megas that share their Mega Stone with another Mega:
+ * the stone only counts when the holder is THIS Mega's base form. Every other
+ * Mega has no entry and keeps the plain "stone OR species form" match.
+ *
+ * All three Tatsugiri forms use Tatsugirinite. In a Showdown paste Curly is
+ * bare "Tatsugiri" or "Tatsugiri-Curly"; Droopy and Stretchy always carry
+ * their suffix. The exact Mega species form ("Tatsugiri-Droopy-Mega") is
+ * already per-form and still matches on its own.
+ */
+const SHARED_STONE_HOLDERS: Record<string, string> = {
+  "tatsugiri-curly-mega": stoneHolderPattern("Tatsugiri(-Curly)?", "Tatsugirinite"),
+  "tatsugiri-droopy-mega": stoneHolderPattern("Tatsugiri-Droopy", "Tatsugirinite"),
+  "tatsugiri-stretchy-mega": stoneHolderPattern("Tatsugiri-Stretchy", "Tatsugirinite"),
+};
+
+/** `''` = no holder restriction (a NULL inside a bound text[] is avoided on purpose). */
+function holderPattern(dataKey: string): string {
+  return SHARED_STONE_HOLDERS[dataKey] ?? "";
 }
 
 type ShareRow = Record<string, unknown>;
@@ -112,13 +147,14 @@ async function fetchLikeCounts(
  * `unnest(keys, stonePatterns, speciesPatterns)` turns the Mega list into rows,
  * and the LATERAL subquery runs the original per-Mega query against each one —
  * so each Mega still gets its own top-9 by `updated_at DESC`, capped at
- * 81 x 9 rows total rather than an unbounded table scan.
+ * 87 x 9 rows total rather than an unbounded table scan.
  */
 async function fetchBatch(): Promise<Map<string, ExploreReport[]>> {
-  const megas = getRegMCMegasWithSprites();
+  const megas = getRegMDMegasWithSprites();
   const keys = megas.map((m) => m.dataKey);
   const stonePatterns = megas.map((m) => `%${m.megaStone}%`);
   const speciesPatterns = megas.map((m) => `%${megaSpeciesForm(m.dataKey)}%`);
+  const holderPatterns = megas.map((m) => holderPattern(m.dataKey));
 
   const sql = getDb();
   const rows = await sql`
@@ -126,15 +162,19 @@ async function fetchBatch(): Promise<Map<string, ExploreReport[]>> {
     FROM unnest(
       ${keys}::text[],
       ${stonePatterns}::text[],
-      ${speciesPatterns}::text[]
-    ) AS m(mega_key, stone_pattern, species_pattern)
+      ${speciesPatterns}::text[],
+      ${holderPatterns}::text[]
+    ) AS m(mega_key, stone_pattern, species_pattern, holder_pattern)
     CROSS JOIN LATERAL (
       SELECT s.id, s.data, s.created_at, s.updated_at, COALESCE(s.view_count, 0) as view_count
       FROM shares s
       WHERE s.is_public = TRUE
         AND s.deleted_at IS NULL
         AND (
-          s.data->>'paste' ILIKE m.stone_pattern
+          (
+            s.data->>'paste' ILIKE m.stone_pattern
+            AND (m.holder_pattern = '' OR s.data->>'paste' ~* m.holder_pattern)
+          )
           OR s.data->>'paste' ILIKE m.species_pattern
         )
       ORDER BY s.updated_at DESC
@@ -167,11 +207,11 @@ let batchExpiresAt = 0;
 
 /**
  * The shared batch promise. Every caller awaits the SAME promise, which is
- * what makes 81 concurrent or sequential page renders cost one query.
+ * what makes 87 concurrent or sequential page renders cost one query.
  *
  * React's `cache()` is the idiomatic App Router dedupe, but it is scoped to a
  * single render pass — during `generateStaticParams` each page is its own
- * render, so `cache()` would still have produced 81 queries. Hence a
+ * render, so `cache()` would still have produced 87 queries. Hence a
  * module-level promise memo with an explicit TTL.
  */
 function getBatch(): Promise<Map<string, ExploreReport[]>> {
@@ -216,13 +256,17 @@ export async function getFeaturedTeamsForMega(
 async function fetchOneMega(dataKey: string, megaStone: string): Promise<ExploreReport[]> {
   try {
     const sql = getDb();
+    const holder = holderPattern(dataKey);
     const rows = await sql`
       SELECT s.id, s.data, s.created_at, s.updated_at, COALESCE(s.view_count, 0) as view_count
       FROM shares s
       WHERE s.is_public = TRUE
         AND s.deleted_at IS NULL
         AND (
-          s.data->>'paste' ILIKE ${`%${megaStone}%`}
+          (
+            s.data->>'paste' ILIKE ${`%${megaStone}%`}
+            AND (${holder} = '' OR s.data->>'paste' ~* ${holder})
+          )
           OR s.data->>'paste' ILIKE ${`%${megaSpeciesForm(dataKey)}%`}
         )
       ORDER BY s.updated_at DESC

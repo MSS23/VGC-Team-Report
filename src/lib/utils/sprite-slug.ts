@@ -35,6 +35,11 @@ const SLUG_MAP: Record<string, string> = {
   "meowstic-mega": "meowstic-mmega",
   "meowstic-m-mega": "meowstic-mmega",
   "meowstic-f-mega": "meowstic-fmega",
+  // Tatsugiri's Megas are per-form; Showdown joins the form and "mega".
+  "tatsugiri-mega": "tatsugiri-curlymega",
+  "tatsugiri-curly-mega": "tatsugiri-curlymega",
+  "tatsugiri-droopy-mega": "tatsugiri-droopymega",
+  "tatsugiri-stretchy-mega": "tatsugiri-stretchymega",
 };
 
 /** Showdown joins lettered Mega suffixes: Charizard-Mega-X → charizard-megax,
