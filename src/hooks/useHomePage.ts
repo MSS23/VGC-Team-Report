@@ -726,6 +726,7 @@ export function useHomePage() {
     clearDraft();
     share.clearStoredShare();
     loadDraft(state);
+    posthog?.capture("paste_imported", { source: "limitless" });
   };
   const handleAnalyze = (directPaste?: string) => {
     const teamPaste = directPaste ?? paste;

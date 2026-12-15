@@ -38,6 +38,9 @@ export const STORAGE_KEYS = {
   visited: "vgc-visited",
   pasteHintSeen: "vgc-paste-hint-seen",
   championsBannerDismissed: "vgc-champions-banner-dismissed",
+  // Written only after analytics consent (see lib/utm.ts).
+  utmAttribution: "vgc-utm-attribution",
+  signUpTracked: "vgc-sign-up-tracked",
 } as const;
 
 /** Builders for the per-team and per-share keys, matching the inline templates exactly. */

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-background">
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">Privacy Policy</h1>
-        <p className="text-sm text-text-tertiary mb-10">Last updated: August 2026</p>
+        <p className="text-sm text-text-tertiary mb-10">Last updated: December 2026</p>
 
         <div className="space-y-8 text-sm text-text-secondary leading-relaxed">
 
@@ -67,6 +67,11 @@ export default function PrivacyPage() {
                 page only), and session recording is switched off. PostHog analytics are linked to your
                 account when signed in (identified profiles only) to provide a better experience;
                 anonymous visitors are not tracked individually.
+                If you arrive through a campaign link (one with &quot;utm&quot; tags in its address, for
+                example from a social media post), we use those tags to see which posts bring people here.
+                After you grant analytics consent, the first and most recent tags are saved in your
+                browser&apos;s local storage, with a marker that your sign-up was counted, and sent to
+                PostHog with your usage data. Refusing or withdrawing consent deletes the saved copy.
                 <br />
                 <span className="text-text-tertiary">Legal basis: Art 6(1)(f) &mdash; legitimate interest (understanding usage to improve the service); Art 6(1)(a) &mdash; consent when cookie consent is granted for non-essential analytics cookies.</span>
               </li>
@@ -98,8 +103,8 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>Local storage data</strong> (drafts, preferences, edit tokens) &mdash;
-                Stored in your browser&apos;s local storage. This data never leaves your device
-                unless you choose to share a report. We do not process this data on our servers.
+                Stored in your browser&apos;s local storage. Apart from the campaign tags described under
+                Analytics data, this data never leaves your device unless you choose to share a report. We do not process this data on our servers.
               </li>
             </ul>
           </section>

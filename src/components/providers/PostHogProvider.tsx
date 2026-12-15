@@ -2,9 +2,13 @@
 
 import { useEffect, Suspense, useState, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useAuth, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { hasAnalyticsConsent, onConsentChange } from "@/lib/consent";
 import { readStorage, writeStorage, removeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
+import {
+  claimSignUp, clearAttribution, getAttribution, rememberLanding, restoreLatestUtm,
+  utmProperties, UTM_SUPER_PROPERTIES,
+} from "@/lib/utm";
 
 import type { PostHog } from "posthog-js";
 import type {
@@ -24,6 +28,9 @@ function PostHogPageView() {
 
   useEffect(() => {
     if (pathname && posthog) {
+      // Client-side navigation can land on a UTM URL too; attach it before $pageview.
+      rememberLanding(searchParams.toString());
+      if (hasAnalyticsConsent()) registerUtm(posthog);
       let url = window.origin + pathname;
       if (searchParams.toString()) {
         url = url + "?" + searchParams.toString();
@@ -36,26 +43,38 @@ function PostHogPageView() {
 }
 
 function PostHogIdentify() {
-  const { userId } = useAuth();
-  const { user } = useUser();
+  const { isLoaded, user } = useUser();
+  const userId = user?.id;
   const posthog = usePostHog();
+  // Re-run on a new query so a UTM landing also updates the person's utm_*.
+  const query = useSearchParams().toString();
+  const [consent, setConsent] = useState(hasAnalyticsConsent);
+  useEffect(() => onConsentChange(setConsent), []);
 
   useEffect(() => {
-    if (!posthog || !hasAnalyticsConsent()) return;
+    if (!posthog?.__loaded || !consent || !isLoaded) return;
     if (userId && INTERNAL_USER_IDS.has(userId)) {
       writeStorage(INTERNAL_FLAG_KEY, "1");
       posthog.opt_out_capturing();
       return;
     }
     if (userId) {
+      const { initial, latest } = utmProperties(getAttribution(true));
       posthog.identify(userId, {
-        email: user?.primaryEmailAddress?.emailAddress,
-        name: user?.fullName ?? user?.username,
-      });
-    } else {
+        email: user.primaryEmailAddress?.emailAddress,
+        name: user.fullName ?? user.username,
+        ...latest,
+      }, initial);
+      if (!posthog.has_opted_out_capturing() && claimSignUp(user)) {
+        posthog.capture("sign_up", { ...initial, ...latest });
+      }
+    } else if (posthog.get_property("$user_state") === "identified") {
+      // Only on a real sign-out: resetting an anonymous visitor would drop the
+      // history that identify() merges when they sign up.
       posthog.reset();
+      registerUtm(posthog);
     }
-  }, [userId, user, posthog]);
+  }, [userId, user, isLoaded, consent, query, posthog]);
 
   return null;
 }
@@ -103,7 +122,25 @@ const INTERNAL_USER_IDS = new Set(
     .split(",").map((s) => s.trim()).filter(Boolean),
 );
 
-async function initPostHogAnonymous(posthog: PostHog) {
+/** Attach attribution to every event. Call only with analytics consent. */
+function registerUtm(posthog: PostHog) {
+  if (!posthog.__loaded) return;
+  const { initial, latest } = utmProperties(getAttribution(true));
+  posthog.register_once(initial);
+  posthog.register(latest);
+  // posthog-js keeps the page load's own utm_* per session, and those win over register().
+  posthog.register_for_session(latest);
+}
+
+function forgetUtm(posthog: PostHog) {
+  clearAttribution();
+  if (posthog.__loaded) UTM_SUPER_PROPERTIES.forEach((key) => {
+    posthog.unregister(key);
+    posthog.unregister_for_session(key);
+  });
+}
+
+async function initPostHog(posthog: PostHog) {
   if (typeof window === "undefined" || !process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN) return;
   if (posthog.__loaded) return;
   maybeSetInternalFlagFromQuery();
@@ -116,7 +153,9 @@ async function initPostHogAnonymous(posthog: PostHog) {
     capture_pageleave: true,
     autocapture: true,
     capture_exceptions: true,
-    persistence: "memory",
+    // Starting in memory and upgrading later replaces the saved anonymous ID, so
+    // a visitor who already consented must start on the persistent store.
+    persistence: hasAnalyticsConsent() ? "localStorage+cookie" : "memory",
     disable_session_recording: true,
     before_send: (event) => {
       if (event?.event === "$exception") {
@@ -137,6 +176,7 @@ async function initPostHogAnonymous(posthog: PostHog) {
         }
         if (sourceCandidates.some(shouldIgnoreSource)) return null;
       }
+      if (event && event.event !== "$snapshot") restoreLatestUtm(event.properties, utmProperties(getAttribution(hasAnalyticsConsent())).latest);
       return event;
     },
     loaded: (ph) => { if (process.env.NODE_ENV === "development") ph.debug(); },
@@ -148,6 +188,7 @@ function upgradeToFullTracking(posthog: PostHog) {
   posthog.set_config({ persistence: "localStorage+cookie", disable_session_recording: false });
   posthog.set_config({ session_recording: { maskAllInputs: false, maskInputOptions: { password: true } } });
   posthog.startSessionRecording();
+  registerUtm(posthog);
 }
 
 let _posthogSingleton: PostHog | null = null;
@@ -161,6 +202,8 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     if (loaded.current) return;
     loaded.current = true;
     if (!process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN) return;
+    // Read now, not in load(): the visitor may navigate before the SDK arrives.
+    rememberLanding(window.location.search);
     let unsubConsent: (() => void) | undefined;
     const load = () => {
       Promise.all([import("posthog-js"), import("posthog-js/react")]).then(
@@ -168,9 +211,9 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
           _posthogSingleton = posthog;
           _PHProvider = PHProvider;
           _usePostHog = usePostHog;
-          initPostHogAnonymous(posthog);
+          initPostHog(posthog);
           if (hasAnalyticsConsent()) upgradeToFullTracking(posthog);
-          unsubConsent = onConsentChange((accepted) => { if (accepted) upgradeToFullTracking(posthog); });
+          unsubConsent = onConsentChange((accepted) => { if (accepted) upgradeToFullTracking(posthog); else forgetUtm(posthog); });
           setReady(true);
         }
       );

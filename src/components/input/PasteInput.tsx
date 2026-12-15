@@ -3,6 +3,7 @@
 import { useState, useEffect, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { usePostHog } from "@/components/providers/PostHogProvider";
 import { isPokePasteUrl, fetchPokePaste } from "@/lib/utils/pokepaste";
 import { useTranslation } from "@/lib/i18n";
 
@@ -108,6 +109,7 @@ function PopularCardSprite({ species }: { species: string }) {
 
 export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onAnalyze }: PasteInputProps) {
   const { t } = useTranslation();
+  const posthog = usePostHog();
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [loadWhatsNew, setLoadWhatsNew] = useState(false);
@@ -204,6 +206,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
     }
     setValidationError(null);
     onAnalyze();
+    if (hasContent && !isUrl) posthog?.capture("paste_imported", { source: "showdown" });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -225,6 +228,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
       const result = await fetchPokePaste(paste);
       onPasteChange(result.paste);
       onAnalyze(result.paste);
+      posthog?.capture("paste_imported", { source: "pokepaste" });
     } catch (err) {
       setFetchError(err instanceof Error ? err.message : "Failed to fetch PokePaste");
     } finally {
