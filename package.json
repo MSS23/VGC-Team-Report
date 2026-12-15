@@ -57,6 +57,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "jsdom": "^29.1.1",
+    "playwright": "1.62.0",
     "start-server-and-test": "^2.1.5",
     "tailwindcss": "^4",
     "typescript": "^5",

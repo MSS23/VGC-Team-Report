@@ -1,30 +1,8 @@
+# Manual only (15 Dec 2026): checks run locally via the local gate. See AGENTS.md ## Local gate.
 name: CI
 
-# Only binary images are path-ignored. Markdown, docs/, .swarm/, .planning/ and
-# .claude/ stay IN scope on purpose: src/lib/security/__tests__/no-hardcoded-secrets.test.ts
-# scans every tracked text file, and those are exactly where a real secret gets pasted by
-# accident. public/ text files (llms*.txt, sw.js) are read by tests too. The scanner skips
-# these image extensions, and no test reads them.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "public/**/*.png"
-      - "public/**/*.ico"
-      - "public/**/*.jpg"
-      - "public/**/*.jpeg"
-      - "public/**/*.webp"
-      - "public/**/*.gif"
-      - "public/**/*.avif"
-  pull_request:
-    paths-ignore:
-      - "public/**/*.png"
-      - "public/**/*.ico"
-      - "public/**/*.jpg"
-      - "public/**/*.jpeg"
-      - "public/**/*.webp"
-      - "public/**/*.gif"
-      - "public/**/*.avif"
+  workflow_dispatch:
 
 # A newer push to the same branch or PR cancels the run it supersedes.
 concurrency:

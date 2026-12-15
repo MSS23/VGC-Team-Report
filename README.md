@@ -34,8 +34,9 @@ To create the database schema on a fresh database, call `GET /api/setup` with `A
 | Command | What it does |
 |---|---|
 | `npm run dev` / `build` / `start` | Next.js dev server / production build / serve the build |
-| `npm run typecheck` | `tsc --noEmit --incremental false` (cold, the same check CI runs) |
-| `npm run lint` | ESLint. CI runs it and fails on errors |
+| `npm run check` | The local gate: lint, type-check, unit tests, build, Playwright smoke. See [AGENTS.md](./AGENTS.md#local-gate) |
+| `npm run typecheck` | `tsc --noEmit --incremental false` (cold, the same check the gate runs) |
+| `npm run lint` | ESLint. The gate fails on errors, not warnings |
 | `npm test` | vitest unit tests (`src/**/__tests__`) |
 | `npm run test:e2e` | Cypress against `next dev` |
 | `npm run generate:move-names` | Regenerate `src/lib/data/move-names.ts` |
@@ -44,7 +45,7 @@ To create the database schema on a fresh database, call `GET /api/setup` with `A
 
 ## Deploy
 
-Vercel builds every push to `main` as a **preview**. Production updates only when that deployment is **promoted** (dashboard or `vercel promote`). The crons are defined in `vercel.json` and authenticate with `CRON_SECRET`. CI (`.github/workflows/ci.yml`) runs typecheck, lint and tests on every push to `main` and every PR. It does not run `next build`.
+Vercel never builds from Git. After a green local gate (`npm run check`), production is deployed by hand from a local build; the steps are in [AGENTS.md](./AGENTS.md#local-gate). The crons are defined in `vercel.json` and authenticate with `CRON_SECRET`. CI (`.github/workflows/ci.yml`) is manual-only and runs typecheck, lint and tests.
 
 ## Docs
 
