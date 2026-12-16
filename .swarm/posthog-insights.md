@@ -14,3 +14,10 @@ Consequences for this run:
 - "PostHog signals acted on" is None in the PR body and Discord summary.
 
 To enable for future runs, add both vars to the swarm container's env.
+
+---
+
+# PostHog data pull — 07-12-26 — SKIPPED (credentials absent)
+
+Same cause as above. L0 could not elevate tickets on a PostHog signal, and Step 6 filed no
+`[PostHog]` bug tickets. The missing key is a personal API key with project read scope.

@@ -22,6 +22,7 @@ import { after } from "next/server";
 import {
   publishShareOgImage,
   removeShareOgImage,
+  removeShareOgImages,
   getShareOgCard,
   ogCardFingerprint,
   schedulePublishShareOgImage,
@@ -63,6 +64,40 @@ describe("og image pre-render", () => {
     expect(await getShareOgCard("abc")).toBeNull();
   });
 
+  // Regression (VGC-356): removeShareOgImage read the Blob URL from the 90-day
+  // Redis pointer and early-returned when it was absent, so a card whose
+  // pointer had expired (or was never written, Upstash unconfigured) could not
+  // be deleted by any code path — a public PNG left live for good. The path is
+  // derived from the share id, so it must stay deletable without the pointer.
+  it("deletes the card by the derived path when the Redis pointer has expired", async () => {
+    await publishShareOgImage("abc", data, PUBLIC);
+    expect(await getShareOgCard("abc")).not.toBeNull();
+
+    store.clear(); // the OG_TTL_SECONDS pointer lapsed; the Blob did not
+    await removeShareOgImage("abc");
+
+    expect(del).toHaveBeenCalledWith("og/abc.png");
+  });
+
+  it("revokes many cards, pointer or no pointer", async () => {
+    const ids = Array.from({ length: 150 }, (_, i) => `id${i}`);
+    store.set("og:id0", { url: "https://blob.example/og/id0.png?v=x", fp: "x" });
+
+    await expect(removeShareOgImages(ids)).resolves.toEqual({ purged: 150, failed: 0 });
+
+    const sent = vi.mocked(del).mock.calls.map(([path]) => path);
+    expect(sent).toHaveLength(150);
+    // the stored card URL when the pointer is alive, the derived path otherwise
+    expect(sent).toContain("https://blob.example/og/id0.png");
+    expect(sent).toContain("og/id149.png");
+    expect(store.has("og:id0")).toBe(false);
+  });
+
+  it("removeShareOgImages is a no-op for an account that owned no shares", async () => {
+    await removeShareOgImages([]);
+    expect(del).not.toHaveBeenCalled();
+  });
+
   it("renders unlisted reports, since they are link-viewable", async () => {
     await publishShareOgImage("abc", data, { isPublic: false, isUnlisted: true });
     expect(put).toHaveBeenCalledTimes(1);
@@ -73,7 +108,9 @@ describe("og image pre-render", () => {
     await publishShareOgImage("abc", data, PUBLIC);
     schedulePublishShareOgImage("abc", data, PUBLIC);
     await removeShareOgImage("abc");
+    await removeShareOgImages(["abc"]);
     expect(put).not.toHaveBeenCalled();
+    expect(del).not.toHaveBeenCalled();
     expect(after).not.toHaveBeenCalled();
     expect(await getShareOgCard("abc")).toBeNull();
   });

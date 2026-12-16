@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { getHtml2Canvas } from "@/lib/dynamic-imports/html2canvas";
+import { FallbackSprite } from "@/components/report/FallbackSprite";
 
 interface TeamCardExportProps {
   teamName: string;
@@ -16,6 +17,27 @@ interface TeamCardExportProps {
    * card at the top of the ShareModal so users see what they're about to share.
    */
   compact?: boolean;
+}
+
+/**
+ * Team-card sprite. Goes through `FallbackSprite` with `proxied` so every URL
+ * in the fallback chain is served as `/api/sprite?u=…` — the same-origin proxy
+ * html2canvas capture needs (`useCORS: true` forces `crossorigin="anonymous"`,
+ * which Showdown's CDN does not answer). A hand-rolled `<img>` here previously
+ * requested `/api/sprite?species=…`, a parameter that route never supported,
+ * so every sprite 400'd and the exported card came out with six broken images.
+ */
+function CardSprite({ species }: { species: string }) {
+  return (
+    <FallbackSprite
+      species={species}
+      size={88}
+      className="[image-rendering:pixelated]"
+      alt={species}
+      crossOrigin="anonymous"
+      proxied
+    />
+  );
 }
 
 export function TeamCardExport({
@@ -148,14 +170,7 @@ export function TeamCardExport({
                 gap: "4px",
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/sprite?species=${encodeURIComponent(species)}`}
-                alt={species}
-                width={88}
-                height={88}
-                style={{ imageRendering: "pixelated" }}
-              />
+              <CardSprite species={species} />
               <span
                 style={{
                   color: "rgba(255,255,255,0.7)",
@@ -290,14 +305,7 @@ export function TeamCardExport({
                     gap: "4px",
                   }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/sprite?species=${encodeURIComponent(species)}`}
-                    alt={species}
-                    width={88}
-                    height={88}
-                    style={{ imageRendering: "pixelated" }}
-                  />
+                  <CardSprite species={species} />
                   <span
                     style={{
                       color: "rgba(255,255,255,0.7)",

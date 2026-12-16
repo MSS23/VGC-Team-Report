@@ -31,7 +31,9 @@ interface SlideSystemOptions {
 
 export function useSlideSystem(opts: SlideSystemOptions) {
   const {
-    analysis, speciesKeys, plans, hiddenSlides,
+    // hiddenSlides stays in SlideSystemOptions (visibility is read via
+    // isHidden) but the raw Set is unused here, so it is left undestructured.
+    analysis, speciesKeys, plans,
     isHidden, toggleSlide, togglePlanSlide,
     creatorMode, presentationMode, paste,
     darkMode, setDarkMode, setPresentationMode, setShowShortcutHint,

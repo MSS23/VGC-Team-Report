@@ -17,6 +17,18 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.38",
+    title: "Team Card Downloads Show Your Pokémon Again",
+    emoji: "\u{1F5BC}\uFE0F",
+    items: [
+      { type: "fixed", text: "Team Card downloads now show your Pokémon again. Every sprite on the card was requested the wrong way and came back broken, so the card you downloaded — and the preview in the share dialog — had six blank boxes where your team should be." },
+      { type: "fixed", text: "The reference pages we publish for AI assistants no longer give a single rounding rule for turning EVs into Stat Points, which came out one point short at the very top of the scale. They now say plainly that the last step is the cap: a stat with 248 EVs or more is worth the full 32 SP, exactly as the converter on the site has always worked." },
+      { type: "improved", text: "The step-by-step guide to sharing a team on the FAQ page is now pinned as machine-readable, so search engines and AI assistants can quote the exact steps when someone asks how to share a VGC team. Nothing changes on screen — this only affects how the page is understood by software." },
+      { type: "improved", text: "Internal safety work with no visible change: the check that stops credentials ever being committed now also catches secrets hidden as fallback values, private-key files, keys tucked inside config files, and tokens from eleven more services it used to walk straight past. Our pre-release check script can no longer report success without actually running its checks, and the TypeScript compiler now catches unused code automatically." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.37",
     title: "Readable Type Labels, Translated Charts & Easier-to-Find Pages",
     emoji: "🎨",
