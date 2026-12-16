@@ -194,6 +194,8 @@ function summariseEvent(e: TimelineEvent): string {
  * Deduplication: uses a 1-hour in-memory window per error fingerprint
  * to prevent the same error from flooding Linear with duplicate tickets.
  * Rage clicks are also deduped per page for 24h across instances via Upstash.
+ * Without working Upstash credentials no claim can be taken, so rage-click
+ * tickets are skipped rather than re-filed on every cold start (VGC-390).
  */
 
 // ── Deduplication ────────────────────────────────────────────────────────────
@@ -234,6 +236,11 @@ function isDuplicate(fingerprint: string): boolean {
 const RAGECLICK_COOLDOWN_SECONDS = 24 * 60 * 60;
 const MAX_DEDUPE_PATH = 200;
 
+// Share-style routes carry a user-generated id, so one key per URL means one
+// ticket per share — unbounded cardinality and no dedupe at all in practice
+// (VGC-389). Every share behaves the same way, so they collapse to one key.
+const SHARE_ID_PATH_RE = /^\/(s|q|embed)\/[^/]+/;
+
 function isRageclick(event: string): boolean {
   return event === "$rageclick" || event === "rageclick";
 }
@@ -249,14 +256,18 @@ function rageclickDedupeKey(properties: Record<string, unknown>): string {
     }
   }
   path = path.split(/[?#]/)[0].trim().toLowerCase().slice(0, MAX_DEDUPE_PATH) || "unknown";
+  path = path.replace(SHARE_ID_PATH_RE, "/$1/:id");
   return `posthog-dedupe:rageclick:${path}`;
 }
 
 export async function POST(request: Request) {
-  // Set only when this request acquired a rage-click dedupe key; released in
-  // `finally` unless the Linear issue was created.
+  // The two claims this request may hold: the in-memory fingerprint slot and
+  // the cross-instance rage-click key. Both are released together in `finally`
+  // unless the Linear issue was created — or may have been (a timed-out
+  // mutation often still lands, see below).
+  let fingerprintClaim: string | null = null;
   let dedupeKey: string | null = null;
-  let issueCreated = false;
+  let issueMayExist = false;
   try {
     // Verify webhook authenticity using timing-safe comparison to prevent
     // timing side-channel attacks.
@@ -297,20 +308,38 @@ export async function POST(request: Request) {
     if (isDuplicate(fingerprint)) {
       return NextResponse.json({ ok: true, skipped: true, reason: "duplicate within dedup window" });
     }
+    // This request now owns the window for that fingerprint. We answer 200 even
+    // on failure (so PostHog keeps the destination enabled and never retries),
+    // so a slot kept after a failed create swallowed the error for the full
+    // hour on a warm instance — released in `finally`.
+    fingerprintClaim = fingerprint;
 
     // Claim the page with SET NX *before* creating the issue: two concurrent
     // deliveries for one page can't both pass, which "set after create" can't
     // guarantee. If creation then fails, `finally` deletes the key so the next
-    // alert retries instead of being swallowed for 24h. Redis unconfigured =>
-    // "acquired" (no-op key); Redis error => fail open and create anyway.
+    // alert retries instead of being swallowed for 24h.
+    //
+    // Fail CLOSED on anything that is not a real claim (VGC-390). Upstash
+    // unconfigured used to report "acquired", so the guard believed it held a
+    // key that was never written and the in-memory window below — which dies
+    // with each serverless instance — was the only thing left: every cold start
+    // re-filed the same page (VGC-385..389). A rage click is the cheapest alert
+    // to lose, so skipping beats flooding Linear.
     if (isRageclick(event)) {
       const key = rageclickDedupeKey(properties);
       const claim = await cacheSetIfAbsentResult(key, RAGECLICK_COOLDOWN_SECONDS).catch(() => "error" as const);
       if (claim === "exists") {
         return NextResponse.json({ ok: true, deduped: true });
       }
-      if (claim === "acquired") dedupeKey = key;
-      else console.warn("PostHog webhook: rage-click dedupe unavailable, creating issue without it");
+      if (claim !== "acquired") {
+        // `claim` is only ever one of this helper's own outcomes — no key, no
+        // URL and no payload field goes into the log line.
+        console.warn("PostHog webhook: no rage-click dedupe claim, skipping issue creation", {
+          reason: claim,
+        });
+        return NextResponse.json({ ok: true, skipped: true, reason: "dedupe unavailable" });
+      }
+      dedupeKey = key;
     }
 
     // Build Linear issue. Fetch session timeline in parallel with title so the
@@ -355,7 +384,12 @@ export async function POST(request: Request) {
       );
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
-        console.warn("PostHog webhook: Linear request timed out");
+        // We aborted the read, not Linear's work: a timed-out issueCreate has
+        // usually still created the issue. Releasing the claim here re-filed
+        // the same page on the next alert (VGC-390), so keep it — at worst one
+        // genuinely-failed alert waits out the cooldown.
+        issueMayExist = true;
+        console.warn("PostHog webhook: Linear request timed out — keeping the dedupe claim");
         return NextResponse.json({ ok: false, error: "timeout" }, { status: 200 });
       }
       throw err;
@@ -369,7 +403,7 @@ export async function POST(request: Request) {
     }
 
     const issue = linearRes.data.issueCreate.issue;
-    issueCreated = true;
+    issueMayExist = true;
 
     // Notify Discord if a valid webhook is configured. Non-critical: the
     // helper validates the URL, times out, redacts the token in logs and
@@ -404,7 +438,13 @@ export async function POST(request: Request) {
     // webhook destination after repeated non-2xx responses.
     return NextResponse.json({ ok: false, error: "internal" }, { status: 200 });
   } finally {
-    if (dedupeKey && !issueCreated) await cacheDel(dedupeKey);
+    // Roll back both claim layers together: either can swallow the next alert
+    // for work that never landed. The timeout path above sets `issueMayExist`
+    // precisely so its claims survive instead.
+    if (!issueMayExist) {
+      if (fingerprintClaim) recentTickets.delete(fingerprintClaim);
+      if (dedupeKey) await cacheDel(dedupeKey);
+    }
   }
 }
 

@@ -53,11 +53,23 @@ describe("cacheSetIfAbsentResult", () => {
     expect(logged).not.toContain("msg_1");
   });
 
-  it("reports 'acquired' when Redis is not configured, so local dev still runs the side-effect", async () => {
+  // VGC-390: this used to report "acquired" with no Upstash configured, so the
+  // PostHog rage-click guard believed it held a key that was never written and
+  // re-filed the same ticket on every cold start (VGC-385..389).
+  it("reports 'unconfigured' — NOT 'acquired' — when Upstash env vars are absent, because no key was written", async () => {
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
     const { cacheSetIfAbsentResult } = await loadCache();
-    await expect(cacheSetIfAbsentResult("view:abc:sess", 600)).resolves.toBe("acquired");
+    await expect(cacheSetIfAbsentResult("view:abc:sess", 600)).resolves.toBe("unconfigured");
+    expect(redisSet).not.toHaveBeenCalled();
+  });
+
+  it("reports 'unconfigured' when only one of the two Upstash vars is set", async () => {
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    const { cacheSetIfAbsentResult } = await loadCache();
+    await expect(cacheSetIfAbsentResult("posthog-dedupe:rageclick:/builder", 86400)).resolves.toBe(
+      "unconfigured",
+    );
     expect(redisSet).not.toHaveBeenCalled();
   });
 });
@@ -76,5 +88,15 @@ describe("cacheSetIfAbsent (fail-closed boolean wrapper)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { cacheSetIfAbsent } = await loadCache();
     await expect(cacheSetIfAbsent("view:abc:sess", 600)).resolves.toBe(false);
+  });
+
+  // A missing cache, unlike an unreliable one, carries no stampede risk — and
+  // view counts / og-image renders must still work with no Upstash at all.
+  it("stays true with no Upstash configured, so local dev and previews keep working", async () => {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    const { cacheSetIfAbsent } = await loadCache();
+    await expect(cacheSetIfAbsent("og-lock:abc", 600)).resolves.toBe(true);
+    expect(redisSet).not.toHaveBeenCalled();
   });
 });

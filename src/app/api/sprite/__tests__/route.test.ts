@@ -119,16 +119,49 @@ describe("GET /api/sprite", () => {
   it.each([
     ["HTML", "text/html"],
     ["an SVG, which can carry script", "image/svg+xml"],
+    ["an unexpected image type", "image/jpeg"],
+    ["untyped binary", "application/octet-stream"],
+    ["an allowed type buried in a longer one", "text/html+image/png"],
+    ["an empty content type", ""],
   ])("does not serve %s from our origin", async (_label, type) => {
     fetchMock.mockResolvedValue(new Response("<script>1</script>", { status: 200, headers: { "content-type": type } }));
     const res = await GET(req(SPRITE));
     expect(res.status).toBe(502);
-    await expect(res.text()).resolves.toBe("Upstream is not an image");
+    await expect(res.text()).resolves.not.toBe("");
+    expect(res.headers.get("content-type")).not.toMatch(/^image\//);
   });
 
-  it("accepts a content type with parameters", async () => {
-    fetchMock.mockResolvedValue(png(4, { "content-type": "image/gif; charset=binary" }));
-    expect((await GET(req(SPRITE))).status).toBe(200);
+  it("rejects a response with no content type instead of guessing image/png", async () => {
+    // No content-type header at all: a BufferSource body sets none.
+    const bare = new Response(new Uint8Array(8), { status: 200 });
+    expect(bare.headers.get("content-type")).toBeNull();
+    fetchMock.mockResolvedValue(bare);
+    const res = await GET(req(SPRITE));
+    expect(res.status).toBe(502);
+    await expect(res.text()).resolves.toBe("Upstream sent no content type");
+  });
+
+  it.each([
+    ["image/png", "image/png"],
+    ["IMAGE/PNG", "image/png"],
+    ["image/gif; charset=binary", "image/gif"],
+    ["  image/GIF  ", "image/gif"],
+    ["image/webp", "image/webp"],
+  ])("serves %s as the normalised type with nosniff", async (upstreamType, served) => {
+    fetchMock.mockResolvedValue(png(4, { "content-type": upstreamType }));
+    const res = await GET(req(SPRITE));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe(served);
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect((await res.arrayBuffer()).byteLength).toBe(4);
+  });
+
+  it("does not echo upstream's content-type text back to the browser", async () => {
+    fetchMock.mockResolvedValue(png(4, { "content-type": 'image/png; name="<script>alert(1)</script>"' }));
+    const res = await GET(req(SPRITE));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(res.headers.get("content-type")).not.toContain("script");
   });
 
   it("keeps the existing 400 for a missing or unparseable url", async () => {

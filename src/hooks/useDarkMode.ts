@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import { writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
+import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 // ─── Shared external store so ALL useDarkMode() callers share state ────
 
@@ -12,15 +12,14 @@ let darkModeValue = false;
 
 // Load from localStorage on module init (client only)
 if (typeof window !== "undefined") {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored !== null) {
-      darkModeValue = stored === "true";
-    } else {
-      // Respect system preference when no saved preference exists
-      darkModeValue = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    }
-  } catch {}
+  const stored = readStorage(STORAGE_KEY);
+  if (stored !== null) {
+    darkModeValue = stored === "true";
+  } else {
+    // Respect system preference when no saved preference exists (or cannot be
+    // read), which is what the blocking script in layout.tsx <head> does too.
+    darkModeValue = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
 }
 
 function subscribe(listener: () => void) {

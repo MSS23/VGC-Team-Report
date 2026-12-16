@@ -28,6 +28,20 @@ export async function isAcceptedCollaborator(sql: Sql, shareId: string, userId: 
   return rows.length > 0;
 }
 
+/**
+ * True when `userId` has a *pending* invite on the live (not soft-deleted)
+ * share — the accept/decline half of the collaboration lifecycle, which the
+ * editor checks above deliberately exclude. Joining `shares` is the point: a
+ * `collaborators`-only lookup happily accepts an invite to a report that has
+ * since been deleted.
+ */
+export async function hasPendingInvite(sql: Sql, shareId: string, userId: string): Promise<boolean> {
+  const rows = await sql`SELECT 1 FROM collaborators c JOIN shares s ON s.id = c.share_id
+    WHERE c.share_id = ${shareId} AND c.user_id = ${userId}
+      AND COALESCE(c.status, 'accepted') = 'pending' AND s.deleted_at IS NULL`;
+  return rows.length > 0;
+}
+
 export async function collaborationAccess(id: string) {
   if (!STRICT_SHARE_ID_RE.test(id)) return { error: NextResponse.json({ error: "Invalid report." }, { status: 400 }) };
   const { userId } = await auth();

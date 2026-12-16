@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACCENT_THEMES } from "@/lib/accent-themes";
@@ -250,5 +250,90 @@ describe("accent values stay in sync across their four sources", () => {
     expect(cssToken("[data-dark-mode] {", "--accent").toLowerCase()).toBe(
       PALETTES.rose.dark.toLowerCase()
     );
+  });
+});
+
+// ── no accent background may ink itself with white ──────────────────
+
+/**
+ * VGC-363: the same defect drifted back twice. Both audits found it with a
+ * single-line `grep "bg-accent text-white"`, which is exactly why it keeps
+ * coming back — the classes often sit on different lines of one `className`
+ * (the /feedback submit button put `text-white` in the shared half and
+ * `bg-accent` in a ternary branch six lines below), and every missed site
+ * ships at 1.40-2.72 : 1 in dark mode. This walks whole `className`
+ * expressions instead, so line breaks, template literals and branches can't
+ * hide a pair.
+ */
+describe("no `bg-accent` is inked with white (VGC-363)", () => {
+  const SRC = resolve(process.cwd(), "src");
+
+  /** Every `className=` value in a file, as whole expressions. */
+  function classNameExpressions(src: string): string[] {
+    const out: string[] = [];
+    for (const m of src.matchAll(/className=(["'{])/g)) {
+      const open = m[1];
+      let i = m.index + m[0].length;
+      if (open !== "{") {
+        const end = src.indexOf(open, i);
+        if (end > -1) out.push(src.slice(i, end));
+        continue;
+      }
+      // Balanced braces: a className expression can nest template literals
+      // and ternaries with their own `{}`.
+      let depth = 1;
+      const start = i;
+      for (; i < src.length && depth > 0; i++) {
+        if (src[i] === "{") depth++;
+        else if (src[i] === "}") depth--;
+      }
+      out.push(src.slice(start, i - 1));
+    }
+    return out;
+  }
+
+  // `bg-accent` but not `bg-accent-surface`/`bg-accent-light`; any variant
+  // prefix (`hover:`) and any opacity suffix (`/90`) still needs legible ink.
+  const ACCENT_BG = /(?:^|[\s"'`:{])(?:[a-z-]+:)*bg-accent(?![\w-])/;
+  const WHITE_INK = /(?:^|[\s"'`:{])(?:[a-z-]+:)*text-white(?![\w-])/;
+
+  /**
+   * The class strings a single expression can actually render: the part
+   * outside any quoted branch (always applied) plus each branch of its
+   * ternaries in turn. Checking the raw expression instead would flag the
+   * /feedback submit button, which pairs `text-white` with `bg-red-500` and
+   * `text-accent-foreground` with `bg-accent` in sibling branches.
+   */
+  function outcomes(expr: string): string[] {
+    const branches = [...expr.matchAll(/"([^"]*)"|'([^']*)'/g)].map(
+      (m) => m[1] ?? m[2] ?? ""
+    );
+    const shared = expr.replace(/"[^"]*"|'[^']*'/g, " ");
+    return branches.length ? branches.map((b) => `${shared} ${b}`) : [shared];
+  }
+
+  const files = readdirSync(SRC, { recursive: true, encoding: "utf-8" })
+    .filter((f) => f.endsWith(".tsx"))
+    .map((f) => resolve(SRC, f));
+
+  it("found the component tree to scan", () => {
+    expect(files.length).toBeGreaterThan(100);
+  });
+
+  it("pairs every accent background with --accent-foreground, not white", () => {
+    const offenders: string[] = [];
+    for (const file of files) {
+      for (const expr of classNameExpressions(readFileSync(file, "utf-8"))) {
+        for (const rendered of outcomes(expr)) {
+          if (ACCENT_BG.test(rendered) && WHITE_INK.test(rendered)) {
+            offenders.push(file.slice(SRC.length + 1));
+          }
+        }
+      }
+    }
+    expect(
+      offenders,
+      `white ink on an accent background (use text-accent-foreground): ${offenders.join(", ")}`
+    ).toHaveLength(0);
   });
 });

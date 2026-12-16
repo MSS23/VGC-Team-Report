@@ -1,7 +1,5 @@
-import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
-import { hasEditorAccess } from "@/lib/collaboration-access";
-import { auth } from "@clerk/nextjs/server";
+import { collaborationAccess } from "@/lib/collaboration-access";
 import { NextResponse } from "next/server";
 
 /**
@@ -9,6 +7,11 @@ import { NextResponse } from "next/server";
  *
  * Returns the edit changelog for a shared report.
  * Only accessible to authenticated owners and accepted collaborators.
+ *
+ * The id check, the auth check and the editor check all come from
+ * `collaborationAccess` (400 / 401 / 403) so this route can never drift from
+ * the other collaboration routes — an unvalidated share id used to reach the
+ * database here.
  */
 export async function GET(
   request: Request,
@@ -19,15 +22,9 @@ export async function GET(
     const guard = await apiGuard(request, { rateLimit: { key: "changelog", max: 30 } });
     if (guard) return guard;
 
-    const sql = getDb();
-
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (!(await hasEditorAccess(sql, shareId, userId))) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const access = await collaborationAccess(shareId);
+    if (access.error) return access.error;
+    const { sql } = access;
 
     // Fetch changelog entries
     const entries = await sql`

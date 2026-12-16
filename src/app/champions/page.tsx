@@ -9,6 +9,16 @@ import { getRegMDMegas } from "@/lib/data/mega-pokemon";
 const HUB_DESCRIPTION =
   `Explore Pokemon Champions team reports for Regulation M-D, M-C, M-B and M-A. All ${getRegMDMegas().length} legal Mega Evolutions including Mega Latias, Latios, Heatran and Tatsugiri, matchup analysis, SP spreads, and team breakdowns from the competitive community.`;
 
+/** Rendered by `src/app/champions/opengraph-image.tsx`. */
+const CHAMPIONS_OG_IMAGE = [
+  {
+    url: "/champions/opengraph-image",
+    width: 1200,
+    height: 630,
+    alt: "Pokemon Champions VGC team reports with Mega Evolution support",
+  },
+];
+
 export const metadata: Metadata = {
   // <= 60 chars including the 18-char " | VGC Team Report" template suffix.
   title: "Pokemon Champions Reg M-D Megas & Teams",
@@ -20,11 +30,17 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "VGC Team Report",
     url: "https://pokemonvgcteamreport.com/champions",
+    // Next does not deep-merge this block with the root `openGraph`, so
+    // declaring it without `images` dropped og:image entirely (VGC-364) — the
+    // hub shared with no preview card at all. Point it at this segment's own
+    // opengraph-image route, same as /champions/[pokemon].
+    images: CHAMPIONS_OG_IMAGE,
   },
   twitter: {
     card: "summary_large_image",
     title: "Pokemon Champions Format | Reg M-D Mega Teams — VGC Team Report",
     description: HUB_DESCRIPTION,
+    images: CHAMPIONS_OG_IMAGE,
   },
   keywords: [
     "Pokemon Champions",

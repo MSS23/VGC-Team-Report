@@ -8,9 +8,23 @@ const ALLOWED_HOSTS = new Set(["play.pokemonshowdown.com"]);
 const MAX_REDIRECTS = 3;
 // Largest animated sprites are a few hundred KB; 5 MB is far above any real one.
 const MAX_SPRITE_BYTES = 5 * 1024 * 1024;
-// Sprites are PNG or GIF. Not image/*: an SVG can carry script, and these
-// bytes are served from our own origin.
-const ALLOWED_TYPES = new Set(["image/png", "image/gif", "image/webp"]);
+// Sprites are PNG, GIF or WebP. Not image/*: an SVG can carry script, and these
+// bytes are served from our own origin. GIF stays allowed for the browser path —
+// html2canvas capture uses the animated sprites even though next/og cannot.
+const ALLOWED_TYPES = ["image/png", "image/gif", "image/webp"] as const;
+type AllowedType = (typeof ALLOWED_TYPES)[number];
+
+/**
+ * The type we will serve for an upstream content-type, or null to reject it.
+ *
+ * The returned value is our own constant, never upstream's header text: the
+ * response is same-origin, so echoing a third party's type (or guessing one
+ * when the header is absent) is how a sniffed body turns into stored XSS.
+ */
+function normaliseContentType(raw: string): AllowedType | null {
+  const essence = raw.split(";")[0].trim().toLowerCase();
+  return ALLOWED_TYPES.find((allowed) => allowed === essence) ?? null;
+}
 
 /** Why a URL may not be proxied, or null when it may. Applied to every hop. */
 function rejectTarget(target: URL): string | null {
@@ -130,9 +144,15 @@ export async function GET(req: NextRequest) {
       return new NextResponse("Upstream error", { status: upstream.status });
     }
 
-    // Served from our origin, so only ever pass an image through.
-    const contentType = upstream.headers.get("content-type") ?? "image/png";
-    if (!ALLOWED_TYPES.has(contentType.split(";")[0].trim().toLowerCase())) {
+    // Served from our origin, so only ever pass an image through. A missing
+    // content-type is rejected rather than assumed to be a PNG — we cannot
+    // vouch for bytes whose type nobody declared.
+    const rawType = upstream.headers.get("content-type");
+    if (!rawType) {
+      return new NextResponse("Upstream sent no content type", { status: 502 });
+    }
+    const contentType = normaliseContentType(rawType);
+    if (!contentType) {
       return new NextResponse("Upstream is not an image", { status: 502 });
     }
 
@@ -147,6 +167,8 @@ export async function GET(req: NextRequest) {
         "Content-Type": contentType,
         "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable",
         "Access-Control-Allow-Origin": "*",
+        // Hold the browser to the type above instead of letting it sniff the body.
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (err) {

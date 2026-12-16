@@ -3,9 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-
-const STORAGE_KEY = "vgc-whats-new-v10";
-const RETURNING_KEY = "vgc-has-visited";
+import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 
 const WELCOME_FEATURES = [
   {
@@ -55,13 +54,14 @@ const WHATS_NEW_FEATURES_V10 = [
 ];
 
 export function WhatsNewModal() {
+  const motionSafe = useMotionSafe();
   const [show, setShow] = useState(false);
   const [isNewUser, setIsNewUser] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const seen = localStorage.getItem(STORAGE_KEY);
-    const hasVisited = localStorage.getItem(RETURNING_KEY);
+    const seen = readStorage(STORAGE_KEYS.whatsNewSeen);
+    const hasVisited = readStorage(STORAGE_KEYS.hasVisited);
 
     // Let first-time visitors reach the builder without an interrupting modal.
     // The homepage already explains the product; release notes are useful on a
@@ -73,12 +73,12 @@ export function WhatsNewModal() {
     }
 
     // Mark that this user has visited (for future "new vs returning" detection)
-    localStorage.setItem(RETURNING_KEY, "1");
+    writeStorage(STORAGE_KEYS.hasVisited, "1");
   }, []);
 
   const dismiss = useCallback(() => {
     setShow(false);
-    localStorage.setItem(STORAGE_KEY, "1");
+    writeStorage(STORAGE_KEYS.whatsNewSeen, "1");
   }, []);
 
   const handleFocusTrap = useCallback(
@@ -126,9 +126,11 @@ export function WhatsNewModal() {
     <AnimatePresence>
       <motion.div
         className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
+        {...motionSafe({
+          initial: { opacity: 0 },
+          animate: { opacity: 1 },
+          exit: { opacity: 0 },
+        })}
         onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}
         role="dialog"
         aria-modal="true"
@@ -139,9 +141,11 @@ export function WhatsNewModal() {
       >
         <motion.div
           className="relative bg-surface border border-border rounded-2xl shadow-2xl max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
+          {...motionSafe({
+            initial: { opacity: 0, scale: 0.95, y: 20 },
+            animate: { opacity: 1, scale: 1, y: 0 },
+            transition: { duration: 0.3, ease: "easeOut" },
+          })}
         >
           {/* Close button */}
           <button
@@ -204,7 +208,7 @@ export function WhatsNewModal() {
             <a
               href="/explore"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-text-secondary hover:text-text-primary bg-surface border-2 border-border hover:border-accent/30 rounded-xl transition-all tracking-wide"
-              onClick={() => localStorage.setItem(STORAGE_KEY, "1")}
+              onClick={() => writeStorage(STORAGE_KEYS.whatsNewSeen, "1")}
             >
               Explore Teams
             </a>

@@ -133,6 +133,11 @@ describe("postEmbedToWebhook", () => {
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    // Clear BEFORE each case, not only after. The swarm container injects a
+    // real DISCORD_BUILDS_WEBHOOK, so the "env var is unset" case inherited it
+    // from the ambient environment and sent a request instead of skipping.
+    delete process.env.DISCORD_BUILDS_WEBHOOK;
+    delete process.env.DISCORD_WEBHOOKS_DISABLED;
   });
   afterEach(() => {
     vi.unstubAllGlobals();

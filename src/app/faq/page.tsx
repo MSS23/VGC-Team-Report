@@ -50,7 +50,7 @@ const FAQ_ITEMS = [
   {
     question: "How do I share a VGC team using VGC Team Report?",
     answer:
-      "Sharing a team takes under five minutes. Export your team from Pokémon Showdown (team builder → Export) or copy a PokéPaste or PokeBin link. Paste the export into VGC Team Report — the tool automatically parses your six Pokémon, movesets, items, and abilities. Add your report content: matchup notes, damage calcs, speed tiers, and a team overview. Click Share to generate a permanent public link. Anyone with the link can view your report without needing an account.",
+      "Sharing a team takes under five minutes. Export your team from Pokémon Showdown (team builder → Export) or copy a PokéPaste or PokeBin link. Paste the export into VGC Team Report — the tool automatically parses your six Pokémon, movesets, items, and abilities. Add your report content: matchup notes, damage calcs, speed tiers, and a team overview. Click Share to generate a permanent public link. Anyone with the link can view your report without needing an account. Pasting that link into Discord produces an automatic rich preview, and the Share dialog's embed option copies an iframe snippet so you can embed the full report in a website, tournament page, or blog post.",
   },
   {
     question: "Does VGC Team Report support Pokémon Champions and Mega Evolution?",
@@ -111,6 +111,11 @@ const FAQ_ITEMS = [
 
 // "How to share a VGC team" — wired from .swarm/drafts/r7-content-brief-share-vgc-team-howto.md.
 // HowTo schema is the highest-yield AEO win per R7 audit; steps must match the FAQ answer.
+// Rendered below as <HowToSchema />. Every step maps onto the visible answer to
+// "How do I share a VGC team using VGC Team Report?" — VGC-317's rule is that the
+// described content must be present on the page emitting it. Step 5 had no visible
+// counterpart until the embed sentence was added to that answer (VGC-401); if a step
+// is added here, extend the answer too rather than shipping unbacked markup.
 const SHARE_VGC_TEAM_HOW_TO_STEPS = [
   {
     name: "Export your team from Pokémon Showdown",

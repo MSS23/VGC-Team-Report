@@ -4,6 +4,9 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, vitest + Cypress
 
 Paste a Pokémon Showdown team → get a shareable VGC team report. Supports classic VGC formats and Pokémon Champions Reg M-A/M-B/M-C/M-D (nested supersets; M-D is current, Dec 2 2026 – Mar 3 2027), which uses **SP (Stat Points: 66 total, max 32 per stat)** instead of EVs.
 
+> **Live format — read this before reasoning about "current".**
+> **Reg M-D has been the live format since 2 Dec 2026** (it runs to 3 Mar 2027; the sets are additive, so everything legal in M-C stays legal), and it is the newest format the code supports. Do not treat M-C as the live format. Releasing M-D to production is held until Manraj says ship (see Git & deploy policy).
+
 ## Environment quirks (read first)
 
 - The project path contains `&` (`Projects & Code`). This **breaks npx and npm cmd shims** on Windows — `npx tsc` resolves to a garbage path and dies. Always invoke binaries directly with node from Git Bash:

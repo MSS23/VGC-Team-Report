@@ -2,8 +2,38 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
+// og-image pulls in @vercel/blob + next/og; the route only needs the revoke.
+//
+// The route calls the batch helper `removeShareOgImages`, which in the real
+// module is a thin Promise.allSettled fan-out over `removeShareOgImage`. We
+// cannot use importOriginal here (that is what drags @vercel/blob and next/og
+// in), so the double reproduces that fan-out over the mocked single-share
+// function. That keeps every per-share assertion below meaningful — the tests
+// still check which ids were revoked, not just that a batch was requested.
+vi.mock("@/lib/sharing/og-image", () => {
+  const removeShareOgImage = vi.fn(async (_shareId: string) => {});
+  return {
+    removeShareOgImage,
+    removeShareOgImages: async (ids: string[]) => {
+      let purged = 0;
+      let failed = 0;
+      const results = await Promise.allSettled(ids.map((id) => removeShareOgImage(id)));
+      results.forEach((result, i) => {
+        if (result.status === "fulfilled") {
+          purged++;
+        } else {
+          failed++;
+          // Mirrors the real helper's log, which the failure case below asserts on.
+          console.error(`og:image removal failed for share ${ids[i]}:`, result.reason);
+        }
+      });
+      return { purged, failed };
+    },
+  };
+});
 
 import { getDb } from "@/lib/db";
+import { removeShareOgImage } from "@/lib/sharing/og-image";
 import { DELETE, GET } from "../route";
 
 const CRON = "cron-secret-for-tests";
@@ -35,6 +65,8 @@ const req = (method: string, auth?: string, query = "") =>
 
 beforeEach(() => {
   vi.mocked(getDb).mockReset();
+  vi.mocked(removeShareOgImage).mockReset();
+  vi.mocked(removeShareOgImage).mockResolvedValue(undefined);
   vi.stubEnv("CRON_SECRET", CRON);
   vi.stubEnv("CLEANUP_SECRET", CLEANUP);
 });
@@ -69,11 +101,13 @@ describe("GET /api/cleanup — cron auth", () => {
     const res = await GET(req("GET", `Bearer ${CRON}`));
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
-      deleted: 0, trashPurged: 0, versionsOrphaned: 0, changelogOrphaned: 0,
+      deleted: 0, trashPurged: 0, ogImagesPurged: 0, ogImagesFailed: 0,
+      versionsOrphaned: 0, changelogOrphaned: 0,
       versionsTrimmed: 0, changelogTrimmed: 0, ttlDays: 90, trashTtlDays: 30, hasMore: false,
     });
     const stale = calls.find((c) => /owner_id IS NULL/.test(c.q));
     expect(stale?.vals).toEqual([90, 500]);
+    expect(removeShareOgImage).not.toHaveBeenCalled();
   });
 });
 
@@ -112,6 +146,52 @@ describe("DELETE /api/cleanup — CLEANUP_SECRET auth", () => {
     expect(shareDeletes.map((c) => c.vals[0])).toEqual([["t1"], ["s1", "s2"]]);
     // Only anonymous shares are eligible for the stale sweep.
     expect(calls.find((c) => /owner_id IS NULL/.test(c.q))?.vals).toEqual([14, 500]);
+  });
+
+  // VGC-392: the stale purge hard-deleted anonymous shares (and their Redis
+  // pointer) without touching the public og:image Blob, leaving the PNG
+  // serving forever with no row and no key left that could find it.
+  it("VGC-392: removes the og:image of every stale anonymous public share it purges", async () => {
+    makeSql({ stale: [{ id: "stale-public" }, { id: "stale-2" }] });
+    const res = await DELETE(req("DELETE", `Bearer ${CLEANUP}`, "?days=90"));
+
+    await expect(res.json()).resolves.toMatchObject({
+      deleted: 2,
+      ogImagesPurged: 2,
+      ogImagesFailed: 0,
+    });
+    expect(removeShareOgImage).toHaveBeenCalledWith("stale-public");
+    expect(removeShareOgImage).toHaveBeenCalledWith("stale-2");
+    expect(removeShareOgImage).toHaveBeenCalledTimes(2);
+  });
+
+  it("VGC-392: also revokes the card for trash-TTL purges", async () => {
+    makeSql({ trash: [{ id: "t1" }] });
+    const res = await DELETE(req("DELETE", `Bearer ${CLEANUP}`));
+    await expect(res.json()).resolves.toMatchObject({ trashPurged: 1, ogImagesPurged: 1 });
+    expect(removeShareOgImage).toHaveBeenCalledWith("t1");
+  });
+
+  it("VGC-392: a failing Blob delete is logged and counted, not fatal to the run", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(removeShareOgImage).mockImplementation(async (id: string) => {
+      if (id === "s1") throw new Error("blob down");
+    });
+    const { sql } = makeSql({ stale: [{ id: "s1" }, { id: "s2" }] });
+
+    const res = await DELETE(req("DELETE", `Bearer ${CLEANUP}`));
+    expect(res.status).toBe(200);
+    // The DB purge still completed and the run reports the partial failure.
+    await expect(res.json()).resolves.toMatchObject({
+      deleted: 2,
+      ogImagesPurged: 1,
+      ogImagesFailed: 1,
+    });
+    expect(sql.transaction).toHaveBeenCalledTimes(1);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("s1"),
+      expect.any(Error),
+    );
   });
 
   it("returns 500 Cleanup failed when the database throws", async () => {

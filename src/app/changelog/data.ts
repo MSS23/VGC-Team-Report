@@ -17,6 +17,27 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.36",
+    title: "Readable Buttons, Honest Tournament Data & a Homepage Search Engines Can Read",
+    emoji: "\u{1F50D}",
+    highlight: true,
+    items: [
+      { type: "fixed", text: "Re-saving a team you had already shared and switching it to private left the public preview image \u2014 the card that shows your team when a link is posted on Discord or X \u2014 live on the internet. That image is now removed the moment the report goes private, and switching a private report back to public generates its card properly." },
+      { type: "fixed", text: "Deleting a report, or deleting your whole account, now clears its preview images from our servers too. Previously those pictures could keep appearing in old Discord and X links long after the report itself was gone, with nothing left that could find or remove them." },
+      { type: "fixed", text: "The tournament archive no longer shows made-up report counts. Each event listed a number of reports that was never real, so we removed the claim rather than keep showing an invented figure. The 2026 World Championships are also now listed with their real dates \u2014 28\u201330 August 2026 at the Moscone Center, San Francisco \u2014 instead of August 14\u201317, and past events no longer describe themselves as upcoming." },
+      { type: "fixed", text: "Accent-coloured buttons are now readable in dark mode. Seven of them, including the main button on every Mega guide page, used white text on a pale background that was far too faint to read comfortably \u2014 worst case about a sixth of the contrast it should have had. The accent colour also no longer flashes to a different shade a moment after a page loads." },
+      { type: "improved", text: "Animations now step aside if your device asks for reduced motion, across every animated part of the site." },
+      { type: "improved", text: "The homepage now tells search engines and AI assistants what the site actually does \u2014 what a VGC team report is, which formats are supported and how it works \u2014 instead of serving them a blank loading screen. Anyone asking an AI assistant for a VGC team report tool had no way to find us." },
+      { type: "improved", text: "Sharing a link to the Champions hub or to a Pok\u00e9mon\u0027s spread page now shows a preview image. Both pages previously served no image at all, and the spread pages promised a large one they did not have. Their titles are also shorter, so search results no longer cut them off." },
+      { type: "fixed", text: "Rapidly clicking a stuck button no longer floods our bug tracker with duplicate copies of the same report, so the real problem gets looked at sooner." },
+      { type: "improved", text: "Every saved setting \u2014 dark mode, language, dismissed banners \u2014 now goes through one shared storage helper. On browsers that block site data, five of these could crash the page outright; on the homepage that meant the paste box did not appear at all." },
+      { type: "improved", text: "Permission checks on shared and collaborative reports now work the same way everywhere, so invites, changelogs and team graphics all agree about who can see what. Pok\u00e9mon sprites are also served with a stricter check that they really are images." },
+      { type: "fixed", text: "Our format notes said Regulation M-C was the current format. Regulation M-D went live on 2 December 2026, and the notes now say so." },
+      { type: "improved", text: "Internal work with no visible change: the code that provisions our database now has a single source of truth, checked automatically by tests, so a future change cannot quietly ship a database that rejects new team reports." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.35",
     title: "Pokémon Champions Regulation M-D",
     emoji: "\u{1F409}",

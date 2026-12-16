@@ -499,6 +499,14 @@ export async function POST(request: Request) {
           console.error("draft cleanup failed:", err);
         }
       }
+      // Pre-render the unfurl card (skipped when the card is unchanged).
+      // VGC-391: this re-share path used to skip it entirely, so a
+      // public -> private re-share left the public card live.
+      schedulePublishShareOgImage(dup.id, state as Record<string, unknown>, {
+        isPublic: effectiveIsPublic,
+        isUnlisted: effectiveIsUnlistedDup,
+      });
+
       return NextResponse.json({
         id: dup.id,
         editToken: dup.edit_token,

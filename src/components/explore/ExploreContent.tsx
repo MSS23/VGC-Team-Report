@@ -15,6 +15,7 @@ import { SpotlightSection } from "./SpotlightCard";
 import { ReportCard, type ExploreReport } from "./ReportCard";
 import { ExploreEmpty } from "./ExploreEmpty";
 import { useRandomAccent } from "@/hooks/useRandomAccent";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { useExploreUrlSync } from "@/hooks/useExploreUrlSync";
 
 export function ExploreContent() {
@@ -28,7 +29,8 @@ export function ExploreContent() {
 function ExploreInner() {
   const { t } = useTranslation();
   const posthog = usePostHog();
-  useRandomAccent(posthog);
+  useRandomAccent();
+  const motionSafe = useMotionSafe();
   useEffect(() => { posthog?.capture("explore_visited"); }, [posthog]);
 
   const [reports, setReports] = useState<ExploreReport[]>([]);
@@ -262,12 +264,14 @@ function ExploreInner() {
           <>
             <motion.div
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
-              initial="hidden"
-              animate="visible"
-              variants={{
-                hidden: {},
-                visible: { transition: { staggerChildren: 0.05 } },
-              }}
+              {...motionSafe({
+                initial: "hidden",
+                animate: "visible",
+                variants: {
+                  hidden: {},
+                  visible: { transition: { staggerChildren: 0.05 } },
+                },
+              })}
             >
               {reports.map((report) => (
                 <ReportCard

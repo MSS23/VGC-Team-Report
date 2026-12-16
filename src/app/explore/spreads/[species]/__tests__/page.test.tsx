@@ -50,6 +50,48 @@ function mockDbDown() {
   });
 }
 
+describe("/explore/spreads/[species] — metadata", () => {
+  async function metaFor(slug: string) {
+    const { generateMetadata } = await import("@/app/explore/spreads/[species]/page");
+    return generateMetadata({ params: Promise.resolve({ species: slug }) });
+  }
+
+  it("serves an og:image instead of dropping the root one (VGC-364)", async () => {
+    vi.resetModules();
+    mockDbRows([{ id: "rep-aaa", data: { paste: INCINEROAR_PASTE } }]);
+
+    const meta = await metaFor("incineroar");
+
+    // The route declares its own `openGraph`, and Next does not deep-merge that
+    // with the root layout's — without `images` here the page served no
+    // og:image at all, and the summary_large_image card had nothing to show.
+    expect(JSON.stringify(meta.openGraph)).toContain("/explore/opengraph-image");
+    expect(JSON.stringify(meta.twitter)).toContain("/explore/opengraph-image");
+
+    vi.doUnmock("@/lib/db");
+    vi.resetModules();
+  });
+
+  it("keeps even the longest species title inside 60 chars (VGC-365)", async () => {
+    vi.resetModules();
+    mockDbRows([]);
+
+    const { POKEMON_DATA } = await import("@/lib/data/pokemon");
+    // The title suffix used to be 36 chars on its own, so the longest species
+    // names landed at 74 once the template suffix was added.
+    const worstSlug = Object.keys(POKEMON_DATA).reduce((a, b) =>
+      POKEMON_DATA[b].name.length > POKEMON_DATA[a].name.length ? b : a,
+    );
+    const meta = await metaFor(worstSlug);
+
+    const SUFFIX = " | VGC Team Report".length;
+    expect(String(meta.title).length + SUFFIX).toBeLessThanOrEqual(60);
+
+    vi.doUnmock("@/lib/db");
+    vi.resetModules();
+  });
+});
+
 describe("/explore/spreads/[species] — populated", () => {
   it("prints the spread, its share of reports and an example report link", async () => {
     mockDbRows([

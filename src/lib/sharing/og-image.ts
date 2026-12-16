@@ -84,6 +84,39 @@ export async function removeShareOgImage(shareId: string): Promise<void> {
   await cacheDel(cardKey(shareId));
 }
 
+/** og:image Blob deletes run in small parallel batches, not 500 at a time. */
+const OG_REMOVE_CONCURRENCY = 10;
+
+/**
+ * Remove the cards for many shares at once — the shape every bulk delete path
+ * needs (the cleanup cron, account deletion).
+ *
+ * Deliberately resilient: a Blob or Upstash outage must never throw out of a
+ * caller that has ALREADY committed its database deletes, or the run aborts
+ * half-done and the rows are gone with no second chance to find the blobs.
+ * Failures are counted and logged rather than swallowed, so a bad run is
+ * visible in the response and the logs instead of silent.
+ */
+export async function removeShareOgImages(
+  shareIds: string[],
+): Promise<{ purged: number; failed: number }> {
+  let purged = 0;
+  let failed = 0;
+  for (let i = 0; i < shareIds.length; i += OG_REMOVE_CONCURRENCY) {
+    const batch = shareIds.slice(i, i + OG_REMOVE_CONCURRENCY);
+    const results = await Promise.allSettled(batch.map((id) => removeShareOgImage(id)));
+    results.forEach((result, j) => {
+      if (result.status === "fulfilled") {
+        purged++;
+      } else {
+        failed++;
+        console.error(`og:image removal failed for share ${batch[j]}:`, result.reason);
+      }
+    });
+  }
+  return { purged, failed };
+}
+
 /**
  * Render and store the card for a share in its current state. Private reports
  * lose any card they had, since the Blob URL is public.
