@@ -18,7 +18,11 @@ if (typeof window !== "undefined") {
   } else {
     // Respect system preference when no saved preference exists (or cannot be
     // read), which is what the blocking script in layout.tsx <head> does too.
-    darkModeValue = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    // Without matchMedia (jsdom, old webviews) stay light: a throw here would
+    // break every module that imports this one.
+    darkModeValue =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
   }
 }
 
