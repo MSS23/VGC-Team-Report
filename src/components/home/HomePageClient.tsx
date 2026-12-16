@@ -1,7 +1,6 @@
 "use client";
 import { matchupSectionKey } from "@/lib/sharing/collaboration";
 import { LimitlessImport } from "@/components/input/LimitlessImport";
-import { TeamPhotoImport } from "@/components/input/TeamPhotoImport";
 
 import { type ReactNode, useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -15,10 +14,12 @@ import { PasteInput } from "@/components/input/PasteInput";
 const TeamReport = dynamic(() => import("@/components/report/TeamReport").then(m => ({ default: m.TeamReport })), {
   loading: () => <div className="animate-pulse bg-surface-alt rounded-xl h-64 max-w-5xl mx-auto" />,
 });
+const TeamPhotoImport = dynamic(() => import("@/components/input/TeamPhotoImport").then(m => ({ default: m.TeamPhotoImport })));
 const TeamCardCTA = dynamic(() => import("@/components/report/TeamCardCTA").then(m => ({ default: m.TeamCardCTA })));
 const TournamentMode = dynamic(() => import("@/components/report/TournamentMode").then(m => ({ default: m.TournamentMode })));
 const SlideNavControls = dynamic(() => import("@/components/report/SlideNavControls").then(m => ({ default: m.SlideNavControls })));
 import { isChampionsFormat } from "@/lib/data/tags";
+import { isPhotoImportEnabled } from "@/lib/feature-flags";
 import { WalkthroughOverlay } from "@/components/ui/WalkthroughOverlay";
 import { ShortcutHintOverlay } from "@/components/ui/ShortcutHintOverlay";
 import { ShareViewCTA } from "@/components/ui/ShareViewCTA";
@@ -780,7 +781,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
           onTemplateSelect={setPendingTemplateId}
         />
         <LimitlessImport onImport={importTeam} />
-        <TeamPhotoImport onImport={handleUpdatePaste} />
+        {isPhotoImportEnabled() && <TeamPhotoImport onImport={handleUpdatePaste} />}
       </main>
     );
   }

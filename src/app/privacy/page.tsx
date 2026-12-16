@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageFooter } from "@/components/layout/PageFooter";
+import { isPhotoImportEnabled } from "@/lib/feature-flags";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -106,13 +107,15 @@ export default function PrivacyPage() {
                 Stored in your browser&apos;s local storage. Apart from the campaign tags described under
                 Analytics data, this data never leaves your device unless you choose to share a report. We do not process this data on our servers.
               </li>
-              <li>
-                <strong>Team photo import</strong> (optional) &mdash; If you use &quot;Import from a photo&quot;, your browser
-                sends the photo you choose and your own Google Gemini API key directly to Google to read the team.
-                We do not receive or store the photo or the key. The key is kept only until you close or reload the
-                page, unless you tick &quot;Remember on this device&quot;, which saves it in your browser&apos;s local storage.
-                &quot;Forget key&quot; deletes it.
-              </li>
+              {isPhotoImportEnabled() && (
+                <li>
+                  <strong>Team photo import</strong> (optional) &mdash; If you use &quot;Import from a photo&quot;, your browser
+                  sends the photo you choose and your own Google Gemini API key directly to Google to read the team.
+                  We do not receive or store the photo or the key. The key is kept only until you close or reload the
+                  page, unless you tick &quot;Remember on this device&quot;, which saves it in your browser&apos;s local storage.
+                  &quot;Forget key&quot; deletes it.
+                </li>
+              )}
             </ul>
           </section>
 
@@ -203,16 +206,20 @@ export default function PrivacyPage() {
                 <strong>Pokemon Showdown</strong> &mdash; Sprite images are loaded client-side from
                 play.pokemonshowdown.com. No personal data is transferred to this service.
               </li>
-              <li>
-                <strong>Google Gemini</strong> &mdash; Used only if you choose &quot;Import from a photo&quot;. Your browser
-                connects to Google directly with your own API key, so Google handles the photo under its agreement
-                with you, not on our behalf. Google requires Gemini API users to be 18 or over, and it may use content
-                sent with a free (unpaid) key to improve its products, including review by people, so only upload
-                photos you are happy to share.{" "}
-                <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                  Gemini API Additional Terms
-                </a>
-              </li>
+              {isPhotoImportEnabled() && (
+                <li>
+                  <strong>Google Gemini</strong> &mdash; Used only if you choose &quot;Import from a photo&quot;. Your browser
+                  connects to Google directly with your own API key, so Google handles the photo under its agreement
+                  with you, not on our behalf. Google requires Gemini API users to be 18 or over, and it may use content
+                  sent with a free (unpaid) key to improve its products, including review by people, so only upload
+                  photos you are happy to share. Under Google&apos;s terms, apps offered to users in the UK, the European
+                  Economic Area (EEA) or Switzerland may use only Paid Services, so do not use a free (unpaid) Gemini
+                  key for this feature if you are there.{" "}
+                  <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                    Gemini API Additional Terms
+                  </a>
+                </li>
+              )}
             </ul>
 
             <p className="mt-3">

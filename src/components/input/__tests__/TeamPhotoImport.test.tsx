@@ -100,6 +100,7 @@ afterEach(async () => {
   onImport.mockReset();
   gemini.mockReset();
   fetchMock.mockClear();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -289,10 +290,22 @@ describe("reading a photo", () => {
   });
 });
 
+it("home page has no photo import when the flag is unset", async () => {
+  vi.stubEnv("NEXT_PUBLIC_FEATURE_PHOTO_IMPORT", undefined);
+  await act(async () => root.render(<HomePageServer />));
+  // Give a lazy chunk time to appear, so absence means "not rendered", not "not loaded yet".
+  await act(async () => { await import("@/components/input/TeamPhotoImport"); await new Promise((resolve) => setTimeout(resolve, 200)); });
+  expect(query("textarea")).not.toBeNull();
+  expect(container.textContent).not.toContain("Import from a photo");
+  expect(query("#gemini-key")).toBeNull();
+}, 30_000);
+
 it("home page, key to report: the key only leaves in the x-goog-api-key header to Google", async () => {
   const consoleSpies = (["log", "info", "warn", "error", "debug"] as const).map((level) => vi.spyOn(console, level));
   gemini.mockResolvedValue(geminiReply(team));
+  vi.stubEnv("NEXT_PUBLIC_FEATURE_PHOTO_IMPORT", "1");
   await act(async () => root.render(<HomePageServer />));
+  await eventually(() => expect(query("#gemini-key")).not.toBeNull());
   await open();
   await saveKey({ remember: true });
   await choosePhoto();
