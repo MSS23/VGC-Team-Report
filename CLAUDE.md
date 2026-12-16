@@ -10,7 +10,7 @@ Paste a Pokémon Showdown team → get a shareable VGC team report. Supports cla
 
 ```bash
 cd "/c/Users/msidh/Documents/Projects & Code/VGC Team Report"
-node scripts/check.mjs                            # FULL GATE: eslint → cold tsc → vitest → next build → Playwright smoke (= npm run check)
+node scripts/with-heavy-lock.mjs node scripts/check.mjs   # FULL GATE: eslint → cold tsc → vitest → next build → Playwright smoke (= npm run check)
 node node_modules/typescript/bin/tsc --noEmit --incremental false   # type-check (COLD — see below)
 node node_modules/vitest/vitest.mjs run           # unit tests
 node node_modules/next/dist/bin/next build        # prod build
