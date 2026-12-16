@@ -18,12 +18,12 @@ const es: TranslationKeys = {
   appSubtitle: "Crea, comparte y descubre reportes de equipo Pokemon competitivo",
   appMission:
     "Mas que un visor de pastes: convierte cualquier equipo en un reporte estructurado con calculos de dano, tiers de velocidad y planes de enfrentamiento, para que cualquiera entienda como funciona y aprenda a pilotarlo.",
-  appInputHint: "Pega una exportacion de Showdown o una URL de PokePaste para comenzar",
+  appInputHint: "Pega una exportacion de Showdown o una URL de PokePaste o PokeBin para comenzar",
 
   fetchAndAnalyze: "Obtener y analizar",
   analyzeTeam: "Analizar equipo",
   fetching: "Obteniendo...",
-  invalidFormat: "Formato invalido. Pega una exportacion de equipo de Showdown o una URL de PokePaste.",
+  invalidFormat: "Formato invalido. Pega una exportacion de equipo de Showdown o una URL de PokePaste o PokeBin.",
   pokePaste: "PokePaste",
   builtBy: "Creado por",
   privacy: "Privacidad",
@@ -90,7 +90,7 @@ const es: TranslationKeys = {
   addOpponentHint: "Agrega un equipo rival abajo para comenzar.",
   addMatchupPlan: "Agregar plan de enfrentamiento",
   opponentLabelPlaceholder: 'Etiqueta del rival (ej. "Ronda 1 - Equipo Sol")',
-  pasteOpponentPlaceholder: "Pega el equipo rival de Showdown o una URL de pokepast.es...",
+  pasteOpponentPlaceholder: "Pega el equipo rival de Showdown o una URL de pokepast.es o pokebin.com...",
   addPlan: "Agregar plan",
 
   prev: "Ant",
@@ -145,6 +145,9 @@ const es: TranslationKeys = {
 
 
   copyRentalCode: "Copiar codigo de alquiler",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "Eliminar",
   opponentTeam: "Equipo rival",
@@ -190,7 +193,7 @@ const es: TranslationKeys = {
   clearSelection: "Borrar seleccion",
 
 
-  fetchPokePasteToContinue: "Obtener el PokePaste para continuar",
+  fetchPokePasteToContinue: "Obtener el equipo del enlace para continuar",
   pokemonDetected: "Pokemon detectados",
   pasteTeamToContinue: "Pega un equipo para continuar",
   autoDetected: "Auto-detectado",

@@ -41,6 +41,7 @@ import { getDb } from "@/lib/db";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { GET } from "@/app/api/team-graphic/route";
 import { GET as OEMBED_GET } from "@/app/api/oembed/route";
+import { OG_IMAGE_SIZE } from "@/lib/sharing/og-image";
 
 const PASTE = [
   "Incineroar @ Assault Vest",
@@ -346,6 +347,8 @@ describe("GET /api/oembed — thumbnail_url stays inside the graphic's gate", ()
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       thumbnail_url: expect.stringContaining("/api/team-graphic?id=abcd1234"),
+      thumbnail_width: OG_IMAGE_SIZE.width,
+      thumbnail_height: OG_IMAGE_SIZE.height,
     });
   });
 

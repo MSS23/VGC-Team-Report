@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
 import { SHARE_URL_ID_RE } from "@/lib/api/ids";
+import { OG_IMAGE_SIZE } from "@/lib/sharing/og-image";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
@@ -45,8 +46,8 @@ export async function GET(request: Request) {
     width: 600,
     height: 200,
     thumbnail_url: `${baseUrl}/api/team-graphic?id=${shareId}&style=wide`,
-    thumbnail_width: 1200,
-    thumbnail_height: 400,
+    thumbnail_width: OG_IMAGE_SIZE.width,
+    thumbnail_height: OG_IMAGE_SIZE.height,
   });
   // oEmbed payloads are polled repeatedly by Discord/Slack unfurlers and change
   // rarely — let the CDN serve them for an hour to keep the DB lookup cold.

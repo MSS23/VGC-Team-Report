@@ -50,7 +50,7 @@ const FAQ_ITEMS = [
   {
     question: "How do I share a VGC team using VGC Team Report?",
     answer:
-      "Sharing a team takes under five minutes. Export your team from Pokémon Showdown (team builder → Export) or copy a PokéPaste link. Paste the export into VGC Team Report — the tool automatically parses your six Pokémon, movesets, items, and abilities. Add your report content: matchup notes, damage calcs, speed tiers, and a team overview. Click Share to generate a permanent public link. Anyone with the link can view your report without needing an account.",
+      "Sharing a team takes under five minutes. Export your team from Pokémon Showdown (team builder → Export) or copy a PokéPaste or PokeBin link. Paste the export into VGC Team Report — the tool automatically parses your six Pokémon, movesets, items, and abilities. Add your report content: matchup notes, damage calcs, speed tiers, and a team overview. Click Share to generate a permanent public link. Anyone with the link can view your report without needing an account.",
   },
   {
     question: "Does VGC Team Report support Pokémon Champions and Mega Evolution?",
@@ -109,11 +109,11 @@ const FAQ_ITEMS = [
 const SHARE_VGC_TEAM_HOW_TO_STEPS = [
   {
     name: "Export your team from Pokémon Showdown",
-    text: "Open Pokémon Showdown's team builder, select the team you want to share, and click Export. Copy the resulting Showdown-format text, or copy a pokepast.es URL if your team is already uploaded there.",
+    text: "Open Pokémon Showdown's team builder, select the team you want to share, and click Export. Copy the resulting Showdown-format text, or copy a pokepast.es or pokebin.com URL if your team is already uploaded there.",
   },
   {
     name: "Paste your team into VGC Team Report",
-    text: "Go to pokemonvgcteamreport.com and paste your Showdown export or pokepast.es link into the input box. The tool automatically parses your six Pokémon, including moves, items, abilities, EVs, IVs, natures, and Tera types.",
+    text: "Go to pokemonvgcteamreport.com and paste your Showdown export or a pokepast.es or pokebin.com link into the input box. The tool automatically parses your six Pokémon, including moves, items, abilities, EVs, IVs, natures, and Tera types.",
   },
   {
     name: "Add matchup notes, damage calcs, and speed tiers",

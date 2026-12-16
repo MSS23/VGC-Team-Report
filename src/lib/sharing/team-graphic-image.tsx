@@ -72,6 +72,13 @@ function getPlacementStyle(placement: string) {
   return { bg: "rgba(244,63,94,0.08)", border: "rgba(244,63,94,0.25)", text: "#FDA4AF" };
 }
 
+/** Size of the "wide" graphic: the standard 1.91:1 link preview (VGC-416). */
+export const WIDE_GRAPHIC_SIZE = { width: 1200, height: 630 } as const;
+
+/** One line, cut with an ellipsis: long text must not push the team out of the wide card. */
+const oneLine = (maxWidth: number) =>
+  ({ maxWidth, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) as const;
+
 /**
  * Render a share's team graphic PNG. Shared by GET /api/team-graphic and the
  * publish-time og:image pre-render (`publishShareOgImage`), so the unfurl card
@@ -108,7 +115,7 @@ export async function renderTeamGraphic(
   const sz = isWrapped
     ? { width: 1080, height: 1920 }
     : isWide
-      ? { width: 1200, height: 400 }
+      ? WIDE_GRAPHIC_SIZE
       : { width: 800, height: 600 };
   const placementColors = placement ? getPlacementStyle(placement) : null;
 
@@ -371,6 +378,10 @@ export async function renderTeamGraphic(
     );
   }
 
+  const spriteSize = isWide ? 112 : 84;
+  const cardW = isWide ? 180 : 130;
+  const cardGap = isWide ? 13 : 14;
+
   return new ImageResponse(
     (
       <div
@@ -380,7 +391,7 @@ export async function renderTeamGraphic(
           background: "linear-gradient(165deg, #080812 0%, #0B0B1E 30%, #0F0D25 55%, #080810 100%)",
           fontFamily: "system-ui, sans-serif", padding: isWide ? "28px 40px" : "32px 40px",
           position: "relative", overflow: "hidden",
-          gap: isWide ? 16 : 24,
+          gap: isWide ? 20 : 24,
         }}
       >
         {/* Top accent */}
@@ -394,24 +405,24 @@ export async function renderTeamGraphic(
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               {tournamentName && (
-                <div style={{ fontSize: isWide ? 22 : 26, fontWeight: 800, color: "#F0EEF8", letterSpacing: "-0.02em" }}>
+                <div style={{ fontSize: isWide ? 32 : 26, fontWeight: 800, color: "#F0EEF8", letterSpacing: "-0.02em", ...(isWide && oneLine(720)) }}>
                   {tournamentName}
                 </div>
               )}
               {placement && placementColors && (
                 <div style={{
-                  fontSize: isWide ? 14 : 16, fontWeight: 800, color: placementColors.text,
+                  fontSize: isWide ? 20 : 16, fontWeight: 800, color: placementColors.text,
                   background: placementColors.bg, border: `1.5px solid ${placementColors.border}`,
-                  padding: "3px 12px", borderRadius: 7,
+                  padding: "3px 12px", borderRadius: 7, ...(isWide && oneLine(180)),
                 }}>
                   {placement}
                 </div>
               )}
               {record && (
                 <div style={{
-                  fontSize: isWide ? 13 : 15, fontWeight: 700, color: "#A0A0C0",
+                  fontSize: isWide ? 18 : 15, fontWeight: 700, color: "#A0A0C0",
                   background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)",
-                  padding: "3px 10px", borderRadius: 6,
+                  padding: "3px 10px", borderRadius: 6, ...(isWide && oneLine(140)),
                 }}>
                   {record}
                 </div>
@@ -419,25 +430,25 @@ export async function renderTeamGraphic(
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {creatorName && (
-                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: isWide ? 13 : 15 }}>
-                  <span style={{ color: "#505068" }}>by</span>
-                  <span style={{ color: "#9898BE", fontWeight: 600 }}>{creatorName}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: isWide ? 20 : 15 }}>
+                  <span style={{ color: isWide ? "#9898BE" : "#505068" }}>by</span>
+                  <span style={{ color: "#9898BE", fontWeight: 600, ...(isWide && oneLine(400)) }}>{creatorName}</span>
                 </div>
               )}
               {tags.regulation && (
                 <div style={{
-                  fontSize: 11, fontWeight: 700, color: "#8B8BBA",
+                  fontSize: isWide ? 16 : 11, fontWeight: 700, color: "#8B8BBA",
                   background: "rgba(139,92,246,0.08)", border: "1px solid rgba(139,92,246,0.18)",
-                  padding: "2px 8px", borderRadius: 4,
+                  padding: "2px 8px", borderRadius: 4, ...(isWide && oneLine(160)),
                 }}>
                   {tags.regulation}
                 </div>
               )}
               {tags.archetype && tags.archetype.slice(0, 2).map((arch, i) => (
                 <div key={i} style={{
-                  fontSize: 11, fontWeight: 700, color: "#8A8AAA",
+                  fontSize: isWide ? 16 : 11, fontWeight: 700, color: "#8A8AAA",
                   background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)",
-                  padding: "2px 8px", borderRadius: 4,
+                  padding: "2px 8px", borderRadius: 4, ...(isWide && oneLine(200)),
                 }}>
                   {arch}
                 </div>
@@ -446,15 +457,13 @@ export async function renderTeamGraphic(
           </div>
         )}
 
-        {/* Pokemon row */}
+        {/* Pokemon. Wide wraps to 3 x 2 (566px) so a square centre crop (630px) keeps all six. */}
         <div style={{
           display: "flex", alignItems: "flex-start", justifyContent: "center",
-          gap: isWide ? 10 : 14, flexWrap: "wrap",
+          gap: cardGap, flexWrap: "wrap", ...(isWide && { maxWidth: 3 * cardW + 2 * cardGap }),
         }}>
           {team.map((mon, i) => {
             const spriteUrl = sprites[i];
-            const spriteSize = isWide ? 68 : 84;
-            const cardW = isWide ? 110 : 130;
 
             return (
               <div key={i} style={{
@@ -478,7 +487,7 @@ export async function renderTeamGraphic(
                     <div style={{ display: "flex", gap: 3, marginBottom: 4 }}>
                       {mon.types.map((t, ti) => (
                         <div key={ti} style={{
-                          fontSize: 8, fontWeight: 800, color: TYPE_TEXT[t] ?? "#FFF",
+                          fontSize: isWide ? 12 : 8, fontWeight: 800, color: TYPE_TEXT[t] ?? "#FFF",
                           background: TYPE_BG[t] ?? "#666", padding: "1px 5px", borderRadius: 3,
                           textTransform: "uppercase", letterSpacing: "0.04em",
                         }}>
@@ -488,14 +497,14 @@ export async function renderTeamGraphic(
                     </div>
                   )}
                   <div style={{
-                    fontSize: isWide ? 11 : 13, fontWeight: 700, color: "#D0CEE0",
+                    fontSize: isWide ? 16 : 13, fontWeight: 700, color: "#D0CEE0",
                     textAlign: "center", maxWidth: cardW - 10,
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                   }}>
                     {mon.species}
                   </div>
                   {mon.item && (
-                    <div style={{ fontSize: isWide ? 9 : 10, color: "#6A6A88", textAlign: "center", marginTop: 2 }}>
+                    <div style={{ fontSize: isWide ? 14 : 10, color: isWide ? "#A0A0C0" : "#6A6A88", textAlign: "center", marginTop: 2, ...(isWide && oneLine(cardW - 10)) }}>
                       {mon.item}
                     </div>
                   )}
@@ -505,12 +514,12 @@ export async function renderTeamGraphic(
           })}
         </div>
 
-        {/* Branding */}
+        {/* Branding: centred under the team on the wide card, where a corner would be cropped off. */}
         <div style={{
           display: "flex", alignItems: "center", gap: 8,
-          position: "absolute", bottom: 12, right: 24,
+          ...(!isWide && { position: "absolute", bottom: 12, right: 24 }),
         }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: "#3A3A58" }}>
+          <div style={{ fontSize: isWide ? 20 : 11, fontWeight: 600, color: isWide ? "#A0A0C0" : "#3A3A58" }}>
             pokemonvgcteamreport.com
           </div>
         </div>

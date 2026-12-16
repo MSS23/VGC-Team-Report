@@ -274,6 +274,7 @@ export function TeamReport({
           onToggleMega={onToggleMega}
           privateFields={privateFields}
           onPrivateFieldsChange={onPrivateFieldsChange}
+          redactedFields={redactedFields}
         />
       </>
     );

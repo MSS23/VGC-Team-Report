@@ -2,7 +2,7 @@ import { put, del } from "@vercel/blob";
 import { after } from "next/server";
 import { z } from "zod";
 import { cacheGet, cacheSet, cacheDel, cacheSetIfAbsent } from "@/lib/cache";
-import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
+import { renderTeamGraphic, WIDE_GRAPHIC_SIZE } from "@/lib/sharing/team-graphic-image";
 
 /**
  * Pre-rendered og:image cards for shared reports.
@@ -22,7 +22,7 @@ import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
 
 /** The card reuses the downloadable "wide" team graphic. */
 export const OG_IMAGE_STYLE = "wide";
-export const OG_IMAGE_SIZE = { width: 1200, height: 400 } as const;
+export const OG_IMAGE_SIZE = WIDE_GRAPHIC_SIZE;
 
 // shortcut: the Redis entry expires after 90 days; the next save or share-page
 // view re-renders it. Move to a DB column if the card ever needs to be permanent.
@@ -39,9 +39,13 @@ export function ogImageEnabled(): boolean {
   return !!process.env.BLOB_READ_WRITE_TOKEN;
 }
 
-/** FNV-1a over the fields renderTeamGraphic draws, so equal cards hash equal. */
+/**
+ * FNV-1a over the fields renderTeamGraphic draws, so equal cards hash equal.
+ * The size is included so cards stored at an older size re-render (VGC-416).
+ */
 export function ogCardFingerprint(data: Record<string, unknown>): string {
   const input = JSON.stringify([
+    OG_IMAGE_SIZE,
     data.paste ?? "",
     data.tournamentName ?? "",
     data.placement ?? "",

@@ -1,6 +1,7 @@
 "use client";
 import { matchupSectionKey } from "@/lib/sharing/collaboration";
 import { LimitlessImport } from "@/components/input/LimitlessImport";
+import { TeamPhotoImport } from "@/components/input/TeamPhotoImport";
 
 import { type ReactNode, useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -776,6 +777,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
           onTemplateSelect={setPendingTemplateId}
         />
         <LimitlessImport onImport={importTeam} />
+        <TeamPhotoImport onImport={handleUpdatePaste} />
       </main>
     );
   }

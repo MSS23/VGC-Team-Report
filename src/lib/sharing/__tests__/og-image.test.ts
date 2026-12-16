@@ -11,7 +11,8 @@ vi.mock("@vercel/blob", () => ({
   put: vi.fn(async (path: string) => ({ url: `https://blob.example/${path}` })),
   del: vi.fn(async () => {}),
 }));
-vi.mock("@/lib/sharing/team-graphic-image", () => ({
+vi.mock("@/lib/sharing/team-graphic-image", async (orig) => ({
+  ...(await orig<typeof import("@/lib/sharing/team-graphic-image")>()),
   renderTeamGraphic: vi.fn(() => ({ arrayBuffer: async () => new ArrayBuffer(8) })),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
@@ -75,6 +76,36 @@ describe("og image pre-render", () => {
     expect(put).not.toHaveBeenCalled();
     expect(after).not.toHaveBeenCalled();
     expect(await getShareOgCard("abc")).toBeNull();
+  });
+
+  describe("cards stored at the old 1200x400 size (VGC-416)", () => {
+    // What ogCardFingerprint(data) returned before the size became an input.
+    const old = { url: "https://blob.example/og/abc.png?v=1k43t6b", fp: "1k43t6b" };
+
+    it("re-renders to the same Blob path, so the old og:image URL keeps working", async () => {
+      store.set("og:abc", old);
+      await publishShareOgImage("abc", data, PUBLIC);
+
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(del).not.toHaveBeenCalled();
+      const card = await getShareOgCard("abc");
+      expect(card?.url).not.toBe(old.url); // new ?v= gets past unfurler caches
+      expect(card?.url.split("?")[0]).toBe(old.url.split("?")[0]);
+
+      // Once only: the next view finds the card up to date.
+      await publishShareOgImage("abc", data, PUBLIC);
+      expect(put).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps serving the old card if the re-render fails", async () => {
+      store.set("og:abc", old);
+      vi.mocked(put).mockRejectedValueOnce(new Error("blob down"));
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      await publishShareOgImage("abc", data, PUBLIC);
+      expect(await getShareOgCard("abc")).toEqual(old);
+      expect(del).not.toHaveBeenCalled();
+      spy.mockRestore();
+    });
   });
 
   it("never lets a Blob failure escape", async () => {

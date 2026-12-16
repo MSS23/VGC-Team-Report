@@ -18,12 +18,12 @@ const it: TranslationKeys = {
   appSubtitle: "Crea, condividi e scopri report di team Pokemon competitivo",
   appMission:
     "Molto piu di un visualizzatore di paste: trasforma qualsiasi team in un report strutturato con calcoli di danno, tier di velocita e piani di matchup, cosi chiunque puo capirne il funzionamento e imparare a giocarlo.",
-  appInputHint: "Incolla un export di Showdown o un URL PokePaste per iniziare",
+  appInputHint: "Incolla un export di Showdown o un URL PokePaste o PokeBin per iniziare",
 
   fetchAndAnalyze: "Scarica e analizza",
   analyzeTeam: "Analizza squadra",
   fetching: "Caricamento...",
-  invalidFormat: "Formato non valido. Incolla un export di squadra Showdown o un URL PokePaste.",
+  invalidFormat: "Formato non valido. Incolla un export di squadra Showdown o un URL PokePaste o PokeBin.",
   pokePaste: "PokePaste",
   builtBy: "Creato da",
   privacy: "Privacy",
@@ -90,7 +90,7 @@ const it: TranslationKeys = {
   addOpponentHint: "Aggiungi una squadra avversaria qui sotto per iniziare.",
   addMatchupPlan: "Aggiungi piano matchup",
   opponentLabelPlaceholder: 'Etichetta avversario (es. "Round 1 - Team Sole")',
-  pasteOpponentPlaceholder: "Incolla la squadra avversaria da Showdown o un URL pokepast.es...",
+  pasteOpponentPlaceholder: "Incolla la squadra avversaria da Showdown o un URL pokepast.es o pokebin.com...",
   addPlan: "Aggiungi piano",
 
   prev: "Prec",
@@ -145,6 +145,9 @@ const it: TranslationKeys = {
 
 
   copyRentalCode: "Copia codice noleggio",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "Rimuovi",
   opponentTeam: "Squadra avversaria",
@@ -190,7 +193,7 @@ const it: TranslationKeys = {
   clearSelection: "Cancella selezione",
 
 
-  fetchPokePasteToContinue: "Scarica il PokePaste per continuare",
+  fetchPokePasteToContinue: "Scarica la squadra dal link per continuare",
   pokemonDetected: "Pokemon rilevati",
   pasteTeamToContinue: "Incolla una squadra per continuare",
   autoDetected: "Auto-rilevato",

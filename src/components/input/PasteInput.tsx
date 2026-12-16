@@ -3,7 +3,7 @@
 import { useState, useEffect, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { isPokePasteUrl, fetchPokePaste } from "@/lib/utils/pokepaste";
+import { parseTeamLink, fetchTeamLink } from "@/lib/utils/team-links";
 import { useTranslation } from "@/lib/i18n";
 
 import { SpotlightCard } from "@/components/explore/SpotlightCard";
@@ -194,7 +194,8 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
     return () => clearTimeout(timer);
   }, []);
 
-  const isUrl = isPokePasteUrl(paste);
+  const link = parseTeamLink(paste);
+  const isUrl = link !== null;
   const hasContent = paste.trim().length > 0;
 
   const handleAnalyze = () => {
@@ -222,11 +223,11 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
     setIsFetching(true);
     setFetchError(null);
     try {
-      const result = await fetchPokePaste(paste);
+      const result = await fetchTeamLink(paste);
       onPasteChange(result.paste);
       onAnalyze(result.paste);
     } catch (err) {
-      setFetchError(err instanceof Error ? err.message : "Failed to fetch PokePaste");
+      setFetchError(err instanceof Error ? err.message : "Failed to fetch the team link");
     } finally {
       setIsFetching(false);
     }
@@ -369,17 +370,17 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
           placeholder={
             "Incineroar @ Sitrus Berry\nAbility: Intimidate\nLevel: 50\nEVs: 252 HP / 4 Atk / 252 Spe\nCareful Nature\n- Fake Out\n- Knock Off\n- Flare Blitz\n- Parting Shot"
           }
-          aria-label="Paste your Showdown team export, PokéPaste URL, or replay URL"
+          aria-label="Paste your Showdown team export, PokéPaste or PokeBin URL, or replay URL"
           className="relative w-full h-40 sm:h-56 p-4 sm:p-5 bg-surface border-2 border-border rounded-xl text-sm font-[family-name:var(--font-mono)] text-text-primary placeholder:text-text-tertiary/40 resize-none focus:outline-none focus:border-accent/50 transition-all duration-300"
           spellCheck={false}
         />
-        {isUrl && (
+        {link && (
           <span
 
 
             className="absolute top-3 right-3 px-2.5 py-1 bg-accent text-accent-foreground text-[10px] font-extrabold rounded-md uppercase tracking-widest shadow-sm"
           >
-            {t.pokePaste}
+            {link.kind === "pokebin" ? "PokeBin" : t.pokePaste}
           </span>
         )}
       </div>
@@ -392,7 +393,8 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
           className="text-xs text-text-secondary mt-2 px-1"
         >
           Paste your full 6-Pok&eacute;mon Showdown export, or a{" "}
-          <span className="font-semibold text-text-primary">pokepast.es</span> URL
+          <span className="font-semibold text-text-primary">pokepast.es</span> or{" "}
+          <span className="font-semibold text-text-primary">pokebin.com</span> URL
         </p>
       )}
 
@@ -493,6 +495,8 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
               Or paste from{" "}
               <a href="https://pokepast.es" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">PokePaste</a>{" "}
               /{" "}
+              <a href="https://pokebin.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">PokeBin</a>{" "}
+              /{" "}
               <a href="https://play.pokemonshowdown.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">Showdown</a>
             </p>
           </div>
@@ -574,7 +578,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
 
 
       >
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-3">
           <Link href="/feedback" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
             Feedback
           </Link>
@@ -586,6 +590,15 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
           <Link href="/privacy" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
             {t.privacy}
           </Link>
+          {/* Hidden on phones, where the button wraps onto its own line. */}
+          <span className="hidden sm:inline text-text-tertiary/30">|</span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))}
+            className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all cursor-pointer"
+          >
+            Cookie Settings
+          </button>
         </div>
         <p className="text-center text-sm text-text-tertiary font-medium">
           {t.builtBy}{" "}

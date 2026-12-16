@@ -18,12 +18,12 @@ const fr: TranslationKeys = {
   appSubtitle: "Construisez, partagez et explorez des rapports d'equipe Pokemon competitif",
   appMission:
     "Bien plus qu'un visualiseur de paste : transformez n'importe quelle equipe en rapport structure avec calculs de degats, paliers de vitesse et plans de matchup, pour que chacun comprenne son fonctionnement et apprenne a la jouer.",
-  appInputHint: "Collez un export Showdown ou une URL PokePaste pour commencer",
+  appInputHint: "Collez un export Showdown ou une URL PokePaste ou PokeBin pour commencer",
 
   fetchAndAnalyze: "Recuperer et analyser",
   analyzeTeam: "Analyser l'equipe",
   fetching: "Chargement...",
-  invalidFormat: "Format invalide. Collez un export d'equipe Showdown ou une URL PokePaste.",
+  invalidFormat: "Format invalide. Collez un export d'equipe Showdown ou une URL PokePaste ou PokeBin.",
   pokePaste: "PokePaste",
   builtBy: "Cree par",
   privacy: "Confidentialite",
@@ -90,7 +90,7 @@ const fr: TranslationKeys = {
   addOpponentHint: "Ajoutez une equipe adverse ci-dessous pour commencer.",
   addMatchupPlan: "Ajouter un plan de matchup",
   opponentLabelPlaceholder: 'Label adverse (ex. "Tour 1 - Equipe Soleil")',
-  pasteOpponentPlaceholder: "Collez l'equipe adverse Showdown ou une URL pokepast.es...",
+  pasteOpponentPlaceholder: "Collez l'equipe adverse Showdown ou une URL pokepast.es ou pokebin.com...",
   addPlan: "Ajouter le plan",
 
   prev: "Prec",
@@ -145,6 +145,9 @@ const fr: TranslationKeys = {
 
 
   copyRentalCode: "Copier le code de location",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "Supprimer",
   opponentTeam: "Equipe adverse",
@@ -190,7 +193,7 @@ const fr: TranslationKeys = {
   clearSelection: "Effacer la selection",
 
 
-  fetchPokePasteToContinue: "Recuperez le PokePaste pour continuer",
+  fetchPokePasteToContinue: "Recuperez l'equipe du lien pour continuer",
   pokemonDetected: "Pokemon detectes",
   pasteTeamToContinue: "Collez une equipe pour continuer",
   autoDetected: "Auto-detecte",

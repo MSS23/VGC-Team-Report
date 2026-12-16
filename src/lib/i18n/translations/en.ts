@@ -5,13 +5,13 @@ const en = {
   appSubtitle: "Build, share, and discover competitive Pokemon team reports",
   appMission:
     "More than a paste viewer — turn any team into a structured report with damage calcs, speed tiers, and matchup plans, so anyone can understand how it works and learn to pilot it.",
-  appInputHint: "Import any PokéPaste URL, rental code, or Showdown export to get started",
+  appInputHint: "Import any PokéPaste or PokeBin URL, rental code, or Showdown export to get started",
 
   // Input screen
   fetchAndAnalyze: "Fetch & Analyze",
   analyzeTeam: "Analyze Team",
   fetching: "Fetching...",
-  invalidFormat: "Invalid format. Paste a Showdown team export or PokePaste URL.",
+  invalidFormat: "Invalid format. Paste a Showdown team export, or a PokePaste or PokeBin URL.",
   pokePaste: "PokePaste",
   builtBy: "Built by",
   privacy: "Privacy",
@@ -84,7 +84,7 @@ const en = {
   addOpponentHint: "Add an opponent team below to get started.",
   addMatchupPlan: "Add Matchup Plan",
   opponentLabelPlaceholder: 'Opponent label (e.g. "Round 1 - Sun Team")',
-  pasteOpponentPlaceholder: "Paste opponent's Showdown team or a pokepast.es URL...",
+  pasteOpponentPlaceholder: "Paste opponent's Showdown team or a pokepast.es or pokebin.com URL...",
   addPlan: "Add Plan",
 
   // Slide Nav
@@ -147,6 +147,9 @@ const en = {
 
   // TeamOverview
   copyRentalCode: "Copy rental code",
+  copyForShowdown: "Copy for Showdown",
+  copyForShowdownCopied: "Copied",
+  copyForShowdownFailed: "Couldn't copy. Allow clipboard access and try again.",
 
   // MatchupPlanSlide
   remove: "Remove",
@@ -210,7 +213,7 @@ const en = {
   clearSelection: "Clear selection",
 
   // AddOpponentInput
-  fetchPokePasteToContinue: "Fetch the PokéPaste to continue",
+  fetchPokePasteToContinue: "Fetch the team link to continue",
   pokemonDetected: "Pokemon detected",
   pasteTeamToContinue: "Paste a team to continue",
   autoDetected: "Auto-detected",
