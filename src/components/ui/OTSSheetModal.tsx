@@ -8,6 +8,7 @@ import { resolveSlug } from "@/lib/utils/sprite-slug";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
 import { getHtml2Canvas } from "@/lib/dynamic-imports/html2canvas";
 import { useTranslation } from "@/lib/i18n";
+import { usePostHog } from "@/components/providers/PostHogProvider";
 import type { LanguageCode } from "@/lib/i18n";
 import { translateMove } from "@/lib/utils/translate-move";
 
@@ -239,6 +240,7 @@ export function OTSSheetModal({
   onClose,
 }: OTSSheetModalProps) {
   const { language } = useTranslation();
+  const posthog = usePostHog();
   const sheetRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const titleId = "ots-sheet-modal-title";
@@ -283,19 +285,21 @@ export function OTSSheetModal({
       link.download = `ots-sheet${teamName ? `-${teamName.replace(/\s+/g, "-").toLowerCase()}` : ""}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
+      posthog?.capture("report_exported", { format: "ots_png" });
     } finally {
       setDownloading(false);
     }
-  }, [teamName]);
+  }, [teamName, posthog]);
 
   const handleDownloadPdf = useCallback(async () => {
     setDownloading("pdf");
     try {
       await generateOtsPdf(pokemon, { teamName, tournamentName, regulation, eventType });
+      posthog?.capture("report_exported", { format: "ots_pdf" });
     } finally {
       setDownloading(false);
     }
-  }, [pokemon, teamName, tournamentName, regulation, eventType]);
+  }, [pokemon, teamName, tournamentName, regulation, eventType, posthog]);
 
   const handleBackdropClick = useCallback((e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onClose();

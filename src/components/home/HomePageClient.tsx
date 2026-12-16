@@ -453,6 +453,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
           title,
           author: creatorName || undefined,
         });
+        posthog?.capture("report_exported", { format: `pokepaste_${mode}` });
         try {
           await navigator.clipboard.writeText(url);
         } catch {
@@ -467,7 +468,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
         setPokepasteCreating(null);
       }
     },
-    [analysis, tournamentName, teamName, creatorName, pokepasteCreating],
+    [analysis, tournamentName, teamName, creatorName, pokepasteCreating, posthog],
   );
 
   const handleExportPdf = useCallback((mode: ExportMode = "all-slides") => {
@@ -508,6 +509,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
             const stem = tournamentName || teamName || "vgc-team";
             const suffix = mode === "tournament-stats" ? "team-sheet-stats" : "team-sheet-evs";
             await exportAsImage(container, `${stem}-${suffix}`);
+            posthog?.capture("report_exported", { format: mode });
           }
         } catch (err) {
           console.error("Failed to export tournament sheet as PNG", err);
@@ -516,6 +518,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
         }
       } else {
         window.print();
+        posthog?.capture("report_exported", { format: "print" });
         if (!cancelled) setIsPdfPrinting(false);
       }
     };
@@ -551,7 +554,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
     };
     requestAnimationFrame(waitForContent);
     return () => { cancelled = true; };
-  }, [isPdfPrinting, exportMode, tournamentName, teamName]);
+  }, [isPdfPrinting, exportMode, tournamentName, teamName, posthog]);
 
   const versionDiffContextValue = useMemo(() => ({
     diff: versionDiff,
