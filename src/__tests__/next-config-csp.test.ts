@@ -47,6 +47,12 @@ describe("Content-Security-Policy", () => {
     expect(allows(sources, "https://clarity.ms.evil.example/x.js")).toBe(false);
   });
 
+  it("lets the browser call Gemini for the team photo import, in connect-src only", async () => {
+    const directives = await cspDirectives("production");
+    const allowing = [...directives].filter(([, sources]) => allows(sources, "https://generativelanguage.googleapis.com/v1beta"));
+    expect(allowing.map(([name]) => name)).toEqual(["connect-src"]);
+  });
+
   it("allows eval in scripts in development only, never in production", async () => {
     // The development half proves the stubbed NODE_ENV really reaches the config.
     expect((await cspDirectives("development")).get("script-src")).toContain("'unsafe-eval'");
