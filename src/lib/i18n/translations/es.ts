@@ -145,6 +145,9 @@ const es: TranslationKeys = {
 
 
   copyRentalCode: "Copiar codigo de alquiler",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "Eliminar",
   opponentTeam: "Equipo rival",

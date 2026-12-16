@@ -147,6 +147,9 @@ const en = {
 
   // TeamOverview
   copyRentalCode: "Copy rental code",
+  copyForShowdown: "Copy for Showdown",
+  copyForShowdownCopied: "Copied",
+  copyForShowdownFailed: "Couldn't copy. Allow clipboard access and try again.",
 
   // MatchupPlanSlide
   remove: "Remove",

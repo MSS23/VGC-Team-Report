@@ -145,6 +145,9 @@ const ko: TranslationKeys = {
 
 
   copyRentalCode: "렌탈 코드 복사",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "삭제",
   opponentTeam: "상대 팀",

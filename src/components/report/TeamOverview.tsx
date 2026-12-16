@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
 // QRCode loaded dynamically — only needed when rental code is present
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import type { SpriteConfig } from "@/lib/types/sprites";
+import { CopyShowdownButton } from "./CopyShowdownButton";
 import { PokemonCard } from "./PokemonCard";
 import { TeamStats } from "./TeamStats";
 import { useTranslation } from "@/lib/i18n";
@@ -340,6 +341,8 @@ interface TeamOverviewProps {
   /** Tiered publishing (VGC-142) — owner-only privacy toggles. */
   privateFields?: string[];
   onPrivateFieldsChange?: (fields: string[]) => void;
+  /** Fields the server stripped for this viewer; kept out of the Showdown copy. */
+  redactedFields?: string[];
 }
 
 function TeamOverviewBase({
@@ -376,6 +379,7 @@ function TeamOverviewBase({
   onToggleMega,
   privateFields,
   onPrivateFieldsChange,
+  redactedFields,
 }: TeamOverviewProps) {
   const { t } = useTranslation();
   const hasTournamentInfo = !!(teamName || tournamentName || placement || record);
@@ -655,6 +659,8 @@ function TeamOverviewBase({
         </div>
         </FieldDiffHighlight>
       )}
+
+      <CopyShowdownButton pokemon={pokemon.map((p) => p.parsed)} redactedFields={redactedFields} />
 
       {/* Team Summary */}
       {tags?.tournamentUrl && /^https:\/\/limitlessvgc\.com\/tournaments\/\d+$/.test(tags.tournamentUrl) && (

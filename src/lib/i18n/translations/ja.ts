@@ -145,6 +145,9 @@ const ja: TranslationKeys = {
 
 
   copyRentalCode: "レンタルコードをコピー",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "削除",
   opponentTeam: "相手のチーム",

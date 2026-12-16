@@ -145,6 +145,9 @@ const zh: TranslationKeys = {
 
 
   copyRentalCode: "复制租赁码",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "删除",
   opponentTeam: "对手队伍",
