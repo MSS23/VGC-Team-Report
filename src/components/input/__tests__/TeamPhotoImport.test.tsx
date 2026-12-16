@@ -333,3 +333,26 @@ it("home page, key to report: the key only leaves in the x-goog-api-key header t
   expect(location.href).not.toContain(KEY);
   expect(Object.entries({ ...localStorage, ...sessionStorage }).filter(([, value]) => value.includes(KEY))).toEqual([[STORED, KEY]]);
 }, 30_000);
+
+describe("photo import client-side gate (HomePageClient rendered directly)", () => {
+  async function renderClient() {
+    const { I18nProvider } = await import("@/lib/i18n");
+    const HomePageClient = (await import("@/components/home/HomePageClient")).default;
+    await act(async () => root.render(<I18nProvider><HomePageClient sprites={null} steps={null} feedback={null} /></I18nProvider>));
+  }
+
+  it("hides 'Import from a photo' when the flag is unset", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURE_PHOTO_IMPORT", undefined);
+    await renderClient();
+    await act(async () => { await import("@/components/input/TeamPhotoImport"); await new Promise((resolve) => setTimeout(resolve, 200)); });
+    expect(query("textarea")).not.toBeNull();
+    expect(container.textContent).not.toContain("Import from a photo");
+    expect(query("#gemini-key")).toBeNull();
+  }, 30_000);
+
+  it("shows 'Import from a photo' when the flag is 1", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURE_PHOTO_IMPORT", "1");
+    await renderClient();
+    await eventually(() => expect(container.textContent).toContain("Import from a photo"));
+  }, 30_000);
+});
