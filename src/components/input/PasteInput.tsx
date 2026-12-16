@@ -574,7 +574,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
 
 
       >
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-3">
           <Link href="/feedback" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
             Feedback
           </Link>
@@ -586,6 +586,15 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
           <Link href="/privacy" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
             {t.privacy}
           </Link>
+          {/* Hidden on phones, where the button wraps onto its own line. */}
+          <span className="hidden sm:inline text-text-tertiary/30">|</span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))}
+            className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all cursor-pointer"
+          >
+            Cookie Settings
+          </button>
         </div>
         <p className="text-center text-sm text-text-tertiary font-medium">
           {t.builtBy}{" "}

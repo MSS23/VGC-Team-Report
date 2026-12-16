@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 
+// Microsoft Clarity (loads only after analytics consent). Needed in script-src,
+// connect-src and img-src:
+// https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-csp
+const claritySources = "https://www.clarity.ms https://*.clarity.ms https://c.bing.com";
+
 const scriptSources = [
   "'self'",
   "'unsafe-inline'",
@@ -14,6 +19,7 @@ const scriptSources = [
   "https://*.vercel.live",
   "https://challenges.cloudflare.com",
   "https://eu-assets.i.posthog.com",
+  claritySources,
 ].join(" ");
 
 const nextConfig: NextConfig = {
@@ -118,19 +124,19 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              // Scripts: self, Clerk (all domains), Vercel, Cloudflare, PostHog
+              // Scripts: self, Clerk (all domains), Vercel, Cloudflare, PostHog, Clarity
               `script-src ${scriptSources}`,
               // Styles: self + inline + Google Fonts + Clerk
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.clerk.com https://clerk.pokemonvgcteamreport.com",
-              // Images: self, Showdown sprites, Clerk, GitHub, data URIs, Vercel Toolbar
-              "img-src 'self' data: blob: https://play.pokemonshowdown.com https://*.pokemonshowdown.com https://img.clerk.com https://*.clerk.com https://raw.githubusercontent.com https://vercel.live https://vercel.com",
+              // Images: self, Showdown sprites, Clerk, GitHub, data URIs, Vercel Toolbar, Clarity
+              `img-src 'self' data: blob: https://play.pokemonshowdown.com https://*.pokemonshowdown.com https://img.clerk.com https://*.clerk.com https://raw.githubusercontent.com https://vercel.live https://vercel.com ${claritySources}`,
               // Fonts: self + Google Fonts + Clerk + Vercel Live toolbar
               // (vercel.live serves geist.woff2 / geist_mono.woff2 for the
               //  in-app feedback widget on preview deploys; blocking them
               //  produced noisy CSP violations in prod consoles.)
               "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://vercel.live https://*.vercel.live",
-              // Connect: self, Clerk (all), Vercel, PokePaste, PostHog
-              "connect-src 'self' https://play.pokemonshowdown.com https://*.pokemonshowdown.com https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://clerk-telemetry.com https://va.vercel-scripts.com https://vitals.vercel-insights.com https://vercel.live https://*.vercel.live https://pokepast.es https://eu.i.posthog.com https://*.posthog.com",
+              // Connect: self, Clerk (all), Vercel, PokePaste, PostHog, Clarity
+              `connect-src 'self' https://play.pokemonshowdown.com https://*.pokemonshowdown.com https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://clerk-telemetry.com https://va.vercel-scripts.com https://vitals.vercel-insights.com https://vercel.live https://*.vercel.live https://pokepast.es https://eu.i.posthog.com https://*.posthog.com ${claritySources}`,
               // Frames: Clerk OAuth, Cloudflare, Vercel Live
               "frame-src https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://challenges.cloudflare.com https://vercel.live https://*.vercel.live",
               // Workers
