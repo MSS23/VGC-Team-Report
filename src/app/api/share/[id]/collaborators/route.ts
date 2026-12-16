@@ -5,6 +5,8 @@ import { cacheDel, CacheKeys } from "@/lib/cache";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { clerkDisplayName } from "@/lib/api/display-name";
 import { generateEditToken } from "@/lib/api/ids";
+import { readJsonBody } from "@/lib/api/json-body";
+import { collaborationAccess } from "@/lib/collaboration-access";
 import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -36,22 +38,13 @@ export async function GET(
     const guard = await apiGuard(request, { rateLimit: { key: "collab-read", max: 30 } });
     if (guard) return guard;
 
-    const { userId } = await auth();
-    if (!userId) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-
-    const sql = getDb();
-
-    // Verify caller is owner or collaborator
-    const accessRows = await sql`
-      SELECT 1 FROM shares WHERE id = ${shareId} AND owner_id = ${userId} AND deleted_at IS NULL
-      UNION
-      SELECT 1 FROM collaborators
-      WHERE share_id = ${shareId} AND user_id = ${userId}
-        AND COALESCE(status, 'accepted') = 'accepted'
-    `;
-    if (accessRows.length === 0) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    // Owner-or-accepted-collaborator check via the shared helper. The inline
+    // `SELECT … UNION SELECT …` this replaces filtered `deleted_at IS NULL` on
+    // the owner leg only, so a collaborator could still list the roster of a
+    // soft-deleted report; `hasEditorAccess` applies it to both legs.
+    const access = await collaborationAccess(shareId);
+    if (access.error) return access.error;
+    const { sql } = access;
 
     const ownerId = await getOwnerId(shareId);
     const rows = await sql`
@@ -92,8 +85,9 @@ export async function POST(
       return NextResponse.json({ error: "Only the owner can add collaborators" }, { status: 403 });
     }
 
-    const rawBody = await request.json().catch(() => null);
-    const parsed = collaboratorBodySchema.safeParse(rawBody);
+    const json = await readJsonBody(request);
+    if ("error" in json) return json.error;
+    const parsed = collaboratorBodySchema.safeParse(json.body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid request body", details: parsed.error.flatten() },
@@ -204,8 +198,9 @@ export async function DELETE(
       return NextResponse.json({ error: "Only the owner can remove collaborators" }, { status: 403 });
     }
 
-    const rawBody = await request.json().catch(() => null);
-    const parsed = collaboratorBodySchema.safeParse(rawBody);
+    const json = await readJsonBody(request);
+    if ("error" in json) return json.error;
+    const parsed = collaboratorBodySchema.safeParse(json.body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid request body", details: parsed.error.flatten() },

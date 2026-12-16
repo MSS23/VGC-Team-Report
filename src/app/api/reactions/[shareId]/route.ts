@@ -26,7 +26,15 @@ export async function GET(
     }
     const guard = await apiGuard(request, { rateLimit: { key: "reactions-read", max: 60 } });
     if (guard) return guard;
-    const sessionId = new URL(request.url).searchParams.get("sessionId") ?? "";
+    // The session id is the credential the reaction toggle (POST) and the
+    // comment DELETE authorize against, so it must not travel in the query
+    // string, which is recorded in server logs, proxy logs and browser
+    // history. Preferred transport is the x-session-id header (a GET has no
+    // body); the ?sessionId= query param stays readable for older clients.
+    const sessionId =
+      request.headers.get("x-session-id") ??
+      new URL(request.url).searchParams.get("sessionId") ??
+      "";
     const sql = getDb();
 
     const [counts, userReactions] = await Promise.all([

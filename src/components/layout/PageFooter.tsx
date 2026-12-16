@@ -14,6 +14,12 @@ const NAV_LINKS = [
   // pages). It was reachable only from the top nav, so the cluster had no
   // sitewide footer link at all.
   { href: "/champions", label: "Champions" },
+  // /blog and /explore/spreads shipped into the sitemap with no sitewide link
+  // at all — orphan pages are crawled far less reliably than linked ones
+  // (VGC-346). The footer is their home: both are reference/content surfaces,
+  // like FAQ and EV → SP, rather than primary tasks.
+  { href: "/blog", label: "Blog" },
+  { href: "/explore/spreads", label: "EV Spreads" },
   { href: "/faq", label: "FAQ" },
   { href: "/tools/ev-to-sp", label: "EV → SP" },
   { href: "/changelog", label: "Changelog" },

@@ -518,3 +518,40 @@ describe("POST /api/webhooks/posthog — per-page rage-click dedupe (Upstash)", 
     expect(cacheDel).toHaveBeenCalledWith(`posthog-dedupe:rageclick:/${page}`);
   });
 });
+
+// PostHog sends a different shape per trigger, so the route must never start
+// rejecting deliveries it does not recognise.
+describe("POST /api/webhooks/posthog — tolerant body parsing", () => {
+  beforeEach(() => {
+    vi.mocked(linearFetch).mockResolvedValue(new Response(JSON.stringify({
+      data: { issueCreate: { success: true, issue: { identifier: "VGC-9", url: "u" } } },
+    })));
+  });
+
+  it("still files a ticket for an alert-style payload that nests the event under data", async () => {
+    const res = await POST(req({
+      data: { event_name: `action_alert_${++n}`, alert_name: "Error rate spike", $current_url: "https://site.test/a" },
+    }));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({ ok: true });
+    expect(linearFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("acknowledges an unrecognised event shape instead of rejecting it", async () => {
+    const res = await POST(req({ event: `some_new_posthog_event_${++n}`, properties: { foo: "bar" } }));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({ ok: true });
+  });
+
+  it("does not crash when documented fields arrive with the wrong type", async () => {
+    for (const body of [
+      { event: { nested: true }, person: "not-an-object", timestamp: 5, properties: "a string" },
+      ["an", "array"],
+      42,
+    ]) {
+      const res = await POST(req(body));
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toMatchObject({ ok: expect.any(Boolean) });
+    }
+  });
+});

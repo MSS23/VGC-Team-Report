@@ -14,14 +14,14 @@
  * PRIVACY: `buildShareHeroProps` returns `null` for anything that is not
  * `is_public = TRUE`, which is the same gate `/embed/[id]` uses. Private and
  * unlisted reports therefore gain no server-rendered content at all. On top of
- * that gate, the paste is passed through `redactPasteFields` before species are
- * extracted, so the creator's hidden items/EVs/IVs/nature can never reach this
- * HTML even indirectly. The hero only ever renders species names, tournament,
- * placement, record, creator, regulation and the creator's own summary — the
- * same fields `generateMetadata` already publishes in <head>.
+ * that gate, the paste is passed through `applyPrivateFieldRedaction` before
+ * species are extracted, so the creator's hidden items/EVs/IVs/nature can
+ * never reach this HTML even indirectly. The hero only ever renders species
+ * names, tournament, placement, record, creator, regulation and the creator's
+ * own summary — the same fields `generateMetadata` already publishes in <head>.
  */
 
-import { normalizePrivateFields, redactPasteFields } from "@/lib/sharing/redact-paste";
+import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { extractSpecies } from "@/lib/utils/extract-species";
 import { resolveSlug } from "@/lib/utils/sprite-slug";
 
@@ -78,10 +78,11 @@ export function buildShareHeroProps({
   const data = (row.data ?? {}) as Record<string, unknown>;
 
   // Non-owner view, so apply the creator's tiered-publishing redaction before
-  // reading anything out of the paste (same contract as /api/share/[id]).
-  const privateFields = normalizePrivateFields(data.privateFields as string[] | undefined);
-  const paste = redactPasteFields(str(data.paste), privateFields);
-  const species = extractSpecies(paste);
+  // reading anything out of the paste — through the one shared helper every
+  // share-data reader uses, so this reader cannot drift from /api/share/[id]
+  // when the redaction rules change (VGC-358).
+  const { data: viewable } = applyPrivateFieldRedaction(data);
+  const species = extractSpecies(str(viewable.paste));
 
   const tags = (data.tags ?? {}) as { regulation?: unknown };
 

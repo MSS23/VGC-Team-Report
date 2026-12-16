@@ -129,10 +129,13 @@ export function DoubleTapLikeOverlay({
     if (!sessionId) return;
 
     let cancelled = false;
-    fetch(
-      `/api/reactions/${shareId}?sessionId=${encodeURIComponent(sessionId)}`,
-      { method: "GET" },
-    )
+    // Session id goes in a header, not the query string: it is the credential
+    // the reaction/comment mutations authorize against, and query strings end
+    // up in server, proxy and browser-history logs.
+    fetch(`/api/reactions/${shareId}`, {
+      method: "GET",
+      headers: { "x-session-id": sessionId },
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled || !data) return;

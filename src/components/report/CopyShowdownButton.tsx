@@ -5,7 +5,7 @@ import type { ParsedPokemon } from "@/lib/types/pokemon";
 import { CheckIcon, CopyIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { useIsPrintMode } from "@/components/ui/print-context";
 import { useTranslation } from "@/lib/i18n";
-import { normalizePrivateFields, redactPasteFields } from "@/lib/sharing/redact-paste";
+import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { teamToShowdown } from "@/lib/utils/export-paste";
 
 type CopyStatus = "idle" | "copied" | "error";
@@ -27,10 +27,13 @@ export function CopyShowdownButton({ pokemon, redactedFields }: { pokemon: Parse
 
   const handleCopy = async () => {
     clearTimeout(resetTimer.current);
-    const paste = redactPasteFields(teamToShowdown(pokemon), normalizePrivateFields(redactedFields));
+    const { data } = applyPrivateFieldRedaction({
+      paste: teamToShowdown(pokemon),
+      privateFields: redactedFields,
+    });
     try {
       // Also throws when navigator.clipboard is missing (non-HTTPS, old browsers).
-      await navigator.clipboard.writeText(paste);
+      await navigator.clipboard.writeText(data.paste as string);
       setStatus("copied");
       clearTimeout(resetTimer.current);
       resetTimer.current = setTimeout(() => setStatus("idle"), 2000);

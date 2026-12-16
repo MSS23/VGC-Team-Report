@@ -1,48 +1,59 @@
-package-lock.json
-package.json
-public/llms-full.txt
-src/app/api/cleanup/route.ts
-src/app/api/oembed/route.ts
-src/app/api/share/__tests__/route.test.ts
-src/app/api/share/route.ts
-src/app/api/team-graphic/__tests__/route.test.ts
-src/app/api/team-graphic/route.tsx
-src/app/api/user/delete/__tests__/route.test.ts
-src/app/api/user/delete/route.ts
-src/app/globals.css
-src/app/s/[id]/__tests__/metadata.test.ts
-src/app/s/[id]/page.tsx
-src/app/sitemap.ts
-src/components/compare/CompareContent.tsx
-src/components/report/MatchupPlanSlide.tsx
-src/components/report/PokemonSprite.tsx
-src/components/report/TeamReport.tsx
-src/components/report/TeamStats.tsx
-src/components/report/TournamentMode.tsx
-src/components/report/TypeBadge.tsx
-src/components/report/__tests__/PokemonSprite.test.tsx
-src/components/report/__tests__/TypeBadge.test.tsx
-src/components/ui/PdfExport.tsx
-src/components/ui/ShareViewCTA.tsx
-src/components/ui/__tests__/ShareViewCTA.test.tsx
-src/lib/analysis/__tests__/sp-docs-drift.test.ts
-src/lib/analysis/__tests__/spread-builder.test.ts
-src/lib/analysis/spread-builder.ts
-src/lib/data/__tests__/pkmn-dex-fallback.test.ts
-src/lib/data/pkmn-dex-fallback.ts
-src/lib/db/__tests__/purge-satellites.test.ts
-src/lib/db/purge-satellites.ts
-src/lib/explore/__tests__/chronological-cursor.test.ts
-src/lib/explore/chronological-cursor.ts
-src/lib/parser/__tests__/showdown-parser.test.ts
-src/lib/parser/showdown-parser.ts
-src/lib/security/__tests__/api-guard.test.ts
-src/lib/security/api-guard.ts
-src/lib/types/pokemon.ts
-src/lib/utils/__tests__/effective-form.test.ts
-src/lib/utils/__tests__/random-accent.test.ts
-src/lib/utils/__tests__/sprite-url.test.ts
-src/lib/utils/effective-form.ts
-src/lib/utils/random-accent.ts
-src/lib/utils/sprite-url.ts
-src/lib/utils/type-colors.ts
+# Claimed files — run 30-11-26
+
+Union of all 9 Wave 2 agents' reported `files_changed` (54 files), plus the
+orchestrator's own fix to the stale clerk signature mock.
+
+- `src/app/api/comments/[shareId]/__tests__/route.test.ts`
+- `src/app/api/comments/[shareId]/route.ts`
+- `src/app/api/cron/weekly-digest/__tests__/route.test.ts`
+- `src/app/api/cron/weekly-digest/route.ts`
+- `src/app/api/discord/__tests__/route.test.ts`
+- `src/app/api/discord/route.ts`
+- `src/app/api/reactions/[shareId]/__tests__/route.test.ts`
+- `src/app/api/reactions/[shareId]/route.ts`
+- `src/app/api/share/[id]/collaborators/route.ts`
+- `src/app/api/share/[id]/fork/route.ts`
+- `src/app/api/share/__tests__/collaborators-authz.test.ts`
+- `src/app/api/user/__tests__/search-oracle.test.ts`
+- `src/app/api/user/search/route.ts`
+- `src/app/api/webhooks/clerk/__tests__/route.test.ts`
+- `src/app/api/webhooks/clerk/__tests__/signature.test.ts`
+- `src/app/api/webhooks/clerk/route.ts`
+- `src/app/api/webhooks/posthog/__tests__/route.test.ts`
+- `src/app/api/webhooks/posthog/route.ts`
+- `src/app/champions/ChampionsContent.tsx`
+- `src/app/champions/[pokemon]/MegaLandingContent.tsx`
+- `src/app/explore/spreads/[species]/page.tsx`
+- `src/app/explore/spreads/__tests__/spreads-index.test.ts`
+- `src/app/explore/spreads/page.tsx`
+- `src/app/s/[id]/hero.tsx`
+- `src/app/sitemap.ts`
+- `src/app/tools/ev-to-sp/page.tsx`
+- `src/components/champions/__tests__/type-colors.a11y.test.ts`
+- `src/components/champions/type-colors.ts`
+- `src/components/explore/ExploreContent.tsx`
+- `src/components/layout/PageFooter.tsx`
+- `src/components/report/DefensiveCoverageChart.tsx`
+- `src/components/report/InlinePokemonEditor.tsx`
+- `src/components/report/OffensiveCoverageChart.tsx`
+- `src/components/report/__tests__/DefensiveCoverageChart.test.tsx`
+- `src/components/report/__tests__/OffensiveCoverageChart.test.tsx`
+- `src/components/report/__tests__/SpeedTierChart.test.tsx`
+- `src/components/social/CommentSection.tsx`
+- `src/components/social/DoubleTapLikeOverlay.tsx`
+- `src/lib/__tests__/email.test.ts`
+- `src/lib/email.ts`
+- `src/lib/i18n/__tests__/translations.test.ts`
+- `src/lib/i18n/translations/en.ts`
+- `src/lib/i18n/translations/es.ts`
+- `src/lib/i18n/translations/fr.ts`
+- `src/lib/i18n/translations/it.ts`
+- `src/lib/i18n/translations/ja.ts`
+- `src/lib/i18n/translations/ko.ts`
+- `src/lib/i18n/translations/zh.ts`
+- `src/lib/sharing/__tests__/redact-readers.test.ts`
+- `src/lib/sharing/redact-paste.ts`
+- `src/lib/sharing/team-graphic-image.tsx`
+- `src/lib/utils/__tests__/safe-storage.test.ts`
+- `src/lib/utils/export-report.ts`
+- `src/lib/utils/safe-storage.ts`

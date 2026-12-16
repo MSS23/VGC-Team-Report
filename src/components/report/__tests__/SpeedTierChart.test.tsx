@@ -107,6 +107,50 @@ function enableAbilityDoubling(container: HTMLElement): void {
   expect(button.getAttribute("aria-pressed")).toBe("true");
 }
 
+/** Clicks the "Tailwind" modifier for the user's own team. */
+function enableTailwind(container: HTMLElement): void {
+  const button = container.querySelector(
+    'button[title^="Tailwind on Your team"]',
+  ) as HTMLButtonElement;
+  expect(button).toBeTruthy();
+  act(() => button.click());
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+}
+
+/** Clicks the "Trick Room" field toggle. */
+function enableTrickRoom(container: HTMLElement): void {
+  const button = container.querySelector(
+    'button[title^="Trick Room"]',
+  ) as HTMLButtonElement;
+  expect(button).toBeTruthy();
+  act(() => button.click());
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+}
+
+/** Clicks the "Meta Threats" overlay toggle (it has no title attribute). */
+function enableMetaThreats(container: HTMLElement): void {
+  const button = Array.from(container.querySelectorAll("button")).find((b) =>
+    b.textContent?.includes("Meta Threats"),
+  ) as HTMLButtonElement | undefined;
+  expect(button).toBeTruthy();
+  act(() => button!.click());
+}
+
+/** Every "Moved N position(s) up/down" badge in the chart, in displayed order. */
+function positionBadges(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll('span[title^="Moved "]')).map(
+    (el) => el.getAttribute("title") ?? "",
+  );
+}
+
+/** The position-change badge on one row, or null when that row reports none. */
+function positionBadge(container: HTMLElement, species: string): string | null {
+  const name = Array.from(container.querySelectorAll("span.truncate"))
+    .find((n) => n.textContent === species);
+  const row = name?.parentElement?.parentElement;
+  return row?.querySelector('span[title^="Moved "]')?.getAttribute("title") ?? null;
+}
+
 const MEGA_SPECIES = {
   venusaur: lookupPokemon("venusaur-mega")!.name,
   swampert: lookupPokemon("swampert-mega")!.name,
@@ -199,6 +243,137 @@ describe("SpeedTierChart — Mega rows read the Mega's own ability, not the base
     enableAbilityDoubling(container);
 
     expect(speedOf(container, "Venusaur")).toBe(290);
+
+    cleanup();
+  });
+});
+
+/**
+ * THE BUG (v5.32): turning on Trick Room claimed every Pokemon had moved up or
+ * down the speed order.
+ *
+ * Trick Room does not change a single Speed number — it only flips turn order,
+ * so the chart re-sorts slowest-first. The position-change badge, though, built
+ * its "before" list fastest-first and compared it against the slowest-first
+ * display, so with Trick Room as the only thing switched on every row reported
+ * a shift that had not happened. The baseline now sorts in the same turn-order
+ * frame as the display, which isolates what the speed modifiers actually did.
+ *
+ * Speeds are pinned at level 50 (VGC is always level 50) in Reg M-C, which uses
+ * Champions SP — 252 Spe EVs convert to the 32 SP per-stat cap, and a neutral
+ * nature leaves Dragapult 194, Venusaur 132, Sylveon 112, Amoonguss 82.
+ */
+
+/** Four distinct Speeds, no Mega Stones, no speed-doubling abilities. */
+function trickRoomTeam(venusaurAbility = "Overgrow"): AnalyzedPokemon[] {
+  return [
+    mon("Dragapult", "Life Orb", "Clear Body", "Serious"),
+    mon("Venusaur", "Leftovers", venusaurAbility, "Serious"),
+    mon("Sylveon", "Rocky Helmet", "Pixilate", "Serious"),
+    mon("Amoonguss", "Sitrus Berry", "Regenerator", "Serious"),
+  ];
+}
+
+const TRICK_ROOM_KEYS = ["dragapult", "venusaur", "sylveon", "amoonguss"];
+
+describe("SpeedTierChart — Trick Room alone must not report a position shift", () => {
+  it("THE BUG: Trick Room only re-sorts the list, so no row has moved", () => {
+    const { container, cleanup } = mount({
+      pokemon: trickRoomTeam(),
+      speciesKeys: TRICK_ROOM_KEYS,
+      regulation: "Reg M-C",
+      megaStates: {},
+    });
+
+    expect(speedRows(container)).toEqual([
+      { species: "Dragapult", speed: 194 },
+      { species: "Venusaur", speed: 132 },
+      { species: "Sylveon", speed: 112 },
+      { species: "Amoonguss", speed: 82 },
+    ]);
+    expect(positionBadges(container)).toEqual([]);
+
+    enableTrickRoom(container);
+
+    // Slowest first, with every Speed value untouched.
+    expect(speedRows(container)).toEqual([
+      { species: "Amoonguss", speed: 82 },
+      { species: "Sylveon", speed: 112 },
+      { species: "Venusaur", speed: 132 },
+      { species: "Dragapult", speed: 194 },
+    ]);
+    // THE BUG: all four rows carried a "Moved N positions" badge here.
+    expect(positionBadges(container)).toEqual([]);
+
+    cleanup();
+  });
+
+  it("Trick Room plus Tailwind on the whole team is still no movement", () => {
+    const { container, cleanup } = mount({
+      pokemon: trickRoomTeam(),
+      speciesKeys: TRICK_ROOM_KEYS,
+      regulation: "Reg M-C",
+      megaStates: {},
+    });
+
+    enableTrickRoom(container);
+    enableTailwind(container);
+
+    // Tailwind doubles all four, so the order inside the team is unchanged —
+    // the deltas are real, the positions are not.
+    expect(speedRows(container)).toEqual([
+      { species: "Amoonguss", speed: 164 },
+      { species: "Sylveon", speed: 224 },
+      { species: "Venusaur", speed: 264 },
+      { species: "Dragapult", speed: 388 },
+    ]);
+    expect(positionBadges(container)).toEqual([]);
+
+    cleanup();
+  });
+
+  it("a modifier that really does reorder the team is still badged under Trick Room", () => {
+    const { container, cleanup } = mount({
+      // Chlorophyll Venusaur: the only row that doubles.
+      pokemon: trickRoomTeam("Chlorophyll"),
+      speciesKeys: TRICK_ROOM_KEYS,
+      regulation: "Reg M-C",
+      megaStates: {},
+    });
+
+    enableTrickRoom(container);
+    enableAbilityDoubling(container);
+
+    // 132 -> 264 makes Venusaur the fastest, which under Trick Room means last.
+    expect(speedRows(container)).toEqual([
+      { species: "Amoonguss", speed: 82 },
+      { species: "Sylveon", speed: 112 },
+      { species: "Dragapult", speed: 194 },
+      { species: "Venusaur", speed: 264 },
+    ]);
+    expect(positionBadge(container, "Venusaur")).toBe("Moved 1 position down");
+    expect(positionBadge(container, "Dragapult")).toBe("Moved 1 position up");
+    expect(positionBadge(container, "Amoonguss")).toBeNull();
+    expect(positionBadge(container, "Sylveon")).toBeNull();
+
+    cleanup();
+  });
+
+  it("Tailwind still reports real movement against the meta benchmarks", () => {
+    const { container, cleanup } = mount({
+      pokemon: trickRoomTeam(),
+      speciesKeys: TRICK_ROOM_KEYS,
+      regulation: "Reg M-C",
+      megaStates: {},
+    });
+
+    enableMetaThreats(container);
+    enableTailwind(container);
+
+    // The meta rows carry no Tailwind, so the team genuinely climbs past them.
+    expect(positionBadge(container, "Amoonguss")).toMatch(/Moved \d+ positions? up/);
+    expect(positionBadge(container, "Dragapult")).toMatch(/Moved \d+ positions? up/);
+    expect(positionBadges(container).some((t) => t.endsWith("down"))).toBe(true);
 
     cleanup();
   });

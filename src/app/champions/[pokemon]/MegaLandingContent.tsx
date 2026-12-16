@@ -9,7 +9,7 @@ import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { PageFooter } from "@/components/layout/PageFooter";
 import { ReportCard, type ExploreReport } from "@/components/explore/ReportCard";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
-import { CHAMPIONS_TYPE_COLORS as TYPE_COLORS } from "@/components/champions/type-colors";
+import { championsTypeStyle } from "@/components/champions/type-colors";
 import type { MegaPokemonEntry } from "@/lib/data/mega-pokemon";
 import type { StatSpread } from "@/lib/types/pokemon";
 
@@ -109,8 +109,8 @@ export function MegaLandingContent({
                   {mega.types.map((t) => (
                     <span
                       key={t}
-                      className="text-[11px] font-bold text-white px-2.5 py-0.5 rounded-full"
-                      style={{ backgroundColor: TYPE_COLORS[t] ?? "#888" }}
+                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                      style={championsTypeStyle(t)}
                     >
                       {t}
                     </span>
@@ -221,8 +221,8 @@ export function MegaLandingContent({
                     {m.types.map((t) => (
                       <span
                         key={t}
-                        className="text-[10px] font-bold text-white px-1.5 py-0.5 rounded-full"
-                        style={{ backgroundColor: TYPE_COLORS[t] ?? "#888" }}
+                        className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                        style={championsTypeStyle(t)}
                       >
                         {t}
                       </span>

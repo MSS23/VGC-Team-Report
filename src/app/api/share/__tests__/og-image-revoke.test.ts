@@ -29,6 +29,7 @@ vi.mock("next/server", async (importOriginal) => ({
 }));
 vi.mock("@vercel/blob", () => ({ put: hoisted.put, del: hoisted.del }));
 vi.mock("@/lib/sharing/team-graphic-image", () => ({
+  WIDE_GRAPHIC_SIZE: { width: 1200, height: 630 },
   renderTeamGraphic: vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })),
 }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn(), currentUser: vi.fn(async () => null) }));
