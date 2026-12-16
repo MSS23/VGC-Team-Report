@@ -337,3 +337,61 @@ describe("validateChampionsTeam — Reg M-C", () => {
     expect(r.issues.some((i) => i.message.includes("Z-Crystal"))).toBe(false);
   });
 });
+
+describe("validateChampionsTeam — Reg M-D", () => {
+  const notAvailable = (r: ReturnType<typeof validateChampionsTeam>) =>
+    r.issues.filter((i) => i.message.includes("not available")).map((i) => i.pokemon);
+
+  // The 24 newly legal Pokémon from the official "Regular Roster M-D" news,
+  // with Tatsugiri in all three forms and Greninja as its Battle Bond form.
+  const MD_ONLY_SPECIES = [
+    "Grumpig", "Flygon", "Zangoose", "Seviper", "Kecleon", "Regirock", "Regice",
+    "Registeel", "Latias", "Latios", "Porygon-Z", "Heatran", "Regigigas", "Cryogonal",
+    "Cobalion", "Terrakion", "Virizion", "Greninja-Bond", "Regieleki", "Regidrago",
+    "Grafaiai", "Flamigo", "Dondozo", "Tatsugiri", "Tatsugiri-Droopy", "Tatsugiri-Stretchy",
+  ];
+
+  it.each(MD_ONLY_SPECIES)("%s is legal in Reg M-D and not in Reg M-C", (species) => {
+    const team = [makePokemon({ species, item: "Sitrus Berry" })];
+    expect(notAvailable(validateChampionsTeam(team, "Reg M-D"))).toEqual([]);
+    expect(notAvailable(validateChampionsTeam(team, "Reg M-C"))).toEqual([species]);
+  });
+
+  it.each([
+    ["Latias-Mega", "Latiasite"],
+    ["Latios-Mega", "Latiosite"],
+    ["Heatran-Mega", "Heatranite"],
+    ["Tatsugiri-Curly-Mega", "Tatsugirinite"],
+    ["Tatsugiri-Droopy-Mega", "Tatsugirinite"],
+    ["Tatsugiri-Stretchy-Mega", "Tatsugirinite"],
+  ])("%s (%s) is legal only from Reg M-D", (species, item) => {
+    const team = [makePokemon({ species, item })];
+    expect(validateChampionsTeam(team, "Reg M-D").legal).toBe(true);
+    expect(validateChampionsTeam(team, "Reg M-C").legal).toBe(false);
+  });
+
+  it("flags an M-D Mega Stone in an M-C report even on an M-C-legal holder", () => {
+    // Greninja is M-A legal; a stray Heatranite is still a later-rotation stone.
+    const team = [makePokemon({ species: "Greninja", item: "Heatranite" })];
+    expect(validateChampionsTeam(team, "Reg M-C").issues.some((i) => i.message === "Heatranite is not legal in Reg M-C")).toBe(true);
+    expect(validateChampionsTeam(team, "Reg M-D").issues.some((i) => i.message.includes("Heatranite"))).toBe(false);
+  });
+
+  it("keeps Greninja-Ash illegal in Reg M-D", () => {
+    const team = [makePokemon({ species: "Greninja-Ash", item: "Sitrus Berry" })];
+    expect(notAvailable(validateChampionsTeam(team, "Reg M-D"))).toEqual(["Greninja-Ash"]);
+  });
+
+  it("keeps an M-C team (new M-C species + Z Mega) legal in Reg M-D", () => {
+    const team = [
+      makePokemon({ species: "Incineroar", item: "Sitrus Berry" }),
+      makePokemon({ species: "Rillaboom", item: "Miracle Seed" }),
+      makePokemon({ species: "Garchomp-Mega-Z", item: "Garchompite Z" }),
+      makePokemon({ species: "Indeedee-F", item: "Psychic Seed" }),
+      makePokemon({ species: "Salamence", item: "Salamencite" }),
+      makePokemon({ species: "Kangaskhan", item: "Kangaskhanite" }),
+    ];
+    expect(validateChampionsTeam(team, "Reg M-C").legal).toBe(true);
+    expect(validateChampionsTeam(team, "Reg M-D").legal).toBe(true);
+  });
+});

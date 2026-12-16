@@ -87,11 +87,12 @@ const STARTER_POST: BlogPost = {
   description:
     "The first post on the VGC Team Report blog: what it will cover, and a quick tour of what the site already does for VGC and Pokemon Champions players.",
   datePublished: "2026-11-16",
-  dateModified: "2026-11-16",
+  dateModified: "2026-12-14",
   author: { name: "Manraj Sidhu" },
   keywords: [
     "VGC Team Report blog",
     "Pokemon Champions guide",
+    "Regulation M-D",
     "Regulation M-C",
     "VGC team report",
     "Pokemon Champions SP",
@@ -115,7 +116,7 @@ const STARTER_POST: BlogPost = {
     {
       kind: "list",
       items: [
-        "Format guides for the Pokemon Champions regulations the app supports, starting with the current Regulation M-C.",
+        "Format guides for the Pokemon Champions regulations the app supports, starting with the current Regulation M-D.",
         "Walkthroughs of the report builder — what each section of a report is for and how to read it.",
         "Notes on what changed in the app, for anything too long to fit in the changelog.",
         "Dated meta write-ups, published only when they can cite a primary source for every number in them.",
@@ -139,7 +140,7 @@ const STARTER_POST: BlogPost = {
     {
       kind: "paragraph",
       text:
-        "Regulation M-A, M-B and M-C are supersets of each other, not separate formats: M-B keeps everything legal in M-A and adds to it, and M-C keeps everything legal in M-B and adds to it. Regulation M-C is the current format, running from 9 September to 2 December 2026. In practice that means a Pokemon or Mega is legal from the rotation that introduced it onward, so the useful question is never \"is this M-C legal?\" on its own but \"which rotation did it arrive in?\".",
+        "Regulation M-A, M-B, M-C and M-D are supersets of each other, not separate formats: M-B keeps everything legal in M-A and adds to it, M-C keeps everything legal in M-B and adds to it, and M-D keeps everything legal in M-C and adds to it. Regulation M-D is the current format, running from 2 December 2026 to 3 March 2027; M-C ran from 9 September to 2 December 2026. In practice that means a Pokemon or Mega is legal from the rotation that introduced it onward, so the useful question is never \"is this M-D legal?\" on its own but \"which rotation did it arrive in?\".",
     },
     { kind: "subheading", text: "SP replaces EVs" },
     {

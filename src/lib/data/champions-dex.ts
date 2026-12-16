@@ -1,4 +1,4 @@
-import { CHAMPIONS_REG_MA_MEGAS, CHAMPIONS_REG_MB_MEGAS, CHAMPIONS_REG_MC_MEGAS } from "./mega-pokemon";
+import { CHAMPIONS_REG_MA_MEGAS, CHAMPIONS_REG_MB_MEGAS, CHAMPIONS_REG_MC_MEGAS, CHAMPIONS_REG_MD_MEGAS } from "./mega-pokemon";
 
 /**
  * Base-form Pokemon available in the Champions format (Regulation M-A).
@@ -321,8 +321,32 @@ export const CHAMPIONS_MC_DEX = new Set<string>([
   ...CHAMPIONS_REG_MC_MEGAS,
 ]);
 
+/**
+ * Base-form Pokemon NEWLY added in Regulation M-D (Dec 2 2026 – Mar 3 2027):
+ * the 24 additions in the official Pokémon HOME "Regular Roster M-D" news,
+ * cross-checked with pokemon.com and Serebii (Dec 2026). Tatsugiri is legal
+ * in all three forms (Curly is the bare "tatsugiri" key). Greninja was
+ * already legal; M-D adds the Battle Bond form ("greninja-bond") only —
+ * Greninja-Ash stays illegal. Megas live in CHAMPIONS_REG_MD_MEGAS.
+ */
+export const CHAMPIONS_MD_BASE_ADDITIONS = new Set<string>([
+  "grumpig", "flygon", "zangoose", "seviper", "kecleon",
+  "regirock", "regice", "registeel", "latias", "latios", "porygon-z",
+  "heatran", "regigigas", "cryogonal", "cobalion", "terrakion", "virizion",
+  "greninja-bond", "regieleki", "regidrago", "grafaiai", "flamigo", "dondozo",
+  "tatsugiri", "tatsugiri-curly", "tatsugiri-droopy", "tatsugiri-stretchy",
+]);
+
+/** Full Champions Regulation M-D dex — a superset of M-C (nothing rotated out). */
+export const CHAMPIONS_MD_DEX = new Set<string>([
+  ...CHAMPIONS_MC_DEX,
+  ...CHAMPIONS_MD_BASE_ADDITIONS,
+  ...CHAMPIONS_REG_MD_MEGAS,
+]);
+
 /** Dex for a Champions regulation tag; unknown tags fall back to M-A. */
 export function getChampionsDex(regulation?: string | null): Set<string> {
+  if (regulation === "Reg M-D") return CHAMPIONS_MD_DEX;
   if (regulation === "Reg M-C") return CHAMPIONS_MC_DEX;
   if (regulation === "Reg M-B") return CHAMPIONS_MB_DEX;
   return CHAMPIONS_DEX;

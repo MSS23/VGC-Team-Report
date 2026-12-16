@@ -15,8 +15,9 @@ import { homeSpriteUrl } from "@/lib/utils/sprite-slug";
 import {
   CHAMPIONS_REG_MB_ONLY_MEGAS,
   CHAMPIONS_REG_MC_ONLY_MEGAS,
+  CHAMPIONS_REG_MD_ONLY_MEGAS,
   getRegMAMegas,
-  getRegMCMegas,
+  getRegMDMegas,
   getMegaRegulation,
   hasMegaSprite,
   type ChampionsReg,
@@ -60,11 +61,20 @@ const MEGA_GROUPS: {
   megas: MegaCard[];
 }[] = [
   {
-    id: "megas-reg-m-c",
-    heading: "New in Regulation M-C",
+    id: "megas-reg-m-d",
+    heading: "New in Regulation M-D",
     blurb:
-      "Added in the current rotation (Sep 9 – Dec 2, 2026), including the three Z Megas. Not legal in Regulation M-A or M-B.",
-    megas: getRegMCMegas()
+      "Added in the current rotation (Dec 2, 2026 – Mar 3, 2027): Mega Latias, Mega Latios, Mega Heatran and Mega Tatsugiri in all three forms. Not legal in Regulation M-A, M-B or M-C.",
+    megas: getRegMDMegas()
+      .filter((m) => CHAMPIONS_REG_MD_ONLY_MEGAS.has(m.dataKey))
+      .map(toCard),
+  },
+  {
+    id: "megas-reg-m-c",
+    heading: "Added in Regulation M-C",
+    blurb:
+      "Added when Champions rotated to Regulation M-C (Sep 9 – Dec 2, 2026), including the three Z Megas. Legal in M-C and M-D, not in M-A or M-B.",
+    megas: getRegMDMegas()
       .filter((m) => CHAMPIONS_REG_MC_ONLY_MEGAS.has(m.dataKey))
       .map(toCard),
   },
@@ -72,8 +82,8 @@ const MEGA_GROUPS: {
     id: "megas-reg-m-b",
     heading: "Added in Regulation M-B",
     blurb:
-      "Added when Champions rotated to Regulation M-B. Legal in M-B and M-C, not in M-A.",
-    megas: getRegMCMegas()
+      "Added when Champions rotated to Regulation M-B. Legal in M-B, M-C and M-D, not in M-A.",
+    megas: getRegMDMegas()
       .filter((m) => CHAMPIONS_REG_MB_ONLY_MEGAS.has(m.dataKey))
       .map(toCard),
   },
@@ -81,7 +91,7 @@ const MEGA_GROUPS: {
     id: "megas-reg-m-a",
     heading: "Legal in every Champions regulation",
     blurb:
-      "The launch-format Mega pool. Each regulation is a superset of the last, so every one of these is legal in M-A, M-B and M-C.",
+      "The launch-format Mega pool. Each regulation is a superset of the last, so every one of these is legal in M-A, M-B, M-C and M-D.",
     megas: getRegMAMegas().map(toCard),
   },
 ];
@@ -172,12 +182,16 @@ export function ChampionsContent() {
             </p>
             <p>
               <strong className="text-text-primary">Regulation M-B</strong> added 16 Megas including Mega
-              Metagross, Mawile and Blaziken. The current format,{" "}
-              <strong className="text-text-primary">Regulation M-C</strong> (Sep 9 – Dec 2, 2026), keeps
-              everything from M-B and adds the Galar starters, Indeedee, Baxcalibur and more, plus six
-              Megas — the new Z Megas (Garchomp Z, Lucario Z, Absol Z) and Mega Salamence, Baxcalibur
-              and Golisopod — for {TOTAL_MEGAS} legal Mega forms. Restricted Pokemon stay banned, item
-              clause applies, and you can still only Mega Evolve once per battle.
+              Metagross, Mawile and Blaziken.{" "}
+              <strong className="text-text-primary">Regulation M-C</strong> (Sep 9 – Dec 2, 2026) kept
+              everything from M-B and added the Galar starters, Indeedee, Baxcalibur and more, plus six
+              Megas — the Z Megas (Garchomp Z, Lucario Z, Absol Z) and Mega Salamence, Baxcalibur
+              and Golisopod. The current format,{" "}
+              <strong className="text-text-primary">Regulation M-D</strong> (Dec 2, 2026 – Mar 3, 2027),
+              keeps everything from M-C and adds 24 Pokemon, including Latias, Latios, Heatran, the
+              Regis, the Swords of Justice, Dondozo and Tatsugiri, plus Mega Latias, Mega Latios, Mega
+              Heatran and Mega Tatsugiri — for {TOTAL_MEGAS} legal Mega forms. Restricted Pokemon stay
+              banned, item clause applies, and you can still only Mega Evolve once per battle.
             </p>
           </div>
         </section>
@@ -448,7 +462,7 @@ export function ChampionsContent() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {[
               { step: "1", title: "Paste Your Team", desc: "Export your team from Pokemon Showdown or PokePaste and paste it into the editor. Mega Evolutions are automatically detected." },
-              { step: "2", title: "Add Notes & Calcs", desc: "Add strategy notes, damage calculations, spread notes, and matchup plans for each Pokemon. Tag with Reg M-A, M-B or M-C." },
+              { step: "2", title: "Add Notes & Calcs", desc: "Add strategy notes, damage calculations, spread notes, and matchup plans for each Pokemon. Tag with Reg M-A, M-B, M-C or M-D." },
               { step: "3", title: "Share & Discover", desc: "Share your report with a link, embed it on Discord, or make it public for the community to explore and learn from." },
             ].map((item) => (
               <div key={item.step} className="text-center">

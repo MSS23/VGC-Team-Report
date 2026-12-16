@@ -16,6 +16,18 @@ export interface ChangelogEntry {
 
 export const ENTRIES: ChangelogEntry[] = [
   {
+    date: "December 2026",
+    version: "5.35",
+    title: "Pokémon Champions Regulation M-D",
+    emoji: "\u{1F409}",
+    highlight: true,
+    items: [
+      { type: "new", text: "Regulation M-D support. Pick Reg M-D as your format, or just paste — a team with Mega Latias, Mega Latios, Mega Heatran or Mega Tatsugiri (Curly, Droopy or Stretchy), or a Champions team using one of the new M-D Pokémon, is auto-tagged M-D. Everything legal in M-C stays legal; M-D adds Grumpig, Flygon, Zangoose, Seviper, Kecleon, Regirock, Regice, Registeel, Latias, Latios, Porygon-Z, Heatran, Regigigas, Cryogonal, Cobalion, Terrakion, Virizion, Battle Bond Greninja, Regieleki, Regidrago, Grafaiai, Flamigo, Dondozo and Tatsugiri." },
+      { type: "new", text: "Guide pages for Mega Latias, Mega Latios, Mega Heatran and all three Mega Tatsugiri forms under /champions." },
+      { type: "improved", text: "Regulation M-C, M-B and M-A are still selectable, and reports tagged with them are checked against their own roster exactly as before." },
+    ],
+  },
+  {
     date: "November 2026",
     version: "5.34",
     title: "Most-Used Pokémon",

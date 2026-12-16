@@ -4,7 +4,7 @@
 
 Paste a Pokémon Showdown team and get a shareable, slide-style **VGC team report**: per-Pokémon sets and notes, speed tiers, offensive and defensive type coverage, damage calcs, a threat matrix, matchup plans, and a tournament-mode view. It is built for competitive VGC players who want to write up a team for teammates, a stream, or a tournament recap, or to browse other people's write-ups on `/explore`.
 
-It supports the mainline VGC regulations and **Pokémon Champions Reg M-A / M-B / M-C**. Champions uses Stat Points (SP: 66 total, max 32 per stat) instead of EVs, and the app converts between the two (`/tools/ev-to-sp`).
+It supports the mainline VGC regulations and **Pokémon Champions Reg M-A / M-B / M-C / M-D**. Champions uses Stat Points (SP: 66 total, max 32 per stat) instead of EVs, and the app converts between the two (`/tools/ev-to-sp`).
 
 ## Main features
 

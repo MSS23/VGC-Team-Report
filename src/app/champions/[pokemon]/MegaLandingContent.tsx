@@ -47,7 +47,7 @@ interface MegaLandingContentProps {
   relatedMegas: { slug: string; displayName: string; types: string[] }[];
   /**
    * Human-readable legality, derived server-side from the Mega's actual
-   * regulation (e.g. "Regulation M-A, M-B and M-C" vs "Regulation M-C").
+   * regulation (e.g. "Regulation M-A, M-B, M-C and M-D" vs "Regulation M-D").
    * Never hard-code this — M-B-only Megas are not M-A legal.
    */
   regulationLabel: string;

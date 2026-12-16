@@ -46,7 +46,7 @@ interface MatchupPlanSlideProps {
   onAddGamePlan: (matchupId: string) => void;
   onRemoveGamePlan: (matchupId: string, gamePlanId: string) => void;
   onRemove: (id: string) => void;
-  /** Current regulation — Champions (Reg M-A/M-B/M-C) spends SP, not EVs. */
+  /** Current regulation — Champions (Reg M-A/M-B/M-C/M-D) spends SP, not EVs. */
   regulation?: string;
 }
 
