@@ -18,12 +18,12 @@ const ko: TranslationKeys = {
   appSubtitle: "경쟁 포켓몬 팀 리포트를 제작, 공유, 탐색하세요",
   appMission:
     "단순한 페이스트 뷰어가 아닙니다. 어떤 팀이든 데미지 계산, 스피드 티어, 매치업 플랜을 갖춘 체계적인 리포트로 만들어 누구나 구성을 이해하고 직접 운영하는 법을 배울 수 있습니다.",
-  appInputHint: "Showdown 내보내기 또는 PokePaste URL을 붙여넣어 시작하세요",
+  appInputHint: "Showdown 내보내기 또는 PokePaste / PokeBin URL을 붙여넣어 시작하세요",
 
   fetchAndAnalyze: "가져오기 및 분석",
   analyzeTeam: "팀 분석",
   fetching: "가져오는 중...",
-  invalidFormat: "잘못된 형식입니다. Showdown 팀 내보내기 또는 PokePaste URL을 붙여넣으세요.",
+  invalidFormat: "잘못된 형식입니다. Showdown 팀 내보내기 또는 PokePaste / PokeBin URL을 붙여넣으세요.",
   pokePaste: "PokePaste",
   builtBy: "제작자",
   privacy: "개인정보",
@@ -90,7 +90,7 @@ const ko: TranslationKeys = {
   addOpponentHint: "아래에 상대 팀을 추가하여 시작하세요.",
   addMatchupPlan: "매치업 플랜 추가",
   opponentLabelPlaceholder: '상대 라벨 (예: "1라운드 - 해파팀")',
-  pasteOpponentPlaceholder: "상대의 Showdown 팀 또는 pokepast.es URL을 붙여넣기...",
+  pasteOpponentPlaceholder: "상대의 Showdown 팀 또는 pokepast.es / pokebin.com URL을 붙여넣기...",
   addPlan: "플랜 추가",
 
   prev: "이전",
@@ -193,7 +193,7 @@ const ko: TranslationKeys = {
   clearSelection: "선택 해제",
 
 
-  fetchPokePasteToContinue: "PokePaste를 가져와서 계속",
+  fetchPokePasteToContinue: "링크의 팀을 가져와서 계속",
   pokemonDetected: "포켓몬 감지됨",
   pasteTeamToContinue: "팀을 붙여넣어서 계속",
   autoDetected: "자동 감지",

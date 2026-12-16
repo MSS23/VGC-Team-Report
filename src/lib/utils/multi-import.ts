@@ -1,17 +1,18 @@
 /**
  * Detect and handle team import from multiple sources:
- * - PokePaste URLs (pokepast.es)
+ * - PokePaste and PokeBin links
  * - Raw Showdown format text
  */
 
-export type ImportSource = "pokepaste" | "showdown" | "unknown";
+import { parseTeamLink, type TeamLink } from "./team-links";
+
+export type ImportSource = TeamLink["kind"] | "showdown" | "unknown";
 
 export function detectImportSource(input: string): ImportSource {
   const trimmed = input.trim();
 
-  if (/^https?:\/\/(www\.)?pokepast\.es\//i.test(trimmed)) {
-    return "pokepaste";
-  }
+  const link = parseTeamLink(trimmed);
+  if (link) return link.kind;
 
   // Check if it looks like a Showdown paste (has Ability: and moves)
   const hasAbility = /\bAbility:/i.test(trimmed);

@@ -18,12 +18,12 @@ const zh: TranslationKeys = {
   appSubtitle: "创建、分享和发现竞技宝可梦队伍报告",
   appMission:
     "不只是粘贴查看器：把任何队伍转化为包含伤害计算、速度线和对战计划的结构化报告，让每个人都能理解队伍构成并学会如何操作。",
-  appInputHint: "粘贴 Showdown 导出或 PokePaste 链接以开始",
+  appInputHint: "粘贴 Showdown 导出或 PokePaste / PokeBin 链接以开始",
 
   fetchAndAnalyze: "获取并分析",
   analyzeTeam: "分析队伍",
   fetching: "获取中...",
-  invalidFormat: "格式无效。请粘贴 Showdown 队伍导出或 PokePaste 链接。",
+  invalidFormat: "格式无效。请粘贴 Showdown 队伍导出或 PokePaste / PokeBin 链接。",
   pokePaste: "PokePaste",
   builtBy: "作者",
   privacy: "隐私",
@@ -90,7 +90,7 @@ const zh: TranslationKeys = {
   addOpponentHint: "在下方添加对手队伍以开始。",
   addMatchupPlan: "添加对战计划",
   opponentLabelPlaceholder: '对手标签（如"第1轮 - 晴天队"）',
-  pasteOpponentPlaceholder: "粘贴对手的 Showdown 队伍或 pokepast.es 链接...",
+  pasteOpponentPlaceholder: "粘贴对手的 Showdown 队伍或 pokepast.es / pokebin.com 链接...",
   addPlan: "添加计划",
 
   prev: "上一页",
@@ -193,7 +193,7 @@ const zh: TranslationKeys = {
   clearSelection: "清除选择",
 
 
-  fetchPokePasteToContinue: "获取PokePaste以继续",
+  fetchPokePasteToContinue: "获取链接中的队伍以继续",
   pokemonDetected: "检测到宝可梦",
   pasteTeamToContinue: "粘贴队伍以继续",
   autoDetected: "自动检测",

@@ -18,12 +18,12 @@ const ja: TranslationKeys = {
   appSubtitle: "競技ポケモンのチームレポートを作成・共有・発見",
   appMission:
     "単なるペースト閲覧ツールではありません。どんなチームもダメージ計算・素早さライン・対面プランを備えた構造化レポートに変換し、誰もが構築を理解し、使いこなせるようになります。",
-  appInputHint: "Showdownのエクスポートまたは PokePaste URLを貼り付けて開始",
+  appInputHint: "Showdownのエクスポートまたは PokePaste / PokeBin URLを貼り付けて開始",
 
   fetchAndAnalyze: "取得して分析",
   analyzeTeam: "チームを分析",
   fetching: "取得中...",
-  invalidFormat: "無効な形式です。Showdownのチームエクスポートまたは PokePaste URLを貼り付けてください。",
+  invalidFormat: "無効な形式です。Showdownのチームエクスポートまたは PokePaste / PokeBin URLを貼り付けてください。",
   pokePaste: "PokePaste",
   builtBy: "作成者",
   privacy: "プライバシー",
@@ -90,7 +90,7 @@ const ja: TranslationKeys = {
   addOpponentHint: "下に相手のチームを追加して始めましょう。",
   addMatchupPlan: "対戦プランを追加",
   opponentLabelPlaceholder: '相手のラベル（例：「1回戦 - 晴れパ」）',
-  pasteOpponentPlaceholder: "相手のShowdownチームまたは pokepast.es URLを貼り付け...",
+  pasteOpponentPlaceholder: "相手のShowdownチームまたは pokepast.es / pokebin.com URLを貼り付け...",
   addPlan: "プランを追加",
 
   prev: "前へ",
@@ -193,7 +193,7 @@ const ja: TranslationKeys = {
   clearSelection: "選択を解除",
 
 
-  fetchPokePasteToContinue: "PokePasteを取得して続行",
+  fetchPokePasteToContinue: "リンクのチームを取得して続行",
   pokemonDetected: "ポケモン検出",
   pasteTeamToContinue: "チームを貼り付けて続行",
   autoDetected: "自動検出",

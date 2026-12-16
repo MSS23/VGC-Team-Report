@@ -1,6 +1,7 @@
 import { apiGuard } from "@/lib/security/api-guard";
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import { readJsonBody } from "@/lib/api/json-body";
+import { parseTeamLink, readTextCapped } from "@/lib/utils/team-links";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -11,17 +12,11 @@ const PokePasteCreateSchema = z.object({
   notes: z.string().max(5_000).optional(),
 });
 
-const PokePasteUrlSchema = z.string().url().refine(
-  (val: string) => {
-    try {
-      const hostname = new URL(val).hostname;
-      return hostname === "pokepast.es" || hostname === "www.pokepast.es";
-    } catch {
-      return false;
-    }
-  },
-  { message: "Only pokepast.es URLs are supported" }
-);
+const blocked = () =>
+  NextResponse.json(
+    { error: "PokePaste blocked the request, or this paste is private. Paste the team text here instead." },
+    { status: 502 }
+  );
 
 /**
  * Proxy endpoint for fetching PokéPaste content.
@@ -33,48 +28,56 @@ export async function GET(request: NextRequest) {
   const guard = await apiGuard(request, { rateLimit: { key: "pokepaste", max: 20 } });
   if (guard) return guard;
 
-  const url = request.nextUrl.searchParams.get("url");
-
-  if (!url) {
-    return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
+  const link = parseTeamLink(request.nextUrl.searchParams.get("url") ?? "");
+  if (link?.kind !== "pokepaste") {
+    return NextResponse.json(
+      { error: "Use a PokePaste link such as https://pokepast.es/abc123" },
+      { status: 400 }
+    );
   }
 
-  const urlResult = PokePasteUrlSchema.safeParse(url);
-  if (!urlResult.success) {
-    const msg = urlResult.error.issues[0]?.message;
-    if (msg === "Only pokepast.es URLs are supported") {
-      return NextResponse.json({ error: "Only pokepast.es URLs are supported" }, { status: 400 });
-    }
-    return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
-  }
-
-  const parsed = new URL(urlResult.data);
-
-  // Build the /raw URL and the HTML page URL
-  const basePath = parsed.pathname.replace(/\/raw\/?$/, "").replace(/\/$/, "");
-  const rawUrl = `https://pokepast.es${basePath}/raw`;
-  const htmlUrl = `https://pokepast.es${basePath}`;
+  // Each request gets its own 5s limit.
+  const get = (url: string) =>
+    fetch(url, {
+      headers: { "User-Agent": "VGC-Team-Report/1.0" },
+      // manual: a redirect must not take the server to another host.
+      redirect: "manual",
+      // Not fetchWithTimeout: its timer stops at the headers, so a stalled body would hang.
+      signal: AbortSignal.timeout(5000),
+    });
 
   try {
-    // Fetch both raw paste and HTML page in parallel, each under a 5s timeout
-    const [rawRes, htmlRes] = await Promise.all([
-      fetchWithTimeout(rawUrl, { headers: { "User-Agent": "VGC-Team-Report/1.0" } }, 5000),
-      fetchWithTimeout(htmlUrl, { headers: { "User-Agent": "VGC-Team-Report/1.0" } }, 5000),
-    ]);
+    // The HTML page only supplies the title, so it loads alongside and its failure costs just the title.
+    const htmlPromise = get(link.canonicalUrl)
+      .then((res) => (res.ok ? readTextCapped(res) : null))
+      .catch(() => null);
+    const rawRes = await get(`${link.canonicalUrl}/raw`);
 
+    if (rawRes.status === 404) {
+      return NextResponse.json(
+        { error: "PokePaste link not found. Check the link, or paste the team text here instead." },
+        { status: 404 }
+      );
+    }
+    if ([401, 403, 503].includes(rawRes.status)) return blocked();
     if (!rawRes.ok) {
       return NextResponse.json(
-        { error: `PokéPaste returned ${rawRes.status}` },
-        { status: rawRes.status }
+        { error: `PokePaste returned ${rawRes.status}. Try again, or paste the team text here instead.` },
+        { status: 502 }
       );
     }
 
-    const text = await rawRes.text();
+    const text = await readTextCapped(rawRes);
+    if (text === null) {
+      return NextResponse.json({ error: "This PokePaste is too large to import." }, { status: 502 });
+    }
+    // A web page where the raw team belongs is a login or bot-check page.
+    if (/^\s*<(?:!doctype|html)/i.test(text)) return blocked();
 
     // Extract title from HTML page
     let title: string | null = null;
-    if (htmlRes.ok) {
-      const html = await htmlRes.text();
+    const html = await htmlPromise;
+    if (html) {
       const titleMatch = html.match(/<h1>(.*?)<\/h1>/i) ?? html.match(/<title>(.*?)<\/title>/i);
       if (titleMatch) {
         // Decode HTML entities (&#39; → ', &amp; → &, etc.)
@@ -96,11 +99,11 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ paste: text, title });
   } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
-      return NextResponse.json({ error: "Request timed out" }, { status: 504 });
+    if (err instanceof Error && err.name === "TimeoutError") {
+      return NextResponse.json({ error: "PokePaste took too long to respond. Try again, or paste the team text here instead." }, { status: 504 });
     }
     return NextResponse.json(
-      { error: "Failed to fetch from PokéPaste" },
+      { error: "Couldn't reach PokePaste. Try again, or paste the team text here instead." },
       { status: 502 }
     );
   }

@@ -14,7 +14,7 @@ import { FieldDiffHighlight } from "./TeamReport";
 import { encodeSectionKey } from "@/lib/utils/version-diff";
 import { hapticMedium, hapticSuccess } from "@/lib/utils/haptics";
 import { detectImportSource } from "@/lib/utils/multi-import";
-import { fetchPokePaste } from "@/lib/utils/pokepaste";
+import { fetchTeamLink } from "@/lib/utils/team-links";
 import { validateChampionsTeam, type LegalityResult, type LegalityIssue } from "@/lib/validation/champions-legality";
 
 /** Wraps a card with tap and long-press gestures. Tap navigates instantly on touch; long-press (500ms hold) also navigates + haptic. */
@@ -140,10 +140,10 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
     setError("");
 
     const source = detectImportSource(trimmed);
-    if (source === "pokepaste") {
+    if (source === "pokepaste" || source === "pokebin") {
       setLoading(true);
       try {
-        const result = await fetchPokePaste(trimmed);
+        const result = await fetchTeamLink(trimmed);
         if (!result.paste) {
           setError("Could not fetch team from URL");
           setLoading(false);
@@ -153,8 +153,8 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
         onUpdatePaste(result.paste);
         setInput("");
         setOpen(false);
-      } catch {
-        setError("Failed to fetch — check the URL");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to fetch — check the URL");
       }
       setLoading(false);
     } else if (source === "showdown") {
@@ -163,7 +163,7 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
       setInput("");
       setOpen(false);
     } else {
-      setError("Paste a Showdown export or PokePaste URL");
+      setError("Paste a Showdown export, or a PokePaste or PokeBin URL");
     }
   };
 
@@ -193,8 +193,8 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
       <textarea
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        aria-label="Updated team paste or PokePaste URL"
-        placeholder={"Paste a PokePaste URL or Showdown export...\n\npokepast.es/abc123\n\nOr paste the full Showdown text"}
+        aria-label="Updated team paste, or PokePaste or PokeBin URL"
+        placeholder={"Paste a PokePaste or PokeBin URL, or a Showdown export...\n\npokepast.es/abc123\n\nOr paste the full Showdown text"}
         className="w-full min-h-[4rem] sm:min-h-[5rem] p-2.5 bg-surface-alt border border-border-subtle rounded-lg text-xs sm:text-sm text-text-primary placeholder:text-text-tertiary/50 resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 leading-relaxed"
         spellCheck={false}
         autoFocus

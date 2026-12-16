@@ -15,7 +15,7 @@ import { getDefensiveProfile } from "@/lib/data/type-chart";
 import { PokemonSprite } from "@/components/report/PokemonSprite";
 import { TypeBadge } from "@/components/report/TypeBadge";
 import { PageFooter } from "@/components/layout/PageFooter";
-import { isPokePasteUrl, fetchPokePaste } from "@/lib/utils/pokepaste";
+import { parseTeamLink, fetchTeamLink } from "@/lib/utils/team-links";
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import type { PokemonType } from "@/lib/types/pokemon";
 
@@ -312,7 +312,7 @@ function extractShareId(input: string): string | null {
 }
 
 function isUrl(input: string): boolean {
-  return isPokePasteUrl(input) || !!extractShareId(input);
+  return !!parseTeamLink(input) || !!extractShareId(input);
 }
 
 export function CompareContent() {
@@ -381,13 +381,13 @@ export function CompareContent() {
   const weakA = useMemo(() => teamA ? getTeamWeaknesses(teamA) : null, [teamA]);
   const weakB = useMemo(() => teamB ? getTeamWeaknesses(teamB) : null, [teamB]);
 
-  /** Resolve a paste input — if it's a PokePaste or share URL, fetch it; otherwise return as-is */
+  /** Resolve a paste input — if it's a PokePaste, PokeBin or share URL, fetch it; otherwise return as-is */
   async function resolvePaste(input: string): Promise<string> {
     const trimmed = input.trim();
 
-    // PokePaste URL
-    if (isPokePasteUrl(trimmed)) {
-      const result = await fetchPokePaste(trimmed);
+    // PokePaste or PokeBin URL
+    if (parseTeamLink(trimmed)) {
+      const result = await fetchTeamLink(trimmed);
       return result.paste;
     }
 
@@ -455,7 +455,7 @@ export function CompareContent() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Compare <span className="text-accent">Teams</span>
           </h1>
-          <p className="text-sm text-text-secondary mt-2">Paste two teams, PokePaste URLs, or share links to compare type coverage, speed tiers, and shared Pokemon.</p>
+          <p className="text-sm text-text-secondary mt-2">Paste two teams, PokePaste or PokeBin URLs, or share links to compare type coverage, speed tiers, and shared Pokemon.</p>
         </div>
 
         {!compared || !teamA || !teamB ? (
@@ -521,7 +521,7 @@ export function CompareContent() {
               </button>
             </div>
             <p className="text-[10px] text-text-tertiary text-center">
-              Supports Showdown pastes, pokepast.es URLs, and VGC Team Report share links (/s/...)
+              Supports Showdown pastes, pokepast.es and pokebin.com URLs, and VGC Team Report share links (/s/...)
             </p>
           </div>
         ) : (
