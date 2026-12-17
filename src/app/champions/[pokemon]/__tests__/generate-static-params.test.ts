@@ -4,12 +4,14 @@ import {
   CHAMPIONS_REG_MA_MEGAS,
   CHAMPIONS_REG_MB_ONLY_MEGAS,
   CHAMPIONS_REG_MC_ONLY_MEGAS,
+  CHAMPIONS_REG_MD_ONLY_MEGAS,
   MEGA_BY_SLUG,
   MEGAS_WITH_SPRITES,
   getMegaRegulation,
   getMegaLegalInLabel,
   getRegMAMegasWithSprites,
   getRegMCMegasWithSprites,
+  getRegMDMegasWithSprites,
 } from "@/lib/data/mega-pokemon";
 
 import { generateStaticParams } from "../page";
@@ -43,11 +45,19 @@ describe("VGC-258 — /champions/[pokemon] static params cover every Champions r
     expect(missing, `Reg M-C Megas missing from generateStaticParams: ${missing.join(", ")}`).toEqual([]);
   });
 
-  it("prerenders every M-B-only and M-C-only Mega (the VGC-258 failure mode)", () => {
-    const laterSprited = [...CHAMPIONS_REG_MB_ONLY_MEGAS, ...CHAMPIONS_REG_MC_ONLY_MEGAS]
-      .filter((k) => MEGAS_WITH_SPRITES.has(k));
-    // 16 M-B + 6 M-C; Raichu X/Y gained sprites once the slug joined "megax".
-    expect(laterSprited).toHaveLength(22);
+  it("prerenders every sprited Reg M-D Mega (the current, widest regulation)", () => {
+    const missing = getRegMDMegasWithSprites()
+      .map((m) => m.slug)
+      .filter((slug) => !slugs.has(slug));
+    expect(missing, `Reg M-D Megas missing from generateStaticParams: ${missing.join(", ")}`).toEqual([]);
+  });
+
+  it("prerenders every M-B-, M-C- and M-D-only Mega (the VGC-258 failure mode)", () => {
+    const laterSprited = [
+      ...CHAMPIONS_REG_MB_ONLY_MEGAS, ...CHAMPIONS_REG_MC_ONLY_MEGAS, ...CHAMPIONS_REG_MD_ONLY_MEGAS,
+    ].filter((k) => MEGAS_WITH_SPRITES.has(k));
+    // 16 M-B + 6 M-C + 6 M-D; Raichu X/Y gained sprites once the slug joined "megax".
+    expect(laterSprited).toHaveLength(28);
 
     for (const dataKey of laterSprited) {
       const entry = [...MEGA_BY_SLUG.values()].find((m) => m.dataKey === dataKey);
@@ -60,7 +70,7 @@ describe("VGC-258 — /champions/[pokemon] static params cover every Champions r
     const regs = new Set(
       [...slugs].map((slug) => getMegaRegulation(MEGA_BY_SLUG.get(slug)!.dataKey)),
     );
-    expect([...regs].sort()).toEqual(["M-A", "M-B", "M-C"]);
+    expect([...regs].sort()).toEqual(["M-A", "M-B", "M-C", "M-D"]);
   });
 
   it("never generates a page for a sprite-less Mega (it would render broken)", () => {
@@ -70,9 +80,9 @@ describe("VGC-258 — /champions/[pokemon] static params cover every Champions r
     expect(spriteless).toEqual([]);
   });
 
-  it("generates exactly the sprited Reg M-C set — currently 81 pages", () => {
-    expect(slugs.size).toBe(getRegMCMegasWithSprites().length);
-    expect(slugs.size).toBe(81);
+  it("generates exactly the sprited Reg M-D set — currently 87 pages", () => {
+    expect(slugs.size).toBe(getRegMDMegasWithSprites().length);
+    expect(slugs.size).toBe(87);
   });
 });
 
@@ -93,9 +103,22 @@ describe("getMegaRegulation — legality copy must never over-claim", () => {
   it("labels every M-C-only Mega as M-C and never claims earlier regs", () => {
     for (const dataKey of CHAMPIONS_REG_MC_ONLY_MEGAS) {
       expect(getMegaRegulation(dataKey)).toBe("M-C");
-      expect(getMegaLegalInLabel(dataKey)).toBe("Regulation M-C");
+      expect(getMegaLegalInLabel(dataKey)).toBe("Regulation M-C and M-D");
     }
-    expect(getMegaLegalInLabel("kangaskhan-mega")).toBe("Regulation M-A, M-B and M-C");
-    expect(getMegaLegalInLabel("metagross-mega")).toBe("Regulation M-B and M-C");
+    expect(getMegaLegalInLabel("kangaskhan-mega")).toBe("Regulation M-A, M-B, M-C and M-D");
+    expect(getMegaLegalInLabel("metagross-mega")).toBe("Regulation M-B, M-C and M-D");
+  });
+
+  it("labels every M-D-only Mega as M-D and never claims earlier regs", () => {
+    expect([...CHAMPIONS_REG_MD_ONLY_MEGAS].sort()).toEqual([
+      "heatran-mega", "latias-mega", "latios-mega",
+      "tatsugiri-curly-mega", "tatsugiri-droopy-mega", "tatsugiri-stretchy-mega",
+    ]);
+    for (const dataKey of CHAMPIONS_REG_MD_ONLY_MEGAS) {
+      expect(getMegaRegulation(dataKey)).toBe("M-D");
+      expect(getMegaLegalInLabel(dataKey)).toBe("Regulation M-D");
+      expect(CHAMPIONS_REG_MA_MEGAS.has(dataKey)).toBe(false);
+      expect(CHAMPIONS_REG_MC_ONLY_MEGAS.has(dataKey)).toBe(false);
+    }
   });
 });

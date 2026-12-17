@@ -23,17 +23,19 @@ vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 import { getDb } from "@/lib/db";
 import { getFeaturedTeamsForMega, __resetFeaturedTeamsBatch } from "@/lib/data/featured-teams";
 import { __resetDatabaseUnavailableWarning } from "@/lib/db-availability";
-import { getRegMCMegasWithSprites } from "@/lib/data/mega-pokemon";
+import { getRegMCMegasWithSprites, getRegMDMegasWithSprites } from "@/lib/data/mega-pokemon";
 
 const db = new PGlite();
 
 /** Every `sql` tagged-template call that reached Postgres this test. */
 let queries: string[] = [];
 
-function sqlTag() {
+/** `failBatch` makes the batched query throw, forcing the single-Mega fallback. */
+function sqlTag({ failBatch = false } = {}) {
   return (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     const query = strings.reduce((acc, fragment, i) => acc + (i ? `$${i}` : "") + fragment, "");
     queries.push(query);
+    if (failBatch && query.includes("CROSS JOIN LATERAL")) throw new Error("batch disabled for test");
     return (await db.query(query, values)).rows;
   }) as never;
 }
@@ -174,5 +176,97 @@ describe("getFeaturedTeamsForMega", () => {
     expect(teams.map((t) => t.id)).toEqual(["gone"]);
     // batch + batch likes + the one-off query (+ its likes)
     expect(queries.filter((q) => q.includes("CROSS JOIN LATERAL"))).toHaveLength(1);
+  });
+
+  describe("shared Mega Stone (Tatsugirinite)", () => {
+    const TATSUGIRI = ["tatsugiri-curly-mega", "tatsugiri-droopy-mega", "tatsugiri-stretchy-mega"];
+
+    // One paste per case; later updated_at = earlier in each page's list.
+    const PASTES: Array<{ id: string; paste: string }> = [
+      { id: "curly-bare", paste: "Tatsugiri @ Tatsugirinite\nAbility: Commander" },
+      { id: "curly-suffix", paste: "Tatsugiri-Curly (F) @ Tatsugirinite\r\nAbility: Commander" },
+      { id: "curly-nick", paste: "Sushi (Tatsugiri) @ Tatsugirinite" },
+      { id: "curly-mega-form", paste: "Tatsugiri-Curly-Mega @ Tatsugirinite" },
+      { id: "droopy", paste: "Dondozo @ Leftovers\n\nTatsugiri-Droopy @ Tatsugirinite" },
+      // Nickname "Tatsugiri" on a Droopy: must be Droopy, not Curly.
+      { id: "droopy-nick", paste: "Tatsugiri (Tatsugiri-Droopy) (M) @ Tatsugirinite" },
+      { id: "droopy-mega-form", paste: "Tatsugiri-Droopy-Mega @ Tatsugirinite" },
+      { id: "stretchy", paste: "tatsugiri-stretchy @ tatsugirinite" },
+      // Stone on a non-Tatsugiri; a stoneless Tatsugiri elsewhere on the team.
+      { id: "stone-on-other", paste: "Dondozo @ Tatsugirinite\n\nTatsugiri @ Choice Scarf" },
+      { id: "no-stone", paste: "Tatsugiri-Droopy @ Life Orb" },
+      { id: "heatran", paste: "Heatran @ Heatranite\n\nTatsugiri @ Tatsugirinite" },
+      { id: "latias", paste: "Latias @ Latiasite" },
+      { id: "latios-mega-form", paste: "Latios-Mega @ Latiosite" },
+      { id: "heatran-plain", paste: "Heatran-Mega @ Heatranite" },
+    ];
+
+    beforeEach(async () => {
+      await seed(
+        PASTES.map((p, i) => ({
+          id: p.id,
+          paste: p.paste,
+          updatedAt: new Date(Date.UTC(2026, 10, 1 + i)).toISOString(),
+        })),
+      );
+    });
+
+    async function pageIds(dataKey: string): Promise<string[]> {
+      return (await getFeaturedTeamsForMega(dataKey, "Tatsugirinite")).map((t) => t.id);
+    }
+
+    it("lists only each form's own teams", async () => {
+      expect(await pageIds("tatsugiri-curly-mega")).toEqual([
+        "heatran", "curly-mega-form", "curly-nick", "curly-suffix", "curly-bare",
+      ]);
+      expect(await pageIds("tatsugiri-droopy-mega")).toEqual([
+        "droopy-mega-form", "droopy-nick", "droopy",
+      ]);
+      expect(await pageIds("tatsugiri-stretchy-mega")).toEqual(["stretchy"]);
+    });
+
+    it("never lists a team whose Tatsugirinite is on a non-Tatsugiri", async () => {
+      for (const key of TATSUGIRI) expect(await pageIds(key)).not.toContain("stone-on-other");
+    });
+
+    it("leaves every other Reg M-D Mega equal to the legacy query", async () => {
+      const others = getRegMDMegasWithSprites().filter((m) => !TATSUGIRI.includes(m.dataKey));
+      expect(others.map((m) => m.dataKey)).toEqual(
+        expect.arrayContaining(["heatran-mega", "latias-mega", "latios-mega"]),
+      );
+      for (const m of others) {
+        const batched = (await getFeaturedTeamsForMega(m.dataKey, m.megaStone)).map((t) => t.id);
+        expect(batched, m.dataKey).toEqual(await legacyFetch(m.dataKey, m.megaStone));
+      }
+      // Spot-check the M-D neighbours explicitly, not just "equal to legacy".
+      expect((await getFeaturedTeamsForMega("heatran-mega", "Heatranite")).map((t) => t.id))
+        .toEqual(["heatran-plain", "heatran"]);
+      expect((await getFeaturedTeamsForMega("latias-mega", "Latiasite")).map((t) => t.id))
+        .toEqual(["latias"]);
+      expect((await getFeaturedTeamsForMega("latios-mega", "Latiosite")).map((t) => t.id))
+        .toEqual(["latios-mega-form"]);
+    });
+
+    it("the single-Mega fallback returns the same rows as the batch", async () => {
+      const keys = [...TATSUGIRI, "heatran-mega", "latias-mega", "latios-mega"];
+      const stone: Record<string, string> = {
+        "heatran-mega": "Heatranite", "latias-mega": "Latiasite", "latios-mega": "Latiosite",
+      };
+      const batched: Record<string, string[]> = {};
+      for (const k of keys) {
+        batched[k] = (await getFeaturedTeamsForMega(k, stone[k] ?? "Tatsugirinite")).map((t) => t.id);
+      }
+
+      __resetFeaturedTeamsBatch();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(getDb).mockReturnValue(sqlTag({ failBatch: true }));
+      queries = [];
+      for (const k of keys) {
+        const single = (await getFeaturedTeamsForMega(k, stone[k] ?? "Tatsugirinite")).map((t) => t.id);
+        expect(single, k).toEqual(batched[k]);
+      }
+      // Proves these came from fetchOneMega, not a cached batch.
+      expect(queries.filter((q) => !q.includes("CROSS JOIN LATERAL") && q.includes("ORDER BY"))).toHaveLength(keys.length);
+    });
   });
 });

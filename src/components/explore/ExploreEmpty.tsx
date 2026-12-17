@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 
 const SUBSTITUTE_URL =
   "https://play.pokemonshowdown.com/sprites/gen5/substitute.png";
@@ -23,13 +24,16 @@ export function ExploreEmpty({
   onClearFilters,
 }: ExploreEmptyProps) {
   const { t } = useTranslation();
+  const motionSafe = useMotionSafe();
 
   return (
     <motion.div
       className="flex flex-col items-center justify-center py-20 text-center"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+      {...motionSafe({
+        initial: { opacity: 0, y: 12 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.4 },
+      })}
     >
       <img
         src={SUBSTITUTE_URL}

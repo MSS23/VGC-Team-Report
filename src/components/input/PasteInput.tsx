@@ -3,14 +3,15 @@
 import { useState, useEffect, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { isPokePasteUrl, fetchPokePaste } from "@/lib/utils/pokepaste";
+import { parseTeamLink, fetchTeamLink } from "@/lib/utils/team-links";
+import { usePostHog } from "@/components/providers/PostHogProvider";
 import { useTranslation } from "@/lib/i18n";
 
 import { SpotlightCard } from "@/components/explore/SpotlightCard";
 import type { ExploreReport } from "@/components/explore/ReportCard";
 import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
-import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
+import { readStorage, writeStorage, readSessionStorageJSON, writeSessionStorageJSON, STORAGE_KEYS, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
 import { QuickShare } from "./QuickShare";
 
@@ -108,6 +109,7 @@ function PopularCardSprite({ species }: { species: string }) {
 
 export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onAnalyze }: PasteInputProps) {
   const { t } = useTranslation();
+  const posthog = usePostHog();
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [loadWhatsNew, setLoadWhatsNew] = useState(false);
@@ -129,25 +131,25 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const [isReturningUser, setIsReturningUser] = useState(false);
   useEffect(() => {
-    const visited = localStorage.getItem("vgc-visited");
+    const visited = readStorage(STORAGE_KEYS.visited);
     if (visited) {
       setIsReturningUser(true);
     } else {
       setHowItWorksOpen(true);
-      localStorage.setItem("vgc-visited", "1");
+      writeStorage(STORAGE_KEYS.visited, "1");
     }
     // Seed hint-seen flag from localStorage
-    if (localStorage.getItem("vgc-paste-hint-seen")) {
+    if (readStorage(STORAGE_KEYS.pasteHintSeen)) {
       setPasteHintSeen(true);
     }
   }, []);
   const [championsBannerDismissed, setChampionsBannerDismissed] = useState(true);
   useEffect(() => {
-    setChampionsBannerDismissed(localStorage.getItem("vgc-champions-banner-dismissed") === "1");
+    setChampionsBannerDismissed(readStorage(STORAGE_KEYS.championsBannerDismissed) === "1");
   }, []);
   const dismissChampionsBanner = () => {
     setChampionsBannerDismissed(true);
-    localStorage.setItem("vgc-champions-banner-dismissed", "1");
+    writeStorage(STORAGE_KEYS.championsBannerDismissed, "1");
   };
 
   const [spotlight, setSpotlight] = useState<ExploreReport | null>(null);
@@ -156,9 +158,9 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
   // Fetch spotlight report once per session (delayed to avoid blocking render)
   useEffect(() => {
     // Check session cache first
-    const cached = sessionStorage.getItem("vgc-spotlight");
+    const cached = readSessionStorageJSON<ExploreReport | null>(SESSION_STORAGE_KEYS.spotlight, null);
     if (cached) {
-      try { setSpotlight(JSON.parse(cached)); } catch { /* ignore */ }
+      setSpotlight(cached);
       return;
     }
     // Delay fetch to avoid blocking initial paint
@@ -168,7 +170,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
         .then((data) => {
           if (data?.spotlight) {
             setSpotlight(data.spotlight);
-            sessionStorage.setItem("vgc-spotlight", JSON.stringify(data.spotlight));
+            writeSessionStorageJSON(SESSION_STORAGE_KEYS.spotlight, data.spotlight);
           }
         })
         .catch(() => {});
@@ -194,7 +196,8 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
     return () => clearTimeout(timer);
   }, []);
 
-  const isUrl = isPokePasteUrl(paste);
+  const link = parseTeamLink(paste);
+  const isUrl = link !== null;
   const hasContent = paste.trim().length > 0;
 
   const handleAnalyze = () => {
@@ -204,6 +207,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
     }
     setValidationError(null);
     onAnalyze();
+    if (hasContent && !isUrl) posthog?.capture("paste_imported", { source: "showdown" });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -222,11 +226,12 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
     setIsFetching(true);
     setFetchError(null);
     try {
-      const result = await fetchPokePaste(paste);
+      const result = await fetchTeamLink(paste);
       onPasteChange(result.paste);
       onAnalyze(result.paste);
+      posthog?.capture("paste_imported", { source: link?.kind ?? "pokepaste" });
     } catch (err) {
-      setFetchError(err instanceof Error ? err.message : "Failed to fetch PokePaste");
+      setFetchError(err instanceof Error ? err.message : "Failed to fetch the team link");
     } finally {
       setIsFetching(false);
     }
@@ -359,7 +364,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
             if (!isReturningUser && !paste.trim() && !pasteHintSeen) {
               setShowPasteHint(true);
               setPasteHintSeen(true);
-              localStorage.setItem("vgc-paste-hint-seen", "1");
+              writeStorage(STORAGE_KEYS.pasteHintSeen, "1");
             }
           }}
           onBlur={() => {
@@ -369,17 +374,17 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
           placeholder={
             "Incineroar @ Sitrus Berry\nAbility: Intimidate\nLevel: 50\nEVs: 252 HP / 4 Atk / 252 Spe\nCareful Nature\n- Fake Out\n- Knock Off\n- Flare Blitz\n- Parting Shot"
           }
-          aria-label="Paste your Showdown team export, PokéPaste URL, or replay URL"
+          aria-label="Paste your Showdown team export, PokéPaste or PokeBin URL, or replay URL"
           className="relative w-full h-40 sm:h-56 p-4 sm:p-5 bg-surface border-2 border-border rounded-xl text-sm font-[family-name:var(--font-mono)] text-text-primary placeholder:text-text-tertiary/40 resize-none focus:outline-none focus:border-accent/50 transition-all duration-300"
           spellCheck={false}
         />
-        {isUrl && (
+        {link && (
           <span
 
 
             className="absolute top-3 right-3 px-2.5 py-1 bg-accent text-accent-foreground text-[10px] font-extrabold rounded-md uppercase tracking-widest shadow-sm"
           >
-            {t.pokePaste}
+            {link.kind === "pokebin" ? "PokeBin" : t.pokePaste}
           </span>
         )}
       </div>
@@ -392,7 +397,8 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
           className="text-xs text-text-secondary mt-2 px-1"
         >
           Paste your full 6-Pok&eacute;mon Showdown export, or a{" "}
-          <span className="font-semibold text-text-primary">pokepast.es</span> URL
+          <span className="font-semibold text-text-primary">pokepast.es</span> or{" "}
+          <span className="font-semibold text-text-primary">pokebin.com</span> URL
         </p>
       )}
 
@@ -493,6 +499,8 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
               Or paste from{" "}
               <a href="https://pokepast.es" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">PokePaste</a>{" "}
               /{" "}
+              <a href="https://pokebin.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">PokeBin</a>{" "}
+              /{" "}
               <a href="https://play.pokemonshowdown.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">Showdown</a>
             </p>
           </div>
@@ -574,7 +582,7 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
 
 
       >
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-3">
           <Link href="/feedback" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
             Feedback
           </Link>
@@ -586,6 +594,15 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
           <Link href="/privacy" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
             {t.privacy}
           </Link>
+          {/* Hidden on phones, where the button wraps onto its own line. */}
+          <span className="hidden sm:inline text-text-tertiary/30">|</span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))}
+            className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all cursor-pointer"
+          >
+            Cookie Settings
+          </button>
         </div>
         <p className="text-center text-sm text-text-tertiary font-medium">
           {t.builtBy}{" "}

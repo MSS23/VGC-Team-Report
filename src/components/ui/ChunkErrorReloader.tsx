@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { readSessionStorage, writeSessionStorage, removeSessionStorage, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 const CHUNK_PATTERNS = [
   "Loading chunk",
@@ -21,13 +22,12 @@ function isChunkError(text: string): boolean {
  */
 export function ChunkErrorReloader() {
   useEffect(() => {
-    const RELOAD_KEY = "chunk-reload";
-
     const tryReload = () => {
-      if (!sessionStorage.getItem(RELOAD_KEY)) {
-        sessionStorage.setItem(RELOAD_KEY, "1");
-        window.location.reload();
-      }
+      if (readSessionStorage(SESSION_STORAGE_KEYS.chunkReload)) return;
+      // Reload only once the guard is actually stored: a browser that blocks
+      // site data would otherwise reload forever on a persistent chunk error.
+      if (!writeSessionStorage(SESSION_STORAGE_KEYS.chunkReload, "1")) return;
+      window.location.reload();
     };
 
     const handleError = (event: ErrorEvent) => {
@@ -49,7 +49,7 @@ export function ChunkErrorReloader() {
     // Clearing it immediately on mount allowed a persistent chunk failure to
     // reload forever: mount -> clear -> error -> reload -> repeat.
     const clearGuardTimer = window.setTimeout(() => {
-      sessionStorage.removeItem(RELOAD_KEY);
+      removeSessionStorage(SESSION_STORAGE_KEYS.chunkReload);
     }, 10_000);
 
     window.addEventListener("error", handleError);

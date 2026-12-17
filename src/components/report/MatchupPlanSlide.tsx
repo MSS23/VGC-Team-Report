@@ -46,7 +46,7 @@ interface MatchupPlanSlideProps {
   onAddGamePlan: (matchupId: string) => void;
   onRemoveGamePlan: (matchupId: string, gamePlanId: string) => void;
   onRemove: (id: string) => void;
-  /** Current regulation — Champions (Reg M-A/M-B/M-C) spends SP, not EVs. */
+  /** Current regulation — Champions (Reg M-A/M-B/M-C/M-D) spends SP, not EVs. */
   regulation?: string;
 }
 
@@ -453,7 +453,9 @@ function GamePlanSection({
   onNotesChange,
   onBringChange,
   onReorderBring,
-  onResultChange,
+  // onResultChange is still declared in GamePlanSectionProps and passed by
+  // the parent, but no win/loss/tie control consumes it yet (VGC-370), so it
+  // is deliberately left undestructured rather than deleted.
   onDelete,
 }: GamePlanSectionProps) {
   const { t } = useTranslation();

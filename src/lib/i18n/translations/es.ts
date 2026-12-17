@@ -18,12 +18,12 @@ const es: TranslationKeys = {
   appSubtitle: "Crea, comparte y descubre reportes de equipo Pokemon competitivo",
   appMission:
     "Mas que un visor de pastes: convierte cualquier equipo en un reporte estructurado con calculos de dano, tiers de velocidad y planes de enfrentamiento, para que cualquiera entienda como funciona y aprenda a pilotarlo.",
-  appInputHint: "Pega una exportacion de Showdown o una URL de PokePaste para comenzar",
+  appInputHint: "Pega una exportacion de Showdown o una URL de PokePaste o PokeBin para comenzar",
 
   fetchAndAnalyze: "Obtener y analizar",
   analyzeTeam: "Analizar equipo",
   fetching: "Obteniendo...",
-  invalidFormat: "Formato invalido. Pega una exportacion de equipo de Showdown o una URL de PokePaste.",
+  invalidFormat: "Formato invalido. Pega una exportacion de equipo de Showdown o una URL de PokePaste o PokeBin.",
   pokePaste: "PokePaste",
   builtBy: "Creado por",
   privacy: "Privacidad",
@@ -90,7 +90,7 @@ const es: TranslationKeys = {
   addOpponentHint: "Agrega un equipo rival abajo para comenzar.",
   addMatchupPlan: "Agregar plan de enfrentamiento",
   opponentLabelPlaceholder: 'Etiqueta del rival (ej. "Ronda 1 - Equipo Sol")',
-  pasteOpponentPlaceholder: "Pega el equipo rival de Showdown o una URL de pokepast.es...",
+  pasteOpponentPlaceholder: "Pega el equipo rival de Showdown o una URL de pokepast.es o pokebin.com...",
   addPlan: "Agregar plan",
 
   prev: "Ant",
@@ -145,6 +145,9 @@ const es: TranslationKeys = {
 
 
   copyRentalCode: "Copiar codigo de alquiler",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "Eliminar",
   opponentTeam: "Equipo rival",
@@ -190,7 +193,7 @@ const es: TranslationKeys = {
   clearSelection: "Borrar seleccion",
 
 
-  fetchPokePasteToContinue: "Obtener el PokePaste para continuar",
+  fetchPokePasteToContinue: "Obtener el equipo del enlace para continuar",
   pokemonDetected: "Pokemon detectados",
   pasteTeamToContinue: "Pega un equipo para continuar",
   autoDetected: "Auto-detectado",
@@ -276,6 +279,53 @@ const es: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "Pokémon",
+  highlightTypeColumn: "Resaltar la columna {type}",
+  legendNeutral: "Neutro",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "Perfil ofensivo",
+  offensiveCoverageDesc: "La mejor cobertura de cada Pokémon contra cada tipo, según sus movimientos.",
+  offensiveDescSuperEffective: "= supereficaz,",
+  offensiveDescDoubleSe: "= doble eficacia.",
+  noSeCoverage: "sin cobertura supereficaz",
+  hitSeCount: "{count} golpean supereficaz",
+  teamSeCoverageRow: "Eq. SE",
+  legendDoubleSe: "Doble eficacia",
+  legendSuperEffective: "Supereficaz",
+  legendNotVeryEffective: "Poco eficaz",
+  legendNoEffect: "Sin efecto",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "Perfil defensivo",
+  defensiveCoverageDesc: "Cómo aguanta cada Pokémon los ataques que recibe. Cuidado con las",
+  defensiveDescDoubleWeak: "debilidades dobles.",
+  weakCountBadge: "{count} débiles",
+  resistCountBadge: "{count} resisten",
+  teamWeakRow: "Eq. débiles",
+  legendDoubleWeak: "Debilidad doble",
+  legendWeak: "Débil",
+  legendResist: "Resiste",
+  legendDoubleResist: "Resistencia doble",
+  legendImmune: "Inmune",
+
+  // Comment section (VGC-361)
+  comments: "Comentarios",
+  displayNameLabel: "Nombre visible (opcional)",
+  commentLabel: "Comentario",
+  commentPlaceholder: "Comparte tu opinión sobre este equipo...",
+  postComment: "Publicar comentario",
+  postingComment: "Publicando...",
+  commentPosted: "¡Comentario publicado!",
+  commentPostFailed: "No se pudo publicar el comentario",
+  noComments: "Aún no hay comentarios. ¡Sé el primero!",
+  loadMoreComments: "Cargar más comentarios",
+  deleteComment: "Eliminar el comentario de {name}",
+  flagComment: "Reportar el comentario de {name}",
+  flagThisComment: "Reportar este comentario",
+  flag: "Reportar",
 };
 
 export default es;

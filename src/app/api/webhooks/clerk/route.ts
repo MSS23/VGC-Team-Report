@@ -58,7 +58,8 @@ export async function POST(request: NextRequest) {
   // outage would then fail every delivery and risk Clerk disabling the endpoint
   // for all signups — the same terminal shape the Linear webhook's 200-on-error
   // catch exists to avoid (VGC-WEBHOOK). Retries are still used where they
-  // actually help: a failed email send below releases the key and returns 500.
+  // actually help: a TRANSIENT email send failure below releases the key and
+  // returns 500, while a permanent misconfiguration answers 200 and keeps it.
   if (svixId) {
     const dedup = await cacheSetIfAbsentResult(`clerk:svix:${svixId}`, 300);
     if (dedup === "exists") {
@@ -93,11 +94,31 @@ export async function POST(request: NextRequest) {
         firstName: data.first_name,
       });
 
-      if (!result) {
-        // sendEmail returns null on failure — return 500 so Clerk retries.
+      if (result.ok === false) {
+        if (result.reason === "unconfigured") {
+          // PERMANENT: RESEND_API_KEY is not set in this environment, so no
+          // retry can ever send this email. Acknowledge with 200 and KEEP the
+          // dedupe key — answering a non-retryable condition with a retryable
+          // 500 is what drove the Linear webhook's failure count up until
+          // Linear auto-disabled the endpoint (see
+          // src/app/api/webhooks/linear/route.ts). Clerk disables persistently
+          // failing endpoints too, which would break every future signup.
+          //
+          // Never log the user's email address here: data.id identifies them
+          // for debugging and this line repeats on every delivery (VGC-357).
+          console.error(
+            "Welcome email skipped — email sending is not configured (RESEND_API_KEY unset); acknowledging so Clerk does not retry",
+            { userId: data.id },
+          );
+          return NextResponse.json({ ok: true, emailSkipped: "unconfigured" });
+        }
+
+        // TRANSIENT upstream failure — a retry can succeed, so return 500.
         // Release the svix-id first, otherwise the retry is deduped and the email is lost.
         if (svixId) await cacheDel(`clerk:svix:${svixId}`);
-        console.error("Failed to send welcome email to", primaryEmail.email_address);
+        console.error("Failed to send welcome email — transient send failure, asking Clerk to retry", {
+          userId: data.id,
+        });
         return NextResponse.json({ error: "Email send failed" }, { status: 500 });
       }
     }

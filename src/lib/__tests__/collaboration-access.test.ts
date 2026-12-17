@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import { hasEditorAccess, isAcceptedCollaborator } from "@/lib/collaboration-access";
+import { hasEditorAccess, hasPendingInvite, isAcceptedCollaborator } from "@/lib/collaboration-access";
 import type { getDb } from "@/lib/db";
 
 // Real Postgres semantics (PGlite) so the owner / accepted / pending / NULL
@@ -58,5 +58,23 @@ describe("isAcceptedCollaborator", () => {
 
   it("ignores the share's deleted state (callers check it on their own share query)", async () => {
     expect(await isAcceptedCollaborator(sql, "gone0001", "accepted")).toBe(true);
+  });
+});
+
+describe("hasPendingInvite", () => {
+  it("accepts only a pending invite: not accepted, not NULL status, not the owner", async () => {
+    expect(await hasPendingInvite(sql, "live0001", "invited")).toBe(true);
+    expect(await hasPendingInvite(sql, "live0001", "accepted")).toBe(false);
+    expect(await hasPendingInvite(sql, "live0001", "legacy")).toBe(false);
+    expect(await hasPendingInvite(sql, "live0001", "owner")).toBe(false);
+    expect(await hasPendingInvite(sql, "live0001", "stranger")).toBe(false);
+  });
+
+  // VGC-379: the route copy this replaced queried `collaborators` alone, so an
+  // invite to a soft-deleted report could still be accepted.
+  it("denies a pending invite whose share is soft-deleted or missing", async () => {
+    await db.exec("INSERT INTO collaborators VALUES ('gone0001', 'invited', 'pending')");
+    expect(await hasPendingInvite(sql, "gone0001", "invited")).toBe(false);
+    expect(await hasPendingInvite(sql, "nope0001", "invited")).toBe(false);
   });
 });

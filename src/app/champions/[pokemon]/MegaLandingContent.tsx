@@ -4,11 +4,12 @@ import Link from "next/link";
 import { motion } from "motion/react";
 
 import { useRandomAccent } from "@/hooks/useRandomAccent";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 
 import { PageFooter } from "@/components/layout/PageFooter";
 import { ReportCard, type ExploreReport } from "@/components/explore/ReportCard";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
-import { CHAMPIONS_TYPE_COLORS as TYPE_COLORS } from "@/components/champions/type-colors";
+import { championsTypeStyle } from "@/components/champions/type-colors";
 import type { MegaPokemonEntry } from "@/lib/data/mega-pokemon";
 import type { StatSpread } from "@/lib/types/pokemon";
 
@@ -23,6 +24,7 @@ const STAT_LABELS: { key: keyof StatSpread; label: string; color: string }[] = [
 
 function StatBar({ label, value, color, max = 230 }: { label: string; value: number; color: string; max?: number }) {
   const pct = Math.min((value / max) * 100, 100);
+  const motionSafe = useMotionSafe();
   return (
     <div className="flex items-center gap-2">
       <span className="w-8 text-xs font-bold text-text-secondary text-right">{label}</span>
@@ -30,9 +32,11 @@ function StatBar({ label, value, color, max = 230 }: { label: string; value: num
         <motion.div
           className="h-full rounded-full"
           style={{ backgroundColor: color }}
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
+          {...motionSafe({
+            initial: { width: 0 },
+            animate: { width: `${pct}%` },
+            transition: { duration: 0.6, ease: "easeOut" },
+          })}
         />
       </div>
       <span className="w-8 text-xs font-bold text-text-primary text-right">{value}</span>
@@ -47,7 +51,7 @@ interface MegaLandingContentProps {
   relatedMegas: { slug: string; displayName: string; types: string[] }[];
   /**
    * Human-readable legality, derived server-side from the Mega's actual
-   * regulation (e.g. "Regulation M-A, M-B and M-C" vs "Regulation M-C").
+   * regulation (e.g. "Regulation M-A, M-B, M-C and M-D" vs "Regulation M-D").
    * Never hard-code this — M-B-only Megas are not M-A legal.
    */
   regulationLabel: string;
@@ -68,6 +72,7 @@ export function MegaLandingContent({
   const bst = Object.values(baseStats).reduce((a, b) => a + b, 0);
 
   useRandomAccent();
+  const motionSafe = useMotionSafe();
 
   return (
     <>
@@ -104,8 +109,8 @@ export function MegaLandingContent({
                   {mega.types.map((t) => (
                     <span
                       key={t}
-                      className="text-[11px] font-bold text-white px-2.5 py-0.5 rounded-full"
-                      style={{ backgroundColor: TYPE_COLORS[t] ?? "#888" }}
+                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                      style={championsTypeStyle(t)}
                     >
                       {t}
                     </span>
@@ -159,9 +164,11 @@ export function MegaLandingContent({
           {teams.length > 0 ? (
             <motion.div
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-              initial="hidden"
-              animate="visible"
-              variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
+              {...motionSafe({
+                initial: "hidden",
+                animate: "visible",
+                variants: { visible: { transition: { staggerChildren: 0.05 } } },
+              })}
             >
               {teams.map((report) => (
                 <ReportCard key={report.id} report={report} />
@@ -174,7 +181,7 @@ export function MegaLandingContent({
               </p>
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-white text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
               >
                 Be the first to build one
               </Link>
@@ -214,8 +221,8 @@ export function MegaLandingContent({
                     {m.types.map((t) => (
                       <span
                         key={t}
-                        className="text-[10px] font-bold text-white px-1.5 py-0.5 rounded-full"
-                        style={{ backgroundColor: TYPE_COLORS[t] ?? "#888" }}
+                        className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                        style={championsTypeStyle(t)}
                       >
                         {t}
                       </span>
@@ -239,7 +246,7 @@ export function MegaLandingContent({
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-accent text-white text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
             >
               Start Building
             </Link>

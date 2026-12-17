@@ -1,7 +1,9 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@clerk/nextjs/webhooks", () => ({ verifyWebhook: vi.fn() }));
-vi.mock("@/lib/email", () => ({ sendWelcomeEmail: vi.fn(async () => ({ id: "email_1" })) }));
+vi.mock("@/lib/email", () => ({
+  sendWelcomeEmail: vi.fn(async () => ({ ok: true, data: { id: "email_1" } })),
+}));
 vi.mock("@/lib/cache", () => ({
   cacheSetIfAbsentResult: vi.fn(async () => "acquired"),
   cacheDel: vi.fn(async () => {}),
@@ -35,11 +37,21 @@ beforeEach(() => {
   vi.clearAllMocks();
   process.env.CLERK_WEBHOOK_SIGNING_SECRET = "whsec_test_not_a_real_one";
   vi.mocked(verifyWebhook).mockResolvedValue(USER_CREATED as never);
-  vi.mocked(sendWelcomeEmail).mockResolvedValue({ id: "email_1" } as never);
+  vi.mocked(sendWelcomeEmail).mockResolvedValue({ ok: true, data: { id: "email_1" } });
   vi.mocked(cacheSetIfAbsentResult).mockResolvedValue("acquired");
   vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
+
+/** Everything written to console.{error,warn,info} during one delivery. */
+function loggedText() {
+  return [console.error, console.warn, console.info]
+    .flatMap((fn) => vi.mocked(fn).mock.calls)
+    .flat()
+    .map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg)))
+    .join(" | ");
+}
 
 afterEach(() => {
   delete process.env.CLERK_WEBHOOK_SIGNING_SECRET;
@@ -82,10 +94,41 @@ describe("POST /api/webhooks/clerk — welcome-email idempotency", () => {
     expect(console.error).toHaveBeenCalled();
   });
 
-  it("releases the idempotency key and returns 500 when the send itself fails, so Clerk retries", async () => {
-    vi.mocked(sendWelcomeEmail).mockResolvedValue(null as never);
+  it("releases the idempotency key and returns 500 when the send itself fails transiently, so Clerk retries", async () => {
+    vi.mocked(sendWelcomeEmail).mockResolvedValue({ ok: false, reason: "upstream", status: 503 });
     const res = await POST(delivery());
     expect(res.status).toBe(500);
     expect(cacheDel).toHaveBeenCalledWith("clerk:svix:msg_1");
+  });
+
+  // Regression: a missing RESEND_API_KEY and a Resend outage both came back as
+  // `null`, so the handler answered the permanent one with a retryable 500 AND
+  // released its own dedupe key. Clerk retried forever and would eventually
+  // disable the endpoint, exactly as happened to the Linear webhook
+  // (BUG-CLERK-UNCONFIGURED-RETRY-LOOP, VGC-355).
+  it("acknowledges an unsendable email with 200 and does NOT ask Clerk to retry a permanent misconfiguration", async () => {
+    vi.mocked(sendWelcomeEmail).mockResolvedValue({ ok: false, reason: "unconfigured" });
+    const res = await POST(delivery());
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ ok: true, emailSkipped: "unconfigured" });
+    // The dedupe key stays put: nothing is gained by reprocessing this delivery.
+    expect(cacheDel).not.toHaveBeenCalled();
+    // It is still diagnosable from the logs.
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  // Regression: the failure log line carried the new user's email address into
+  // platform log retention, repeated on every delivery of the retry loop above
+  // (VGC-357). data.id identifies the user just as well.
+  it.each([
+    ["permanent misconfiguration", { ok: false, reason: "unconfigured" } as const],
+    ["transient upstream failure", { ok: false, reason: "upstream" } as const],
+    ["successful send", { ok: true, data: { id: "email_1" } } as const],
+  ])("never writes the user's email address to the logs (%s)", async (_label, result) => {
+    vi.mocked(sendWelcomeEmail).mockResolvedValue(result);
+    await POST(delivery());
+    const logs = loggedText();
+    expect(logs).not.toContain("trainer@example.test");
+    expect(logs).not.toContain("@example.test");
   });
 });

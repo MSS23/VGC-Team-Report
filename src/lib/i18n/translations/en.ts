@@ -5,13 +5,13 @@ const en = {
   appSubtitle: "Build, share, and discover competitive Pokemon team reports",
   appMission:
     "More than a paste viewer — turn any team into a structured report with damage calcs, speed tiers, and matchup plans, so anyone can understand how it works and learn to pilot it.",
-  appInputHint: "Import any PokéPaste URL, rental code, or Showdown export to get started",
+  appInputHint: "Import any PokéPaste or PokeBin URL, rental code, or Showdown export to get started",
 
   // Input screen
   fetchAndAnalyze: "Fetch & Analyze",
   analyzeTeam: "Analyze Team",
   fetching: "Fetching...",
-  invalidFormat: "Invalid format. Paste a Showdown team export or PokePaste URL.",
+  invalidFormat: "Invalid format. Paste a Showdown team export, or a PokePaste or PokeBin URL.",
   pokePaste: "PokePaste",
   builtBy: "Built by",
   privacy: "Privacy",
@@ -84,7 +84,7 @@ const en = {
   addOpponentHint: "Add an opponent team below to get started.",
   addMatchupPlan: "Add Matchup Plan",
   opponentLabelPlaceholder: 'Opponent label (e.g. "Round 1 - Sun Team")',
-  pasteOpponentPlaceholder: "Paste opponent's Showdown team or a pokepast.es URL...",
+  pasteOpponentPlaceholder: "Paste opponent's Showdown team or a pokepast.es or pokebin.com URL...",
   addPlan: "Add Plan",
 
   // Slide Nav
@@ -147,6 +147,9 @@ const en = {
 
   // TeamOverview
   copyRentalCode: "Copy rental code",
+  copyForShowdown: "Copy for Showdown",
+  copyForShowdownCopied: "Copied",
+  copyForShowdownFailed: "Couldn't copy. Allow clipboard access and try again.",
 
   // MatchupPlanSlide
   remove: "Remove",
@@ -210,7 +213,7 @@ const en = {
   clearSelection: "Clear selection",
 
   // AddOpponentInput
-  fetchPokePasteToContinue: "Fetch the PokéPaste to continue",
+  fetchPokePasteToContinue: "Fetch the team link to continue",
   pokemonDetected: "Pokemon detected",
   pasteTeamToContinue: "Paste a team to continue",
   autoDetected: "Auto-detected",
@@ -296,6 +299,53 @@ const en = {
   publicReports: "Public Reports",
   totalReactions: "Total Reactions",
   noCreatorReports: "This creator has no public reports yet.",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "Pokémon",
+  highlightTypeColumn: "Highlight {type} column",
+  legendNeutral: "Neutral",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "Offensive Profile",
+  offensiveCoverageDesc: "Best coverage each Pokémon has against every type based on their moves.",
+  offensiveDescSuperEffective: "= super effective,",
+  offensiveDescDoubleSe: "= double SE.",
+  noSeCoverage: "no SE coverage",
+  hitSeCount: "{count} hit SE",
+  teamSeCoverageRow: "Team SE",
+  legendDoubleSe: "Double SE",
+  legendSuperEffective: "Super effective",
+  legendNotVeryEffective: "Not very effective",
+  legendNoEffect: "No effect",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "Defensive Profile",
+  defensiveCoverageDesc: "How each Pokémon handles incoming attacks. Watch for",
+  defensiveDescDoubleWeak: "double weaknesses.",
+  weakCountBadge: "{count} weak",
+  resistCountBadge: "{count} resist",
+  teamWeakRow: "Team Weak",
+  legendDoubleWeak: "Double weak",
+  legendWeak: "Weak",
+  legendResist: "Resist",
+  legendDoubleResist: "Double resist",
+  legendImmune: "Immune",
+
+  // Comment section (VGC-361)
+  comments: "Comments",
+  displayNameLabel: "Display name (optional)",
+  commentLabel: "Comment",
+  commentPlaceholder: "Share your thoughts on this team...",
+  postComment: "Post Comment",
+  postingComment: "Posting...",
+  commentPosted: "Comment posted!",
+  commentPostFailed: "Failed to post comment",
+  noComments: "No comments yet. Be the first!",
+  loadMoreComments: "Load more comments",
+  deleteComment: "Delete comment by {name}",
+  flagComment: "Flag comment by {name}",
+  flagThisComment: "Flag this comment",
+  flag: "Flag",
 } as const;
 
 export type TranslationKeys = { [K in keyof typeof en]: string };

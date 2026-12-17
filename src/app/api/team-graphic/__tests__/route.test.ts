@@ -41,6 +41,7 @@ import { getDb } from "@/lib/db";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { GET } from "@/app/api/team-graphic/route";
 import { GET as OEMBED_GET } from "@/app/api/oembed/route";
+import { OG_IMAGE_SIZE } from "@/lib/sharing/og-image";
 
 const PASTE = [
   "Incineroar @ Assault Vest",
@@ -227,6 +228,27 @@ describe("GET /api/team-graphic — visibility gate", () => {
     const response = await GET(new Request("https://x.test/api/team-graphic"));
     expect(response.status).toBe(400);
   });
+
+  // VGC-379: the id now goes through STRICT_SHARE_ID_RE from
+  // src/lib/api/ids.ts, so a malformed id is a 400 and never reaches the DB.
+  it.each(["short", "has_under", "toolongid9", "' OR 1=1 --"])(
+    "rejects the malformed id %j with 400 and no query",
+    async (id) => {
+      const sql = vi.fn(makeSql(null));
+      vi.mocked(getDb).mockReturnValue(sql as never);
+      const response = await GET(request(encodeURIComponent(id)));
+      expect(response.status).toBe(400);
+      expect(sql).not.toHaveBeenCalled();
+      expect(renders).toHaveLength(0);
+    },
+  );
+
+  it("keeps serving a real 8-character id", async () => {
+    vi.mocked(getDb).mockReturnValue(
+      makeSql({ is_public: true, is_unlisted: false, owner_id: "owner-1" }) as never,
+    );
+    expect((await GET(request("aB3dEf90"))).status).toBe(200);
+  });
 });
 
 describe("GET /api/team-graphic — creator-hidden fields", () => {
@@ -346,6 +368,8 @@ describe("GET /api/oembed — thumbnail_url stays inside the graphic's gate", ()
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       thumbnail_url: expect.stringContaining("/api/team-graphic?id=abcd1234"),
+      thumbnail_width: OG_IMAGE_SIZE.width,
+      thumbnail_height: OG_IMAGE_SIZE.height,
     });
   });
 

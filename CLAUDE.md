@@ -2,7 +2,10 @@
 
 Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, vitest + Cypress. Vercel (Pro), Neon Postgres, Clerk auth, PostHog analytics.
 
-Paste a Pokémon Showdown team → get a shareable VGC team report. Supports classic VGC formats and Pokémon Champions Reg M-A/M-B/M-C (nested supersets; M-C is current, Sep 9 – Dec 2 2026), which uses **SP (Stat Points: 66 total, max 32 per stat)** instead of EVs.
+Paste a Pokémon Showdown team → get a shareable VGC team report. Supports classic VGC formats and Pokémon Champions Reg M-A/M-B/M-C/M-D (nested supersets; M-D is current, Dec 2 2026 – Mar 3 2027), which uses **SP (Stat Points: 66 total, max 32 per stat)** instead of EVs.
+
+> **Live format — read this before reasoning about "current".**
+> **Reg M-D has been the live format since 2 Dec 2026** (it runs to 3 Mar 2027; the sets are additive, so everything legal in M-C stays legal), and it is the newest format the code supports. Do not treat M-C as the live format. Releasing M-D to production is held until Manraj says ship (see Git & deploy policy).
 
 ## Environment quirks (read first)
 
@@ -10,13 +13,13 @@ Paste a Pokémon Showdown team → get a shareable VGC team report. Supports cla
 
 ```bash
 cd "/c/Users/msidh/Documents/Projects & Code/VGC Team Report"
-node scripts/check.mjs                            # FULL GATE: eslint → cold tsc → vitest → next build (= npm run check)
+node scripts/with-heavy-lock.mjs node scripts/check.mjs   # FULL GATE: eslint → cold tsc → vitest → next build → Playwright smoke (= npm run check)
 node node_modules/typescript/bin/tsc --noEmit --incremental false   # type-check (COLD — see below)
 node node_modules/vitest/vitest.mjs run           # unit tests
 node node_modules/next/dist/bin/next build        # prod build
 ```
 
-- `scripts/check.mjs` stops at the first failure and prints a step/PASS-FAIL/time table. Flags: `--no-build`, `--only=lint,typecheck,test,build`, `--clean` (delete `.next` and new root `*.tsbuildinfo` after the build — use it on this nearly full disk). Lint warnings don't fail it; errors do.
+- `scripts/check.mjs` stops at the first failure and prints a step/PASS-FAIL/time table. Flags: `--no-build`, `--only=lint,typecheck,test,build,smoke`, `--clean` (delete `.next` and new root `*.tsbuildinfo` at the end — use it on this nearly full disk). Lint warnings don't fail it; errors do. The build and smoke run with `.env.local` blanked, so never deploy that `.next`. Full flow: `AGENTS.md` → "Local gate".
 
 - **The type gate must run cold.** `tsconfig.json` keeps `incremental: true` so `next build` stays fast, but a warm root `tsconfig.tsbuildinfo` has previously masked real errors — a green warm `tsc` is not evidence. Always pass `--incremental false` (or run `npm run typecheck`, which is exactly `tsc --noEmit --incremental false` and is the same command CI runs). Never treat a bare `tsc --noEmit` as the pre-commit gate.
 
@@ -30,7 +33,7 @@ node node_modules/next/dist/bin/next build        # prod build
 |------|------------------|
 | `src/lib/parser/showdown-parser.ts` | Showdown paste → `ParsedTeam`. No EVs line ⇒ all-zero spread. |
 | `src/lib/analysis/stat-calculator.ts` | Stat formulas + Champions SP: `convertToChampionsSp` (EV→SP, passthrough for SP-form pastes), budget constants. |
-| `src/lib/validation/champions-legality.ts` | Reg M-A/M-B/M-C legality (`getChampionsDex(reg)`): dex, per-reg Mega Stones, restricted (max 2), item/species clauses, SP/EV budgets. |
+| `src/lib/validation/champions-legality.ts` | Reg M-A/M-B/M-C/M-D legality (`getChampionsDex(reg)`): dex, per-reg Mega Stones, restricted (max 2), item/species clauses, SP/EV budgets. |
 | `src/lib/data/` | Champions dexes, mega list, natures, base stats. |
 | `src/components/report/` | Report UI — `PokemonCard`, `PokemonDetailSlide` (via `pokemon-detail/`), `SpeedTierChart` all derive SP via `convertToChampionsSp`. |
 | `src/components/report/PokemonSprite.tsx`, `FallbackSprite.tsx` | `PokemonSprite` follows the gen theme and print mode; `FallbackSprite` (own file, so it never loads `useTheme`) is the theme-independent sprite with the URL fallback chain (`proxied` for canvas capture). Use one of these, not a local `<img>` fallback copy. |
@@ -54,26 +57,24 @@ node node_modules/next/dist/bin/next build        # prod build
 - Never open or merge a GitHub PR whose head is `dev` — GitHub auto-deletes head branches after merge.
 - Every change is reviewed by a different model from the one that wrote it (Codex reviews Claude-written code and vice versa) before it is merged into `dev`.
 - Gate before merging into `dev`: `npm run check` (or `node scripts/check.mjs`) passes.
-- Production promotion = merge `dev` into `main` locally, push `main`, then Vercel Promote (see Deploy model). Only with Manraj's go-ahead or a standing rule he has set. Reg M-D format work is held until he says ship.
-- Build-minute discipline: batch work and push at most once per working session. When GitHub Actions minutes are unavailable, add `[skip ci]` to the pushed commit messages. Never push a docs-only tip (see the Ignored Build Step gotcha).
+- Production promotion = merge `dev` into `main` locally, push `main`, then the manual production deploy (see Deploy model). Only with Manraj's go-ahead or a standing rule he has set. Reg M-D format work is held until he says ship.
+- Batch work and push at most once per working session.
 - Agents on Manraj's PC: never create git worktrees, clones, or copies of the project (the disk is nearly full). Use `git switch` in the one folder, and delete build output you created (`node scripts/check.mjs --clean`).
 
-Pre-commit gate — every commit, no exceptions (delegate to the `verification-gate` subagent to keep output out of context): `npm run check` — eslint, cold tsc, vitest, build must all pass. Never commit broken code. Two failed fix attempts ⇒ stop and ask.
+Pre-commit gate — every commit, no exceptions (delegate to the `verification-gate` subagent to keep output out of context): `npm run check` — eslint, cold tsc, vitest, build, smoke must all pass. Never commit broken code. Two failed fix attempts ⇒ stop and ask.
 
 Commit messages: `VGC-XX: description` for Linear work, `fix:`/`chore:`/`ci:` otherwise.
 
 **Deploy model (two steps — pushing is NOT going live):**
 
-1. `git push origin main` → Vercel builds a **preview** deployment (`target: null`) and spends Pro-plan build minutes. Batch pushes: 1–3/day, many commits per push.
-2. Production (`pokemonvgcteamreport.com`) updates only on **Promote**: dashboard → "Promote to Production", or `cd ~ && npx -y vercel promote <deployment-id> --scope mss23s-projects --yes`. Treat "promote"/"go live" as this signal.
+1. Pushing builds nothing. Vercel never builds from Git (`git.deploymentEnabled: false` in `vercel.json`), so there are no automatic previews.
+2. Production (`pokemonvgcteamreport.com`) updates only by a manual deploy on Manraj's explicit yes ("promote"/"go live"): `vercel pull --yes --environment=production` → `vercel build --prod` → `vercel deploy --prebuilt --prod`, then verify the live URL.
 
-**Ignored Build Step gotcha:** Vercel diffs only the push's TIP commit, excluding `*.md` and `.claude/`. If the tip commit is docs-only, the entire build cancels — even if earlier commits have real code. Order commits so the tip carries a code change, or expect state `CANCELED`.
-
-Cost guardrails: no doc-only or speculative pushes (piggyback on the next real push); a revert is another full build — confirm before reverting unless prod is truly broken. Vercel usage is dashboard-only (vercel.com/dashboard → Usage); Claude can't query it. Neon is on the 512MB free tier — never add autosave/snapshot-style DB writes without checking storage impact (July 2026: `share_versions` snapshots consumed 447MB).
+Vercel usage is dashboard-only (vercel.com/dashboard → Usage); Claude can't query it. Neon is on the 512MB free tier — never add autosave/snapshot-style DB writes without checking storage impact (July 2026: `share_versions` snapshots consumed 447MB).
 
 ## CI
 
-`.github/workflows/ci.yml` runs `npm run typecheck`, `npm run lint` (eslint; errors fail CI, warnings do not), and `npm test` (vitest) on every push to `main` and every PR. It deliberately does not run `next build` (needs prod secrets; Vercel builds on push) — the local build stays the pre-commit gate.
+`.github/workflows/ci.yml` is manual-only (`workflow_dispatch`) and runs `npm run typecheck`, `npm run lint` (errors fail, warnings do not) and `npm test`. The local gate (`npm run check`) is the real check.
 
 ## Linear workflow
 
@@ -84,7 +85,7 @@ At session start: `source .claude/scripts/linear.sh && linear_get_in_progress`, 
 3. Per ticket: implement → `verification-gate` → commit `VGC-XX: …` → next. Record each ticket's issue UUID + title + commit sha for later.
 4. Nothing is pushed until the user says so.
 
-On the push signal: `git push origin main` (once), then hand the recorded `VGC-XX | UUID | title | sha` lines to the `linear-discord-updater` subagent (posts commit comment, moves to In Review via `$STATE_IN_REVIEW`, notifies Discord #builds). If Linear/Discord fail, the push still stands — report which tickets need manual follow-up. Confirm: "Pushed N commits → Vercel building (preview) → Linear/Discord updated for X, Y, Z. Say promote to go live."
+On the push signal: `git push origin main` (once), then hand the recorded `VGC-XX | UUID | title | sha` lines to the `linear-discord-updater` subagent (posts commit comment, moves to In Review via `$STATE_IN_REVIEW`, notifies Discord #builds). If Linear/Discord fail, the push still stands — report which tickets need manual follow-up. Confirm: "Pushed N commits (no cloud build) → Linear/Discord updated for X, Y, Z. Say go live to deploy."
 
 ## Subagents (`.claude/agents/`, local-only — `.claude/` is gitignored)
 
@@ -111,7 +112,7 @@ All UI work follows `.claude/skills/ui-ux-pro-max/SKILL.md`: contrast 4.5:1, foc
 
 ## Production breakage
 
-For genuine prod breakage: `git revert <commit>`, treat the user's "revert it" as the push signal, and remember prod also needs the Promote step. After the revert lands: notify Discord, move the Linear issue back to In Progress (`$STATE_IN_PROGRESS`). Use `/incident` or `/hotfix` for the structured flow.
+For genuine prod breakage: `git revert <commit>`, treat the user's "revert it" as the push signal, and remember prod also needs the manual production deploy. After the revert lands: notify Discord, move the Linear issue back to In Progress (`$STATE_IN_PROGRESS`). Use `/incident` or `/hotfix` for the structured flow.
 
 ## Slash commands
 

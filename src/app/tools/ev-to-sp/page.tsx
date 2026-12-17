@@ -16,8 +16,10 @@ const PAGE_URL = "https://pokemonvgcteamreport.com/tools/ev-to-sp";
 // Kept short so the root layout's "%s | VGC Team Report" template still fits
 // inside Google's ~60-character SERP title budget.
 const TITLE = "EV to SP Converter for Pokémon Champions";
+// The SP budget is identical in every Champions regulation, so the copy lists
+// all the supported ones, newest first, and calls none of them "current".
 const DESCRIPTION =
-  "Free EV to SP converter for Pokémon Champions Regulation M-A. Convert EV spreads to Stat Points (and back) against the 66 SP budget and 32 SP per-stat cap, with a full conversion table.";
+  "Free EV to SP converter for Pokémon Champions Reg M-D, M-C, M-B and M-A. Convert EV spreads to Stat Points (and back) against the 66 SP budget and 32 SP per-stat cap, with a full conversion table.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -31,7 +33,7 @@ export const metadata: Metadata = {
     "Champions SP calculator",
     "66 SP budget",
     "32 SP per stat",
-    "Regulation M-A SP spread",
+    "Regulation M-D SP spread",
     "Pokemon Champions EV spread",
     "VGC 2026",
   ],
@@ -104,7 +106,7 @@ const FAQ_ITEMS = [
   {
     question: "Can a stat go over 32 SP in Pokémon Champions?",
     answer:
-      `No. ${CHAMPIONS_MAX_SP_PER_STAT} SP is a hard per-stat cap in Regulation M-A, M-B and M-C, in the same way 252 is a hard per-stat EV cap in the classic games. A spread that puts more than ${CHAMPIONS_MAX_SP_PER_STAT} SP into a single stat, or more than ${CHAMPIONS_TOTAL_SP} SP in total, is illegal and will be rejected.`,
+      `No. ${CHAMPIONS_MAX_SP_PER_STAT} SP is a hard per-stat cap in Regulation M-A, M-B, M-C and M-D, in the same way 252 is a hard per-stat EV cap in the classic games. A spread that puts more than ${CHAMPIONS_MAX_SP_PER_STAT} SP into a single stat, or more than ${CHAMPIONS_TOTAL_SP} SP in total, is illegal and will be rejected.`,
   },
 ];
 
@@ -211,7 +213,7 @@ export default function EvToSpPage() {
               with a point to put wherever you like. Spending more than{" "}
               {CHAMPIONS_TOTAL_SP} SP in total, or more than{" "}
               {CHAMPIONS_MAX_SP_PER_STAT} SP in a single stat, is illegal in
-              Regulation M-A, M-B and M-C.
+              Regulation M-A, M-B, M-C and M-D.
             </p>
           </div>
         </section>
@@ -342,7 +344,7 @@ export default function EvToSpPage() {
           <p className="text-sm text-text-secondary mb-4">
             Paste your Showdown export and VGC Team Report converts every spread to
             Champions Stat Points automatically, then checks the whole team against
-            Regulation M-A legality.
+            Champions Regulation M-D, M-C, M-B or M-A legality.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link

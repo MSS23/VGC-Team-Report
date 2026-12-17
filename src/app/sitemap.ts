@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getDb } from "@/lib/db";
 import { isDatabaseConfigured, warnDatabaseUnavailableOnce } from "@/lib/db-availability";
-import { getRegMCMegasWithSprites } from "@/lib/data/mega-pokemon";
+import { getRegMDMegasWithSprites } from "@/lib/data/mega-pokemon";
 import { blogSitemapEntries } from "@/lib/data/blog-posts";
 import { getSpeciesWithSpreadData } from "@/lib/spreads/species-spreads";
 
@@ -33,10 +33,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // without these entries crawlers have no path to them at all.
     { url: `${BASE}/llms.txt`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${BASE}/llms-full.txt`, changeFrequency: "monthly", priority: 0.3 },
-    // Reg M-C is the current Champions regulation and a superset of M-B/M-A,
+    // Reg M-D is the current Champions regulation and a superset of M-C/M-B/M-A,
     // so this covers every legal Mega with a usable sprite. Sprite-less Megas
     // are deliberately excluded — they have no landing page to point at.
-    ...getRegMCMegasWithSprites().map((m) => ({
+    ...getRegMDMegasWithSprites().map((m) => ({
       url: `${BASE}/champions/${m.slug}`,
       changeFrequency: "weekly" as const,
       priority: 0.8,

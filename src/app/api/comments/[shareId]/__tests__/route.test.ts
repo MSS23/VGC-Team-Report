@@ -8,7 +8,7 @@ vi.mock("@/lib/email", () => ({ sendCommentNotificationEmail: vi.fn() }));
 vi.mock("@/lib/posthog-server", () => ({ captureServerEvent: vi.fn() }));
 
 import { getDb } from "@/lib/db";
-import { POST } from "../route";
+import { GET, POST } from "../route";
 
 const params = { params: Promise.resolve({ shareId: "abc123XYZ" }) };
 const req = (body: string) => new Request("https://x.test/api/comments/abc123XYZ", { method: "POST", body });
@@ -30,5 +30,42 @@ describe("POST /api/comments/[shareId]", () => {
     expect(res.status).toBe(404);
     await expect(res.json()).resolves.toEqual({ error: "Report not found or not public" });
     expect(sql).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("GET /api/comments/[shareId] — session id is a credential, not a query param", () => {
+  // Bug: the caller's session id — the exact value the DELETE handler
+  // authorizes against — was only readable from ?sessionId=, so the credential
+  // was written into server logs, proxy logs and browser history.
+  const oneComment = () =>
+    vi.fn(async (strings: TemplateStringsArray) =>
+      strings.join("").includes("FROM shares")
+        ? [{ ok: 1 }]
+        : [{ id: 7, display_name: "Ash", body: "gg", session_id: "sess-1", created_at: new Date(0) }],
+    );
+
+  it("accepts the session id from the x-session-id header with nothing in the URL", async () => {
+    vi.mocked(getDb).mockReturnValue(oneComment() as never);
+    const res = await GET(
+      new Request("https://x.test/api/comments/abc123XYZ", { headers: { "x-session-id": "sess-1" } }),
+      params,
+    );
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.comments[0].isOwn).toBe(true);
+    // The raw session_id is still never echoed back to the caller.
+    expect(JSON.stringify(json)).not.toContain("sess-1");
+  });
+
+  it("does not mark a comment as own when no session id is supplied at all", async () => {
+    vi.mocked(getDb).mockReturnValue(oneComment() as never);
+    const res = await GET(new Request("https://x.test/api/comments/abc123XYZ"), params);
+    expect((await res.json()).comments[0].isOwn).toBe(false);
+  });
+
+  it("still honours the legacy ?sessionId= query param (CommentSection.tsx not yet migrated)", async () => {
+    vi.mocked(getDb).mockReturnValue(oneComment() as never);
+    const res = await GET(new Request("https://x.test/api/comments/abc123XYZ?sessionId=sess-1"), params);
+    expect((await res.json()).comments[0].isOwn).toBe(true);
   });
 });

@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useUser } from "@clerk/nextjs";
 import { useTranslation } from "@/lib/i18n";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { ARCHETYPES, REGULATIONS, EVENT_TYPES } from "@/lib/data/tags";
 import { SearchIcon, UserIcon, TrophyIcon, CloseIcon, ChevronDownIcon } from "@/components/ui/icons";
 
@@ -109,7 +110,7 @@ export function ExploreFilters({
   };
   const [moreOpen, setMoreOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const shouldReduceMotion = useReducedMotion();
+  const motionSafe = useMotionSafe();
 
   const advancedFilterCount = [
     species !== "",
@@ -365,10 +366,12 @@ export function ExploreFilters({
       <AnimatePresence>
         {moreOpen && (
           <motion.div
-            initial={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            {...motionSafe({
+              initial: { height: 0, opacity: 0 },
+              animate: { height: "auto", opacity: 1 },
+              exit: { height: 0, opacity: 0 },
+              transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
+            })}
             className="overflow-hidden"
           >
             <div className="pt-3 pb-1 space-y-3">

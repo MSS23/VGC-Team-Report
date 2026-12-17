@@ -15,15 +15,16 @@ import { homeSpriteUrl } from "@/lib/utils/sprite-slug";
 import {
   CHAMPIONS_REG_MB_ONLY_MEGAS,
   CHAMPIONS_REG_MC_ONLY_MEGAS,
+  CHAMPIONS_REG_MD_ONLY_MEGAS,
   getRegMAMegas,
-  getRegMCMegas,
+  getRegMDMegas,
   getMegaRegulation,
   hasMegaSprite,
   type ChampionsReg,
   type MegaPokemonEntry,
 } from "@/lib/data/mega-pokemon";
 import { MetaSnapshot } from "@/components/champions/MetaSnapshot";
-import { CHAMPIONS_TYPE_COLORS as TYPE_COLORS } from "@/components/champions/type-colors";
+import { championsTypeStyle } from "@/components/champions/type-colors";
 
 interface MegaCard {
   name: string;
@@ -60,11 +61,20 @@ const MEGA_GROUPS: {
   megas: MegaCard[];
 }[] = [
   {
-    id: "megas-reg-m-c",
-    heading: "New in Regulation M-C",
+    id: "megas-reg-m-d",
+    heading: "New in Regulation M-D",
     blurb:
-      "Added in the current rotation (Sep 9 – Dec 2, 2026), including the three Z Megas. Not legal in Regulation M-A or M-B.",
-    megas: getRegMCMegas()
+      "Added in the current rotation (Dec 2, 2026 – Mar 3, 2027): Mega Latias, Mega Latios, Mega Heatran and Mega Tatsugiri in all three forms. Not legal in Regulation M-A, M-B or M-C.",
+    megas: getRegMDMegas()
+      .filter((m) => CHAMPIONS_REG_MD_ONLY_MEGAS.has(m.dataKey))
+      .map(toCard),
+  },
+  {
+    id: "megas-reg-m-c",
+    heading: "Added in Regulation M-C",
+    blurb:
+      "Added when Champions rotated to Regulation M-C (Sep 9 – Dec 2, 2026), including the three Z Megas. Legal in M-C and M-D, not in M-A or M-B.",
+    megas: getRegMDMegas()
       .filter((m) => CHAMPIONS_REG_MC_ONLY_MEGAS.has(m.dataKey))
       .map(toCard),
   },
@@ -72,8 +82,8 @@ const MEGA_GROUPS: {
     id: "megas-reg-m-b",
     heading: "Added in Regulation M-B",
     blurb:
-      "Added when Champions rotated to Regulation M-B. Legal in M-B and M-C, not in M-A.",
-    megas: getRegMCMegas()
+      "Added when Champions rotated to Regulation M-B. Legal in M-B, M-C and M-D, not in M-A.",
+    megas: getRegMDMegas()
       .filter((m) => CHAMPIONS_REG_MB_ONLY_MEGAS.has(m.dataKey))
       .map(toCard),
   },
@@ -81,7 +91,7 @@ const MEGA_GROUPS: {
     id: "megas-reg-m-a",
     heading: "Legal in every Champions regulation",
     blurb:
-      "The launch-format Mega pool. Each regulation is a superset of the last, so every one of these is legal in M-A, M-B and M-C.",
+      "The launch-format Mega pool. Each regulation is a superset of the last, so every one of these is legal in M-A, M-B, M-C and M-D.",
     megas: getRegMAMegas().map(toCard),
   },
 ];
@@ -90,7 +100,7 @@ const TOTAL_MEGAS = MEGA_GROUPS.reduce((n, g) => n + g.megas.length, 0);
 
 export function ChampionsContent() {
   const posthog = usePostHog();
-  useRandomAccent(posthog);
+  useRandomAccent();
   useEffect(() => {
     posthog?.capture("champions_page_visited");
   }, [posthog]);
@@ -172,12 +182,16 @@ export function ChampionsContent() {
             </p>
             <p>
               <strong className="text-text-primary">Regulation M-B</strong> added 16 Megas including Mega
-              Metagross, Mawile and Blaziken. The current format,{" "}
-              <strong className="text-text-primary">Regulation M-C</strong> (Sep 9 – Dec 2, 2026), keeps
-              everything from M-B and adds the Galar starters, Indeedee, Baxcalibur and more, plus six
-              Megas — the new Z Megas (Garchomp Z, Lucario Z, Absol Z) and Mega Salamence, Baxcalibur
-              and Golisopod — for {TOTAL_MEGAS} legal Mega forms. Restricted Pokemon stay banned, item
-              clause applies, and you can still only Mega Evolve once per battle.
+              Metagross, Mawile and Blaziken.{" "}
+              <strong className="text-text-primary">Regulation M-C</strong> (Sep 9 – Dec 2, 2026) kept
+              everything from M-B and added the Galar starters, Indeedee, Baxcalibur and more, plus six
+              Megas — the Z Megas (Garchomp Z, Lucario Z, Absol Z) and Mega Salamence, Baxcalibur
+              and Golisopod. The current format,{" "}
+              <strong className="text-text-primary">Regulation M-D</strong> (Dec 2, 2026 – Mar 3, 2027),
+              keeps everything from M-C and adds 24 Pokemon, including Latias, Latios, Heatran, the
+              Regis, the Swords of Justice, Dondozo and Tatsugiri, plus Mega Latias, Mega Latios, Mega
+              Heatran and Mega Tatsugiri — for {TOTAL_MEGAS} legal Mega forms. Restricted Pokemon stay
+              banned, item clause applies, and you can still only Mega Evolve once per battle.
             </p>
           </div>
         </section>
@@ -229,8 +243,8 @@ export function ChampionsContent() {
                           {mon.types.map((t) => (
                             <span
                               key={t}
-                              className="text-[10px] font-bold text-white px-2 py-0.5 rounded-full"
-                              style={{ backgroundColor: TYPE_COLORS[t] ?? "#888" }}
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                              style={championsTypeStyle(t)}
                             >
                               {t}
                             </span>
@@ -242,8 +256,13 @@ export function ChampionsContent() {
                       // page — Showdown ships no usable sprite, so the page would
                       // render broken. Surfaced as a non-clickable "Coming Soon"
                       // card instead.
+                      // `opacity-60` used to dim the whole card, which dragged
+                      // even the corrected type pills down to 2.2–3.5:1
+                      // (VGC-344). The muted tokens, the amber "Coming Soon"
+                      // badge and `cursor-not-allowed` already read as
+                      // unavailable without fading the text.
                       <div
-                        className="h-full rounded-xl border border-border bg-surface/60 p-4 opacity-60 cursor-not-allowed"
+                        className="h-full rounded-xl border border-border bg-surface/60 p-4 cursor-not-allowed"
                         aria-disabled="true"
                       >
                         <div className="flex items-start justify-between gap-2 flex-wrap">
@@ -257,8 +276,8 @@ export function ChampionsContent() {
                           {mon.types.map((t) => (
                             <span
                               key={t}
-                              className="text-[10px] font-bold text-white/70 px-2 py-0.5 rounded-full"
-                              style={{ backgroundColor: TYPE_COLORS[t] ?? "#888" }}
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                              style={championsTypeStyle(t)}
                             >
                               {t}
                             </span>
@@ -304,7 +323,7 @@ export function ChampionsContent() {
                 </div>
                 <Link
                   href={`/?sample=${team.id}`}
-                  className="mt-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-accent-surface text-accent text-xs font-bold rounded-lg hover:bg-accent hover:text-white transition-colors"
+                  className="mt-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-accent-surface text-accent text-xs font-bold rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors"
                 >
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polygon points="5 3 19 12 5 21 5 3" />
@@ -448,7 +467,7 @@ export function ChampionsContent() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {[
               { step: "1", title: "Paste Your Team", desc: "Export your team from Pokemon Showdown or PokePaste and paste it into the editor. Mega Evolutions are automatically detected." },
-              { step: "2", title: "Add Notes & Calcs", desc: "Add strategy notes, damage calculations, spread notes, and matchup plans for each Pokemon. Tag with Reg M-A, M-B or M-C." },
+              { step: "2", title: "Add Notes & Calcs", desc: "Add strategy notes, damage calculations, spread notes, and matchup plans for each Pokemon. Tag with Reg M-A, M-B, M-C or M-D." },
               { step: "3", title: "Share & Discover", desc: "Share your report with a link, embed it on Discord, or make it public for the community to explore and learn from." },
             ].map((item) => (
               <div key={item.step} className="text-center">

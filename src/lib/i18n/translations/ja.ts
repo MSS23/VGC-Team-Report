@@ -18,12 +18,12 @@ const ja: TranslationKeys = {
   appSubtitle: "競技ポケモンのチームレポートを作成・共有・発見",
   appMission:
     "単なるペースト閲覧ツールではありません。どんなチームもダメージ計算・素早さライン・対面プランを備えた構造化レポートに変換し、誰もが構築を理解し、使いこなせるようになります。",
-  appInputHint: "Showdownのエクスポートまたは PokePaste URLを貼り付けて開始",
+  appInputHint: "Showdownのエクスポートまたは PokePaste / PokeBin URLを貼り付けて開始",
 
   fetchAndAnalyze: "取得して分析",
   analyzeTeam: "チームを分析",
   fetching: "取得中...",
-  invalidFormat: "無効な形式です。Showdownのチームエクスポートまたは PokePaste URLを貼り付けてください。",
+  invalidFormat: "無効な形式です。Showdownのチームエクスポートまたは PokePaste / PokeBin URLを貼り付けてください。",
   pokePaste: "PokePaste",
   builtBy: "作成者",
   privacy: "プライバシー",
@@ -90,7 +90,7 @@ const ja: TranslationKeys = {
   addOpponentHint: "下に相手のチームを追加して始めましょう。",
   addMatchupPlan: "対戦プランを追加",
   opponentLabelPlaceholder: '相手のラベル（例：「1回戦 - 晴れパ」）',
-  pasteOpponentPlaceholder: "相手のShowdownチームまたは pokepast.es URLを貼り付け...",
+  pasteOpponentPlaceholder: "相手のShowdownチームまたは pokepast.es / pokebin.com URLを貼り付け...",
   addPlan: "プランを追加",
 
   prev: "前へ",
@@ -145,6 +145,9 @@ const ja: TranslationKeys = {
 
 
   copyRentalCode: "レンタルコードをコピー",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "削除",
   opponentTeam: "相手のチーム",
@@ -190,7 +193,7 @@ const ja: TranslationKeys = {
   clearSelection: "選択を解除",
 
 
-  fetchPokePasteToContinue: "PokePasteを取得して続行",
+  fetchPokePasteToContinue: "リンクのチームを取得して続行",
   pokemonDetected: "ポケモン検出",
   pasteTeamToContinue: "チームを貼り付けて続行",
   autoDetected: "自動検出",
@@ -276,6 +279,53 @@ const ja: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "ポケモン",
+  highlightTypeColumn: "{type}の列を強調表示",
+  legendNeutral: "等倍",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "攻撃プロフィール",
+  offensiveCoverageDesc: "各ポケモンが覚えている技をもとに、全タイプに対する最大の打点を表示します。",
+  offensiveDescSuperEffective: "＝効果抜群、",
+  offensiveDescDoubleSe: "＝4倍の効果抜群。",
+  noSeCoverage: "効果抜群の技なし",
+  hitSeCount: "{count}体が効果抜群",
+  teamSeCoverageRow: "チーム抜群",
+  legendDoubleSe: "4倍抜群",
+  legendSuperEffective: "効果抜群",
+  legendNotVeryEffective: "効果はいまひとつ",
+  legendNoEffect: "効果なし",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "防御プロフィール",
+  defensiveCoverageDesc: "各ポケモンが受ける技への耐性です。",
+  defensiveDescDoubleWeak: "4倍弱点に注意してください。",
+  weakCountBadge: "{count}体が弱点",
+  resistCountBadge: "{count}体が耐性",
+  teamWeakRow: "チーム弱点",
+  legendDoubleWeak: "4倍弱点",
+  legendWeak: "弱点",
+  legendResist: "耐性",
+  legendDoubleResist: "4分の1耐性",
+  legendImmune: "無効",
+
+  // Comment section (VGC-361)
+  comments: "コメント",
+  displayNameLabel: "表示名（任意）",
+  commentLabel: "コメント",
+  commentPlaceholder: "このチームへの感想を書いてください...",
+  postComment: "コメントを投稿",
+  postingComment: "投稿中...",
+  commentPosted: "コメントを投稿しました！",
+  commentPostFailed: "コメントを投稿できませんでした",
+  noComments: "まだコメントはありません。最初のコメントを書きましょう！",
+  loadMoreComments: "コメントをもっと読む",
+  deleteComment: "{name}のコメントを削除",
+  flagComment: "{name}のコメントを報告",
+  flagThisComment: "このコメントを報告",
+  flag: "報告",
 };
 
 export default ja;

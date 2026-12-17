@@ -140,7 +140,7 @@ function SideModifierToggle({
               aria-pressed={active}
               className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 min-h-11 text-[10px] sm:text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                 active
-                  ? "bg-accent text-white border-accent shadow-sm shadow-accent/20"
+                  ? "bg-accent text-accent-foreground border-accent shadow-sm shadow-accent/20"
                   : "bg-surface-alt/50 text-text-secondary border-border hover:border-accent/30 hover:text-accent"
               }`}
               title={`${cfg.label} on ${label}: ${cfg.description}`}
@@ -452,7 +452,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
   const fieldSummary = trickRoom ? "Trick Room (slowest first)" : "";
 
   // Which meta benchmark list is in play, derived from the report's regulation.
-  // Champions formats (Reg M-A/M-B/M-C) pull META_THREATS_CHAMPIONS; everything else
+  // Champions formats (Reg M-A/M-B/M-C/M-D) pull META_THREATS_CHAMPIONS; everything else
   // uses the standard list. Surface this so the source is never a mystery.
   const metaSourceLabel = regulation
     ? `${regulation} meta`
@@ -527,7 +527,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
               title="Trick Room: the slowest Pokemon moves first. Speed values stay the same; only the turn order flips."
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                 trickRoom
-                  ? "bg-accent text-white border-accent shadow-sm shadow-accent/20"
+                  ? "bg-accent text-accent-foreground border-accent shadow-sm shadow-accent/20"
                   : "bg-surface-alt/50 text-text-secondary border-border hover:border-accent/30 hover:text-accent"
               }`}
             >
@@ -582,7 +582,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                 ) : (
                 <>
                   No Mega forms to show — a team member needs a matching Mega Stone equipped.
-                  {regulation && !isChampionsFormat(regulation) && " Mega Evolution is only legal in Pokémon Champions (Reg M-A/M-B/M-C)."}
+                  {regulation && !isChampionsFormat(regulation) && " Mega Evolution is only legal in Pokémon Champions (Reg M-A/M-B/M-C/M-D)."}
                 </>
                 )
               ) : (

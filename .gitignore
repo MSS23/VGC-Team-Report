@@ -61,3 +61,6 @@ manraj app.png
 
 # design.how ui-review reports (local-only)
 .ui-review/
+
+# local gate output (npm run check)
+gate-artifacts/

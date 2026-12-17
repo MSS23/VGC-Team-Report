@@ -1,13 +1,23 @@
-# PostHog pull — run 2026-11-23: NOT AVAILABLE
+# PostHog insights — 14 Dec 2026
 
-`POSTHOG_API_KEY` and `POSTHOG_PROJECT_ID` are both unset in this container.
-Per CLAUDE.md, a missing integration is skipped for the whole run and not retried.
+**SKIPPED — credentials absent.**
 
-No PostHog data was pulled, so this run acted on **no** PostHog signal:
-no error-event tickets, no rage-click tickets, no funnel-drop-off prioritisation.
-Already ticketed as **VGC-220** (`[INFRA] Populate POSTHOG_API_KEY + DISCORD_WEBHOOK_URL
-in swarm container`), so no duplicate was filed.
+`POSTHOG_API_KEY` and `POSTHOG_PROJECT_ID` are not present in this container's
+environment (only `LINEAR_API_KEY` and `DISCORD_BUILDS_WEBHOOK` are injected).
+Per CLAUDE.md's swarm-container rule, a missing integration is skipped for the
+whole run and not retried.
 
-Also unavailable, same reason: `VERCEL_TOKEN` (so no Vercel MCP env-var check and no
-webhook invocation logs — see `.swarm/webhook-investigation.md`).
-Available this run: `LINEAR_API_KEY` ✅, `DISCORD_BUILDS_WEBHOOK` ✅, `GITHUB_TOKEN` ✅.
+Consequences for this run:
+- No error/rage-click/funnel/route data was available to prioritise with.
+- R3 / R5 / C4 / C5 ran without PostHog cross-referencing.
+- No `posthog-signal` Bug tickets were filed.
+- "PostHog signals acted on" is None in the PR body and Discord summary.
+
+To enable for future runs, add both vars to the swarm container's env.
+
+---
+
+# PostHog data pull — 07-12-26 — SKIPPED (credentials absent)
+
+Same cause as above. L0 could not elevate tickets on a PostHog signal, and Step 6 filed no
+`[PostHog]` bug tickets. The missing key is a personal API key with project read scope.

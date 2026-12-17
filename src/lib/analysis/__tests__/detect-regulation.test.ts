@@ -25,6 +25,19 @@ describe("detectRegulation — Champions regs", () => {
     expect(detectRegulation(team(["Kangaskhan", "Kangaskhanite"], ["Rillaboom"], ["Indeedee-F"]))).toBe("Reg M-C");
   });
 
+  it("tags an M-D Mega (stone or form) as Reg M-D", () => {
+    expect(detectRegulation(team(["Latias", "Latiasite"], ["Incineroar"]))).toBe("Reg M-D");
+    expect(detectRegulation(team(["Heatran-Mega"]))).toBe("Reg M-D");
+    expect(detectRegulation(team(["Tatsugiri-Droopy", "Tatsugirinite"]))).toBe("Reg M-D");
+    expect(detectRegulation(team(["Tatsugiri", "Tatsugirinite"]))).toBe("Reg M-D");
+  });
+
+  it("tags an earlier Mega with a new M-D species as Reg M-D, and M-C teams stay Reg M-C", () => {
+    expect(detectRegulation(team(["Kangaskhan", "Kangaskhanite"], ["Dondozo"], ["Tatsugiri-Stretchy"]))).toBe("Reg M-D");
+    expect(detectRegulation(team(["Garchomp", "Garchompite Z"], ["Regieleki"]))).toBe("Reg M-D");
+    expect(detectRegulation(team(["Garchomp", "Garchompite Z"], ["Rillaboom"]))).toBe("Reg M-C");
+  });
+
   it("still tags non-Champions teams by their own signals", () => {
     expect(detectRegulation(team(["Calyrex-Shadow"], ["Rillaboom"]))).toBe("Reg G");
   });

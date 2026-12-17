@@ -298,6 +298,72 @@ describe("POST /api/webhooks/posthog — object fields never leak nested content
   });
 });
 
+// VGC-390: the in-memory fingerprint window is a claim too. The route answers
+// 200 on failure so PostHog never retries, so a slot held for a create that did
+// not happen swallowed that error for the full hour on a warm instance.
+describe("POST /api/webhooks/posthog — in-memory fingerprint claim rollback", () => {
+  const okLinear = (identifier: string) =>
+    vi.mocked(linearFetch).mockResolvedValueOnce(new Response(JSON.stringify({
+      data: { issueCreate: { success: true, issue: { identifier, url: `https://linear.test/${identifier}` } } },
+    })));
+
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  it("releases the claim when Linear creation fails, so the same error can file once Linear is back (VGC-390)", async () => {
+    const payload = exception();
+    vi.mocked(linearFetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ data: { issueCreate: { success: false } } })),
+    );
+    await expect((await POST(req(payload))).json()).resolves.toEqual({
+      ok: false,
+      error: "Linear creation failed",
+    });
+
+    okLinear("VGC-30");
+    await expect((await POST(req(payload))).json()).resolves.toMatchObject({
+      ok: true,
+      issue: { identifier: "VGC-30" },
+    });
+    expect(linearFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("releases the claim when Linear is not configured", async () => {
+    vi.stubEnv("LINEAR_API_KEY", "");
+    const payload = exception();
+    await expect((await POST(req(payload))).json()).resolves.toEqual({
+      ok: false,
+      error: "Linear not configured",
+    });
+
+    vi.stubEnv("LINEAR_API_KEY", "linear-key-for-tests");
+    okLinear("VGC-31");
+    await expect((await POST(req(payload))).json()).resolves.toMatchObject({
+      ok: true,
+      issue: { identifier: "VGC-31" },
+    });
+  });
+
+  // The inverse of the failure case: a timed-out create usually still landed,
+  // so BOTH claim layers must survive or the ticket is filed twice.
+  it("keeps the claim when the Linear request times out (VGC-390)", async () => {
+    const payload = exception();
+    vi.mocked(linearFetch).mockRejectedValueOnce(
+      new DOMException("The operation was aborted.", "AbortError"),
+    );
+    await expect((await POST(req(payload))).json()).resolves.toEqual({ ok: false, error: "timeout" });
+
+    const next = await POST(req(payload));
+    await expect(next.json()).resolves.toEqual({
+      ok: true,
+      skipped: true,
+      reason: "duplicate within dedup window",
+    });
+    expect(linearFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("POST /api/webhooks/posthog — per-page rage-click dedupe (Upstash)", () => {
   const okLinear = () =>
     // A Response body reads once, so build a fresh one per call.
@@ -311,8 +377,14 @@ describe("POST /api/webhooks/posthog — per-page rage-click dedupe (Upstash)", 
     properties: { $current_url: url, $session_id: `not-a-uuid-${n}`, ...extra },
   });
 
+  // console.warn arguments, so a skip can be asserted on without logging noise.
+  const warnCalls: unknown[][] = [];
+
   beforeEach(() => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    warnCalls.length = 0;
+    vi.spyOn(console, "warn").mockImplementation((...args: unknown[]) => {
+      warnCalls.push(args);
+    });
   });
 
   it("creates an issue for the first rage click on a page, dedupes the next one on that page", async () => {
@@ -354,20 +426,77 @@ describe("POST /api/webhooks/posthog — per-page rage-click dedupe (Upstash)", 
     expect(cacheSetIfAbsentResult).not.toHaveBeenCalled();
   });
 
-  it("fails open when Redis errors or throws, and creates the issue", async () => {
+  // VGC-390: the claim used to be reported as "acquired" with no Upstash
+  // configured, so nothing was ever written and every cold start re-filed the
+  // same page (VGC-385..389). No real claim must now mean no ticket.
+  it("fails CLOSED when Upstash is unconfigured: no claim, no Linear issue (VGC-390)", async () => {
+    okLinear();
+    vi.mocked(cacheSetIfAbsentResult).mockResolvedValueOnce("unconfigured");
+    const res = await POST(req(rage(`https://site.test/no-upstash-${++n}`)));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ ok: true, skipped: true, reason: "dedupe unavailable" });
+    expect(linearFetch).not.toHaveBeenCalled();
+    expect(postDiscordWebhook).not.toHaveBeenCalled();
+    // Nothing was acquired, so nothing is released.
+    expect(cacheDel).not.toHaveBeenCalled();
+    // The skip is logged, without the key or the URL.
+    expect(warnCalls).toHaveLength(1);
+    const logged = JSON.stringify(warnCalls);
+    expect(logged).toContain("unconfigured");
+    expect(logged).not.toContain("no-upstash");
+  });
+
+  it("fails CLOSED when Redis errors or throws, so an outage cannot flood Linear", async () => {
     okLinear();
     vi.mocked(cacheSetIfAbsentResult).mockResolvedValueOnce("error");
     const a = await POST(req(rage(`https://site.test/redis-down-${++n}`)));
-    await expect(a.json()).resolves.toMatchObject({ ok: true, issue: { identifier: "VGC-20" } });
+    await expect(a.json()).resolves.toEqual({ ok: true, skipped: true, reason: "dedupe unavailable" });
 
     vi.mocked(cacheSetIfAbsentResult).mockRejectedValueOnce(new Error("ECONNRESET"));
     const b = await POST(req(rage(`https://site.test/redis-throws-${++n}`)));
-    await expect(b.json()).resolves.toMatchObject({ ok: true, issue: { identifier: "VGC-20" } });
+    await expect(b.json()).resolves.toEqual({ ok: true, skipped: true, reason: "dedupe unavailable" });
 
-    expect(linearFetch).toHaveBeenCalledTimes(2);
-    expect(console.warn).toHaveBeenCalledTimes(2);
+    expect(linearFetch).not.toHaveBeenCalled();
+    expect(warnCalls).toHaveLength(2);
     // Nothing was acquired, so nothing is released.
     expect(cacheDel).not.toHaveBeenCalled();
+  });
+
+  // VGC-390: a timed-out issueCreate usually still created the issue, so
+  // releasing the claim re-filed the same page on the next alert.
+  it("keeps the claim when the Linear request times out, since the issue was probably created (VGC-390)", async () => {
+    vi.mocked(linearFetch).mockRejectedValue(new DOMException("The operation was aborted.", "AbortError"));
+    const page = `timeout-${++n}`;
+    const res = await POST(req(rage(`https://site.test/${page}`)));
+    await expect(res.json()).resolves.toEqual({ ok: false, error: "timeout" });
+    expect(cacheDel).not.toHaveBeenCalled();
+
+    // The claim still stands, so the next alert for that page is deduped
+    // instead of filing a second copy of the same ticket.
+    okLinear();
+    const next = await POST(req(rage(`https://site.test/${page}?again=1`)));
+    await expect(next.json()).resolves.toEqual({ ok: true, deduped: true });
+    // Only the timed-out attempt ever reached Linear.
+    expect(linearFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("collapses share, quick-share and embed ids into one key (VGC-389)", async () => {
+    okLinear();
+    await POST(req(rage(`https://site.test/s/abc123?v=${++n}`)));
+    expect(cacheSetIfAbsentResult).toHaveBeenCalledWith("posthog-dedupe:rageclick:/s/:id", 86400);
+
+    // A different share is the same page as far as a UI bug is concerned.
+    const second = await POST(req(rage("https://site.test/s/zzz999-other-share")));
+    await expect(second.json()).resolves.toEqual({ ok: true, deduped: true });
+
+    await POST(req(rage(`https://site.test/q/qqq-${++n}`)));
+    expect(cacheSetIfAbsentResult).toHaveBeenCalledWith("posthog-dedupe:rageclick:/q/:id", 86400);
+    await POST(req(rage(`https://site.test/embed/eee-${++n}`)));
+    expect(cacheSetIfAbsentResult).toHaveBeenCalledWith("posthog-dedupe:rageclick:/embed/:id", 86400);
+
+    // A static path keeps its own key.
+    await POST(req(rage(`https://site.test/builder?v=${++n}`)));
+    expect(cacheSetIfAbsentResult).toHaveBeenCalledWith("posthog-dedupe:rageclick:/builder", 86400);
   });
 
   it("releases the key when Linear creation fails so the next alert for that page still opens an issue", async () => {
@@ -387,5 +516,42 @@ describe("POST /api/webhooks/posthog — per-page rage-click dedupe (Upstash)", 
     const page = `unconfigured-${++n}`;
     await POST(req(rage(`https://site.test/${page}`)));
     expect(cacheDel).toHaveBeenCalledWith(`posthog-dedupe:rageclick:/${page}`);
+  });
+});
+
+// PostHog sends a different shape per trigger, so the route must never start
+// rejecting deliveries it does not recognise.
+describe("POST /api/webhooks/posthog — tolerant body parsing", () => {
+  beforeEach(() => {
+    vi.mocked(linearFetch).mockResolvedValue(new Response(JSON.stringify({
+      data: { issueCreate: { success: true, issue: { identifier: "VGC-9", url: "u" } } },
+    })));
+  });
+
+  it("still files a ticket for an alert-style payload that nests the event under data", async () => {
+    const res = await POST(req({
+      data: { event_name: `action_alert_${++n}`, alert_name: "Error rate spike", $current_url: "https://site.test/a" },
+    }));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({ ok: true });
+    expect(linearFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("acknowledges an unrecognised event shape instead of rejecting it", async () => {
+    const res = await POST(req({ event: `some_new_posthog_event_${++n}`, properties: { foo: "bar" } }));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({ ok: true });
+  });
+
+  it("does not crash when documented fields arrive with the wrong type", async () => {
+    for (const body of [
+      { event: { nested: true }, person: "not-an-object", timestamp: 5, properties: "a string" },
+      ["an", "array"],
+      42,
+    ]) {
+      const res = await POST(req(body));
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toMatchObject({ ok: expect.any(Boolean) });
+    }
   });
 });

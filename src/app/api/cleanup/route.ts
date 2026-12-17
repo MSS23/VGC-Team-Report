@@ -2,6 +2,7 @@ import { verifyBearer } from "@/lib/auth/verify-bearer";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { getDb } from "@/lib/db";
 import { buildShareSatellitePurge } from "@/lib/db/purge-satellites";
+import { removeShareOgImages } from "@/lib/sharing/og-image";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,19 @@ async function runCleanup(days: number): Promise<NextResponse> {
       if (statements.length > 0) await sql.transaction(statements);
     };
 
+    // The pre-rendered unfurl card lives in public Vercel Blob at a path
+    // derived from the share id (og/<id>.png), with only a Redis pointer
+    // holding its URL. Hard-deleting the row and the satellites used to leave
+    // that PNG serving forever with no row and no key left to find it
+    // (VGC-392) — the same "eventually unremovable" mode as VGC-356, reached
+    // by the cron instead of a user action. removeShareOgImage deletes by the
+    // constructed path when the pointer is gone, so it still works here.
+    //
+    // This runs AFTER the row delete has committed, and must never abort the
+    // run: a throw here would surface as a 500 with the DB already half
+    // purged, and the next cron pass would skip the ids it had deleted. Each
+    // id is isolated, failures are logged and counted, and the response
+    // reports them as ogImagesFailed so a partial run is visible.
     // 1. Purge soft-deleted reports older than TRASH_TTL_DAYS
     const trashIds = await sql`
       SELECT id FROM shares
@@ -44,11 +58,21 @@ async function runCleanup(days: number): Promise<NextResponse> {
       LIMIT ${MAX_DELETE_PER_RUN}
     `;
     let trashPurged = 0;
+    let ogImagesPurged = 0;
+    let ogImagesFailed = 0;
     if (trashIds.length > 0) {
       const ids = trashIds.map((r) => r.id as string);
       await purgeSatellites(ids);
       const purged = await sql`DELETE FROM shares WHERE id = ANY(${ids}) RETURNING id`;
       trashPurged = purged.length;
+      // Belt-and-braces: the one soft-delete path (DELETE
+      // /api/user/reports/[shareId]) already revokes the card when the report
+      // enters the trash, so there is normally nothing left to delete. A card
+      // can still exist here if an in-flight /s/[id] backfill landed after the
+      // soft delete, or if that revoke failed, and a no-op del is cheap.
+      const og = await removeShareOgImages(purged.map((r) => r.id as string));
+      ogImagesPurged += og.purged;
+      ogImagesFailed += og.failed;
     }
 
     // 2. Clean up stale shares (non-deleted) that haven't been updated.
@@ -69,6 +93,12 @@ async function runCleanup(days: number): Promise<NextResponse> {
       await purgeSatellites(ids);
       const purged = await sql`DELETE FROM shares WHERE id = ANY(${ids}) RETURNING id`;
       deleted = purged.length;
+      // The real leak (VGC-392): nothing revokes the card on this path, so an
+      // anonymous PUBLIC share that got one via the /s/[id] backfill left its
+      // PNG public and unreachable forever.
+      const og = await removeShareOgImages(purged.map((r) => r.id as string));
+      ogImagesPurged += og.purged;
+      ogImagesFailed += og.failed;
     }
 
     // 3. Orphan sweep — delete share_versions / edit_changelog rows whose
@@ -126,6 +156,8 @@ async function runCleanup(days: number): Promise<NextResponse> {
     return NextResponse.json({
       deleted,
       trashPurged,
+      ogImagesPurged,
+      ogImagesFailed,
       versionsOrphaned,
       changelogOrphaned,
       versionsTrimmed,

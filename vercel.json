@@ -1,13 +1,6 @@
 {
   "git": {
-    "deploymentEnabled": {
-      "main": true,
-      "swarm-nightly-*": false,
-      "claude-dev": false,
-      "ccr-*": false,
-      "feat/*": false,
-      "fix/*": false
-    }
+    "deploymentEnabled": false
   },
   "crons": [
     {

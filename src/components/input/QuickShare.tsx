@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
+import { usePostHog } from "@/components/providers/PostHogProvider";
 
 export function QuickShare({ paste }: { paste: string }) {
+  const posthog = usePostHog();
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState("");
   const [submittedPaste, setSubmittedPaste] = useState("");
@@ -15,6 +17,7 @@ export function QuickShare({ paste }: { paste: string }) {
       if (!response.ok) throw new Error(data.error ?? "Could not create a guest link.");
       setUrl(new URL(data.url, window.location.origin).href);
       setSubmittedPaste(paste);
+      posthog?.capture("quick_share_created");
     } catch (error) { setError(error instanceof Error ? error.message : "Could not create a guest link."); }
     finally { setBusy(false); }
   }

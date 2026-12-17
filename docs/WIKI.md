@@ -17,7 +17,7 @@ A web app for Pokémon VGC (Video Game Championships) players that analyzes and 
 Next.js App Router with route segments under `src/app` (champions, compare, dashboard, explore, tournaments, embed, creator, feedback, notifications, plus an `api/` surface). The `api/` directory holds many route handlers: `pokepaste`, `team-graphic`, `champions`, `explore`, `share`, `sprite`, `sync`, `discord`, `webhooks`, `cron`, `feedback`, etc. Pokémon data comes from `@pkmn/dex` with curated fallbacks/subsets in `src/lib/data` (moves, natures, type-chart, mega-pokemon, regulation signals). Persistence is Neon Postgres; the schema is created and updated by `ensureTable()` in `src/lib/db.ts` (run on a fresh database via `GET /api/setup`). `src/lib/db/migrations/*.sql` are one-off SQL files applied by hand; no code runs them. Auth via Clerk; rate-limiting via Upstash. PDF/graphic export uses jspdf + html2canvas-pro + qrcode. Run with `npm run dev` (port 3000); `npm run build`/`start` for production; tests via Vitest (`npm test`) and Cypress E2E (`npm run cy:run`).
 
 ## How it's developed
-CLAUDE.md documents the workflow: trunk-based on `main`, commit-locally / push-explicitly, Linear ticket integration (VGC-XX commit prefixes), and Discord #builds notifications. A push to `main` builds a Vercel preview deployment; production changes only when that deployment is promoted.
+CLAUDE.md documents the workflow: trunk-based on `main`, commit-locally / push-explicitly, Linear ticket integration (VGC-XX commit prefixes), and Discord #builds notifications. Vercel never builds from Git: checks run in the local gate and production is deployed by hand (see `AGENTS.md`, "Local gate").
 
 ## Key files
 - `CLAUDE.md` — development workflow, automation pipelines, git strategy
@@ -30,4 +30,4 @@ CLAUDE.md documents the workflow: trunk-based on `main`, commit-locally / push-e
 - `package.json` — scripts and dependency stack
 
 ## Notes
-Every push to `main` spends Vercel Pro-plan build minutes, so pushes are batched and require explicit permission.
+Pushes create no cloud builds, but still require explicit permission.

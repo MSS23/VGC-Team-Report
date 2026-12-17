@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { MEGA_BY_SLUG, megaSlugForSpecies, getMegaRegulation, getMegaLegalInLabel, getRegMCMegasWithSprites } from "@/lib/data/mega-pokemon";
+import { MEGA_BY_SLUG, megaSlugForSpecies, getMegaRegulation, getMegaLegalInLabel, getRegMDMegasWithSprites, CHAMPIONS_REG_ORDER } from "@/lib/data/mega-pokemon";
 import { lookupPokemon } from "@/lib/data/pokemon";
 import { getFeaturedTeamsForMega } from "@/lib/data/featured-teams";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -23,24 +23,24 @@ export function generateStaticParams() {
   // getRegMAMegasWithSprites() the 14 sprited Reg M-B Megas were never
   // prerendered, never sitemapped and never linked (VGC-258) — they only
   // resolved on demand via dynamicParams, i.e. invisible to crawlers.
-  return getRegMCMegasWithSprites().map((m) => ({ pokemon: m.slug }));
+  return getRegMDMegasWithSprites().map((m) => ({ pokemon: m.slug }));
 }
 
 /**
  * Regulation phrasing for a single Mega, derived from its actual legality.
  *
- * Regs are nested (M-A ⊂ M-B ⊂ M-C), so a Mega is legal from the rotation that
+ * Regs are nested (M-A ⊂ M-B ⊂ M-C ⊂ M-D), so a Mega is legal from the rotation that
  * introduced it onward. These pages are statically generated, so hard-coding
  * "Regulation M-A" (as this file used to) would publish a false legality claim
  * on every later-rotation Mega.
  */
 function regulationCopy(dataKey: string) {
   const since = getMegaRegulation(dataKey);
-  const regs = (["M-A", "M-B", "M-C"] as const).filter((r) => r >= since);
+  const regs = CHAMPIONS_REG_ORDER.filter((r) => r >= since);
   return {
     /** Rotation that introduced this Mega. */
     since,
-    /** Prose form, e.g. "Regulation M-A, M-B and M-C". */
+    /** Prose form, e.g. "Regulation M-A, M-B, M-C and M-D". */
     legalIn: getMegaLegalInLabel(dataKey),
     /** Narrowest set of regulation keywords that is actually true. */
     keywords: regs.map((r) => `Regulation ${r}`),
@@ -147,7 +147,7 @@ export default async function MegaPokemonPage({
   // siblings, so link equity piled onto those 8 and the rest of the cluster
   // (including every newly-linked Reg M-B page) got inbound links from the
   // index only.
-  const spritedMegas = getRegMCMegasWithSprites();
+  const spritedMegas = getRegMDMegasWithSprites();
   const selfIndex = Math.max(spritedMegas.findIndex((m) => m.slug === mega.slug), 0);
   const relatedPool = spritedMegas.filter((m) => m.slug !== mega.slug);
   const relatedMegas = Array.from(

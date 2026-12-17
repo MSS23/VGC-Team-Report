@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import nacl from "tweetnacl";
 
+vi.mock("@/lib/security/api-guard", () => ({ apiGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 vi.mock("@/lib/linear", () => ({ linearFetch: vi.fn() }));
 
+import { apiGuard } from "@/lib/security/api-guard";
 import { getDb } from "@/lib/db";
 import { linearFetch } from "@/lib/linear";
 import { POST } from "../route";
@@ -17,14 +19,17 @@ const otherKeys = nacl.sign.keyPair.fromSeed(new Uint8Array(32).fill(9));
 const realVerify = nacl.sign.detached.verify;
 
 const toHex = (b: Uint8Array) => Buffer.from(b).toString("hex");
-const TIMESTAMP = "1700000000";
+/** Discord sends x-signature-timestamp in Unix SECONDS. */
+const nowTimestamp = () => String(Math.floor(Date.now() / 1000));
+/** A long-expired timestamp — what a captured-and-replayed request carries. */
+const STALE_TIMESTAMP = "1700000000";
 
 function signedRequest(
   body: unknown,
   opts: { secretKey?: Uint8Array; timestamp?: string; sendBody?: string; signTimestamp?: string } = {},
 ) {
   const raw = JSON.stringify(body);
-  const timestamp = opts.timestamp ?? TIMESTAMP;
+  const timestamp = opts.timestamp ?? nowTimestamp();
   const signed = new TextEncoder().encode((opts.signTimestamp ?? timestamp) + raw);
   const signature = nacl.sign.detached(signed, opts.secretKey ?? testKeys.secretKey);
   return new Request("https://x.test/api/discord", {
@@ -52,6 +57,8 @@ let verifySpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.mocked(getDb).mockReset();
   vi.mocked(linearFetch).mockReset();
+  vi.mocked(apiGuard).mockReset();
+  vi.mocked(apiGuard).mockResolvedValue(null);
   vi.stubEnv("DISCORD_ADMIN_USER_IDS", "");
   vi.stubEnv("DISCORD_ADMIN_ROLE_IDS", "");
   vi.stubEnv("LINEAR_TEAM_ID", "team_test");
@@ -76,7 +83,7 @@ describe("POST /api/discord — signature verification", () => {
   it("returns 401 Missing signature when the signature header is absent", async () => {
     const res = await POST(new Request("https://x.test/api/discord", {
       method: "POST",
-      headers: { "x-signature-timestamp": TIMESTAMP },
+      headers: { "x-signature-timestamp": nowTimestamp() },
       body: JSON.stringify({ type: 1 }),
     }) as never);
     expect(res.status).toBe(401);
@@ -115,7 +122,7 @@ describe("POST /api/discord — signature verification", () => {
     // Documents current behaviour: nacl throws "bad signature size" and the route does not catch it.
     const req = new Request("https://x.test/api/discord", {
       method: "POST",
-      headers: { "x-signature-ed25519": "abcd", "x-signature-timestamp": TIMESTAMP },
+      headers: { "x-signature-ed25519": "abcd", "x-signature-timestamp": nowTimestamp() },
       body: JSON.stringify({ type: 1 }),
     }) as never;
     await expect(POST(req)).rejects.toThrow("bad signature size");
@@ -124,6 +131,79 @@ describe("POST /api/discord — signature verification", () => {
   it("answers any non-command interaction type with PONG", async () => {
     const res = await POST(signedRequest({ type: 3 }));
     await expect(res.json()).resolves.toEqual({ type: 1 });
+  });
+});
+
+describe("POST /api/discord — replay protection (signed interaction replayed forever)", () => {
+  // Bug: the route verified the Ed25519 signature but never checked the signed
+  // x-signature-timestamp, so a captured-and-signed approve/reject stayed valid
+  // indefinitely and could be replayed to keep moving Linear issues.
+  it("does not act on a replayed approve: a validly-signed but stale interaction never reaches Linear", async () => {
+    vi.stubEnv("DISCORD_ADMIN_USER_IDS", "222");
+    const res = await POST(signedRequest(
+      command("approve", [{ name: "issue", value: "VGC-10" }], { member: { user: { id: "222" }, roles: [] } }),
+      { timestamp: STALE_TIMESTAMP },
+    ));
+    expect(res.status).toBe(401);
+    await expect(res.json()).resolves.toEqual({ error: "Stale signature" });
+    expect(linearFetch).not.toHaveBeenCalled();
+  });
+
+  it("drops a stale reject the same way, without commenting on the issue", async () => {
+    vi.stubEnv("DISCORD_ADMIN_USER_IDS", "333");
+    const res = await POST(signedRequest(
+      command("reject", [{ name: "issue", value: "VGC-10" }, { name: "reason", value: "dupe" }], { user: { id: "333" } }),
+      { timestamp: STALE_TIMESTAMP },
+    ));
+    expect(res.status).toBe(401);
+    expect(linearFetch).not.toHaveBeenCalled();
+  });
+
+  it("drops a stale read-only command too, without querying the database", async () => {
+    const res = await POST(signedRequest(
+      command("summary", [], { member: { user: { id: "999" }, roles: [] } }),
+      { timestamp: STALE_TIMESTAMP },
+    ));
+    expect(res.status).toBe(401);
+    expect(getDb).not.toHaveBeenCalled();
+  });
+
+  it("drops an interaction whose timestamp is not a number", async () => {
+    const res = await POST(signedRequest({ type: 1 }, { timestamp: "not-a-timestamp" }));
+    expect(res.status).toBe(401);
+    await expect(res.json()).resolves.toEqual({ error: "Stale signature" });
+  });
+
+  it("accepts a fresh, validly-signed interaction and still acts on it", async () => {
+    vi.stubEnv("DISCORD_ADMIN_USER_IDS", "222");
+    vi.mocked(linearFetch)
+      .mockResolvedValueOnce(linearJson(TEAM_WITH_ISSUE))
+      .mockResolvedValueOnce(linearJson({ issueUpdate: { issue: { identifier: "VGC-10" } } }));
+
+    const res = await POST(signedRequest(
+      command("approve", [{ name: "issue", value: "VGC-10" }], { member: { user: { id: "222" }, roles: [] } }),
+      { timestamp: nowTimestamp() },
+    ));
+    expect((await res.json()).data.embeds[0].title).toBe("✅ Approved: VGC-10");
+    expect(linearFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("tolerates small clock skew: a timestamp 30s in the future still answers PONG", async () => {
+    const res = await POST(signedRequest({ type: 1 }, { timestamp: String(Math.floor(Date.now() / 1000) + 30) }));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ type: 1 });
+  });
+});
+
+describe("POST /api/discord — rate limiting", () => {
+  it("is rate limited: returns the guard's response without verifying a signature", async () => {
+    vi.mocked(apiGuard).mockResolvedValue(
+      Response.json({ error: "Too many requests. Please try again later." }, { status: 429 }) as never,
+    );
+    const res = await POST(signedRequest({ type: 1 }));
+    expect(res.status).toBe(429);
+    expect(verifySpy).not.toHaveBeenCalled();
+    expect(vi.mocked(apiGuard).mock.calls[0][1]).toEqual({ rateLimit: { key: "discord-interactions", max: 60 } });
   });
 });
 

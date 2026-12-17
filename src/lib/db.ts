@@ -5,9 +5,26 @@ export function getDb(): NeonQueryFunction<false, false> {
   return sql;
 }
 
-/** Run once to create tables and indexes. Each statement is independent so one failure doesn't block others. */
-export async function ensureTable(): Promise<void> {
-  const sql = getDb();
+/**
+ * Run once to create tables and indexes. Each statement is independent so one failure doesn't block others.
+ *
+ * This is the ONLY provisioner: `src/lib/db/migrations/*.sql` are hand-applied
+ * and nothing runs them, so every column that reaches production must also be
+ * here or a fresh database (preview branch, local dev, restored instance) comes
+ * up missing it. VGC-362 audit (14-12-26): every column the migration files add
+ * on net is mirrored below — `shares.is_unlisted` and `creator_profiles.user_id`
+ * — and `shares.species` is deliberately absent. It was added by a since-deleted
+ * migration, then dropped again by drop-species-column.sql under VGC-218: no
+ * read path ever moved to the column, so it was pure write amplification on a
+ * 512MB database. Do not re-add it.
+ * `src/lib/__tests__/ensure-table.test.ts` re-runs that audit on every test run.
+ *
+ * @param client Optional query client. Tests pass a PGlite-backed tagged-template
+ *   adapter so a fixture can derive its schema from this function instead of
+ *   restating it by hand (VGC-396). Production passes nothing and uses Neon.
+ */
+export async function ensureTable(client?: NeonQueryFunction<false, false>): Promise<void> {
+  const sql = client ?? getDb();
   const run = async (query: ReturnType<typeof sql>) => {
     try { await query; } catch (e: unknown) { console.warn("Migration statement skipped:", e); }
   };

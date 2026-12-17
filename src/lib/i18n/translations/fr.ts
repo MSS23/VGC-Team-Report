@@ -18,12 +18,12 @@ const fr: TranslationKeys = {
   appSubtitle: "Construisez, partagez et explorez des rapports d'equipe Pokemon competitif",
   appMission:
     "Bien plus qu'un visualiseur de paste : transformez n'importe quelle equipe en rapport structure avec calculs de degats, paliers de vitesse et plans de matchup, pour que chacun comprenne son fonctionnement et apprenne a la jouer.",
-  appInputHint: "Collez un export Showdown ou une URL PokePaste pour commencer",
+  appInputHint: "Collez un export Showdown ou une URL PokePaste ou PokeBin pour commencer",
 
   fetchAndAnalyze: "Recuperer et analyser",
   analyzeTeam: "Analyser l'equipe",
   fetching: "Chargement...",
-  invalidFormat: "Format invalide. Collez un export d'equipe Showdown ou une URL PokePaste.",
+  invalidFormat: "Format invalide. Collez un export d'equipe Showdown ou une URL PokePaste ou PokeBin.",
   pokePaste: "PokePaste",
   builtBy: "Cree par",
   privacy: "Confidentialite",
@@ -90,7 +90,7 @@ const fr: TranslationKeys = {
   addOpponentHint: "Ajoutez une equipe adverse ci-dessous pour commencer.",
   addMatchupPlan: "Ajouter un plan de matchup",
   opponentLabelPlaceholder: 'Label adverse (ex. "Tour 1 - Equipe Soleil")',
-  pasteOpponentPlaceholder: "Collez l'equipe adverse Showdown ou une URL pokepast.es...",
+  pasteOpponentPlaceholder: "Collez l'equipe adverse Showdown ou une URL pokepast.es ou pokebin.com...",
   addPlan: "Ajouter le plan",
 
   prev: "Prec",
@@ -145,6 +145,9 @@ const fr: TranslationKeys = {
 
 
   copyRentalCode: "Copier le code de location",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "Supprimer",
   opponentTeam: "Equipe adverse",
@@ -190,7 +193,7 @@ const fr: TranslationKeys = {
   clearSelection: "Effacer la selection",
 
 
-  fetchPokePasteToContinue: "Recuperez le PokePaste pour continuer",
+  fetchPokePasteToContinue: "Recuperez l'equipe du lien pour continuer",
   pokemonDetected: "Pokemon detectes",
   pasteTeamToContinue: "Collez une equipe pour continuer",
   autoDetected: "Auto-detecte",
@@ -276,6 +279,53 @@ const fr: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "Pokémon",
+  highlightTypeColumn: "Mettre en surbrillance la colonne {type}",
+  legendNeutral: "Neutre",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "Profil offensif",
+  offensiveCoverageDesc: "La meilleure couverture de chaque Pokémon contre chaque type, d'après ses capacités.",
+  offensiveDescSuperEffective: "= super efficace,",
+  offensiveDescDoubleSe: "= double efficacité.",
+  noSeCoverage: "aucune couverture super efficace",
+  hitSeCount: "{count} frappent super efficacement",
+  teamSeCoverageRow: "Éq. SE",
+  legendDoubleSe: "Double efficacité",
+  legendSuperEffective: "Super efficace",
+  legendNotVeryEffective: "Peu efficace",
+  legendNoEffect: "Aucun effet",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "Profil défensif",
+  defensiveCoverageDesc: "Comment chaque Pokémon encaisse les attaques reçues. Attention aux",
+  defensiveDescDoubleWeak: "faiblesses doubles.",
+  weakCountBadge: "{count} faibles",
+  resistCountBadge: "{count} résistent",
+  teamWeakRow: "Éq. faibles",
+  legendDoubleWeak: "Double faiblesse",
+  legendWeak: "Faible",
+  legendResist: "Résiste",
+  legendDoubleResist: "Double résistance",
+  legendImmune: "Immunisé",
+
+  // Comment section (VGC-361)
+  comments: "Commentaires",
+  displayNameLabel: "Nom affiché (optionnel)",
+  commentLabel: "Commentaire",
+  commentPlaceholder: "Partagez votre avis sur cette équipe...",
+  postComment: "Publier le commentaire",
+  postingComment: "Publication...",
+  commentPosted: "Commentaire publié !",
+  commentPostFailed: "Échec de la publication du commentaire",
+  noComments: "Aucun commentaire pour le moment. Soyez le premier !",
+  loadMoreComments: "Charger plus de commentaires",
+  deleteComment: "Supprimer le commentaire de {name}",
+  flagComment: "Signaler le commentaire de {name}",
+  flagThisComment: "Signaler ce commentaire",
+  flag: "Signaler",
 };
 
 export default fr;

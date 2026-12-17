@@ -130,9 +130,23 @@ describe("postDiscordWebhook", () => {
 describe("postEmbedToWebhook", () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
+    // postEmbedToWebhook is the only export here that reads process.env
+    // directly, so these must be cleared BEFORE each test, not just after.
+    // Clearing only in afterEach left the first test reading whatever the
+    // host environment happened to export: CI has no DISCORD_BUILDS_WEBHOOK
+    // so it passed there, while any environment that does set it (the swarm
+    // container, or a dev with it in .env.local) saw the webhook resolve and
+    // fetch get called, failing "skips silently when the env var is unset".
+    delete process.env.DISCORD_BUILDS_WEBHOOK;
+    delete process.env.DISCORD_WEBHOOKS_DISABLED;
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    // Clear BEFORE each case, not only after. The swarm container injects a
+    // real DISCORD_BUILDS_WEBHOOK, so the "env var is unset" case inherited it
+    // from the ambient environment and sent a request instead of skipping.
+    delete process.env.DISCORD_BUILDS_WEBHOOK;
+    delete process.env.DISCORD_WEBHOOKS_DISABLED;
   });
   afterEach(() => {
     vi.unstubAllGlobals();

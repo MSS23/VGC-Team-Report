@@ -14,10 +14,12 @@ import { PasteInput } from "@/components/input/PasteInput";
 const TeamReport = dynamic(() => import("@/components/report/TeamReport").then(m => ({ default: m.TeamReport })), {
   loading: () => <div className="animate-pulse bg-surface-alt rounded-xl h-64 max-w-5xl mx-auto" />,
 });
+const TeamPhotoImport = dynamic(() => import("@/components/input/TeamPhotoImport").then(m => ({ default: m.TeamPhotoImport })));
 const TeamCardCTA = dynamic(() => import("@/components/report/TeamCardCTA").then(m => ({ default: m.TeamCardCTA })));
 const TournamentMode = dynamic(() => import("@/components/report/TournamentMode").then(m => ({ default: m.TournamentMode })));
 const SlideNavControls = dynamic(() => import("@/components/report/SlideNavControls").then(m => ({ default: m.SlideNavControls })));
 import { isChampionsFormat } from "@/lib/data/tags";
+import { isPhotoImportEnabled } from "@/lib/feature-flags";
 import { WalkthroughOverlay } from "@/components/ui/WalkthroughOverlay";
 import { ShortcutHintOverlay } from "@/components/ui/ShortcutHintOverlay";
 import { ShareViewCTA } from "@/components/ui/ShareViewCTA";
@@ -452,6 +454,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
           title,
           author: creatorName || undefined,
         });
+        posthog?.capture("report_exported", { format: `pokepaste_${mode}` });
         try {
           await navigator.clipboard.writeText(url);
         } catch {
@@ -466,7 +469,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
         setPokepasteCreating(null);
       }
     },
-    [analysis, tournamentName, teamName, creatorName, pokepasteCreating],
+    [analysis, tournamentName, teamName, creatorName, pokepasteCreating, posthog],
   );
 
   const handleExportPdf = useCallback((mode: ExportMode = "all-slides") => {
@@ -507,6 +510,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
             const stem = tournamentName || teamName || "vgc-team";
             const suffix = mode === "tournament-stats" ? "team-sheet-stats" : "team-sheet-evs";
             await exportAsImage(container, `${stem}-${suffix}`);
+            posthog?.capture("report_exported", { format: mode });
           }
         } catch (err) {
           console.error("Failed to export tournament sheet as PNG", err);
@@ -515,6 +519,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
         }
       } else {
         window.print();
+        posthog?.capture("report_exported", { format: "print" });
         if (!cancelled) setIsPdfPrinting(false);
       }
     };
@@ -550,7 +555,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
     };
     requestAnimationFrame(waitForContent);
     return () => { cancelled = true; };
-  }, [isPdfPrinting, exportMode, tournamentName, teamName]);
+  }, [isPdfPrinting, exportMode, tournamentName, teamName, posthog]);
 
   const versionDiffContextValue = useMemo(() => ({
     diff: versionDiff,
@@ -776,6 +781,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
           onTemplateSelect={setPendingTemplateId}
         />
         <LimitlessImport onImport={importTeam} />
+        {isPhotoImportEnabled() && <TeamPhotoImport onImport={handleUpdatePaste} />}
       </main>
     );
   }

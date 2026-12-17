@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
+import { removeStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 export function BrowserPushSettings() {
   const { userId } = useAuth();
@@ -52,20 +53,21 @@ export function BrowserPushSettings() {
           if (!response.ok) throw new Error("Could not disable notifications. Please try again.");
           await subscription.unsubscribe();
         }
-        localStorage.removeItem("vgc-push-owner"); setEnabled(false); setMessage("Browser notifications disabled on this device.");
+        removeStorage(STORAGE_KEYS.pushOwner); setEnabled(false); setMessage("Browser notifications disabled on this device.");
       } else {
         if (!publicKey) throw new Error("Browser notifications are not available yet.");
         if (subscription) await subscription.unsubscribe();
         // If device storage is blocked, fail before enabling a subscription
-        // that could not be detached when the account signs out.
-        localStorage.setItem("vgc-push-owner", userId!);
+        // that could not be detached when the account signs out. The helper
+        // swallows the SecurityError, so branch on its false return.
+        if (!writeStorage(STORAGE_KEYS.pushOwner, userId!)) throw new Error("This browser is blocking site storage, which browser notifications need. Allow site data for this site and try again.");
         const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
         try {
           subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
           const response = await fetch("/api/user/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
           if (!response.ok) { const data = await response.json(); throw new Error(data.error ?? "Could not enable notifications."); }
           setEnabled(true); setMessage("Browser notifications enabled on this device.");
-        } catch (error) { await subscription?.unsubscribe(); localStorage.removeItem("vgc-push-owner"); throw error; }
+        } catch (error) { await subscription?.unsubscribe(); removeStorage(STORAGE_KEYS.pushOwner); throw error; }
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update browser notifications."); }
     finally { setBusy(false); }

@@ -1,6 +1,6 @@
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { getDb } from "@/lib/db";
-import { sendEmail, escapeHtml } from "@/lib/email";
+import { sendEmail, escapeHtml, type EmailResult } from "@/lib/email";
 import { clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
@@ -388,9 +388,12 @@ export async function GET(request: Request) {
   const EMAIL_BATCH = 15;
   for (let i = 0; i < emailJobs.length; i += EMAIL_BATCH) {
     const chunk = emailJobs.slice(i, i + EMAIL_BATCH);
-    const results = await Promise.all(chunk.map((job) => sendEmail(job).catch(() => null)));
+    const results = await Promise.all(
+      // A throw out of sendEmail is a network failure, i.e. transient.
+      chunk.map((job) => sendEmail(job).catch((): EmailResult => ({ ok: false, reason: "upstream" }))),
+    );
     for (const r of results) {
-      if (r !== null) sent++;
+      if (r.ok) sent++;
       else errors++;
     }
   }

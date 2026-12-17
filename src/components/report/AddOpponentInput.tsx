@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import { Button } from "@/components/ui/Button";
-import { isPokePasteUrl, fetchPokePaste } from "@/lib/utils/pokepaste";
+import { parseTeamLink, fetchTeamLink } from "@/lib/utils/team-links";
 import { useTranslation } from "@/lib/i18n";
 import { ARCHETYPES } from "@/lib/data/tags";
 
@@ -34,7 +34,8 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  const isUrl = isPokePasteUrl(paste);
+  const link = parseTeamLink(paste);
+  const isUrl = link !== null;
 
   const parsedResult = useMemo(() => {
     if (!paste.trim() || isUrl) return null;
@@ -52,7 +53,7 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
     setIsFetching(true);
     setFetchError(null);
     try {
-      const result = await fetchPokePaste(paste);
+      const result = await fetchTeamLink(paste);
       setPaste(result.paste);
       // Always update label to match the newly fetched paste
       if (result.title) {
@@ -62,7 +63,7 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
         if (parsed.teamName) setLabel(parsed.teamName);
       }
     } catch (err) {
-      setFetchError(err instanceof Error ? err.message : "Failed to fetch PokéPaste");
+      setFetchError(err instanceof Error ? err.message : "Failed to fetch the team link");
     } finally {
       setIsFetching(false);
     }
@@ -115,9 +116,9 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
             className="w-full h-36 sm:h-40 p-4 bg-surface border border-border rounded-xl text-sm font-mono text-text-primary placeholder:text-text-tertiary resize-none focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
             spellCheck={false}
           />
-          {isUrl && (
+          {link && (
             <div className="absolute top-2 right-2 px-2 py-0.5 bg-accent-surface text-accent text-[10px] font-semibold rounded-md uppercase tracking-wide">
-              PokéPaste URL
+              {link.kind === "pokebin" ? "PokeBin" : "PokéPaste"} URL
             </div>
           )}
         </div>

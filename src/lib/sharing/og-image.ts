@@ -2,7 +2,7 @@ import { put, del } from "@vercel/blob";
 import { after } from "next/server";
 import { z } from "zod";
 import { cacheGet, cacheSet, cacheDel, cacheSetIfAbsent } from "@/lib/cache";
-import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
+import { renderTeamGraphic, WIDE_GRAPHIC_SIZE } from "@/lib/sharing/team-graphic-image";
 
 /**
  * Pre-rendered og:image cards for shared reports.
@@ -22,7 +22,7 @@ import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
 
 /** The card reuses the downloadable "wide" team graphic. */
 export const OG_IMAGE_STYLE = "wide";
-export const OG_IMAGE_SIZE = { width: 1200, height: 400 } as const;
+export const OG_IMAGE_SIZE = WIDE_GRAPHIC_SIZE;
 
 // shortcut: the Redis entry expires after 90 days; the next save or share-page
 // view re-renders it. Move to a DB column if the card ever needs to be permanent.
@@ -39,9 +39,13 @@ export function ogImageEnabled(): boolean {
   return !!process.env.BLOB_READ_WRITE_TOKEN;
 }
 
-/** FNV-1a over the fields renderTeamGraphic draws, so equal cards hash equal. */
+/**
+ * FNV-1a over the fields renderTeamGraphic draws, so equal cards hash equal.
+ * The size is included so cards stored at an older size re-render (VGC-416).
+ */
 export function ogCardFingerprint(data: Record<string, unknown>): string {
   const input = JSON.stringify([
+    OG_IMAGE_SIZE,
     data.paste ?? "",
     data.tournamentName ?? "",
     data.placement ?? "",
@@ -78,6 +82,39 @@ export async function removeShareOgImage(shareId: string): Promise<void> {
     console.error("og image delete failed:", err);
   }
   await cacheDel(cardKey(shareId));
+}
+
+/** og:image Blob deletes run in small parallel batches, not 500 at a time. */
+const OG_REMOVE_CONCURRENCY = 10;
+
+/**
+ * Remove the cards for many shares at once — the shape every bulk delete path
+ * needs (the cleanup cron, account deletion).
+ *
+ * Deliberately resilient: a Blob or Upstash outage must never throw out of a
+ * caller that has ALREADY committed its database deletes, or the run aborts
+ * half-done and the rows are gone with no second chance to find the blobs.
+ * Failures are counted and logged rather than swallowed, so a bad run is
+ * visible in the response and the logs instead of silent.
+ */
+export async function removeShareOgImages(
+  shareIds: string[],
+): Promise<{ purged: number; failed: number }> {
+  let purged = 0;
+  let failed = 0;
+  for (let i = 0; i < shareIds.length; i += OG_REMOVE_CONCURRENCY) {
+    const batch = shareIds.slice(i, i + OG_REMOVE_CONCURRENCY);
+    const results = await Promise.allSettled(batch.map((id) => removeShareOgImage(id)));
+    results.forEach((result, j) => {
+      if (result.status === "fulfilled") {
+        purged++;
+      } else {
+        failed++;
+        console.error(`og:image removal failed for share ${batch[j]}:`, result.reason);
+      }
+    });
+  }
+  return { purged, failed };
 }
 
 /**

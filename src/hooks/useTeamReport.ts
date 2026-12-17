@@ -53,24 +53,20 @@ function evictStoredDraft() {
  *    before publish tracking was reliable ⇒ can't be trusted as unpublished)
  */
 export function readRestorableDraft(now = Date.now()): string | null {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored || !stored.trim()) return null;
-    const source = localStorage.getItem(STORAGE_SOURCE_KEY);
-    const published = localStorage.getItem(STORAGE_PUBLISHED_KEY);
-    const savedAt = Number(localStorage.getItem(STORAGE_SAVED_AT_KEY));
-    const isRestorable =
-      source === "user" &&
-      stored !== published &&
-      Number.isFinite(savedAt) &&
-      savedAt > 0 &&
-      now - savedAt < DRAFT_TTL_MS;
-    if (isRestorable) return stored;
-    evictStoredDraft();
-    return null;
-  } catch {
-    return null;
-  }
+  const stored = readStorage(STORAGE_KEY);
+  if (!stored || !stored.trim()) return null;
+  const source = readStorage(STORAGE_SOURCE_KEY);
+  const published = readStorage(STORAGE_PUBLISHED_KEY);
+  const savedAt = Number(readStorage(STORAGE_SAVED_AT_KEY));
+  const isRestorable =
+    source === "user" &&
+    stored !== published &&
+    Number.isFinite(savedAt) &&
+    savedAt > 0 &&
+    now - savedAt < DRAFT_TTL_MS;
+  if (isRestorable) return stored;
+  evictStoredDraft();
+  return null;
 }
 
 export type ViewMode = "simple" | "advanced";

@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-const DISMISS_KEY = "vgc-install-dismissed";
 const DISMISS_COOLDOWN = 14 * 24 * 60 * 60 * 1000; // 14 days
 
 export function InstallPrompt() {
@@ -17,7 +17,7 @@ export function InstallPrompt() {
 
   useEffect(() => {
     // Don't show if already dismissed recently
-    const dismissedAt = localStorage.getItem(DISMISS_KEY);
+    const dismissedAt = readStorage(STORAGE_KEYS.installDismissed);
     if (dismissedAt && Date.now() - Number(dismissedAt) < DISMISS_COOLDOWN) return;
 
     // Don't show if already installed
@@ -94,7 +94,7 @@ export function InstallPrompt() {
     setDismissed(true);
     setDeferredPrompt(null);
     setShowIOSPrompt(false);
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    writeStorage(STORAGE_KEYS.installDismissed, String(Date.now()));
   }, []);
 
   const handleInstall = useCallback(async () => {

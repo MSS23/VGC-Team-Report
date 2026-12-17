@@ -18,12 +18,12 @@ const ko: TranslationKeys = {
   appSubtitle: "경쟁 포켓몬 팀 리포트를 제작, 공유, 탐색하세요",
   appMission:
     "단순한 페이스트 뷰어가 아닙니다. 어떤 팀이든 데미지 계산, 스피드 티어, 매치업 플랜을 갖춘 체계적인 리포트로 만들어 누구나 구성을 이해하고 직접 운영하는 법을 배울 수 있습니다.",
-  appInputHint: "Showdown 내보내기 또는 PokePaste URL을 붙여넣어 시작하세요",
+  appInputHint: "Showdown 내보내기 또는 PokePaste / PokeBin URL을 붙여넣어 시작하세요",
 
   fetchAndAnalyze: "가져오기 및 분석",
   analyzeTeam: "팀 분석",
   fetching: "가져오는 중...",
-  invalidFormat: "잘못된 형식입니다. Showdown 팀 내보내기 또는 PokePaste URL을 붙여넣으세요.",
+  invalidFormat: "잘못된 형식입니다. Showdown 팀 내보내기 또는 PokePaste / PokeBin URL을 붙여넣으세요.",
   pokePaste: "PokePaste",
   builtBy: "제작자",
   privacy: "개인정보",
@@ -90,7 +90,7 @@ const ko: TranslationKeys = {
   addOpponentHint: "아래에 상대 팀을 추가하여 시작하세요.",
   addMatchupPlan: "매치업 플랜 추가",
   opponentLabelPlaceholder: '상대 라벨 (예: "1라운드 - 해파팀")',
-  pasteOpponentPlaceholder: "상대의 Showdown 팀 또는 pokepast.es URL을 붙여넣기...",
+  pasteOpponentPlaceholder: "상대의 Showdown 팀 또는 pokepast.es / pokebin.com URL을 붙여넣기...",
   addPlan: "플랜 추가",
 
   prev: "이전",
@@ -145,6 +145,9 @@ const ko: TranslationKeys = {
 
 
   copyRentalCode: "렌탈 코드 복사",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "삭제",
   opponentTeam: "상대 팀",
@@ -190,7 +193,7 @@ const ko: TranslationKeys = {
   clearSelection: "선택 해제",
 
 
-  fetchPokePasteToContinue: "PokePaste를 가져와서 계속",
+  fetchPokePasteToContinue: "링크의 팀을 가져와서 계속",
   pokemonDetected: "포켓몬 감지됨",
   pasteTeamToContinue: "팀을 붙여넣어서 계속",
   autoDetected: "자동 감지",
@@ -276,6 +279,53 @@ const ko: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "포켓몬",
+  highlightTypeColumn: "{type} 열 강조",
+  legendNeutral: "보통",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "공격 프로필",
+  offensiveCoverageDesc: "각 포켓몬이 가진 기술을 기준으로 모든 타입에 대한 최고 타점을 보여 줍니다.",
+  offensiveDescSuperEffective: "= 효과가 굉장함,",
+  offensiveDescDoubleSe: "= 4배 효과.",
+  noSeCoverage: "효과가 굉장한 기술 없음",
+  hitSeCount: "{count}마리가 효과 굉장함",
+  teamSeCoverageRow: "팀 굉장함",
+  legendDoubleSe: "4배 효과",
+  legendSuperEffective: "효과가 굉장함",
+  legendNotVeryEffective: "효과가 별로임",
+  legendNoEffect: "효과 없음",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "방어 프로필",
+  defensiveCoverageDesc: "각 포켓몬이 받는 공격을 어떻게 버티는지 보여 줍니다.",
+  defensiveDescDoubleWeak: "4배 약점에 주의하세요.",
+  weakCountBadge: "{count}마리 약점",
+  resistCountBadge: "{count}마리 반감",
+  teamWeakRow: "팀 약점",
+  legendDoubleWeak: "4배 약점",
+  legendWeak: "약점",
+  legendResist: "반감",
+  legendDoubleResist: "4배 반감",
+  legendImmune: "무효",
+
+  // Comment section (VGC-361)
+  comments: "댓글",
+  displayNameLabel: "표시 이름 (선택)",
+  commentLabel: "댓글",
+  commentPlaceholder: "이 팀에 대한 생각을 남겨 주세요...",
+  postComment: "댓글 작성",
+  postingComment: "작성 중...",
+  commentPosted: "댓글을 작성했습니다!",
+  commentPostFailed: "댓글을 작성할 수 없습니다",
+  noComments: "아직 댓글이 없습니다. 첫 댓글을 남겨 보세요!",
+  loadMoreComments: "댓글 더 보기",
+  deleteComment: "{name}의 댓글 삭제",
+  flagComment: "{name}의 댓글 신고",
+  flagThisComment: "이 댓글 신고",
+  flag: "신고",
 };
 
 export default ko;

@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  SESSION_STORAGE_KEYS,
   STORAGE_KEYS,
   STORAGE_KEY_BUILDERS,
+  isStorageAvailable,
+  readSessionStorage,
+  readSessionStorageJSON,
   readStorage,
   readStorageJSON,
+  removeSessionStorage,
   removeStorage,
+  writeSessionStorage,
+  writeSessionStorageJSON,
   writeStorage,
   writeStorageJSON,
 } from "@/lib/utils/safe-storage";
@@ -13,6 +20,7 @@ import {
 afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 function blockStorage() {
@@ -38,6 +46,34 @@ describe("safe-storage strings", () => {
     expect(writeStorage("k", "v")).toBe(false);
     expect(removeStorage("k")).toBe(false);
   });
+
+  it("reports whether storage can be reached at all", () => {
+    expect(isStorageAvailable()).toBe(true);
+    blockStorage();
+    expect(isStorageAvailable()).toBe(false);
+  });
+});
+
+describe("safe-storage sessionStorage", () => {
+  it("round-trips, removes, and parses JSON per tab", () => {
+    expect(writeSessionStorage("k", "v")).toBe(true);
+    expect(readSessionStorage("k")).toBe("v");
+    expect(removeSessionStorage("k")).toBe(true);
+    expect(readSessionStorage("k")).toBeNull();
+    expect(writeSessionStorageJSON("j", { a: 1 })).toBe(true);
+    expect(sessionStorage.getItem("j")).toBe('{"a":1}');
+    expect(readSessionStorageJSON("j", null)).toEqual({ a: 1 });
+  });
+
+  it("swallows blocked storage and falls back", () => {
+    const fallback = { a: 0 };
+    blockStorage();
+    expect(readSessionStorage("k")).toBeNull();
+    expect(writeSessionStorage("k", "v")).toBe(false);
+    expect(removeSessionStorage("k")).toBe(false);
+    expect(readSessionStorageJSON("j", fallback)).toBe(fallback);
+    expect(writeSessionStorageJSON("j", { a: 1 })).toBe(false);
+  });
 });
 
 describe("safe-storage JSON", () => {
@@ -55,6 +91,27 @@ describe("safe-storage JSON", () => {
     expect(readStorageJSON("bad", fallback)).toBe(fallback);
     blockStorage();
     expect(readStorageJSON("bad", fallback)).toBe(fallback);
+  });
+
+  // Regression: a stored literal `"null"` parsed to null and was returned as a
+  // `T`, so the signature lied and callers that read a field off the result
+  // (useTeamMeta's `meta.roles`) threw "cannot read properties of null" during
+  // render. A stored `"null"` must read as absent, never as a present value.
+  it("treats a stored \"null\" as absent, not as a value typed T", () => {
+    const fallback = { roles: {}, summary: "" };
+    localStorage.setItem("nullish", "null");
+    const result = readStorageJSON("nullish", fallback);
+    expect(result).toBe(fallback);
+    expect(result).not.toBeNull();
+    // What the crashing caller actually does with the result.
+    expect(result.roles).toEqual({});
+  });
+
+  it("keeps falsy-but-real stored values instead of falling back", () => {
+    localStorage.setItem("zero", "0");
+    expect(readStorageJSON<number>("zero", 7)).toBe(0);
+    localStorage.setItem("false", "false");
+    expect(readStorageJSON<boolean>("false", true)).toBe(false);
   });
 
   it("writes the same string as the inline JSON.stringify call", () => {
@@ -93,14 +150,25 @@ describe("storage key strings", () => {
         "reportLang": "vgc-report-lang",
         "sessionId": "vgc-session-id",
         "shareTokens": "vgc-share-tokens",
+        "signUpTracked": "vgc-sign-up-tracked",
         "swipeHintSeen": "vgc-swipe-hint-seen",
         "teamPaste": "vgc-team-paste-v2",
         "teamPastePublished": "vgc-team-paste-published-v2",
         "teamPasteSavedAt": "vgc-team-paste-saved-at-v2",
         "teamPasteSource": "vgc-team-paste-source-v2",
+        "utmAttribution": "vgc-utm-attribution",
         "visited": "vgc-visited",
         "walkthroughSeen": "vgc-walkthrough-seen",
         "whatsNewSeen": "vgc-whats-new-v10",
+      }
+    `);
+  });
+
+  it("match the inline sessionStorage keys exactly", () => {
+    expect(SESSION_STORAGE_KEYS).toMatchInlineSnapshot(`
+      {
+        "chunkReload": "chunk-reload",
+        "spotlight": "vgc-spotlight",
       }
     `);
   });

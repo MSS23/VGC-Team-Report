@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
 import { apiGuard } from "@/lib/security/api-guard";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
+import { STRICT_SHARE_ID_RE } from "@/lib/api/ids";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
@@ -43,6 +44,12 @@ export async function GET(request: Request) {
 
   if (!shareId) {
     return NextResponse.json({ error: "Missing id" }, { status: 400 });
+  }
+  // Share ids are exactly what generateAlphanumericId(8) produces, so anything
+  // else can never name a report: reject it with the shared pattern instead of
+  // handing it to the database (CLAUDE.md — `src/lib/api/ids.ts` is the source).
+  if (!STRICT_SHARE_ID_RE.test(shareId)) {
+    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   }
 
   // ── Visibility gate ───────────────────────────────────────────

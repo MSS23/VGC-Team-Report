@@ -1,0 +1,266 @@
+[
+  {
+    "identifier": "VGC-354",
+    "title": "[P1 Security] Patch next past GHSA-f3mh",
+    "verdict": "STALE-CLOSE",
+    "files_likely_to_change": [],
+    "scope_estimate": "none",
+    "priority": "P1",
+    "why": "next@16.4.6 is installed and declared; GHSA-f3mh affects 16.0.0-16.4.4. Fresh npm audit returns 18 advisories with `next` absent entirely. Shipped by de9539c. Edge routes also down from 6 to 4 (cc951d2).",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-362",
+    "title": "shares.species missing from ensureTable()",
+    "verdict": "STALE-CLOSE",
+    "files_likely_to_change": [],
+    "scope_estimate": "none",
+    "priority": "P3",
+    "why": "VGC-218 is Done and src/lib/db/migrations/drop-species-column.sql deliberately drops the write-only column. The share INSERT at src/app/api/share/route.ts:516 does not write species, so ensureTable() is correct as-is. Residual (optional XS, not this ticket): share-flow.test.ts still creates/asserts the dropped column.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-355",
+    "title": "Clerk webhook answers a permanent misconfiguration with a retryable 500",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/lib/email.ts",
+      "src/app/api/webhooks/clerk/route.ts",
+      "src/app/api/webhooks/clerk/__tests__/route.test.ts",
+      "src/app/api/cron/weekly-digest/route.ts",
+      "src/app/api/cron/weekly-digest/__tests__/route.test.ts"
+    ],
+    "scope_estimate": "S-M",
+    "priority": "P2",
+    "why": "src/lib/email.ts:41 returns null for a permanently missing RESEND_API_KEY and :68 returns null for a transient Resend error; src/app/api/webhooks/clerk/route.ts:97-102 treats both as a retryable 500 and releases the dedupe key, giving an infinite retry loop on misconfiguration. Fix with a discriminated result. weekly-digest route+test are listed because they consume sendEmail (route.ts:391) and a return-shape change reaches them; a narrower fix that only guards in the Clerk route would not, but list the superset for disjointness. MERGE WITH VGC-357 (same file).",
+    "needs_test": true
+  },
+  {
+    "identifier": "VGC-357",
+    "title": "Clerk webhook logs a registered user's email address",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/app/api/webhooks/clerk/route.ts"
+    ],
+    "scope_estimate": "XS",
+    "priority": "P3",
+    "why": "src/app/api/webhooks/clerk/route.ts:100 logs primaryEmail.email_address; data.id is already used for the same purpose at :88. One-line change. MUST be assigned to the same agent as VGC-355 - identical file.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-356",
+    "title": "Private report og:image stays publicly fetchable",
+    "verdict": "STALE-CLOSE",
+    "files_likely_to_change": [],
+    "scope_estimate": "none",
+    "priority": "P2",
+    "why": "Both halves shipped. src/app/api/user/reports/[shareId]/route.ts:104 calls removeShareOgImage on the visibility toggle when the report is neither public nor unlisted, and :155 on delete. The 90-day Redis time bomb is fixed at src/lib/sharing/og-image.ts:68-79, which deletes by constructed blobPath(shareId) when the pointer is missing. Guarded by src/lib/sharing/__tests__/og-image.test.ts:74.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-358",
+    "title": "Promote applyPrivateFieldRedaction to one call site",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/lib/sharing/__tests__/redact-readers.test.ts",
+      "src/lib/sharing/redact-paste.ts",
+      "src/app/s/[id]/hero.tsx",
+      "src/lib/sharing/team-graphic-image.tsx",
+      "src/app/api/share/[id]/fork/route.ts"
+    ],
+    "scope_estimate": "S",
+    "priority": "P2",
+    "why": "Re-scoped. The leak is fixed (fork/route.ts:88 redacts) and the helper already lives at src/lib/sharing/redact-paste.ts:114, imported by both API readers. Remaining work: two readers use the low-level normalizePrivateFields+redactPasteFields pair instead (src/app/s/[id]/hero.tsx:82-83, src/lib/sharing/team-graphic-image.tsx:91-94) and the enumerating guard test the ticket asks for does not exist. All four readers DO redact, so there is no live leak. CONFLICTS with VGC-345 on fork/route.ts - schedule in Batch 2.",
+    "needs_test": true
+  },
+  {
+    "identifier": "VGC-345",
+    "title": "Collaborators get a redacted fork of a report they can already see in full",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/app/api/share/[id]/fork/route.ts",
+      "src/app/api/share/__tests__/fork-lineage.test.ts"
+    ],
+    "scope_estimate": "S",
+    "priority": "P3",
+    "why": "src/app/api/share/[id]/fork/route.ts:85 computes isSelfFork purely from owner_id === userId, so accepted collaborators receive a redacted fork of data they already see in full. The exact helper needed already exists: isAcceptedCollaborator at src/lib/collaboration-access.ts:25. One extra lookup.",
+    "needs_test": true
+  },
+  {
+    "identifier": "VGC-344",
+    "title": "Type colours duplicated in two places, both failing contrast",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/components/champions/type-colors.ts",
+      "src/app/champions/[pokemon]/MegaLandingContent.tsx",
+      "src/app/champions/ChampionsContent.tsx",
+      "src/components/champions/__tests__/type-colors.a11y.test.ts"
+    ],
+    "scope_estimate": "S",
+    "priority": "P2",
+    "why": "Re-scoped. The duplication IS fixed - both files now import one shared src/components/champions/type-colors.ts. The contrast failure is still live: that map keeps the old hexes (Electric #F8D030, Grass #78C850) and its header declares itself deliberately not the canonical map, while text-white is hardcoded at MegaLandingContent.tsx:107,:217 and ChampionsContent.tsx:232,:260. Affects ~75 SEO landing pages. Mirror the guarded approach in src/lib/utils/type-colors.ts and its a11y test.",
+    "needs_test": true
+  },
+  {
+    "identifier": "VGC-349",
+    "title": "SEO: over-budget titles, stale /tools/ev-to-sp, FAQ markup on wrong page",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/app/tools/ev-to-sp/page.tsx"
+    ],
+    "scope_estimate": "XS",
+    "priority": "P2",
+    "why": "Re-scoped to item #2 only. Item #1 (titles) is fixed: champions/page.tsx:14 is 59 chars with the template and [pokemon]/page.tsx:65 is 58 for the longest name, with :60-64 documenting the fix. Item #3 (FAQ JSON-LD) is fixed: HomePageServer.tsx:12 states it was removed (VGC-317) and JsonLd.tsx:205 now requires items with the fallback deleted. Only item #2 is live: src/app/tools/ev-to-sp/page.tsx:20,:34,:345 still say Reg M-A when M-A/M-B/M-C are live. Do NOT touch public/llms*.txt here - that prose is pinned by sp-docs-drift.test.ts and entangled with VGC-330.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-346",
+    "title": "/blog and /explore/spreads have no sitewide link",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/components/layout/Navbar.tsx",
+      "src/components/layout/PageFooter.tsx",
+      "src/app/explore/spreads/page.tsx",
+      "src/app/explore/spreads/[species]/page.tsx",
+      "src/components/explore/ExploreContent.tsx",
+      "src/app/sitemap.ts",
+      "src/app/explore/spreads/__tests__/spreads-index.test.ts"
+    ],
+    "scope_estimate": "M",
+    "priority": "P2",
+    "why": "Confirmed live on all three counts: zero `blog` matches in Navbar.tsx or PageFooter.tsx (footer carries only /feedback at :37); no /explore/spreads index page (only [species]/); ExploreContent.tsx has zero `spreads` references. Both surfaces are reachable only from sitemap.ts:64. Needs a new index route, so M not S. Breadcrumbs in [species]/page.tsx currently point at /explore and should point at the new index.",
+    "needs_test": true
+  },
+  {
+    "identifier": "VGC-353",
+    "title": "SpeedTierChart has no test harness",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/components/report/__tests__/SpeedTierChart.test.tsx"
+    ],
+    "scope_estimate": "XS",
+    "priority": "P3",
+    "why": "Re-scoped. The harness now EXISTS (jsdom + createRoot, 4 Mega-ability tests), so the stated blocker is gone. What is missing is the Trick Room position-shift regression: no `Trick` match in the test file, and trickRoom is covered only in src/lib/analysis/__tests__/stat-calculator.test.ts. Append the three cases the ticket names to the existing file. Single file, no source change.",
+    "needs_test": true
+  },
+  {
+    "identifier": "VGC-360",
+    "title": "setTimeout(50) absorbing a dynamic import is a latent CI flake",
+    "verdict": "STALE-CLOSE",
+    "files_likely_to_change": [],
+    "scope_estimate": "none",
+    "priority": "P4",
+    "why": "No setTimeout(..., 50) remains in src/. Both call sites were converted to poll-until-condition loops with comments naming the fix: src/hooks/__tests__/useShareUrl-baseline-order.test.ts:33-39 and src/hooks/__tests__/useShareUrl-collaboration.test.ts:14-22. That is exactly the remedy the ticket requested.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-361",
+    "title": "Coverage charts and the comment section are English-only in 6 locales",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/components/report/OffensiveCoverageChart.tsx",
+      "src/components/report/DefensiveCoverageChart.tsx",
+      "src/components/social/CommentSection.tsx",
+      "src/lib/i18n/translations/en.ts",
+      "src/lib/i18n/translations/es.ts",
+      "src/lib/i18n/translations/fr.ts",
+      "src/lib/i18n/translations/it.ts",
+      "src/lib/i18n/translations/ja.ts",
+      "src/lib/i18n/translations/ko.ts",
+      "src/lib/i18n/translations/zh.ts",
+      "src/components/report/__tests__/OffensiveCoverageChart.test.tsx",
+      "src/components/report/__tests__/DefensiveCoverageChart.test.tsx"
+    ],
+    "scope_estimate": "M",
+    "priority": "P3",
+    "why": "Fully confirmed. OffensiveCoverageChart.tsx:206 destructures only `language` from useTranslation and never reads a translated string; DefensiveCoverageChart.tsx has zero useTranslation references; src/components/social/CommentSection.tsx:271 hardcodes 'No comments yet. Be the first!' and never calls useTranslation. All 27 keys listed in the ticket are absent from translations/en.ts. Give this agent exclusive ownership of src/lib/i18n/**.",
+    "needs_test": true
+  },
+  {
+    "identifier": "VGC-301",
+    "title": "Pass the regulation into parseShowdownPaste so statForm stops being inferred",
+    "verdict": "BLOCKED-HUMAN",
+    "files_likely_to_change": [],
+    "scope_estimate": "S diff, non-small blast radius",
+    "priority": "P2",
+    "why": "The gap is real: src/lib/parser/showdown-parser.ts:195-205 accepts options.regulation and zero of the 13 callers pass it. But passing it changes displayed numbers on already-shared Champions reports and makes the 32-SP per-stat cap error fire, which the ticket itself says needs a deliberate product call, a count of how many stored reports shift, and a changelog line. It is also entangled with VGC-330, whose SP boundary is still unruled. Not an overnight-agent task.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-359",
+    "title": "RFC 8058 one-click unsubscribe and two divergent opt-out stores",
+    "verdict": "IMPLEMENTABLE",
+    "files_likely_to_change": [
+      "src/app/api/unsubscribe/route.ts",
+      "src/lib/api/unsubscribe-token.ts",
+      "src/app/api/cron/weekly-digest/route.ts",
+      "src/app/api/cron/weekly-digest/__tests__/route.test.ts",
+      "src/app/api/unsubscribe/__tests__/route.test.ts",
+      "src/lib/api/__tests__/unsubscribe-token.test.ts"
+    ],
+    "scope_estimate": "M",
+    "priority": "P3",
+    "why": "Confirmed live. weekly-digest/route.ts:362-364 deliberately omits List-Unsubscribe-Post with a comment explaining the auth wall, and :380 points only at /dashboard/notifications. No /api/unsubscribe route exists and no HMAC/token-signing helper exists anywhere (src/lib/api/ids.ts has none), so the token scheme is new code. The existing test at weekly-digest/__tests__/route.test.ts:23-50 pins the honest non-claim and must be updated. CAVEAT: this is a new unauthenticated POST endpoint with a hand-rolled token scheme - CLAUDE.md calls for a feature branch for auth work, and a human may prefer to own it. CONFLICTS with VGC-355 on weekly-digest route+test - Batch 2.",
+    "needs_test": true
+  },
+  {
+    "identifier": "VGC-289",
+    "title": "Reg M-C is the live format and is entirely unsupported",
+    "verdict": "STALE-CLOSE",
+    "files_likely_to_change": [],
+    "scope_estimate": "none",
+    "priority": "P2",
+    "why": "Staleness suspicion (a) confirmed - M-C is fully implemented. tags.ts:9 REGULATIONS includes 'Reg M-C' and :23 isChampionsFormat covers it; champions-dex.ts:308 CHAMPIONS_MC_BASE_ADDITIONS, :318 CHAMPIONS_MC_DEX, :326 getChampionsDex('Reg M-C'); mega-pokemon.ts:925 getRegMCMegas and :998 getRegMCMegasWithSprites; src/app/champions/[pokemon]/page.tsx:26 generateStaticParams and src/app/sitemap.ts:37 both drive off the M-C list; champions/page.tsx:14 titles read 'Reg M-C'. Guarded by generate-static-params.test.ts:74 and og-sprite.test.ts.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-330",
+    "title": "[Ruling needed] Is 248 EVs worth 31 or 32 SP",
+    "verdict": "BLOCKED-HUMAN",
+    "files_likely_to_change": [],
+    "scope_estimate": "none without a ruling",
+    "priority": "P1",
+    "why": "The internal contradiction the ticket describes has been RESOLVED - the tree now asserts one answer (248 EVs = 32 SP) consistently, framed as an explicit cap rather than the ladder endpoint. stat-calculator.ts:141 returns the cap for ev>=248 with ceil(EV/8) below it (:142, documented :134-137); sp-docs-drift.test.ts derives every documented figure from the calculator (:36-38) and at :103-107 explicitly carves out the final step, with its 8-EV-per-step loop deliberately running sp=2..31 only (:100-102); llms.txt:29, llms-full.txt:92 and :116, faq/page.tsx and tools/ev-to-sp/page.tsx:77,:92,:189-191 all agree. 248/248/4/8 reads 66/66 SP, consistent. THEREFORE: no self-consistency fix is available or needed - the tree is already self-consistent, and only the external question (is 248->32 right per the official ruleset?) is open. Unanswerable in-container (VGC-255 egress). Agents must NOT flip assertions again. Optional non-deciding XS residual: llms-full.txt:92 still states the universal formula 'SP = ceil(EVs / 8)' alongside '248 EVs = 32 SP' and ceil(248/8)=31, so the blanket formula is imprecise at the boundary; any reword must preserve the exact substrings sp-docs-drift.test.ts requires (32 SP = 248+ EVs, 248 EVs = 32 SP, and the LADDER regex at :41-44).",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-290",
+    "title": "[Ruling needed] Does Champions Reg M-A/M-B allow restricted Pokemon",
+    "verdict": "BLOCKED-HUMAN",
+    "files_likely_to_change": [],
+    "scope_estimate": "none without a ruling",
+    "priority": "P2",
+    "why": "Contradiction still live, both sides pinned. Side A (restricteds exist, max 2): src/lib/validation/champions-legality.ts:6 header comment, :49-73 RESTRICTED_BASE_NAMES (25 species), :203 'if (!inDex && !isRestricted && !megaInDex)' which bypasses the dex check for all 25 with :190-191 stating the intent, :232-235 the >2 error, :334-337 the 'Restricted Pokemon (n/2)' notice. Side B (restricteds are not in the format): src/lib/data/champions-dex.ts contains NONE of the 25 - kyogre, groudon, mewtwo, rayquaza and calyrex each have 0 occurrences. NO fix makes this self-consistent without deciding: either Kyogre is legal in Champions or it is not, and the two branches give opposite user-facing verdicts for the same paste. The only neutral option is to swap the definite verdict for an explicit 'cannot verify' warning, which is itself a product/UX decision. An agent must not guess - a wrong legality ruling is the most trust-damaging output this app has.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-351",
+    "title": "Re-scope VGC-248 and close VGC-221: advisories, none prod-reachable",
+    "verdict": "BLOCKED-HUMAN",
+    "files_likely_to_change": [],
+    "scope_estimate": "none (board action)",
+    "priority": "P3",
+    "why": "A board and risk-acceptance action, not code, and accepting advisory risk needs a human. The ticket's counts are stale: npm audit now returns 18 (15 moderate, 3 high), not 23, and `next` has dropped out of the audit entirely - which also dissolves VGC-354's carve-out. VGC-221 and VGC-248 are both still Backlog, so the two proposed board corrections remain valid. New wrinkle for the human: the @opentelemetry/* advisories sit in `dependencies` (not dev) and OTel is loaded at runtime via src/instrumentation.ts and src/app/api/views/[shareId]/route.ts, though the vulnerable W3C Baggage propagation path has no usage anywhere in src/ - still loaded-but-uninvoked, but the composition has changed since the verdict was written.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-348",
+    "title": "Re-scope the first blog post from Reg M-A to M-C",
+    "verdict": "BLOCKED-HUMAN",
+    "files_likely_to_change": [],
+    "scope_estimate": "none (editorial decision)",
+    "priority": "P3",
+    "why": "Needs a human editorial decision on what the first real post covers, and the run operates under a no-publish rule for editorial copy. src/lib/data/blog-posts.ts:84 still carries only the starter post (:102 isStarterPost: true). Additionally self-blocked on VGC-330 by the ticket's own constraint: the blog route's suite fails the build if a percentage, tournament result or EV->SP figure appears in published prose.",
+    "needs_test": false
+  },
+  {
+    "identifier": "VGC-120",
+    "title": "i18n: Set up next-intl + locale routing scaffold",
+    "verdict": "STALE-CLOSE",
+    "files_likely_to_change": [],
+    "scope_estimate": "none as written; a re-scoped SEO-routing ticket would be TOO-LARGE",
+    "priority": "P1",
+    "why": "Staleness suspicion (b) confirmed. A complete client-side i18n system already ships: src/lib/i18n/index.ts provides a 7-locale context (en/fr/it/es/ja/ko/zh) with lazy-loaded translation modules and localStorage persistence, src/lib/i18n/translations/ holds all 7 files, src/components/ui/LanguageSelector.tsx is the switcher, and 38 files consume useTranslation. next-intl is NOT a dependency and there is no /[locale] route. The ticket's deliverable - middleware plus routing plus a switcher, with 'no translations yet' so later tickets drop in /messages/*.json - is obsolete, and its premise is false since 6 non-English locales ship with real translations (see VGC-361). The only genuine remaining value is locale-prefixed SEO-indexable URLs, which is a different and much larger migration (38 consumer files from a client context to server routing) and should be filed fresh, not attempted tonight.",
+    "needs_test": false
+  }
+]

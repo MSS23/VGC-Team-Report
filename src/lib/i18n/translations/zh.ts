@@ -18,12 +18,12 @@ const zh: TranslationKeys = {
   appSubtitle: "创建、分享和发现竞技宝可梦队伍报告",
   appMission:
     "不只是粘贴查看器：把任何队伍转化为包含伤害计算、速度线和对战计划的结构化报告，让每个人都能理解队伍构成并学会如何操作。",
-  appInputHint: "粘贴 Showdown 导出或 PokePaste 链接以开始",
+  appInputHint: "粘贴 Showdown 导出或 PokePaste / PokeBin 链接以开始",
 
   fetchAndAnalyze: "获取并分析",
   analyzeTeam: "分析队伍",
   fetching: "获取中...",
-  invalidFormat: "格式无效。请粘贴 Showdown 队伍导出或 PokePaste 链接。",
+  invalidFormat: "格式无效。请粘贴 Showdown 队伍导出或 PokePaste / PokeBin 链接。",
   pokePaste: "PokePaste",
   builtBy: "作者",
   privacy: "隐私",
@@ -90,7 +90,7 @@ const zh: TranslationKeys = {
   addOpponentHint: "在下方添加对手队伍以开始。",
   addMatchupPlan: "添加对战计划",
   opponentLabelPlaceholder: '对手标签（如"第1轮 - 晴天队"）',
-  pasteOpponentPlaceholder: "粘贴对手的 Showdown 队伍或 pokepast.es 链接...",
+  pasteOpponentPlaceholder: "粘贴对手的 Showdown 队伍或 pokepast.es / pokebin.com 链接...",
   addPlan: "添加计划",
 
   prev: "上一页",
@@ -145,6 +145,9 @@ const zh: TranslationKeys = {
 
 
   copyRentalCode: "复制租赁码",
+  copyForShowdown: "",
+  copyForShowdownCopied: "",
+  copyForShowdownFailed: "",
 
   remove: "删除",
   opponentTeam: "对手队伍",
@@ -190,7 +193,7 @@ const zh: TranslationKeys = {
   clearSelection: "清除选择",
 
 
-  fetchPokePasteToContinue: "获取PokePaste以继续",
+  fetchPokePasteToContinue: "获取链接中的队伍以继续",
   pokemonDetected: "检测到宝可梦",
   pasteTeamToContinue: "粘贴队伍以继续",
   autoDetected: "自动检测",
@@ -276,6 +279,53 @@ const zh: TranslationKeys = {
   shareModalBookmarkBold: "",
   shareModalBookmarkDesc: "",
   shareModalGrowthNote: "",
+
+  // Coverage charts — shared chrome (VGC-361)
+  pokemonColumnHeader: "宝可梦",
+  highlightTypeColumn: "高亮 {type} 列",
+  legendNeutral: "一般",
+
+  // Offensive coverage chart (VGC-361)
+  offensiveProfile: "进攻概览",
+  offensiveCoverageDesc: "根据每只宝可梦的招式，展示它对每种属性的最佳打击面。",
+  offensiveDescSuperEffective: "＝效果绝佳，",
+  offensiveDescDoubleSe: "＝4倍效果绝佳。",
+  noSeCoverage: "无效果绝佳打点",
+  hitSeCount: "{count} 只打出效果绝佳",
+  teamSeCoverageRow: "全队绝佳",
+  legendDoubleSe: "4倍绝佳",
+  legendSuperEffective: "效果绝佳",
+  legendNotVeryEffective: "效果不佳",
+  legendNoEffect: "没有效果",
+
+  // Defensive coverage chart (VGC-361)
+  defensiveProfile: "防御概览",
+  defensiveCoverageDesc: "每只宝可梦承受攻击的能力。注意",
+  defensiveDescDoubleWeak: "4倍弱点。",
+  weakCountBadge: "{count} 只弱点",
+  resistCountBadge: "{count} 只抗性",
+  teamWeakRow: "全队弱点",
+  legendDoubleWeak: "4倍弱点",
+  legendWeak: "弱点",
+  legendResist: "抗性",
+  legendDoubleResist: "双重抗性",
+  legendImmune: "免疫",
+
+  // Comment section (VGC-361)
+  comments: "评论",
+  displayNameLabel: "显示名称（可选）",
+  commentLabel: "评论内容",
+  commentPlaceholder: "分享你对这支队伍的看法...",
+  postComment: "发表评论",
+  postingComment: "发表中...",
+  commentPosted: "评论已发表！",
+  commentPostFailed: "评论发表失败",
+  noComments: "还没有评论，来当第一个吧！",
+  loadMoreComments: "加载更多评论",
+  deleteComment: "删除 {name} 的评论",
+  flagComment: "举报 {name} 的评论",
+  flagThisComment: "举报这条评论",
+  flag: "举报",
 };
 
 export default zh;

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { TournamentsContent } from "./TournamentsContent";
-import { SportsEventJsonLd, BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
+import {
+  SportsEventJsonLd,
+  BreadcrumbListJsonLd,
+  type SportsEventData,
+} from "@/components/seo/JsonLd";
 
 export const metadata: Metadata = {
   // <= 60 chars including the 18-char " | VGC Team Report" template suffix.
@@ -37,20 +41,33 @@ export const metadata: Metadata = {
   ],
 };
 
-const UPCOMING_TOURNAMENTS = [
+/**
+ * Majors this archive covers. These are historical records, not a schedule:
+ * the list was called UPCOMING_TOURNAMENTS and every entry was published with
+ * eventStatus EventScheduled, so the page kept advertising finished events as
+ * upcoming months after they ended. `SportsEventJsonLd` now derives the status
+ * from the dates (see eventStatusForDate), so nothing here claims to be
+ * upcoming once it is in the past. Add an event only with confirmed dates.
+ */
+const ARCHIVED_MAJORS: SportsEventData[] = [
   {
     name: "VGC Indianapolis Regionals 2026",
     startDate: "2026-05-29",
+    endDate: "2026-05-31",
     location: "Indianapolis, Indiana, USA",
     url: "https://pokemonvgcteamreport.com/tournaments",
     description: "The first Pokemon Champions Regulation M-A Regional Championship, held May 29-31, 2026 in Indianapolis.",
   },
   {
+    // The 2026 World Championships ran 28-30 August 2026 at the Moscone Center
+    // in San Francisco, with the Grand Finals at the Chase Center. The repo
+    // previously published August 14-17, which was never a real Worlds date.
     name: "2026 Pokemon World Championships",
-    startDate: "2026-08-14",
-    location: "San Francisco, California, USA",
+    startDate: "2026-08-28",
+    endDate: "2026-08-30",
+    location: "Moscone Center, San Francisco, California, USA",
     url: "https://pokemonvgcteamreport.com/tournaments",
-    description: "The 2026 Pokemon World Championships held August 14-17 in San Francisco, the pinnacle of the VGC competitive season.",
+    description: "The 2026 Pokemon World Championships, held August 28-30, 2026 at the Moscone Center in San Francisco with the Grand Finals at the Chase Center, the pinnacle of the VGC competitive season.",
   },
 ];
 
@@ -63,7 +80,7 @@ export default function TournamentsPage() {
           { name: "Tournaments", url: "https://pokemonvgcteamreport.com/tournaments" },
         ]}
       />
-      <SportsEventJsonLd events={UPCOMING_TOURNAMENTS} />
+      <SportsEventJsonLd events={ARCHIVED_MAJORS} />
       <TournamentsContent />
     </>
   );

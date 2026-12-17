@@ -6,6 +6,7 @@ import Link from "next/link";
 import { I18nProvider } from "@/lib/i18n";
 
 import { useRandomAccent } from "@/hooks/useRandomAccent";
+import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { getSessionId } from "@/lib/utils/session-id";
 
 import { PageFooter } from "@/components/layout/PageFooter";
@@ -56,6 +57,7 @@ export function FeedbackContent() {
 function FeedbackInner() {
   const { isLoaded, isSignedIn } = useAuth();
   useRandomAccent();
+  const motionSafe = useMotionSafe();
 
   const [type, setType] = useState<string>("feature");
   const [title, setTitle] = useState("");
@@ -123,8 +125,7 @@ function FeedbackInner() {
         ) : !isSignedIn ? (
           <motion.div
             className="text-center py-16"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
+            {...motionSafe({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } })}
           >
             <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-5">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
@@ -144,15 +145,19 @@ function FeedbackInner() {
         ) : submitted ? (
           <motion.div
             className="text-center py-16"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4 }}
+            {...motionSafe({
+              initial: { opacity: 0, scale: 0.95 },
+              animate: { opacity: 1, scale: 1 },
+              transition: { duration: 0.4 },
+            })}
           >
             <motion.div
               className="w-20 h-20 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-6 border-2 border-emerald-500/20"
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.1 }}
+              {...motionSafe({
+                initial: { scale: 0, rotate: -180 },
+                animate: { scale: 1, rotate: 0 },
+                transition: { type: "spring", stiffness: 200, damping: 15, delay: 0.1 },
+              })}
             >
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500">
                 <polyline points="20 6 9 17 4 12" />
@@ -175,7 +180,7 @@ function FeedbackInner() {
             </div>
           </motion.div>
         ) : (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <motion.div {...motionSafe({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5 } })}>
             {/* Hero */}
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl bg-accent-surface flex items-center justify-center">
@@ -201,9 +206,11 @@ function FeedbackInner() {
                   type="button"
                   onClick={() => setType(t.value)}
                   aria-pressed={type === t.value}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15 + i * 0.05, duration: 0.35 }}
+                  {...motionSafe({
+                    initial: { opacity: 0, y: 12 },
+                    animate: { opacity: 1, y: 0 },
+                    transition: { delay: 0.15 + i * 0.05, duration: 0.35 },
+                  })}
                   className={`flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl border-2 transition-all cursor-pointer ${
                     type === t.value
                       ? `${t.activeColor} shadow-sm`
@@ -231,9 +238,11 @@ function FeedbackInner() {
                 event.preventDefault();
                 void handleSubmit();
               }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3, duration: 0.4 }}
+              {...motionSafe({
+                initial: { opacity: 0 },
+                animate: { opacity: 1 },
+                transition: { delay: 0.3, duration: 0.4 },
+              })}
             >
               {/* Title */}
               <div>
@@ -318,8 +327,7 @@ function FeedbackInner() {
               {/* Error */}
               {error && (
                 <motion.p
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  {...motionSafe({ initial: { opacity: 0, y: -4 }, animate: { opacity: 1, y: 0 } })}
                   role="alert"
                   className="text-sm text-danger font-bold px-3 py-2 bg-danger/10 border border-danger/20 rounded-lg"
                 >
@@ -331,14 +339,19 @@ function FeedbackInner() {
               <button
                 type="submit"
                 disabled={!title.trim() || !description.trim() || submitting}
-                className={`w-full px-5 py-3.5 text-white text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.98] shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide flex items-center justify-center gap-2 ${
+                // The ink belongs with the background: white reads on the
+                // three fixed swatches, but on `bg-accent` it measured
+                // 1.40-2.72 : 1 in dark mode, where the accents are pastels
+                // (VGC-363). --accent-foreground is the token that tracks the
+                // live accent in both modes.
+                className={`w-full px-5 py-3.5 text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.98] shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide flex items-center justify-center gap-2 ${
                   selectedType.value === "bug"
-                    ? "bg-red-500 shadow-red-500/30"
+                    ? "bg-red-500 text-white shadow-red-500/30"
                     : selectedType.value === "improvement"
-                      ? "bg-amber-500 shadow-amber-500/30"
+                      ? "bg-amber-500 text-white shadow-amber-500/30"
                       : selectedType.value === "other"
-                        ? "bg-blue-500 shadow-blue-500/30"
-                        : "bg-accent shadow-accent/30"
+                        ? "bg-blue-500 text-white shadow-blue-500/30"
+                        : "bg-accent text-accent-foreground shadow-accent/30"
                 }`}
               >
                 {submitting ? (

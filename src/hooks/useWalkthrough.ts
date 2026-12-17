@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { isStorageAvailable, readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 export interface WalkthroughStep {
   target: string | null; // data-walkthrough value, or null for centered (no spotlight)
@@ -128,26 +129,19 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
   },
 ];
 
-const STORAGE_KEY = "vgc-walkthrough-seen";
-
 function isMobile(): boolean {
   return typeof window !== "undefined" && window.innerWidth < 640;
 }
 
 function getSeenFlag(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "true";
-  } catch {
-    return true; // If localStorage unavailable, don't auto-trigger
-  }
+  // A browser that cannot read storage also cannot remember the dismissal, so
+  // treat it as seen rather than auto-triggering the tour on every visit.
+  if (!isStorageAvailable()) return true;
+  return readStorage(STORAGE_KEYS.walkthroughSeen) === "true";
 }
 
 function setSeenFlag(): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, "true");
-  } catch {
-    // Silently fail
-  }
+  writeStorage(STORAGE_KEYS.walkthroughSeen, "true"); // silently fails when storage is blocked
 }
 
 interface UseWalkthroughOptions {
