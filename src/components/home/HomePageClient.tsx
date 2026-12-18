@@ -55,6 +55,8 @@ import { teamToShowdown, teamToOpenSheet } from "@/lib/utils/export-paste";
 import { createPokePaste } from "@/lib/utils/pokepaste";
 import { replacePokemonSpecies, replacePokemonSpread } from "@/lib/utils/paste-edit";
 import { SignInButton, SignUpButton, useAuth } from "@clerk/nextjs";
+import { FormPreview } from "@/components/report/FormPreview";
+import type { AnalyzedPokemon as PreviewPokemon } from "@/lib/types/analysis";
 import { ReportUnits } from "@/components/report/ReportUnits";
 import { VersionDiffProvider } from "@/lib/contexts/VersionDiffContext";
 import { computeVersionDiff, getNavigableChanges, type VersionDiff, type DiffChange } from "@/lib/utils/version-diff";
@@ -161,7 +163,6 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
     setTags,
     privateFields,
     setPrivateFields,
-    toggleMega,
     globalMegaDefault,
     setGlobalMegaDefaultAndReset,
     effectiveMega,
@@ -240,14 +241,28 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
   // existing TeamReport / TeamOverview / PokemonCard chain doesn't need
   // to know about the new override-vs-default split. Per-card explicit
   // values still win — that logic lives inside `effectiveMega`.
+  const [previews, setPreviews] = useState(new Map<PreviewPokemon, string>());
+  const selectForm = useCallback((pokemon: PreviewPokemon, species: string) => {
+    setPreviews(previous => {
+      const next = new Map([...previous].filter(([mon]) => analysis?.pokemon.includes(mon)));
+      next.set(pokemon, species);
+      return next;
+    });
+  }, [analysis]);
+  const formPreview = useMemo(() => ({ choices: previews, select: selectForm }), [previews, selectForm]);
   const resolvedMegaStates = useMemo(() => {
     if (!analysis) return undefined;
     const out: Record<number, boolean> = {};
     for (let i = 0; i < analysis.pokemon.length; i++) {
-      out[i] = effectiveMega(i);
+      const choice = previews.get(analysis.pokemon[i]);
+      out[i] = choice === "mega" || (choice !== "base" && effectiveMega(i));
     }
     return out;
-  }, [analysis, effectiveMega]);
+  }, [analysis, effectiveMega, previews]);
+  const previewMega = useCallback((index: number) => {
+    const pokemon = analysis?.pokemon[index];
+    if (pokemon) selectForm(pokemon, resolvedMegaStates?.[index] ? "base" : "mega");
+  }, [analysis, resolvedMegaStates, selectForm]);
 
   // Whether the team contains at least one Mega-capable Pokemon, used
   // to decide if the Form segment of the floating display pill should
@@ -977,6 +992,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
       )}
 
       {/* Report content */}
+      <FormPreview.Provider value={formPreview}>
       <ReportUnits>
       <VersionDiffProvider value={versionDiffContextValue}>
       <div
@@ -1085,7 +1101,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
           }}
           onReplacePokemon={isReadOnly ? undefined : handleReplacePokemon}
           megaStates={resolvedMegaStates}
-          onToggleMega={isReadOnly ? undefined : toggleMega}
+          onToggleMega={previewMega}
           privateFields={privateFields}
           onPrivateFieldsChange={isReadOnly ? undefined : setPrivateFields}
           redactedFields={isSharedView && !isOwner ? sharedRedactedFields : undefined}
@@ -1133,6 +1149,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
       </div>
       </VersionDiffProvider>
       </ReportUnits>
+      </FormPreview.Provider>
 
       {/* Slide navigation — hidden in tournament mode */}
       {!tournamentMode && (
@@ -1171,7 +1188,10 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
               ? {
                   hasMega: true,
                   mode: (globalMegaDefault ?? true) ? "mega" : "base",
-                  onChange: (m) => setGlobalMegaDefaultAndReset(m === "mega"),
+                  onChange: (m) => {
+                    setPreviews(previous => new Map([...previous].filter(([, value]) => value !== "base" && value !== "mega")));
+                    setGlobalMegaDefaultAndReset(m === "mega");
+                  },
                 }
               : undefined
           }

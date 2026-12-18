@@ -16,7 +16,7 @@ export const STAT_COLORS: Record<string, string> = {
 
 export function StatsPanel({ model, regulation }: { model: PokemonDetailModel; regulation?: string }) {
 const { t } = useTranslation();
-const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData, statLabels, showMega, baseStatsForComparison, championsStats, megaStats } = model;
+const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData, statLabels, showMega, baseStatsForComparison } = model;
 
   const spread = useReportSpread(parsed.evs, isChampionsFormat(regulation), parsed.explicitSp);
     if (!displayData) return null;
@@ -107,25 +107,22 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
           Dismissible; hides everywhere once the user gets it. */}
       <StatColorNote />
 
-      {/* Mega stat delta strip — shows base → mega changes when Mega is active.
-          Uses championsStats in Reg M-A (SP-based) and megaStats otherwise so
-          the delta always matches what the stat bars above actually display. */}
-      {showMega && baseStatsForComparison && (() => {
-        const megaForDelta = championsStats ?? megaStats;
-        if (!megaForDelta) return null;
+      {/* Compare a form preview against the original form.
+          Compare at the same level and investment as the stat bars. */}
+      {baseStatsForComparison && (() => {
         const STAT_ORDER = ["hp", "atk", "def", "spa", "spd", "spe"] as const;
         const changed = STAT_ORDER.filter(
-          (stat) => megaForDelta[stat] !== baseStatsForComparison[stat]
+          (stat) => displayStats[stat] !== baseStatsForComparison[stat]
         );
         if (changed.length === 0) return null;
         return (
-          <div className="mt-3 pt-3 border-t border-border-subtle" aria-label="Mega stat changes">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-purple-400/70 mb-2 presenting:text-xs">
-              Mega boosts
+          <div className="mt-3 pt-3 border-t border-border-subtle" aria-label="Form stat changes">
+            <p className="text-[10px] font-extrabold uppercase tracking-widest text-text-secondary mb-2 presenting:text-xs">
+              {showMega ? "Mega stat changes" : `Changes from ${parsed.species}`}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {changed.map((stat) => {
-                const delta = megaForDelta[stat] - baseStatsForComparison[stat];
+                const delta = displayStats[stat] - baseStatsForComparison[stat];
                 const positive = delta > 0;
                 return (
                   <span
@@ -135,7 +132,7 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
                         ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                         : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
                     }`}
-                    aria-label={`${statLabels[stat as keyof typeof statLabels]}: ${baseStatsForComparison[stat]} to ${megaForDelta[stat]}, ${positive ? "+" : ""}${delta}`}
+                    aria-label={`${statLabels[stat as keyof typeof statLabels]}: ${baseStatsForComparison[stat]} to ${displayStats[stat]}, ${positive ? "+" : ""}${delta}`}
                   >
                     <span className="uppercase text-text-tertiary font-extrabold tracking-widest text-[10px]">
                       {statLabels[stat as keyof typeof statLabels]}
@@ -145,7 +142,7 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
                     </span>
                     <span className="text-text-tertiary opacity-60">{"→"}</span>
                     <span className="font-[family-name:var(--font-mono)] tabular-nums">
-                      {megaForDelta[stat]}
+                      {displayStats[stat]}
                     </span>
                     <span className="opacity-80">({positive ? "+" : ""}{delta})</span>
                   </span>

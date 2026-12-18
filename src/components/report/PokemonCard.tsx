@@ -20,14 +20,12 @@ const InlinePokemonEditor = dynamic(
 );
 import { TypeBadge } from "./TypeBadge";
 import { getMoveTypeStyle } from "@/lib/utils/move-type-style";
-import { NATURES } from "@/lib/data/natures";
+import { FormSelector } from "./FormPreview";
+import { usePokemonDetailModel } from "./pokemon-detail/usePokemonDetailModel";
 import { isChampionsFormat } from "@/lib/data/tags";
 import { useTranslation } from "@/lib/i18n";
 import { translateMove } from "@/lib/utils/translate-move";
-import { getRelevantStats } from "@/lib/utils/stat-relevance";
-import { detectMegaFromItem, isMegaForm, getMegaEntryFromSpecies } from "@/lib/utils/mega-detect";
-import { lookupPokemon } from "@/lib/data/pokemon";
-import { calculateAllStats, calculateAllChampionsStats, CHAMPIONS_TOTAL_SP, CHAMPIONS_MAX_SP_PER_STAT, convertToChampionsSp, isSpFormSpread } from "@/lib/analysis/stat-calculator";
+import { CHAMPIONS_TOTAL_SP, CHAMPIONS_MAX_SP_PER_STAT, convertToChampionsSp, isSpFormSpread } from "@/lib/analysis/stat-calculator";
 
 interface PokemonCardProps {
   pokemon: AnalyzedPokemon;
@@ -51,7 +49,9 @@ interface PokemonCardProps {
 
 export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOnly, isMvp, onToggleMvp, shiny = false, animated = true, isMega, onToggleMega, regulation, onReplaceSpecies, priority = false }: PokemonCardProps) {
   const { t, language } = useTranslation();
-  const { parsed, data, calculatedStats, itemBoost } = pokemon;
+  const { parsed, itemBoost, form, displaySpecies, displayTypes, displayAbility, displayStats,
+    spriteSpecies, natureData, relevantStats, nonDefaultIvs, statLabels: ivLabels, isRegMA: isChampions,
+  } = usePokemonDetailModel({ pokemon, regulation, isMega, onToggleMega });
   const spread = useReportSpread(parsed.evs, isChampionsFormat(regulation), parsed.explicitSp);
   const isPrint = useIsPrintMode();
   const posthog = usePostHog();
@@ -60,143 +60,12 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
   const [editing, setEditing] = useState(false);
   const canReplace = !isReadOnly && !!onReplaceSpecies;
 
-  // ── Mega Evolution resolution ────────────────────────────────────
-  // Two paste shapes collapse into the same "mega capable" concept:
-  //   1. Base form + Mega stone (e.g. `Kangaskhan @ Kangaskhanite`)
-  //      → megaEntry resolved from the item.
-  //   2. Already-mega species (e.g. `Kangaskhan-Mega @ Kangaskhanite`)
-  //      → megaEntry resolved from the species key.
-  // Both cases get the same toggle UI and participate in globalMegaDefault.
-  const alreadyMega = isMegaForm(parsed.species);
-  const megaEntry = useMemo(() => {
-    if (alreadyMega) return getMegaEntryFromSpecies(parsed.species);
-    return detectMegaFromItem(parsed.item, parsed.species);
-  }, [alreadyMega, parsed.item, parsed.species]);
-  const isMegaCapable = !!megaEntry;
-
-  // Base form data — resolved first so the toggle logic below can know
-  // whether we actually have a base side to flip to. For base+stone
-  // pastes the parsed `data` is already the base form, so this memo is
-  // only load-bearing for the alreadyMega branch.
-  const baseFormData = useMemo(() => {
-    if (!alreadyMega || !megaEntry) return null;
-    return lookupPokemon(megaEntry.baseName);
-  }, [alreadyMega, megaEntry]);
-
-  // Can this card actually flip to its base side? Base+stone pastes
-  // always can (data IS the base). alreadyMega pastes need baseFormData
-  // to resolve in the Pokemon DB — if the base species isn't in our data
-  // set, we can't render the base side, so we lock the card to Mega and
-  // hide the toggle rather than letting the user tap into an empty state.
-  const canFlipToBase = isMegaCapable && (!alreadyMega || !!baseFormData);
-
-  // The Mega flip toggle has two strict gates the user has set:
-  //   1. Regulation must be Reg M-A (or unset for legacy reports). Reg F,
-  //      G, H, I and any other explicit non-M-A regulation never shows
-  //      the toggle, even on already-Mega pastes — the format simply
-  //      doesn't allow Mega Evolution.
-  //   2. The Pokemon must actually carry a Mega Stone matching its
-  //      species. Without the stone Mega Evolution can't trigger in
-  //      battle, so the toggle would only mislead.
-  const isExplicitlyNonMA = !!regulation && !isChampionsFormat(regulation);
-  const hasMegaStone = useMemo(
-    () => !!detectMegaFromItem(parsed.item, parsed.species),
-    [parsed.item, parsed.species],
-  );
-  // Default form: respect regulation + stone presence. Without a stone
-  // we never auto-render Mega even on alreadyMega pastes (they fall to
-  // base form when baseFormData resolves). When canFlipToBase is false
-  // the existing fallback locks to Mega — that branch is only reached
-  // when alreadyMega has no resolvable base data, which shouldn't ever
-  // happen for currently legal mons.
-  const defaultShowMega = !isExplicitlyNonMA && hasMegaStone;
-  const showMega = isMegaCapable && (canFlipToBase ? (isMega ?? defaultShowMega) : true);
-  const showMegaToggle = canFlipToBase && hasMegaStone && !isExplicitlyNonMA;
-
-  // Mega form data — populated when we're rendering the Mega side.
-  const megaData = useMemo(() => {
-    if (!showMega || !megaEntry) return null;
-    return lookupPokemon(megaEntry.dataKey);
-  }, [showMega, megaEntry]);
-
-  // Resolve the "base side" data for this card: the alreadyMega branch
-  // uses the base form lookup, otherwise the parsed Pokemon's own data.
-  // `?? data` is a defensive safety net — canFlipToBase already blocks
-  // the path that would read this when baseFormData is null, but the
-  // fallback guards against future reordering breaking that invariant.
-  const effectiveBaseData = alreadyMega ? (baseFormData ?? data) : data;
-
-  // Traditional-format stats recomputed per form.
-  const megaStats = useMemo(() => {
-    if (!megaData) return null;
-    return calculateAllStats(megaData.baseStats, parsed.ivs, parsed.evs, parsed.level, parsed.nature);
-  }, [megaData, parsed.ivs, parsed.evs, parsed.level, parsed.nature]);
-
-  // Base-form stats when an already-Mega card is flipped to base. For
-  // non-alreadyMega cards the parsed Pokemon's calculatedStats already
-  // represent the base, so this memo is only used in the flipped path.
-  const baseFormStats = useMemo(() => {
-    if (!alreadyMega || showMega || !baseFormData) return null;
-    return calculateAllStats(baseFormData.baseStats, parsed.ivs, parsed.evs, parsed.level, parsed.nature);
-  }, [alreadyMega, showMega, baseFormData, parsed.ivs, parsed.evs, parsed.level, parsed.nature]);
-
-  // Champions stat recalculation when regulation is M-A
-  const championsStats = useMemo(() => {
-    if (!isChampionsFormat(regulation)) return null;
-    const sourceData = showMega ? megaData : effectiveBaseData;
-    if (!sourceData) return null;
-    const sp = convertToChampionsSp(parsed.evs, parsed.explicitSp);
-    return calculateAllChampionsStats(sourceData.baseStats, sp, parsed.nature);
-  }, [regulation, showMega, megaData, effectiveBaseData, parsed.evs, parsed.explicitSp, parsed.nature]);
-
-  // Display-side resolution — all four follow the same branch: show Mega,
-  // or show base (with the alreadyMega fallback when needed).
-  const displaySpecies = showMega && megaEntry
-    ? megaEntry.displayName
-    : (alreadyMega && megaEntry ? megaEntry.baseName : parsed.species);
-  const displayTypes = (
-    showMega && megaData
-      ? megaData.types
-      : effectiveBaseData?.types
-  ) ?? [];
-  // Base-form ability for already-Mega flipped cards: the user's paste has
-  // the Mega ability, not the base ability. Fall back to the base Pokemon's
-  // primary ability (abilities[0]) with an asterisk marker — the real base
-  // ability varies and this is an honest best guess.
-  const displayAbility = showMega && megaEntry
-    ? megaEntry.ability
-    : (alreadyMega && baseFormData
-        ? `${baseFormData.abilities[0] ?? parsed.ability} *`
-        : parsed.ability);
-  const displayStats = championsStats
-    ?? (showMega ? megaStats : baseFormStats)
-    ?? calculatedStats;
-  // Sprite uses data key for mega form (e.g. "kangaskhan-mega"); for base
-  // it uses the resolved base species name so already-Mega cards flip to
-  // the real base sprite, not the mega slug.
-  const spriteSpecies = showMega && megaEntry
-    ? megaEntry.dataKey
-    : (alreadyMega && megaEntry ? megaEntry.baseName : parsed.species);
-
   const spriteSizeSm = creatorMode ? 64 : 44;
   const spriteSizeLg = creatorMode ? 120 : 104;
-  const natureData = NATURES[parsed.nature];
-  const relevantStats = getRelevantStats(parsed);
   const visibleStats = useMemo(
     () => (["hp", "atk", "def", "spa", "spd", "spe"] as const).filter((stat) => relevantStats.has(stat)),
     [relevantStats]
   );
-
-  // Champions (Reg M-A / M-B) has no Tera mechanic and forces IVs to 31 — hide both.
-  const isChampions = isChampionsFormat(regulation);
-
-  // Non-default IVs (not 31) — hidden entirely in Reg M-A since IVs are locked.
-  const nonDefaultIvs = isChampions
-    ? []
-    : (["hp", "atk", "def", "spa", "spd", "spe"] as const).filter(
-        (stat) => parsed.ivs[stat] !== 31
-      );
-  const ivLabels = { hp: t.statHp, atk: t.statAtk, def: t.statDef, spa: t.statSpa, spd: t.statSpd, spe: t.statSpe } as const;
 
   return (
     <Card className={`p-2.5 sm:p-6 creator:p-7 flex flex-col gap-2 sm:gap-4 creator:gap-5 transition-all duration-200 ${
@@ -237,25 +106,6 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
             <h3 className="text-sm sm:text-lg font-extrabold text-text-primary creator:text-xl truncate leading-tight tracking-tight">
               {displaySpecies}
             </h3>
-            {/* Mega Evolution toggle — appears for both base+stone AND
-                already-Mega pastes, so users can always flip between
-                forms to compare stats/types/ability. */}
-            {showMegaToggle && (
-              <button
-                type="button"
-                onClick={onToggleMega}
-                className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-md text-xs sm:text-xs font-extrabold transition-all duration-200 ${
-                  showMega
-                    ? "bg-gradient-to-br from-pink-500 to-purple-600 text-white shadow-sm shadow-purple-500/30"
-                    : "bg-surface-alt text-text-tertiary hover:text-purple-500 hover:bg-purple-500/10 border border-border-subtle"
-                }`}
-                title={showMega ? "Show base form" : "Show Mega Evolution"}
-                aria-label={showMega ? "Show base form" : "Show Mega Evolution"}
-                aria-pressed={showMega}
-              >
-                M
-              </button>
-            )}
             {parsed.gender && (
               <span className={`text-sm font-bold ${parsed.gender === "M" ? "text-blue-500" : "text-pink-500"}`}>
                 {parsed.gender === "M" ? "\u2642" : "\u2640"}
@@ -267,10 +117,10 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
                 href="https://nerd-of-now.github.io/NCP-VGC-Damage-Calculator/"
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => posthog?.capture("calc_opened", { pokemon_name: showMega && megaEntry ? megaEntry.displayName : parsed.species })}
+                onClick={() => posthog?.capture("calc_opened", { pokemon_name: displaySpecies })}
                 className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-text-tertiary/50 hover:text-accent hover:bg-accent-surface/40 transition-all duration-200"
                 title="Open damage calculator"
-                aria-label={`Open damage calculator for ${showMega && megaEntry ? megaEntry.displayName : parsed.species}`}
+                aria-label={`Open damage calculator for ${displaySpecies}`}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
@@ -344,6 +194,10 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
             )}
             {displayAbility && <span className="font-medium">{displayAbility}</span>}
           </div>
+
+          {form && !isPrint && (
+            <div className="mt-2"><FormSelector form={form} name={parsed.species} /></div>
+          )}
 
           {/* Non-default IVs */}
           {nonDefaultIvs.length > 0 && (

@@ -17,7 +17,7 @@ function PokemonDetailSlideBase(props: PokemonDetailSlideProps) {
   return (
     <PokemonDetailLayout
       pokemonIndex={props.pokemonIndex}
-      header={<PokemonSlideHeader model={model} isPresentationMode={props.isPresentationMode} animated={props.animated} shiny={props.shiny} onToggleMega={props.onToggleMega} />}
+      header={<PokemonSlideHeader model={model} isPresentationMode={props.isPresentationMode} animated={props.animated} shiny={props.shiny} />}
       moves={<MovesPanel parsed={model.parsed} />}
       stats={<StatsPanel model={model} regulation={props.regulation} />}
       notes={<NotesPanel pokemon={props.pokemon} speciesKey={props.speciesKey} note={props.note} onNoteChange={props.onNoteChange} isReadOnly={props.isReadOnly} isPresentationMode={props.isPresentationMode} />}

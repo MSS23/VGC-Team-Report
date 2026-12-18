@@ -1,12 +1,13 @@
 "use client";
+import { FormSelector } from "../FormPreview";
 import { PokemonSprite } from "../PokemonSprite";
 import { TypeBadge } from "../TypeBadge";
 import { useTranslation } from "@/lib/i18n";
 import type { PokemonDetailModel } from "./usePokemonDetailModel";
 import type { PokemonDetailSlideProps } from "./types";
-export function PokemonSlideHeader({ model, isPresentationMode = false, animated = true, shiny = false, onToggleMega }: Pick<PokemonDetailSlideProps, "isPresentationMode" | "animated" | "shiny" | "onToggleMega"> & { model: PokemonDetailModel }) {
+export function PokemonSlideHeader({ model, isPresentationMode = false, animated = true, shiny = false }: Pick<PokemonDetailSlideProps, "isPresentationMode" | "animated" | "shiny"> & { model: PokemonDetailModel }) {
 const { t } = useTranslation();
-const { parsed, spriteSpecies, displaySpecies, showMegaToggle, showMega, types, isRegMA, displayAbility, nonDefaultIvs, statLabels } = model;
+const { parsed, spriteSpecies, displaySpecies, form, types, isRegMA, displayAbility, nonDefaultIvs, statLabels } = model;
   return (
     <div className="flex items-start gap-3 sm:gap-6">
       <div className="flex-shrink-0 flex flex-col items-center gap-1.5">
@@ -38,25 +39,6 @@ const { parsed, spriteSpecies, displaySpecies, showMegaToggle, showMega, types, 
           <h2 className="text-2xl lg:text-3xl font-extrabold text-text-primary presenting:text-4xl line-clamp-2 break-words min-w-0 tracking-tight" title={displaySpecies}>
             {displaySpecies}
           </h2>
-          {/* Mega toggle — same control covers base+stone AND already-Mega
-              pastes now that the detail slide resolves megaEntry from
-              either the item or the species key. */}
-          {showMegaToggle && (
-            <button
-              type="button"
-              onClick={onToggleMega}
-              className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-md text-sm font-extrabold transition-all duration-200 ${
-                showMega
-                  ? "bg-gradient-to-br from-pink-500 to-purple-600 text-white shadow-sm shadow-purple-500/30"
-                  : "bg-surface-alt text-text-tertiary hover:text-purple-500 hover:bg-purple-500/10 border border-border-subtle"
-              }`}
-              title={showMega ? "Show base form" : "Show Mega Evolution"}
-              aria-label={showMega ? "Show base form" : "Show Mega Evolution"}
-              aria-pressed={showMega}
-            >
-              M
-            </button>
-          )}
           {parsed.gender && (
             <span
               className={`text-lg sm:text-xl font-bold ${
@@ -67,6 +49,7 @@ const { parsed, spriteSpecies, displaySpecies, showMegaToggle, showMega, types, 
             </span>
           )}
         </div>
+        <FormSelector form={form} name={parsed.species} />
         <div className="flex items-center gap-1.5 flex-wrap">
           {types.map((type) => (
             <TypeBadge key={type} type={type} />
