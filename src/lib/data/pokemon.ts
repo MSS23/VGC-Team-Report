@@ -1,4 +1,5 @@
 import type { PokemonData } from "@/lib/types/pokemon";
+import { MEGA_BY_KEY } from "./mega-pokemon";
 import { lookupPokemonFromDex } from "./pkmn-dex-fallback";
 
 export const POKEMON_DATA: Record<string, PokemonData> = {
@@ -466,7 +467,7 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
   "indeedee-f": {
     name: "Indeedee-F",
     types: ["Psychic", "Normal"],
-    baseStats: { hp: 70, atk: 55, def: 65, spa: 95, spd: 115, spe: 85 },
+    baseStats: { hp: 70, atk: 55, def: 65, spa: 95, spd: 105, spe: 85 },
     abilities: ["Psychic Surge", "Synchronize", "Own Tempo"],
   },
 
@@ -585,7 +586,7 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
   "palafin": {
     name: "Palafin",
     types: ["Water"],
-    baseStats: { hp: 100, atk: 160, def: 97, spa: 106, spd: 87, spe: 100 },
+    baseStats: { hp: 100, atk: 70, def: 72, spa: 53, spd: 62, spe: 100 },
     abilities: ["Zero to Hero"],
   },
 
@@ -3445,6 +3446,18 @@ export function lookupPokemon(species: string): PokemonData | null {
     .toLowerCase()
     .replace(/\s+/g, "-")
     .replace(/[^a-z0-9-]/g, "");
+  if (key === "tatsugiri-curly") return POKEMON_DATA.tatsugiri;
+  // The legacy dex subset gives some new Megas their base form's abilities.
+  const mega = MEGA_BY_KEY.get(key);
+  if (mega) {
+    const data = POKEMON_DATA[key] ?? lookupPokemonFromDex(species);
+    if (!data) return null;
+    return {
+      ...data,
+      baseStats: key === "starmie-mega" ? { ...data.baseStats, atk: 100 } : data.baseStats,
+      abilities: [mega.ability],
+    };
+  }
   const direct = POKEMON_DATA[key];
   if (direct) return direct;
 

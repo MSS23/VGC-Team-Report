@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { analyzeTeam, parseShowdownPaste } from "../analyze-team";
 import { detectRegulation } from "../detect-regulation";
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 
@@ -40,5 +41,23 @@ describe("detectRegulation — Champions regs", () => {
 
   it("still tags non-Champions teams by their own signals", () => {
     expect(detectRegulation(team(["Calyrex-Shadow"], ["Rillaboom"]))).toBe("Reg G");
+  });
+});
+
+describe("Regulation signals", () => {
+  it("recognizes explicit SP without needing a Mega and respects Battle Bond", () => {
+    const parsed = parseShowdownPaste("Greninja\nAbility: Battle Bond\nSPs: 32 SpA / 2 Def / 32 Spe\n- Surf");
+    expect(parsed.pokemon[0].evs.spa).toBe(32);
+    expect(detectRegulation(analyzeTeam(parsed).pokemon)).toBe("Reg M-D");
+  });
+
+  it("does not collapse a later Mega into its earlier base form", () => {
+    expect(detectRegulation(team(["Raichu-Mega-X"]))).toBe("Reg M-B");
+    expect(detectRegulation(team(["Raichu", "Raichunite X"], ["Incineroar", "Assault Vest"]))).toBe("Reg M-D");
+  });
+
+  it("distinguishes two restricted Pokémon from a ranked Mythical team", () => {
+    expect(detectRegulation(team(["Miraidon"], ["Calyrex-Ice"]))).toBe("Reg I");
+    expect(detectRegulation(team(["Mew"], ["Miraidon"]))).toBe("Reg J");
   });
 });

@@ -47,7 +47,7 @@ export function normalizePrivateFields(input: unknown): PrivateField[] {
 }
 
 const NATURE_LINE_RE = /\s+Nature\s*$/i;
-const EV_LINE_RE = /^\s*EVs\s*:/i;
+const EV_LINE_RE = /^\s*(?:EVs|SPs?|Stat Points)\s*:/i;
 const IV_LINE_RE = /^\s*IVs\s*:/i;
 
 export function redactPasteFields(paste: string, fields: readonly PrivateField[]): string {

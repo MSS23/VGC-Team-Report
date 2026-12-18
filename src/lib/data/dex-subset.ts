@@ -208,7 +208,8 @@ export function allMegaStones(): DexSubsetMegaStone[] {
  * "kangaskhan-mega", "Kangaskhan-Mega", etc. Returns null on miss.
  */
 export function getSpecies(name: string): DexSubsetSpecies | null {
-  return ensureSpeciesIndex().get(toId(name)) ?? null;
+  const id = toId(name);
+  return ensureSpeciesIndex().get(id === "tatsugiricurly" ? "tatsugiri" : id) ?? null;
 }
 
 /** Look up a mega stone by name. Returns null on miss. */

@@ -55,6 +55,7 @@ import { teamToShowdown, teamToOpenSheet } from "@/lib/utils/export-paste";
 import { createPokePaste } from "@/lib/utils/pokepaste";
 import { replacePokemonSpecies, replacePokemonSpread } from "@/lib/utils/paste-edit";
 import { SignInButton, SignUpButton, useAuth } from "@clerk/nextjs";
+import { ReportUnits } from "@/components/report/ReportUnits";
 import { VersionDiffProvider } from "@/lib/contexts/VersionDiffContext";
 import { computeVersionDiff, getNavigableChanges, type VersionDiff, type DiffChange } from "@/lib/utils/version-diff";
 const DiffNavigator = dynamic(() => import("@/components/ui/DiffNavigator").then(m => ({ default: m.DiffNavigator })));
@@ -976,6 +977,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
       )}
 
       {/* Report content */}
+      <ReportUnits>
       <VersionDiffProvider value={versionDiffContextValue}>
       <div
         ref={swipeRef}
@@ -1130,6 +1132,7 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
 
       </div>
       </VersionDiffProvider>
+      </ReportUnits>
 
       {/* Slide navigation — hidden in tournament mode */}
       {!tournamentMode && (

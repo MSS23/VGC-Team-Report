@@ -191,7 +191,7 @@ function analyzePaste(
       ? calculateAllStats(data.baseStats, p.ivs, p.evs, p.level, p.nature)
       : { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
     if (isChampions && data) {
-      const sp = convertToChampionsSp(p.evs);
+      const sp = convertToChampionsSp(p.evs, p.explicitSp);
       calculatedStats = {
         hp: calculateChampionsStat("hp", data.baseStats.hp, sp.hp, p.nature),
         atk: calculateChampionsStat("atk", data.baseStats.atk, sp.atk, p.nature),

@@ -52,7 +52,7 @@ export function parseLimitlessTournament(html: string): Partial<ReportTags> {
   const $ = load(html);
   const details = $(".infobox").text().replace(/\s+/g, " ").trim();
   const page = details || $(".before-content").parent().find(".heading").text().replace(/\s+/g, " ").trim();
-  const reg = (details || $("body").text()).match(/Regulation\s+(?:Set\s+)?(M-[A-Z]|[A-I])\b/i)?.[1]?.toUpperCase();
+  const reg = (details || $("body").text()).match(/Regulation\s+(?:Set\s+)?(M-[A-Z]|[A-J])\b/i)?.[1]?.toUpperCase();
   const regulation = reg ? `Reg ${reg}` : undefined;
   return {
     regulation: regulation && REGULATIONS.some((value) => value === regulation) ? regulation : "Custom",

@@ -3,7 +3,11 @@ import { CHAMPIONS_REG_MA_MEGAS, CHAMPIONS_REG_MB_MEGAS, CHAMPIONS_REG_MC_MEGAS,
 /**
  * Base-form Pokemon available in the Champions format (Regulation M-A).
  * Source: https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-a.shtml
- * (Cross-referenced 2026-05-07.)
+ * Checked against the official Eligible Pokémon tables, Dec 2026.
+ * https://champions-news.pokemon-home.com/en/page/751.html (M-A)
+ * https://champions-news.pokemon-home.com/en/page/776.html (M-B)
+ * https://champions-news.pokemon-home.com/en/page/816.html (M-C)
+ * https://champions-news.pokemon-home.com/en/page/878.html (M-D)
  *
  * Keys are lowercase-hyphenated species names matching POKEMON_DATA keys.
  *
@@ -86,6 +90,9 @@ const CHAMPIONS_BASE_DEX = new Set<string>([
   "altaria",
   "milotic",
   "castform",
+  "castform-sunny",
+  "castform-rainy",
+  "castform-snowy",
   "banette",
   "chimecho",
   "absol",
@@ -126,7 +133,7 @@ const CHAMPIONS_BASE_DEX = new Set<string>([
   "emboar",
   "samurott",
   "samurott-hisui",
-  "patrat",
+  "watchog",
   "liepard",
   "simisage",
   "simisear",
@@ -158,13 +165,14 @@ const CHAMPIONS_BASE_DEX = new Set<string>([
   "diggersby",
   "talonflame",
   "vivillon",
-  "floette",
   "floette-eternal",
   "florges",
   "pangoro",
   "furfrou",
   "meowstic",
+  "meowstic-f",
   "aegislash",
+  "aegislash-blade",
   "aromatisse",
   "slurpuff",
   "clawitzer",
@@ -179,6 +187,9 @@ const CHAMPIONS_BASE_DEX = new Set<string>([
   "klefki",
   "trevenant",
   "gourgeist",
+  "gourgeist-small",
+  "gourgeist-large",
+  "gourgeist-super",
   "avalugg",
   "avalugg-hisui",
   "noivern",
@@ -191,6 +202,8 @@ const CHAMPIONS_BASE_DEX = new Set<string>([
   "toucannon",
   "crabominable",
   "lycanroc",
+  "lycanroc-midnight",
+  "lycanroc-dusk",
   "toxapex",
   "mudsdale",
   "araquanid",
@@ -219,6 +232,7 @@ const CHAMPIONS_BASE_DEX = new Set<string>([
   "wyrdeer",
   "kleavor",
   "basculegion",
+  "basculegion-f",
   "sneasler",
 
   // Gen 9
@@ -350,4 +364,24 @@ export function getChampionsDex(regulation?: string | null): Set<string> {
   if (regulation === "Reg M-C") return CHAMPIONS_MC_DEX;
   if (regulation === "Reg M-B") return CHAMPIONS_MB_DEX;
   return CHAMPIONS_DEX;
+}
+
+/** Match Showdown names to the roster, preserving variants that unlock later. */
+export function championsSpeciesKey(species: string, ability?: string | null): string {
+  const key = species.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+  if (key === "greninja" && ability?.trim().toLowerCase() === "battle bond") return "greninja-bond";
+  if (key === "meowstic-f-mega" || key === "meowstic-m-mega") return "meowstic-mega";
+  if (key === "tatsugiri-mega") return "tatsugiri-curly-mega";
+  if (key === "gastrodon-east" || key === "gastrodon-west") return "gastrodon";
+  return key;
+}
+
+// Items introduced with the December rotation, excluding separately checked Mega Stones.
+const MD_ITEMS = new Set([
+  "adrenaline orb", "assault vest", "choice band", "choice specs", "flame orb",
+  "mirror herb", "toxic orb", "weakness policy",
+]);
+
+export function requiresRegMD(item?: string | null): boolean {
+  return !!item && MD_ITEMS.has(item.trim().toLowerCase());
 }

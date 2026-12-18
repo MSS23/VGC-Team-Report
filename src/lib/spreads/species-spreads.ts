@@ -234,7 +234,7 @@ export function aggregateSpeciesSpreads(
     const unit: SpreadUnit = champions ? "sp" : "ev";
     // Champions reports are read in SP, exactly as the report page renders
     // them. Non-Champions reports keep the paste's own EV numbers verbatim.
-    const spread = champions ? convertToChampionsSp(mon.evs) : { ...mon.evs };
+    const spread = champions ? convertToChampionsSp(mon.evs, mon.explicitSp) : { ...mon.evs };
 
     const key = spreadKey(unit, spread);
     let group = groups.get(key);

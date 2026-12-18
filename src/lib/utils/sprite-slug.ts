@@ -35,6 +35,8 @@ const SLUG_MAP: Record<string, string> = {
   "meowstic-mega": "meowstic-mmega",
   "meowstic-m-mega": "meowstic-mmega",
   "meowstic-f-mega": "meowstic-fmega",
+  "tatsugiri-curly": "tatsugiri",
+  "greninja-bond": "greninja",
   // Tatsugiri's Megas are per-form; Showdown joins the form and "mega".
   "tatsugiri-mega": "tatsugiri-curlymega",
   "tatsugiri-curly-mega": "tatsugiri-curlymega",

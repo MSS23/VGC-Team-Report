@@ -15,9 +15,8 @@
  *      the earliest Champions reg whose dex fits the whole team.
  *
  *   2. Restricted Legendary present → "Reg G"
- *      Reg G and Reg I are the only Gen 9 regs that permit Restricted
- *      Legendaries. We default to Reg G; user overrides to Reg I when
- *      the event uses the 2-restricted ruleset.
+ *      One restricted suggests Reg G, two suggest Reg I. Reg J can also
+ *      include Mythical Pokémon and can be selected manually.
  *
  *   3. Clean of Paradox / Sub-Legendary / Mythical + has DLC species → "Reg H"
  *      Reg H bans every Legendary, Paradox, and Mythical. A team clean
@@ -43,7 +42,7 @@
 
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import { detectMegaFromItem, isMegaForm } from "@/lib/utils/mega-detect";
-import { getChampionsDex } from "@/lib/data/champions-dex";
+import { championsSpeciesKey, getChampionsDex, requiresRegMD } from "@/lib/data/champions-dex";
 import {
   RESTRICTED_LEGENDARIES,
   PARADOX_POKEMON,
@@ -54,21 +53,22 @@ import {
   getRegulationLookupKey,
 } from "@/lib/data/gen9-regulation-signals";
 
+const REG_J_MYTHICALS = new Set([
+  "mew", "jirachi", "deoxys", "phione", "manaphy", "darkrai", "shaymin", "arceus",
+  "meloetta", "diancie", "hoopa", "volcanion", "magearna", "zarude", "pecharunt",
+]);
+
 const PRIMAL_ORB_ITEMS = new Set(["red orb", "blue orb"]);
 
 const CHAMPIONS_REGS = ["Reg M-A", "Reg M-B", "Reg M-C", "Reg M-D"] as const;
 
-/** Every species (or its Mega) and every held Mega Stone's Mega is in `dex`.
- *  Restricted legends aren't dex-listed but don't vary between M-regs. */
-function teamFitsDex(pokemon: AnalyzedPokemon[], dex: Set<string>): boolean {
-  return pokemon.every((p) => {
-    const key = getRegulationLookupKey(p.parsed.species);
-    const raw = p.parsed.species.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
-    const speciesOk =
-      dex.has(raw) || dex.has(key) || dex.has(`${raw}-mega`) ||
-      RESTRICTED_LEGENDARIES.has(key);
-    const stone = detectMegaFromItem(p.parsed.item, p.parsed.species);
-    return speciesOk && (!stone || dex.has(stone.dataKey));
+function teamFitsDex(pokemon: AnalyzedPokemon[], reg: typeof CHAMPIONS_REGS[number]): boolean {
+  const dex = getChampionsDex(reg);
+  return pokemon.every(({ parsed }) => {
+    if (reg !== "Reg M-D" && requiresRegMD(parsed.item)) return false;
+    const key = championsSpeciesKey(parsed.species, parsed.ability);
+    const stone = detectMegaFromItem(parsed.item, parsed.species);
+    return dex.has(key) && (!stone || dex.has(stone.dataKey));
   });
 }
 
@@ -106,7 +106,8 @@ function detectRegulationWithSignals(
     const species = p.parsed.species;
     const item = p.parsed.item;
     const rawKey = species.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
-    if (isMegaForm(species)) championsSignal = `${species} is a Mega Evolution`;
+    if (p.parsed.explicitSp) championsSignal = `${species} uses Stat Points`;
+    else if (isMegaForm(species)) championsSignal = `${species} is a Mega Evolution`;
     else if (detectMegaFromItem(item, species)) championsSignal = `${species} holds ${item} (Mega Stone)`;
     else if (item && PRIMAL_ORB_ITEMS.has(item.toLowerCase())) championsSignal = `${species} holds ${item} (Primal Reversion)`;
     else if (/-primal$/i.test(species)) championsSignal = `${species} is a Primal form`;
@@ -114,16 +115,17 @@ function detectRegulationWithSignals(
     if (championsSignal) break;
   }
   if (championsSignal) {
-    const regulation =
-      CHAMPIONS_REGS.find((reg) => teamFitsDex(pokemon, getChampionsDex(reg))) ?? "Reg M-D";
+    const regulation = CHAMPIONS_REGS.find((reg) => teamFitsDex(pokemon, reg));
+    if (!regulation) {
+      return { regulation: "Reg M-D", signals: [championsSignal, "No matching Champions roster. Check legality in M-D."] };
+    }
     return { regulation, signals: [`${championsSignal} (Pokémon Champions — earliest fitting reg: ${regulation})`] };
   }
 
-  // ── Signal 2: Restricted Legendary ──────────────────────────────
-  // Calyrex, Miraidon, Koraidon, etc. are the "cover" legendaries. They
-  // are banned in every current Gen 9 regulation EXCEPT Reg G and Reg I.
-  // We default to Reg G (the longer-running established format); user
-  // can manually override to Reg I when their event uses that ruleset.
+  // These Mythicals are available in Scarlet/Violet ranked Regulation J.
+  const mythical = pokemon.find(({ parsed }) => REG_J_MYTHICALS.has(parsed.species.split("-")[0].toLowerCase()));
+  if (mythical) return { regulation: "Reg J", signals: [`Mythical: ${mythical.parsed.species}`] };
+
   const restrictedHolders: string[] = [];
   for (const p of pokemon) {
     const key = getRegulationLookupKey(p.parsed.species);
@@ -133,9 +135,9 @@ function detectRegulationWithSignals(
   }
   if (restrictedHolders.length > 0) {
     signals.push(
-      `Restricted Legendary: ${restrictedHolders.join(", ")} (allowed in Reg G / Reg I)`,
+      `Restricted Legendary: ${restrictedHolders.join(", ")} (allowed in Reg G / Reg I / Reg J)`,
     );
-    return { regulation: "Reg G", signals };
+    return { regulation: restrictedHolders.length === 2 ? "Reg I" : "Reg G", signals };
   }
 
   // ── Collect disqualifying signals for Reg H detection ───────────
@@ -203,7 +205,7 @@ function detectRegulationWithSignals(
   // ── Signal 5: Mythical diagnostic ───────────────────────────────
   if (mythicalHolders.length > 0) {
     signals.push(
-      `Mythical: ${mythicalHolders.join(", ")} (banned in every VGC regulation)`,
+      `Mythical: ${mythicalHolders.join(", ")} (check Regulation J eligibility)`,
     );
   }
 

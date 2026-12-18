@@ -5,7 +5,7 @@ import {
   CHAMPIONS_MD_BASE_ADDITIONS,
   getChampionsDex,
 } from "../champions-dex";
-import { CHAMPIONS_REG_MD_MEGAS, CHAMPIONS_REG_MC_MEGAS, getRegMDMegasWithSprites } from "../mega-pokemon";
+import { MEGA_BY_KEY, CHAMPIONS_REG_MD_MEGAS, CHAMPIONS_REG_MC_MEGAS, getRegMDMegasWithSprites } from "../mega-pokemon";
 import { isChampionsFormat, REGULATIONS } from "../tags";
 import { detectMegaFromItem } from "@/lib/utils/mega-detect";
 import { resolveSlug } from "@/lib/utils/sprite-slug";
@@ -60,4 +60,36 @@ describe("Reg M-D format plumbing", () => {
       expect.arrayContaining(["mega-latias", "mega-latios", "mega-heatran", "mega-tatsugiri-curly"]),
     );
   });
+});
+
+describe("Champions roster coverage", () => {
+  it("resolves stats for every roster key through M-D", () => {
+    expect([...CHAMPIONS_MD_DEX].filter(key => !lookupPokemon(key))).toEqual([]);
+    expect(lookupPokemon("Tatsugiri-Curly")).toEqual(lookupPokemon("Tatsugiri"));
+    expect(resolveSlug("Tatsugiri-Curly")).toBe("tatsugiri");
+    expect(resolveSlug("Greninja-Bond")).toBe("greninja");
+  });
+
+  it("keeps launch forms and Watchog available in every rotation", () => {
+    expect(REGULATIONS).toContain("Reg J");
+    for (const reg of REGULATIONS.filter(isChampionsFormat)) {
+      const dex = getChampionsDex(reg);
+      for (const key of ["watchog", "basculegion-f", "meowstic-f", "lycanroc-dusk", "lycanroc-midnight",
+        "gourgeist-small", "gourgeist-large", "gourgeist-super", "floette-eternal"]) {
+        expect(dex.has(key), `${reg}: ${key}`).toBe(true);
+      }
+      expect(dex.has("patrat")).toBe(false);
+      expect(dex.has("floette")).toBe(false);
+    }
+  });
+});
+
+it("uses the Mega ability rather than the base ability across the M-D roster", () => {
+  for (const key of CHAMPIONS_REG_MD_MEGAS) {
+    expect(lookupPokemon(key)?.abilities, key).toEqual([MEGA_BY_KEY.get(key)?.ability]);
+  }
+  expect(lookupPokemon("Starmie-Mega")?.baseStats.atk).toBe(100);
+  expect(lookupPokemon("Indeedee-F")?.baseStats.spd).toBe(105);
+  expect(lookupPokemon("Palafin")?.baseStats.atk).toBe(70);
+  expect(lookupPokemon("Palafin-Hero")?.baseStats.atk).toBe(160);
 });

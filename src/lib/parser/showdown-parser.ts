@@ -108,6 +108,7 @@ function parsePokemonBlock(
   }
 
   // Parse remaining lines
+  let explicitSp = false;
   let ability: string | null = null;
   const level = 50;
   let teraType: TeraType | null = null;
@@ -133,8 +134,9 @@ function parsePokemonBlock(
       }
     } else if (/^Shiny:\s*/i.test(cleanLine)) {
       shiny = cleanLine.replace(/^Shiny:\s*/i, "").trim().toLowerCase() === "yes";
-    } else if (/^EVs:\s*/i.test(cleanLine)) {
-      const parsed = parseStatLine(cleanLine.replace(/^EVs:\s*/i, "").trim());
+    } else if (/^(EVs|SPs?|Stat Points):/i.test(cleanLine)) {
+      explicitSp = !/^EVs:/i.test(cleanLine);
+      const parsed = parseStatLine(cleanLine.slice(cleanLine.indexOf(":") + 1).trim());
       Object.assign(evs, parsed);
     } else if (/^IVs:\s*/i.test(cleanLine)) {
       const parsed = parseStatLine(cleanLine.replace(/^IVs:\s*/i, "").trim());
@@ -176,7 +178,8 @@ function parsePokemonBlock(
       ivs,
       nature,
       moves,
-      statForm: statForm ?? (isSpFormSpread(evs) ? "sp" : "ev"),
+      statForm: explicitSp ? "sp" : statForm ?? (isSpFormSpread(evs) ? "sp" : "ev"),
+      ...(explicitSp && { explicitSp: true }),
     },
     warnings,
   };

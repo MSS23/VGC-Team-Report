@@ -1,7 +1,8 @@
 "use client";
+import { SpreadUnits, useReportSpread } from "../ReportUnits";
 import { useTranslation } from "@/lib/i18n";
 import { isChampionsFormat } from "@/lib/data/tags";
-import { convertToChampionsSp, CHAMPIONS_TOTAL_SP, CHAMPIONS_MAX_SP_PER_STAT } from "@/lib/analysis/stat-calculator";
+import { CHAMPIONS_MAX_SP_PER_STAT } from "@/lib/analysis/stat-calculator";
 import { StatColorNote } from "../StatColorNote";
 import type { PokemonDetailModel } from "./usePokemonDetailModel";
 export const STAT_COLORS: Record<string, string> = {
@@ -17,12 +18,9 @@ export function StatsPanel({ model, regulation }: { model: PokemonDetailModel; r
 const { t } = useTranslation();
 const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData, statLabels, showMega, baseStatsForComparison, championsStats, megaStats } = model;
 
+  const spread = useReportSpread(parsed.evs, isChampionsFormat(regulation), parsed.explicitSp);
     if (!displayData) return null;
     const isChampions = isChampionsFormat(regulation);
-    const totalEvs = Object.values(parsed.evs).reduce((a, b) => a + b, 0);
-    const spSpread = convertToChampionsSp(parsed.evs);
-    const totalSp = (["hp", "atk", "def", "spa", "spd", "spe"] as const).reduce((sum, s) => sum + spSpread[s], 0);
-
     return (
     <div>
       <div className="flex items-center gap-2 sm:gap-3 mb-2.5 sm:mb-3 flex-wrap">
@@ -30,44 +28,15 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
           {t.stats} <span className="normal-case tracking-normal font-medium text-text-tertiary/70">({parsed.nature})</span>
         </h3>
 
-        {isChampions ? (() => {
-          // Reg M-A is an SP-only format. EV totals are misleading here
-          // (66 SP ≠ 66 EVs — the conversion curve is non-linear), so the
-          // budget badge stays SP-native instead of offering an EV toggle
-          // that would mix two unit systems.
-          const spOver = totalSp > CHAMPIONS_TOTAL_SP;
-          const spUnder = totalSp < CHAMPIONS_TOTAL_SP && totalSp > 0;
-          const spDot = spOver ? "bg-danger" : spUnder ? "bg-amber-500" : "bg-emerald-500";
-          return (
-            <div
-              className="inline-flex h-8 sm:h-9 items-center rounded-lg bg-surface-alt border border-border px-2.5 sm:px-3 gap-1.5 ml-auto"
-              aria-label={`Stat Points: ${totalSp} of ${CHAMPIONS_TOTAL_SP}`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${spDot}`} aria-hidden />
-              <span className="text-[11px] sm:text-xs font-semibold tracking-wide tabular-nums text-text-secondary">SP</span>
-              <span className="text-[11px] sm:text-xs font-semibold tabular-nums text-text-tertiary">
-                {totalSp}/{CHAMPIONS_TOTAL_SP}
-              </span>
-            </div>
-          );
-        })() : totalEvs > 0 ? (
-          /* Traditional VGC cap: 508 is the usable maximum. The game allows
-             510 total but the last 2 EVs in a 252 slot provide no stat gain,
-             so 508 is the correctly optimized target (e.g. 252/252/4 = 508). */
-          <span className={`text-xs sm:text-sm font-bold ml-auto tabular-nums ${
-            totalEvs > 508 ? "text-danger" : totalEvs < 508 ? "text-amber-500" : "text-text-tertiary/50"
-          }`}>
-            {totalEvs}/508{totalEvs < 508 && ` · ${508 - totalEvs} left`}
-          </span>
-        ) : null}
+        <SpreadUnits spread={spread} />
       </div>
 
       <div className="space-y-1 sm:space-y-1.5 stagger-stats">
         {(["hp", "atk", "def", "spa", "spd", "spe"] as const).filter((stat) => relevantStats.has(stat)).map(
           (stat) => {
             const value = displayStats[stat];
-            const ev = parsed.evs[stat];
-            const sp = spSpread[stat];
+
+            const sp = spread.values[stat];
             const iv = parsed.ivs[stat];
             const isBoosted = itemBoost?.stat === stat;
             // Recompute from displayStats so Champions SP recalcs and Mega
@@ -80,13 +49,11 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
               : value;
             const maxStat = stat === "hp" ? 300 : 250;
             const percentage = Math.min((displayValue / maxStat) * 100, 100);
-            const hasNonDefaultIv = iv !== 31;
-
-            // Reg M-A: SP only. Other regs: EVs.
-            const showSp = isChampions;
-            const investLabel = showSp ? sp : ev;
+            const hasNonDefaultIv = !isChampions && iv !== 31;
+            const showSp = spread.unit === "SP";
+            const investLabel = spread.values[stat];
             const investUnit = showSp ? "SP" : "";
-            const isOverMax = isChampions && sp > CHAMPIONS_MAX_SP_PER_STAT;
+            const isOverMax = showSp && sp > CHAMPIONS_MAX_SP_PER_STAT;
 
             const natureUp = natureData?.plus === stat;
             const natureDown = natureData?.minus === stat;
@@ -190,5 +157,5 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
       })()}
     </div>
     );
-  
+
 }

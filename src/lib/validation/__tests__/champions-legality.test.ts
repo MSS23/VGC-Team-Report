@@ -22,7 +22,7 @@ function makePokemon(overrides: Partial<ParsedPokemon> = {}): ParsedPokemon {
 
 function makeTeam(count = 6): ParsedPokemon[] {
   const species = ["Incineroar", "Whimsicott", "Garchomp", "Kingambit", "Arcanine", "Tsareena"];
-  const items = ["Sitrus Berry", "Focus Sash", "Life Orb", "Assault Vest", "Clear Amulet", "Miracle Seed"];
+  const items = ["Sitrus Berry", "Focus Sash", "Life Orb", "Lum Berry", "Shuca Berry", "Miracle Seed"];
   return species.slice(0, count).map((s, i) => makePokemon({ species: s, item: items[i] }));
 }
 
@@ -76,12 +76,13 @@ describe("validateChampionsTeam", () => {
     expect(result.issues.some((i) => i.message.includes("restricted Pokemon") && i.message.includes("3/2"))).toBe(true);
   });
 
-  it("allows exactly 2 restricted Pokemon", () => {
+  it("rejects off-roster restricted Pokémon even within the two-slot cap", () => {
     const team = makeTeam();
     team[0] = makePokemon({ species: "Kyogre", item: "Mystic Water" });
     team[1] = makePokemon({ species: "Groudon", item: "White Herb" });
     const result = validateChampionsTeam(team);
-    expect(result.issues.filter((i) => i.severity === "error")).toHaveLength(0);
+    expect(result.legal).toBe(false);
+    expect(result.issues.filter((i) => i.message.includes("not available"))).toHaveLength(2);
     expect(result.issues.some((i) => i.severity === "info" && i.message.includes("Restricted Pokemon (2/2)"))).toBe(true);
   });
 
@@ -286,8 +287,8 @@ describe("validateChampionsTeam", () => {
     team[0] = makePokemon({ species: "Calyrex-Ice", item: "Choice Band" });
     team[1] = makePokemon({ species: "Kyogre", item: "Mystic Water" });
     const result = validateChampionsTeam(team);
-    // 2 restricted is legal
-    expect(result.issues.filter((i) => i.severity === "error")).toHaveLength(0);
+    expect(result.legal).toBe(false);
+    expect(result.issues.filter((i) => i.message.includes("not available"))).toHaveLength(2);
     expect(result.issues.some((i) => i.message.includes("Restricted Pokemon (2/2)"))).toBe(true);
   });
 
@@ -393,5 +394,25 @@ describe("validateChampionsTeam — Reg M-D", () => {
     ];
     expect(validateChampionsTeam(team, "Reg M-C").legal).toBe(true);
     expect(validateChampionsTeam(team, "Reg M-D").legal).toBe(true);
+  });
+});
+
+describe("Champions roster boundaries", () => {
+  it("checks the Battle Bond ability on ordinary Showdown Greninja pastes", () => {
+    const team = [makePokemon({ species: "Greninja", ability: "Battle Bond" })];
+    expect(validateChampionsTeam(team, "Reg M-C").legal).toBe(false);
+    expect(validateChampionsTeam(team, "Reg M-D").legal).toBe(true);
+  });
+
+  it("accepts Assault Vest from M-D only", () => {
+    const team = [makePokemon({ item: "Assault Vest" })];
+    expect(validateChampionsTeam(team, "Reg M-C").legal).toBe(false);
+    expect(validateChampionsTeam(team, "Reg M-D").legal).toBe(true);
+  });
+
+  it("checks explicit SP against the per-stat limit", () => {
+    const mon = makePokemon({ explicitSp: true });
+    mon.evs.hp = 33;
+    expect(validateChampionsTeam([mon], "Reg M-D").issues.some(i => i.message.includes("32 SP"))).toBe(true);
   });
 });

@@ -48,6 +48,8 @@ export interface ParsedPokemon {
    * compile (VGC-291).
    */
   statForm?: "ev" | "sp";
+  /** An explicit SP line distinguishes Champions pastes without a Mega Stone. */
+  explicitSp?: boolean;
 }
 
 export interface ParsedTeam {

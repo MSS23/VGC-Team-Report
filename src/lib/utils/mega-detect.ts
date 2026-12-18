@@ -29,6 +29,7 @@ export function detectMegaFromItem(
   const baseSpecies = species
     .replace(/-Mega(-[XYZ])?$/i, "")
     .replace(/^Tatsugiri-Curly$/i, "Tatsugiri")
+    .replace(/^Floette-Eternal$/i, "Floette")
     .toLowerCase();
   const entry = MEGA_STONE_MAP.get(item.toLowerCase())
     ?.find((m) => m.baseName.toLowerCase() === baseSpecies);

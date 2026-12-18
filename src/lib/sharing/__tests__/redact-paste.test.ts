@@ -421,3 +421,8 @@ Jolly Nature
     expect(result.split("\n")[0]).toBe("Chomp");
   });
 });
+
+it.each(["SP", "SPs", "Stat Points"])("removes private %s spreads as well as EVs", label => {
+  const paste = `Heatran\n${label}: 32 HP / 32 SpA / 2 Spe\n- Protect`;
+  expect(redactPasteFields(paste, ["evs"])).toBe("Heatran\n- Protect");
+});

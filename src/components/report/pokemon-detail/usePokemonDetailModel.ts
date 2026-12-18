@@ -93,7 +93,7 @@ export function usePokemonDetailModel({ pokemon, regulation, isMega, onToggleMeg
   const baseStatsForComparison = useMemo(() => {
     if (!showMega || !megaData || !effectiveBaseData) return null;
     if (isChampionsFormat(regulation)) {
-      const sp = convertToChampionsSp(parsed.evs);
+      const sp = convertToChampionsSp(parsed.evs, parsed.explicitSp);
       return calculateAllChampionsStats(effectiveBaseData.baseStats, sp, parsed.nature);
     }
     return calculateAllStats(
@@ -103,7 +103,7 @@ export function usePokemonDetailModel({ pokemon, regulation, isMega, onToggleMeg
       parsed.level,
       parsed.nature,
     );
-  }, [showMega, megaData, effectiveBaseData, regulation, parsed.ivs, parsed.evs, parsed.level, parsed.nature]);
+  }, [showMega, megaData, effectiveBaseData, regulation, parsed.ivs, parsed.evs, parsed.explicitSp, parsed.level, parsed.nature]);
 
   // Champions (Reg M-A) recomputes stats from the SP budget — must run
   // against whichever side (Mega or base) is currently displayed.
@@ -111,9 +111,9 @@ export function usePokemonDetailModel({ pokemon, regulation, isMega, onToggleMeg
     if (!isChampionsFormat(regulation)) return null;
     const sourceData = showMega ? megaData : effectiveBaseData;
     if (!sourceData) return null;
-    const sp = convertToChampionsSp(parsed.evs);
+    const sp = convertToChampionsSp(parsed.evs, parsed.explicitSp);
     return calculateAllChampionsStats(sourceData.baseStats, sp, parsed.nature);
-  }, [regulation, showMega, megaData, effectiveBaseData, parsed.evs, parsed.nature]);
+  }, [regulation, showMega, megaData, effectiveBaseData, parsed.evs, parsed.explicitSp, parsed.nature]);
 
   const displaySpecies = showMega && megaEntry
     ? megaEntry.displayName

@@ -350,14 +350,14 @@ export function isSpFormSpread(evs: StatSpread): boolean {
  * already in SP form (see `isSpFormSpread`) is returned exactly as written,
  * so an over-budget SP spread stays visibly over budget.
  */
-export function convertToChampionsSp(evs: StatSpread): StatSpread {
+export function convertToChampionsSp(evs: StatSpread, explicitSp = false): StatSpread {
   const stats: StatName[] = ["hp", "atk", "def", "spa", "spd", "spe"];
 
   // Fast path — pastes that are already in SP form are returned verbatim,
   // over budget or not, so an over-budget SP spread is no longer silently
   // re-scaled into a legal-looking one. `isSpFormSpread` owns the whole
   // units question, including which way an over-budget line resolves.
-  if (isSpFormSpread(evs)) return { ...evs };
+  if (explicitSp || isSpFormSpread(evs)) return { ...evs };
 
   // Step 1: Direct per-stat conversion (already capped at 32 by evToChampionsSp).
   const sp: StatSpread = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };

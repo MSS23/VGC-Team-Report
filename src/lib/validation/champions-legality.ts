@@ -17,12 +17,13 @@
  */
 
 import type { ParsedPokemon } from "@/lib/types/pokemon";
-import { getChampionsDex } from "@/lib/data/champions-dex";
+import { championsSpeciesKey, getChampionsDex, requiresRegMD } from "@/lib/data/champions-dex";
 import { getSpecies } from "@/lib/data/dex-subset";
 import { MEGA_POKEMON_LIST } from "@/lib/data/mega-pokemon";
 import { getRegulationLookupKey } from "@/lib/data/gen9-regulation-signals";
 import {
   CHAMPIONS_TOTAL_SP,
+  CHAMPIONS_MAX_SP_PER_STAT,
   isSpFormSpread,
 } from "@/lib/analysis/stat-calculator";
 
@@ -186,21 +187,10 @@ export function validateChampionsTeam(
     }
   }
 
-  // Champions dex check — CHAMPIONS_DEX has regular mons + mega forms;
-  // restricted legends are allowed (up to 2) even if not explicitly in the set.
-  // Base forms are also legal if their mega form is in the dex (e.g.
-  // "Salamence" is legal because "salamence-mega" is in the dex).
+  // A restricted slot never grants eligibility outside the published roster.
   for (const p of pokemon) {
-    const key = normalizeSpecies(p.species);
-    const base = getRestrictedBase(p.species);
-    const inDex = dex.has(key);
-    const isRestricted = RESTRICTED_BASE_NAMES.has(base);
-    // Check if a mega form of this base Pokemon is in the dex
-    const megaInDex = dex.has(`${key}-mega`) ||
-      dex.has(`${key}-mega-x`) ||
-      dex.has(`${key}-mega-y`) ||
-      dex.has(`${key}-mega-z`);
-    if (!inDex && !isRestricted && !megaInDex) {
+    const key = championsSpeciesKey(p.species, p.ability);
+    if (!dex.has(key)) {
       issues.push({
         severity: "error",
         message: `${p.species} is not available in Champions format (${regLabel})`,
@@ -212,7 +202,7 @@ export function validateChampionsTeam(
   // Mega Stones from a later rotation (e.g. Garchompite Z in Reg M-B).
   for (const p of pokemon) {
     const megaKey = p.item ? MEGA_STONE_TO_KEY.get(p.item.toLowerCase()) : undefined;
-    if (megaKey && !dex.has(megaKey)) {
+    if ((megaKey && !dex.has(megaKey)) || (regulation !== "Reg M-D" && requiresRegMD(p.item))) {
       issues.push({
         severity: "error",
         message: `${p.item} is not legal in ${regLabel}`,
@@ -283,7 +273,7 @@ export function validateChampionsTeam(
   for (const p of pokemon) {
     const total = Object.values(p.evs).reduce((a, b) => a + b, 0);
 
-    if (isSpFormSpread(p.evs)) {
+    if (p.explicitSp || isSpFormSpread(p.evs)) {
       if (total > CHAMPIONS_TOTAL_SP) {
         issues.push({
           severity: "error",
@@ -297,11 +287,13 @@ export function validateChampionsTeam(
           pokemon: p.species,
         });
       }
-      // No per-stat cap check here: `isSpFormSpread` only reads a line as SP
-      // when every value is already ≤ CHAMPIONS_MAX_SP_PER_STAT, so the cap
-      // cannot be violated on this branch. Enforcing it needs the unit to be
-      // carried explicitly from the parser rather than inferred — see the
-      // residual documented on `isSpFormSpread`.
+      if (Object.values(p.evs).some(value => value > CHAMPIONS_MAX_SP_PER_STAT)) {
+        issues.push({
+          severity: "error",
+          message: `${p.species} exceeds the ${CHAMPIONS_MAX_SP_PER_STAT} SP per-stat limit`,
+          pokemon: p.species,
+        });
+      }
     } else {
       // The game's EV budget is 510, not 512 — the parser already warns at
       // 510, and disagreeing with it here let 512-EV spreads validate clean.

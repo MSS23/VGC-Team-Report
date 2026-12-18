@@ -195,7 +195,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
     // SP values in the EV line (sum 66, per-stat <=32).
     let baseSpe = mon.calculatedStats.spe;
     if (isChampions && form.data) {
-      const sp = convertToChampionsSp(mon.parsed.evs);
+      const sp = convertToChampionsSp(mon.parsed.evs, mon.parsed.explicitSp);
       baseSpe = calculateChampionsStat("spe", form.data.baseStats.spe, sp.spe, mon.parsed.nature);
     } else if (form.data) {
       baseSpe = calculateStat("spe", form.data.baseStats.spe, mon.parsed.ivs.spe, mon.parsed.evs.spe, mon.parsed.level, mon.parsed.nature);
@@ -254,7 +254,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
         if (!megaData) return [];
         let megaBaseSpe: number;
         if (isChampions && mon.data) {
-          const sp = convertToChampionsSp(mon.parsed.evs);
+          const sp = convertToChampionsSp(mon.parsed.evs, mon.parsed.explicitSp);
           megaBaseSpe = calculateChampionsStat("spe", megaData.baseStats.spe, sp.spe, mon.parsed.nature);
         } else {
           megaBaseSpe = calculateStat("spe", megaData.baseStats.spe, mon.parsed.ivs.spe, mon.parsed.evs.spe, 50, mon.parsed.nature);

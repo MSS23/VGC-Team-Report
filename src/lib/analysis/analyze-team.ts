@@ -1,6 +1,6 @@
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import { lookupPokemon } from "@/lib/data/pokemon";
-import { calculateAllStats } from "@/lib/analysis/stat-calculator";
+import { calculateAllChampionsStats, calculateAllStats } from "@/lib/analysis/stat-calculator";
 import { getItemStatBoost } from "@/lib/analysis/item-boosts";
 import type { ParsedTeam } from "@/lib/types/pokemon";
 import type { AnalyzedPokemon, TeamAnalysis } from "@/lib/types/analysis";
@@ -19,7 +19,9 @@ export function analyzeTeam(parsedTeam: ParsedTeam): TeamAnalysis {
   const analyzedPokemon: AnalyzedPokemon[] = parsedTeam.pokemon.map((parsed) => {
     const data = lookupPokemon(parsed.species);
     const calculatedStats = data
-      ? calculateAllStats(data.baseStats, parsed.ivs, parsed.evs, parsed.level, parsed.nature)
+      ? parsed.explicitSp
+        ? calculateAllChampionsStats(data.baseStats, parsed.evs, parsed.nature)
+        : calculateAllStats(data.baseStats, parsed.ivs, parsed.evs, parsed.level, parsed.nature)
       : { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
 
     const itemBoost = getItemStatBoost(parsed.item, parsed.ability, calculatedStats);

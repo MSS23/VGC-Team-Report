@@ -26,7 +26,7 @@ export function createCalcPokemon(parsed: ParsedPokemon, regulation?: string, te
     item: parsed.item ?? undefined,
     ivs: { ...parsed.ivs },
     // The calculator's Champions generation takes SP in its evs field.
-    evs: champions ? convertToChampionsSp(parsed.evs) : { ...parsed.evs },
+    evs: champions ? convertToChampionsSp(parsed.evs, parsed.explicitSp) : { ...parsed.evs },
     teraType: !champions && tera ? parsed.teraType ?? undefined : undefined,
   });
 }

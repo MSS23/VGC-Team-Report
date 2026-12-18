@@ -10,7 +10,7 @@ export function spreadRules(regulation?: string) {
   return isChampionsFormat(regulation) ? { max: 32, total: 66, step: 1, unit: "SP" } : { max: 252, total: 510, step: 4, unit: "EVs" };
 }
 export function initialSpread(pokemon: ParsedPokemon, regulation?: string): StatSpread {
-  return isChampionsFormat(regulation) ? convertToChampionsSp(pokemon.evs) : { ...pokemon.evs };
+  return isChampionsFormat(regulation) ? convertToChampionsSp(pokemon.evs, pokemon.explicitSp) : { ...pokemon.evs };
 }
 /**
  * Regulation-aware stats for display. The single helper every report surface
@@ -27,12 +27,12 @@ export function initialSpread(pokemon: ParsedPokemon, regulation?: string): Stat
  * through @smogon/calc at gen 0, which can disagree with the local dex.
  */
 export function displayStats(
-  pokemon: Pick<ParsedPokemon, "evs" | "ivs" | "level" | "nature">,
+  pokemon: Pick<ParsedPokemon, "evs" | "ivs" | "level" | "nature" | "explicitSp">,
   baseStats: StatSpread,
   regulation?: string,
 ): StatSpread {
   if (isChampionsFormat(regulation)) {
-    return calculateAllChampionsStats(baseStats, convertToChampionsSp(pokemon.evs), pokemon.nature);
+    return calculateAllChampionsStats(baseStats, convertToChampionsSp(pokemon.evs, pokemon.explicitSp), pokemon.nature);
   }
   return calculateAllStats(baseStats, pokemon.ivs, pokemon.evs, pokemon.level, pokemon.nature);
 }

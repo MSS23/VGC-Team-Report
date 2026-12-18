@@ -104,8 +104,10 @@ export function replacePokemonSpread(paste: string, index: number, spread: impor
   if (index < 0 || index >= blocks.length) return paste;
   const labels = { hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe" };
   const line = Object.entries(spread).filter(([, value]) => value > 0).map(([stat, value]) => `${value} ${labels[stat as keyof typeof labels]}`).join(" / ");
-  const lines = blocks[index].split("\n").filter((value) => !/^\s*EVs:/i.test(value));
-  if (line) lines.splice(1, 0, `EVs: ${line}`);
+  const block = blocks[index].split("\n");
+  const label = block.some(value => /^\s*(?:SPs?|Stat Points):/i.test(value)) ? "SPs" : "EVs";
+  const lines = block.filter(value => !/^\s*(?:EVs|SPs?|Stat Points):/i.test(value));
+  if (line) lines.splice(1, 0, `${label}: ${line}`);
   blocks[index] = lines.join("\n");
   return joinPaste(header, blocks);
 }

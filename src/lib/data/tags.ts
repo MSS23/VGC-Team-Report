@@ -6,7 +6,7 @@ export const ARCHETYPES = [
 
 export const REGULATIONS = [
   "Reg A", "Reg B", "Reg C", "Reg D", "Reg E",
-  "Reg F", "Reg G", "Reg H", "Reg I", "Reg M-A", "Reg M-B", "Reg M-C", "Reg M-D",
+  "Reg F", "Reg G", "Reg H", "Reg I", "Reg J", "Reg M-A", "Reg M-B", "Reg M-C", "Reg M-D",
   "Custom",
 ] as const;
 

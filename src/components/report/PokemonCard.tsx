@@ -1,4 +1,5 @@
 "use client";
+import { SpreadUnits, useReportSpread } from "./ReportUnits";
 
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -51,6 +52,7 @@ interface PokemonCardProps {
 export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOnly, isMvp, onToggleMvp, shiny = false, animated = true, isMega, onToggleMega, regulation, onReplaceSpecies, priority = false }: PokemonCardProps) {
   const { t, language } = useTranslation();
   const { parsed, data, calculatedStats, itemBoost } = pokemon;
+  const spread = useReportSpread(parsed.evs, isChampionsFormat(regulation), parsed.explicitSp);
   const isPrint = useIsPrintMode();
   const posthog = usePostHog();
 
@@ -143,9 +145,9 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
     if (!isChampionsFormat(regulation)) return null;
     const sourceData = showMega ? megaData : effectiveBaseData;
     if (!sourceData) return null;
-    const sp = convertToChampionsSp(parsed.evs);
+    const sp = convertToChampionsSp(parsed.evs, parsed.explicitSp);
     return calculateAllChampionsStats(sourceData.baseStats, sp, parsed.nature);
-  }, [regulation, showMega, megaData, effectiveBaseData, parsed.evs, parsed.nature]);
+  }, [regulation, showMega, megaData, effectiveBaseData, parsed.evs, parsed.explicitSp, parsed.nature]);
 
   // Display-side resolution — all four follow the same branch: show Mega,
   // or show base (with the alreadyMega fallback when needed).
@@ -407,11 +409,11 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
       {(() => {
         const isChampions = isChampionsFormat(regulation);
         const totalEvs = Object.values(parsed.evs).reduce((a, b) => a + b, 0);
-        const spSpread = convertToChampionsSp(parsed.evs);
+        const spSpread = convertToChampionsSp(parsed.evs, parsed.explicitSp);
         const totalSp = (["hp", "atk", "def", "spa", "spd", "spe"] as const).reduce((sum, s) => sum + spSpread[s], 0);
         const isValidChampionsEv = (ev: number) => ev === 0 || (ev >= 4 && (ev - 4) % 8 === 0);
         // A spread already in Stat Points was not converted, so the EV ladder does not apply.
-        const hasWastedEvs = isChampions && !isSpFormSpread(parsed.evs) && (["hp", "atk", "def", "spa", "spd", "spe"] as const).some((s) => !isValidChampionsEv(parsed.evs[s]) && parsed.evs[s] > 0);
+        const hasWastedEvs = isChampions && !parsed.explicitSp && !isSpFormSpread(parsed.evs) && (["hp", "atk", "def", "spa", "spd", "spe"] as const).some((s) => !isValidChampionsEv(parsed.evs[s]) && parsed.evs[s] > 0);
         const overSp = isChampions && totalSp > CHAMPIONS_TOTAL_SP;
 
         return (
@@ -421,45 +423,11 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
               {t.stats} <span className="normal-case tracking-normal font-medium text-text-tertiary/70 hidden sm:inline">({parsed.nature})</span>
             </h4>
 
-            {isChampions ? (() => {
-              // Reg M-A is an SP-only format. EV totals are misleading here
-              // (66 SP ≠ 66 EVs — the conversion curve is non-linear), so
-              // the budget badge stays SP-native instead of offering an EV
-              // toggle that would mix two unit systems.
-              const spOver = totalSp > CHAMPIONS_TOTAL_SP;
-              const spUnder = totalSp < CHAMPIONS_TOTAL_SP && totalSp > 0;
-              const spDot = spOver ? "bg-danger" : spUnder ? "bg-amber-500" : "bg-emerald-500";
-              return (
-                <div
-                  className="inline-flex h-7 items-center rounded-md bg-surface-alt border border-border px-2 gap-1 ml-auto"
-                  aria-label={`Stat Points: ${totalSp} of ${CHAMPIONS_TOTAL_SP}`}
-                >
-                  <span className={`h-1 w-1 rounded-full ${spDot}`} aria-hidden />
-                  <span className="text-[10px] font-semibold tracking-wide tabular-nums text-text-secondary">SP</span>
-                  <span className="text-[10px] font-semibold tabular-nums text-text-tertiary">
-                    {totalSp}/{CHAMPIONS_TOTAL_SP}
-                  </span>
-                </div>
-              );
-            })() : (
-              <>
-                {/* Traditional VGC cap: 508 is the usable maximum. The game
-                    allows 510 total but the last 2 EVs in a 252 slot provide
-                    no stat gain, so 508 is the correctly optimized target
-                    (e.g. 252/252/4 = 508). */}
-                {totalEvs > 508 ? (
-                  <span className="text-[10px] sm:text-xs font-bold text-danger ml-auto tabular-nums">{totalEvs}/508</span>
-                ) : totalEvs > 0 && totalEvs < 508 ? (
-                  <span className="text-[10px] sm:text-xs font-bold text-amber-500 ml-auto tabular-nums">{totalEvs}/508<span className="hidden sm:inline"> · {508 - totalEvs} left</span></span>
-                ) : totalEvs > 0 ? (
-                  <span className="text-[10px] sm:text-xs font-bold text-text-tertiary/50 ml-auto tabular-nums hidden sm:inline">{totalEvs}/508</span>
-                ) : null}
-              </>
-            )}
+            <SpreadUnits spread={spread} />
           </div>
 
           {/* Critical warnings only: over budget or auto-converted */}
-          {isChampions && totalEvs > 0 && (overSp || (hasWastedEvs && !overSp)) && (
+          {isChampions && spread.unit === "SP" && totalEvs > 0 && (overSp || (hasWastedEvs && !overSp)) && (
             <div className="flex flex-wrap gap-1.5 mb-1.5 sm:mb-2">
               {overSp && (
                 <span className="text-[10px] font-bold text-danger bg-danger/10 px-1.5 py-0.5 rounded">
@@ -477,7 +445,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
           <div className="space-y-1 sm:space-y-1.5 stagger-stats" role="list" aria-label={`${displaySpecies} stats`}>
             {visibleStats.map((stat) => {
               const value = displayStats[stat];
-              const ev = parsed.evs[stat];
+
               const sp = spSpread[stat];
               const isBoosted = itemBoost?.stat === stat;
               // Recompute from displayStats so Champions SP recalcs and
@@ -489,10 +457,8 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
               const percentage = Math.min((displayValue / maxStat) * 100, 100);
               const labels = { hp: t.statHp, atk: t.statAtk, def: t.statDef, spa: t.statSpa, spd: t.statSpd, spe: t.statSpe };
               const isOverMax = isChampions && sp > CHAMPIONS_MAX_SP_PER_STAT;
-
-              // Reg M-A: SP only. Other regs: EVs.
-              const showSp = isChampions;
-              const investLabel = showSp ? sp : ev;
+              const showSp = spread.unit === "SP";
+              const investLabel = spread.values[stat];
               const investUnit = showSp ? "SP" : "";
 
               const natureUp = natureData?.plus === stat;
@@ -502,7 +468,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
               const hasNerf = natureDown;
 
               return (
-                <div key={stat} className="flex items-center gap-1 sm:gap-2" role="listitem" aria-label={`${labels[stat]}: ${displayValue}${natureUp ? ", boosted by nature" : ""}${natureDown ? ", reduced by nature" : ""}${isBoosted ? ", boosted by item" : ""}${showSp && sp > 0 ? `, ${sp} SP` : ev > 0 ? `, ${ev} EVs` : ""}`}>
+                <div key={stat} className="flex items-center gap-1 sm:gap-2" role="listitem" aria-label={`${labels[stat]}: ${displayValue}${natureUp ? ", boosted by nature" : ""}${natureDown ? ", reduced by nature" : ""}${isBoosted ? ", boosted by item" : ""}${investLabel > 0 ? `, ${investLabel} ${showSp ? "SP" : "EVs"}` : ""}`}>
                   <span className="text-[10px] sm:text-xs font-bold w-9 sm:w-11 text-right uppercase text-text-tertiary flex items-center justify-end gap-0.5 flex-shrink-0">
                     {natureUp && <span className="text-[10px] sm:text-[12px] text-emerald-500 dark:text-emerald-400 leading-none" aria-label="boosted by nature">{"\u25B2"}</span>}
                     {natureDown && <span className="text-[10px] sm:text-[12px] text-rose-500 dark:text-rose-400 leading-none" aria-label="reduced by nature">{"\u25BC"}</span>}
