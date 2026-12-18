@@ -147,9 +147,8 @@ export function ReportCard({
   const hasTagsSection = !!report.tags?.eventType;
 
   return (
-    <motion.a
-      href={`/s/${report.id}`}
-      className="relative block bg-surface rounded-xl border border-border shadow-sm hover:shadow-md hover:border-accent/30 overflow-hidden group card-hover"
+    <motion.article
+      className="relative flex flex-col bg-surface rounded-2xl [&_button]:relative [&_span[title]]:relative border border-border shadow-sm hover:shadow-md hover:border-accent/30 overflow-hidden group card-hover"
       {...motionSafe({
         // Driven by the stagger container that renders the grid (/explore,
         // the Mega guides): the card only animates when the parent runs its
@@ -161,33 +160,22 @@ export function ReportCard({
         },
       })}
     >
-      {report.tags?.regulation && (
-        <span
-          className={`absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-400 z-10 inline-flex items-center gap-1 ${
-            report.tags.regulationAutoDetected ? "border border-dashed border-blue-500/40" : ""
-          }`}
-          title={report.tags.regulationAutoDetected
-            ? "Auto-detected from team composition — not confirmed by the creator"
-            : undefined}
-        >
-          {report.tags.regulation}
-          {report.tags.regulationAutoDetected && (
-            <span className="text-[8px] opacity-70 uppercase">auto</span>
-          )}
-        </span>
-      )}
-
-      <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-1.5 sm:pb-2">
-        <div className="bg-surface-alt/30 rounded-lg py-2">
-          <div className="flex items-center justify-center gap-0.5 sm:gap-1">
+      <a
+        href={`/s/${report.id}`}
+        aria-label={report.tournamentName || report.species.join(" / ")}
+        className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      />
+      <div className="px-2 py-4 border-b border-border/60 bg-linear-to-br from-accent/10 via-surface-alt/50 to-surface-alt">
+        <div className="mx-auto max-w-xs">
+          <div className="grid grid-cols-6 place-items-center">
             {report.species.map((species, i) => (
-              <FallbackSprite key={i} species={species} size={48} className="w-10 h-10 sm:w-12 sm:h-12 object-contain" loading="lazy" />
+              <FallbackSprite key={i} species={species} size={48} className="w-full max-w-12 aspect-square h-auto object-contain" loading="lazy" />
             ))}
             {Array.from({ length: Math.max(0, 6 - report.species.length) }).map(
               (_, i) => (
                 <div
                   key={`empty-${i}`}
-                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-surface-alt"
+                  className="w-full max-w-12 aspect-square h-auto rounded-full bg-surface-alt"
                 />
               ),
             )}
@@ -195,9 +183,9 @@ export function ReportCard({
         </div>
       </div>
 
-      <div className="px-3 sm:px-4 pb-3 sm:pb-4 space-y-1.5 sm:space-y-2">
+      <div className="p-4 pb-2 flex flex-col flex-1 gap-2">
         <div className="flex items-start justify-between gap-1.5">
-          <h3 className="text-xs sm:text-sm font-bold text-text-primary leading-tight group-hover:text-accent transition-colors line-clamp-2 sm:line-clamp-1">
+          <h3 className="text-base font-bold text-text-primary leading-snug group-hover:text-accent transition-colors line-clamp-2 break-words">
             {report.tournamentName || report.species.join(" / ")}
           </h3>
           {report.placement && (
@@ -228,7 +216,7 @@ export function ReportCard({
             <span>{t.byCreator}</span>
             <a
               href={`/creator/${encodeURIComponent(report.creatorName!)}`}
-              className="font-semibold text-accent/80 hover:text-accent hover:underline transition-colors inline-flex items-center gap-1"
+              className="relative font-semibold text-text-secondary hover:text-accent hover:underline transition-colors inline-flex items-center gap-1"
               onClick={(e) => e.stopPropagation()}
             >
               {report.creatorName}
@@ -249,7 +237,7 @@ export function ReportCard({
                     {i > 0 && <span className="text-text-tertiary">, </span>}
                     <a
                       href={`/creator/${encodeURIComponent(name)}`}
-                      className="font-semibold hover:text-accent transition-colors"
+                      className="relative font-semibold hover:text-accent transition-colors"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {name}
@@ -276,7 +264,7 @@ export function ReportCard({
             <span>Duplicated from</span>
             <a
               href={`/creator/${encodeURIComponent(report.forkedFromCreator)}`}
-              className="font-semibold text-text-secondary hover:text-accent transition-colors"
+              className="relative font-semibold text-text-secondary hover:text-accent transition-colors"
               onClick={(e) => e.stopPropagation()}
             >
               {report.forkedFromCreator}
@@ -284,10 +272,25 @@ export function ReportCard({
           </p>
         )}
 
-        {(hasTagsSection || report.hasRental) && (
+        {(report.tags?.regulation || hasTagsSection || report.hasRental) && (
           <div className="flex flex-wrap gap-1">
+            {report.tags?.regulation && (
+              <span
+                className={`text-[11px] font-bold px-2 py-1 rounded-md bg-surface-alt text-text-secondary inline-flex items-center gap-1 ${
+                  report.tags.regulationAutoDetected ? "border border-dashed border-text-secondary" : ""
+                }`}
+                title={report.tags.regulationAutoDetected
+                  ? "Auto-detected from team composition — not confirmed by the creator"
+                  : undefined}
+              >
+                {report.tags.regulation}
+                {report.tags.regulationAutoDetected && (
+                  <span className="text-[8px] opacity-70 uppercase">auto</span>
+                )}
+              </span>
+            )}
             {hasTagsSection && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400">{report.tags!.eventType}</span>
+              <span className="text-[11px] font-semibold px-2 py-1 rounded-md bg-surface-alt text-text-secondary">{report.tags!.eventType}</span>
             )}
             {report.hasRental && (
               <span
@@ -304,7 +307,7 @@ export function ReportCard({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="flex items-center justify-between gap-2 mt-auto pt-2 border-t border-border/60">
           <div className="flex items-center gap-2.5">
             {isSignedIn ? (
               <button
@@ -372,11 +375,11 @@ export function ReportCard({
               </span>
             )}
           </div>
-          <span className="text-[10px] text-text-tertiary font-medium uppercase tracking-wider">
+          <span className="text-xs text-text-secondary font-medium">
             {relativeTime(report.createdAt)}
           </span>
         </div>
       </div>
-    </motion.a>
+    </motion.article>
   );
 }

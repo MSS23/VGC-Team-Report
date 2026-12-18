@@ -171,7 +171,7 @@ function ExploreInner() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary" style={{ scrollPaddingTop: "8rem" }}>
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-12 pb-24 sm:pb-12">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-24 sm:pb-12">
         <ExploreHero />
 
         <div className="hidden sm:block">

@@ -16,14 +16,14 @@ export function SpotlightCard({ report }: { report: ExploreReport }) {
   return (
     <a
       href={`/s/${report.id}`}
-      className="block bg-surface rounded-2xl border-2 border-accent/20 shadow-lg shadow-accent/5 hover:shadow-xl hover:border-accent/40 transition-all duration-300 overflow-hidden group"
+      className="grid lg:grid-cols-[2fr_3fr] items-center bg-linear-to-r from-surface to-accent-surface rounded-2xl border border-accent/20 shadow-sm hover:shadow-md hover:border-accent/40 transition-all duration-300 overflow-hidden group"
 
 
 
     >
       {/* Top bar: badge + author + placement */}
-      <div className="px-5 sm:px-6 pt-5 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2.5">
+      <div className="px-5 pt-4 flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-extrabold rounded-full bg-accent text-accent-foreground shadow-sm shadow-accent/30 uppercase tracking-widest">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
@@ -73,18 +73,18 @@ export function SpotlightCard({ report }: { report: ExploreReport }) {
       </div>
 
       {/* Animated team sprites with species names */}
-      <div className="px-4 sm:px-6 pt-5 pb-3">
-        <div className="flex items-end justify-center gap-2 sm:gap-5">
+      <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2 px-4 py-4">
+        <div className="grid grid-cols-6 items-end gap-1">
           {report.species.map((species, i) => (
             <div
               key={i}
-              className="flex flex-col items-center gap-1"
+              className="flex min-w-0 flex-col items-center gap-1"
 
 
 
             >
-              <FallbackSprite species={species} size={52} className="object-contain" loading="lazy" />
-              <span className="text-[10px] font-semibold text-text-tertiary text-center leading-tight max-w-[56px] sm:max-w-[72px] truncate">
+              <FallbackSprite species={species} size={52} className="w-full h-16 object-contain" loading="lazy" />
+              <span className="text-[10px] font-semibold text-text-secondary text-center leading-tight break-words w-full h-7 line-clamp-2">
                 {species}
               </span>
             </div>
@@ -93,9 +93,9 @@ export function SpotlightCard({ report }: { report: ExploreReport }) {
       </div>
 
       {/* Title + View Report */}
-      <div className="px-5 sm:px-6 pb-5 space-y-2">
+      <div className="px-5 py-4 space-y-2">
         {report.tournamentName && (
-          <div className="border-t border-border/50 pt-3">
+          <div className="break-words">
             <h3 className="text-base sm:text-lg font-extrabold text-text-primary leading-tight group-hover:text-accent transition-colors">
               {report.tournamentName}
             </h3>
@@ -163,13 +163,8 @@ export function SpotlightSection() {
   if (!report) return null;
 
   return (
-    <div className="mb-8">
-      <div className="flex items-center gap-2 mb-3">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="text-accent">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-        </svg>
-        <h2 className="text-xs font-extrabold text-text-secondary uppercase tracking-widest">Featured Team Report</h2>
-      </div>
+    <div className="mb-5">
+      <h2 className="sr-only">Featured Team Report</h2>
       <SpotlightCard report={report} />
     </div>
   );

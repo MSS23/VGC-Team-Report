@@ -108,6 +108,7 @@ export function ExploreFilters({
     "Top 8": t.filterPlaceTop8,
     "Top 16": t.filterPlaceTop16,
   };
+  const filterSelect = "min-w-0 min-h-11 rounded-lg border border-border bg-surface px-1 sm:px-3 text-xs font-semibold text-text-primary cursor-pointer focus-visible:outline-2 focus-visible:outline-accent";
   const [moreOpen, setMoreOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const motionSafe = useMotionSafe();
@@ -178,11 +179,7 @@ export function ExploreFilters({
   if (hasRental) pills.push({ label: "Rental available", onClear: () => onHasRentalChange(false) });
 
   return (
-    <div className="sticky top-12 sm:top-14 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 bg-background/80 backdrop-blur-lg border-b border-border/40 mb-4 sm:mb-6">
-
-      {/* ------------------------------------------------------------------ */}
-      {/* ROW 1: Search bar with category tabs integrated                    */}
-      {/* ------------------------------------------------------------------ */}
+    <div className="mb-5 rounded-2xl border border-border bg-surface p-3 sm:p-4 shadow-sm [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-accent">
       <div className="flex items-center gap-2">
         {/* Search input */}
         <div className="relative flex-1 min-w-0">
@@ -196,16 +193,8 @@ export function ExploreFilters({
             value={localQuery}
             onChange={(e) => setLocalQuery(e.target.value)}
             aria-label="Search team reports"
-            placeholder={
-              searchCategory === "pokemon"
-                ? "Search by Pokemon..."
-                : searchCategory === "tournament"
-                ? "Search tournaments..."
-                : searchCategory === "creator"
-                ? "Search creators..."
-                : "Search teams, players, Pokémon..."
-            }
-            className="w-full min-h-11 pl-9 pr-11 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all"
+            placeholder={searchCategory === "all" ? "Search" : catLabel[searchCategory]}
+            className="w-full min-h-11 pl-9 pr-2 [&:not(:placeholder-shown)]:pr-11 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all"
           />
           {localQuery && (
             <button
@@ -234,103 +223,82 @@ export function ExploreFilters({
         </div>
       </div>
 
-      {/* ------------------------------------------------------------------ */}
-      {/* ROW 2: Search categories + inline quick filters                    */}
-      {/* Wraps to multiple lines so every chip (including "Top 8" / "Top    */}
-      {/* 16" at the end) stays clickable on desktop. Previously this row   */}
-      {/* used overflow-x-auto and the right-most chips got cut off behind  */}
-      {/* the container edge on wide screens with no obvious scroll UX.     */}
-      {/* ------------------------------------------------------------------ */}
-      <div className="flex items-center gap-2 mt-2 -mx-4 px-4 overflow-x-auto scrollbar-none sm:mx-0 sm:px-0 sm:overflow-visible sm:flex-wrap" aria-label="Quick filters">
-        {/* Search category chips */}
-        {CATEGORY_KEYS.map((key) => (
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Search in" className="flex w-full flex-wrap justify-between gap-1 sm:w-auto">
+          {/* Search category chips */}
+          {CATEGORY_KEYS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onSearchCategoryChange(key)}
+              aria-label={`Filter by ${catLabel[key] ?? key}`}
+              aria-pressed={searchCategory === key}
+              className={`inline-flex min-h-11 min-w-11 justify-center items-center gap-1 px-1 sm:px-3 py-2 text-xs font-bold rounded-lg flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] whitespace-nowrap ${
+                searchCategory === key
+                  ? "bg-accent text-accent-foreground shadow-sm"
+                  : "text-text-secondary hover:text-text-primary hover:bg-surface-alt"
+              }`}
+            >
+              <span className="hidden sm:inline" aria-hidden="true">{CATEGORY_ICONS[key]}</span>
+              {catLabel[key] ?? key}
+            </button>
+          ))}
+
+        </div>
+        <div className="grid grid-cols-[1.15fr_1fr_auto] gap-2 w-full sm:w-auto sm:ml-auto">
+          <select
+            aria-label="Regulation"
+            value={regulation}
+            onChange={(e) => onRegulationChange(e.target.value)}
+            className={filterSelect}
+          >
+            <option value="">Format</option>
+            {REGULATIONS.map((reg) => <option key={reg}>{reg}</option>)}
+          </select>
+          <select
+            aria-label="Placement"
+            value={placement}
+            onChange={(e) => onPlacementChange(e.target.value)}
+            className={filterSelect}
+          >
+            <option value="">Rank</option>
+            {PLACEMENT_KEYS.map((key) => (
+              <option key={key} value={key}>{placementLabel[key]}</option>
+            ))}
+          </select>
+          {/* More filters toggle */}
           <button
-            key={key}
             type="button"
-            onClick={() => onSearchCategoryChange(key)}
-            aria-label={`Filter by ${catLabel[key] ?? key}`}
-            aria-pressed={searchCategory === key}
-            className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-full flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] whitespace-nowrap ${
-              searchCategory === key
-                ? "bg-accent text-accent-foreground shadow-sm"
-                : "bg-surface-alt/60 text-text-tertiary hover:text-text-secondary hover:bg-surface-alt"
+            onClick={() => setMoreOpen(!moreOpen)}
+            aria-expanded={moreOpen}
+            aria-label={advancedFilterCount ? `More filters, ${advancedFilterCount} active` : "More filters"}
+            className={`relative inline-flex min-w-11 justify-center min-h-11 items-center gap-1.5 px-2 sm:px-3 py-2 text-xs font-bold rounded-lg flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] ${
+              moreOpen || advancedFilterCount > 0
+                ? "bg-accent/10 text-accent ring-1 ring-accent/20"
+                : "bg-surface-alt/40 text-text-secondary hover:text-text-primary"
             }`}
           >
-            <span aria-hidden="true">{CATEGORY_ICONS[key]}</span>
-            {catLabel[key] ?? key}
+            <ChevronDownIcon
+              width="12"
+              height="12"
+              strokeWidth="2.5"
+              className={`hidden min-[380px]:block transition-transform ${moreOpen ? "rotate-180" : ""}`}
+            />
+            <span className="hidden min-[380px]:inline"><span className="hidden sm:inline">More </span>Filters</span>
+            <svg className="min-[380px]:hidden" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
+              <path d="M3 6h7m4 0h7M3 18h10m4 0h4" />
+              <circle cx="12" cy="6" r="2" /><circle cx="15" cy="18" r="2" />
+            </svg>
+            {advancedFilterCount > 0 && (
+              <span className="max-[440px]:absolute max-[440px]:-right-1 max-[440px]:-top-1 min-w-[16px] h-4 flex items-center justify-center bg-accent text-accent-foreground text-[10px] font-bold rounded-lg px-1">
+                {advancedFilterCount}
+              </span>
+            )}
           </button>
-        ))}
 
-        {/* Divider */}
-        <div className="w-px h-5 bg-border/60 flex-shrink-0 mx-0.5" />
-
-        {/* Regulation quick-select chips */}
-        {REGULATIONS.map((reg) => (
-          <button
-            key={reg}
-            type="button"
-            onClick={() => onRegulationChange(regulation === reg ? "" : reg)}
-            className={`min-h-11 px-3 py-2 text-xs font-bold rounded-full flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] whitespace-nowrap ${
-              regulation === reg
-                ? "bg-accent/15 text-accent ring-1 ring-accent/30"
-                : "bg-surface-alt/40 text-text-tertiary hover:text-text-secondary hover:bg-surface-alt/70"
-            }`}
-          >
-            {reg.replace("Reg ", "")}
-          </button>
-        ))}
-
-        {/* Divider */}
-        <div className="w-px h-5 bg-border/60 flex-shrink-0 mx-0.5" />
-
-        {/* Placement quick-select chips */}
-        {PLACEMENT_KEYS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onPlacementChange(placement === key ? "" : key)}
-            className={`min-h-11 px-3 py-2 text-xs font-bold rounded-full flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] whitespace-nowrap ${
-              placement === key
-                ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/30"
-                : "bg-surface-alt/40 text-text-tertiary hover:text-text-secondary hover:bg-surface-alt/70"
-            }`}
-          >
-            {placementLabel[key] ?? key}
-          </button>
-        ))}
+        </div>
       </div>
-
-      {/* ------------------------------------------------------------------ */}
-      {/* ROW 3: "More filters" toggle + active pills                        */}
-      {/* Also wraps — active-filter pills would otherwise clip when several */}
-      {/* are applied at once.                                               */}
-      {/* ------------------------------------------------------------------ */}
-      <div className="flex items-center gap-2 mt-2 -mx-4 px-4 overflow-x-auto scrollbar-none sm:mx-0 sm:px-0 sm:overflow-visible sm:flex-wrap" aria-label="Active filters">
-        {/* More filters toggle */}
-        <button
-          type="button"
-          onClick={() => setMoreOpen(!moreOpen)}
-          aria-expanded={moreOpen}
-          className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-full flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] ${
-            moreOpen || advancedFilterCount > 0
-              ? "bg-accent/10 text-accent ring-1 ring-accent/20"
-              : "bg-surface-alt/40 text-text-tertiary hover:text-text-secondary"
-          }`}
-        >
-          <ChevronDownIcon
-            width="12"
-            height="12"
-            strokeWidth="2.5"
-            className={`transition-transform ${moreOpen ? "rotate-180" : ""}`}
-          />
-          More filters
-          {advancedFilterCount > 0 && (
-            <span className="min-w-[16px] h-4 flex items-center justify-center bg-accent text-accent-foreground text-[10px] font-bold rounded-full px-1">
-              {advancedFilterCount}
-            </span>
-          )}
-        </button>
-
+      <div className="flex flex-wrap items-center gap-2 empty:hidden mt-2" aria-label="Active filters">
         {/* Active filter pills */}
         {pills.map((pill, i) => (
           <button
@@ -353,7 +321,7 @@ export function ExploreFilters({
           <button
             type="button"
             onClick={clearAll}
-            className="min-h-11 text-xs font-bold text-text-tertiary hover:text-text-primary flex-shrink-0 px-3 py-2 cursor-pointer transition-colors whitespace-nowrap"
+            className="min-h-11 text-xs font-bold text-text-secondary hover:text-text-primary flex-shrink-0 px-3 py-2 cursor-pointer transition-colors whitespace-nowrap"
           >
             Clear all
           </button>
@@ -657,7 +625,7 @@ function SpeciesChipPicker({
               : "Add another..."
           }
           aria-label={label}
-          className="flex-1 min-w-[120px] min-h-11 bg-transparent border-0 px-1.5 py-2 text-xs text-text-primary placeholder:text-text-tertiary focus:outline-none disabled:opacity-50"
+          className="flex-1 min-w-[120px] min-h-11 bg-transparent border-0 px-1.5 py-2 text-xs text-text-primary placeholder:text-text-secondary focus:outline-none disabled:opacity-50"
         />
       </div>
     </div>
