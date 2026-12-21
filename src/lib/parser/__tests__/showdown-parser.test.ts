@@ -358,3 +358,159 @@ describe("parseShowdownPaste statForm (VGC-291)", () => {
     });
   });
 });
+
+// Unparsed input used to vanish: a block that resolved to no species was
+// dropped together with its warnings, and any line, Tera type or spread chunk
+// the parser did not recognise was discarded with no message at all. A player
+// then shared a report that was quietly missing a Pokemon, a move or half a
+// spread. Parsing stays lenient — these only add warnings.
+describe("parseShowdownPaste surfaces unparsed input", () => {
+  describe("deliberate ignores never warn", () => {
+    it("does not warn about a Level line (VGC is always level 50)", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nLevel: 100\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      expect(result.pokemon[0].level).toBe(50);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("does not warn about Showdown metadata lines it has no use for", () => {
+      const paste = [
+        "Garchomp @ Life Orb",
+        "Ability: Rough Skin",
+        "Level: 50",
+        "Happiness: 160",
+        "Friendship: 160",
+        "Pokeball: Cherish Ball",
+        "Gender: F",
+        "Gigantamax: No",
+        "Dynamax Level: 10",
+        "Shiny: Yes",
+        "Jolly Nature",
+        "- Earthquake",
+      ].join("\n");
+      expect(parseShowdownPaste(paste).warnings).toEqual([]);
+    });
+
+    it("does not warn when there is no EVs line at all (all-zero spread is normal)", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      expect(result.pokemon[0].evs).toEqual({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("does not warn about a clean 6-Pokemon team", () => {
+      expect(parseShowdownPaste(FULL_TEAM_PASTE).warnings).toEqual([]);
+    });
+  });
+
+  describe("unreadable spread chunks", () => {
+    it("warns about an open-team-sheet copy with no space between number and stat", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nEVs: 252Atk / 252Spe\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      expect(result.warnings.some(w => w.includes("252Atk") && w.includes("EVs"))).toBe(true);
+      expect(result.warnings.some(w => w.includes("252Spe"))).toBe(true);
+      // Still lenient: the Pokemon is kept.
+      expect(result.pokemon).toHaveLength(1);
+      expect(result.pokemon[0].species).toBe("Garchomp");
+    });
+
+    it("warns about a spelled-out stat name that was dropped from the spread", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nEVs: 4 HP / 252 Atk / 252 Speed\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      expect(result.pokemon[0].evs.spe).toBe(0);
+      expect(result.warnings.some(w => w.includes("252 Speed"))).toBe(true);
+    });
+
+    it("warns about an unreadable IVs chunk", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nIVs: 0 Atk / zero Spe\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      expect(result.pokemon[0].ivs.atk).toBe(0);
+      expect(result.warnings.some(w => w.includes("zero Spe") && w.includes("IVs"))).toBe(true);
+    });
+
+    it("does not warn about a trailing slash on a spread line", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nEVs: 4 HP / 252 Atk / 252 Spe /\nJolly Nature\n- Earthquake`;
+      expect(parseShowdownPaste(paste).warnings).toEqual([]);
+    });
+  });
+
+  describe("unreadable lines", () => {
+    it("warns about a line it cannot read, naming the line", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nNature: Adamant\nEVs: 4 HP / 252 Atk / 252 Spe\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      expect(result.warnings.some(w => w.includes("Nature: Adamant"))).toBe(true);
+      // The nature really was not read, which is why the warning matters.
+      expect(result.pokemon[0].nature).toBe("Serious");
+    });
+
+    it("names the Pokemon the unreadable line belongs to", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nsomething else entirely\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      expect(result.warnings.some(w => w.startsWith("Garchomp:"))).toBe(true);
+    });
+
+    it("summarizes instead of listing every unreadable line in one block", () => {
+      const junk = Array.from({ length: 9 }, (_, i) => `junk line ${i}`).join("\n");
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\n${junk}\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      const lineWarnings = result.warnings.filter(w => w.includes("could not read the line"));
+      expect(lineWarnings).toHaveLength(3);
+      expect(result.warnings.some(w => w.includes("6 more line(s)"))).toBe(true);
+    });
+
+    it("truncates a very long line instead of quoting the whole thing back", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\n${"x".repeat(400)}\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      const warning = result.warnings.find(w => w.includes("could not read the line"));
+      expect(warning).toBeDefined();
+      expect(warning!.length).toBeLessThan(160);
+    });
+  });
+
+  describe("unreadable Tera type", () => {
+    it("warns when the Tera type is not a real type instead of silently dropping it", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nTera Type: Banana\nJolly Nature\n- Earthquake`;
+      const result = parseShowdownPaste(paste);
+      expect(result.pokemon[0].teraType).toBeNull();
+      expect(result.warnings.some(w => w.includes("Banana") && w.includes("Tera type"))).toBe(true);
+    });
+
+    it("does not warn about an empty Tera Type line", () => {
+      const paste = `Garchomp @ Life Orb\nAbility: Rough Skin\nTera Type:\nJolly Nature\n- Earthquake`;
+      expect(parseShowdownPaste(paste).warnings).toEqual([]);
+    });
+  });
+
+  describe("dropped blocks", () => {
+    it("reports a block it could not read a species from instead of dropping it silently", () => {
+      const paste = `${GARCHOMP_BLOCK}\n\nUnknown @ Leftovers\nAbility: Levitate\n- Protect`;
+      const result = parseShowdownPaste(paste);
+      // Behaviour is unchanged: the unreadable block is still left out...
+      expect(result.pokemon).toHaveLength(1);
+      expect(result.pokemon[0].species).toBe("Garchomp");
+      // ...but it no longer disappears without a word.
+      expect(result.warnings.some(w => w.includes("Could not read a Pokemon"))).toBe(true);
+      expect(result.warnings.some(w => w.includes("left out of the report"))).toBe(true);
+    });
+
+    it("keeps the dropped block's own warnings instead of discarding them with it", () => {
+      const paste = `${GARCHOMP_BLOCK}\n\nUnknown @ Leftovers\n- Protect`;
+      const result = parseShowdownPaste(paste);
+      expect(result.warnings.some(w => w.includes("No ability specified"))).toBe(true);
+    });
+  });
+
+  describe("a mostly-good paste still produces a full report", () => {
+    it("parses every other Pokemon and field around an unreadable line", () => {
+      const broken = `Flutter Mane @ Choice Specs\nAbility: Protosynthesis\nnonsense here\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\n- Moonblast\n- Shadow Ball`;
+      const result = parseShowdownPaste(`${GARCHOMP_BLOCK}\n\n${broken}`);
+      expect(result.pokemon).toHaveLength(2);
+      expect(result.pokemon[1].species).toBe("Flutter Mane");
+      expect(result.pokemon[1].item).toBe("Choice Specs");
+      expect(result.pokemon[1].nature).toBe("Timid");
+      expect(result.pokemon[1].moves).toEqual(["Moonblast", "Shadow Ball"]);
+      expect(result.pokemon[1].evs).toEqual({ hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 });
+      expect(result.warnings.some(w => w.includes("nonsense here"))).toBe(true);
+    });
+  });
+});
