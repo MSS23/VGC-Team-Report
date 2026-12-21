@@ -123,6 +123,38 @@ export async function ensureTable(client?: NeonQueryFunction<false, false>): Pro
   // claimed by the first authenticated save under that name — guessing which
   // Clerk user owns a legacy display name would be worse than leaving it open.
   await run(sql`ALTER TABLE creator_profiles ADD COLUMN IF NOT EXISTS user_id TEXT`);
+  // VGC-411: ownership above is bound to the exact-case `name` primary key
+  // while every read matches LOWER(name), so `Wolfey` and `wolfey` were two
+  // rows that both answered the same creator page and an ORDER BY tiebreak
+  // decided whose bio, socials and avatar rendered under the established
+  // creator's verified badge. This index makes a differently-cased duplicate
+  // unrepresentable, so the case-insensitive read can only ever match one row.
+  //
+  // Deliberately NOT inside run(): on a database that already holds a collision
+  // the CREATE fails, and a generic "Migration statement skipped" warning is the
+  // wrong way to report the one condition this index exists to prevent. The
+  // catch logs the colliding keys so they can be resolved by hand and lets the
+  // rest of provisioning finish — merging or renaming two creators' profiles is
+  // a product decision, not something ensureTable() should do unattended to a
+  // live database. The write path (src/app/api/user/profile/route.ts) matches
+  // ownership on LOWER(name) itself, so it stays safe whether or not the index
+  // exists; the index additionally closes the concurrent-claim race.
+  try {
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_creator_profiles_name_lower ON creator_profiles (LOWER(name))`;
+  } catch (e: unknown) {
+    let collisions: unknown = "unavailable";
+    try {
+      collisions = await sql`
+        SELECT LOWER(name) AS name_key, COUNT(*)::int AS row_count
+        FROM creator_profiles GROUP BY LOWER(name) HAVING COUNT(*) > 1
+      `;
+    } catch { /* reporting only — never block the rest of provisioning */ }
+    console.error(
+      "VGC-411: could not create the unique index on LOWER(creator_profiles.name). Differently-cased duplicate profiles can still contend for one creator page until these are resolved by hand:",
+      collisions,
+      e,
+    );
+  }
 
   // Feedback / feature requests table
   await run(sql`

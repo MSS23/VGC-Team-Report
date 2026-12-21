@@ -111,6 +111,18 @@ describe("ensureTable() is the single source of truth for the schema", () => {
     expect(resurrected).toEqual([]);
   });
 
+  // VGC-411: creator_profiles is keyed on the exact-case `name` but read with
+  // LOWER(name), so `Wolfey` and `wolfey` were two rows answering one creator
+  // page and the ORDER BY tiebreak decided whose bio rendered. The unique index
+  // is what makes that pair unrepresentable, so a fresh database must have it.
+  it("provisions the unique index that stops two creator profiles differing only in case", async () => {
+    await db.exec("INSERT INTO creator_profiles (name, bio) VALUES ('WolfeyVGC', 'Owned bio')");
+    await expect(
+      db.exec("INSERT INTO creator_profiles (name, bio) VALUES ('wolfeyvgc', 'Takeover bio')"),
+    ).rejects.toThrow();
+    await db.exec("DELETE FROM creator_profiles WHERE LOWER(name) = 'wolfeyvgc'");
+  });
+
   it("reads the migration files it claims to audit", () => {
     const { added, dropped } = parseMigrations();
     expect([...added, ...dropped].length).toBeGreaterThan(0);
