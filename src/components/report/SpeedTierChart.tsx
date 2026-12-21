@@ -510,8 +510,8 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                 title="Adds a separate purple Mega-speed row for each team member that has a matching Mega Stone equipped. A Mega that shares its base form's Speed shows the same number — that's expected, not a bug."
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                   showMegaTiers
-                    ? "bg-purple-500/15 text-purple-400 border-purple-500/30"
-                    : "bg-surface-alt/50 text-text-secondary border-border hover:border-purple-500/30 hover:text-purple-400"
+                    ? "bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30"
+                    : "bg-surface-alt/50 text-text-secondary border-border hover:border-purple-500/30 hover:text-purple-700 dark:hover:text-purple-400"
                 }`}
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -544,8 +544,8 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                 showMetaThreats
-                  ? "bg-blue-500/15 text-blue-500 border-blue-500/30"
-                  : "bg-surface-alt/50 text-text-secondary border-border hover:border-blue-500/30 hover:text-blue-500"
+                  ? "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30"
+                  : "bg-surface-alt/50 text-text-secondary border-border hover:border-blue-500/30 hover:text-blue-700 dark:hover:text-blue-400"
               }`}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -632,14 +632,14 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                     shiny={sc?.shiny}
                   />
                   <span className={`text-xs sm:text-sm lg:text-base font-bold truncate ${
-                    entry.isMega ? "text-purple-400" : entry.isYours ? "text-text-primary" : "text-text-tertiary"
+                    entry.isMega ? "text-purple-700 dark:text-purple-400" : entry.isYours ? "text-text-primary" : "text-text-tertiary"
                   }`}>
                     {entry.species}
                   </span>
                   {/* Mega-evolved speed entry for one of the user's team Pokemon. */}
                   {entry.isMega && (
                     <span
-                      className="text-[8px] sm:text-[10px] font-extrabold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-1 sm:px-1.5 py-0.5 rounded uppercase tracking-wider flex-shrink-0"
+                      className="text-[8px] sm:text-[10px] font-extrabold text-purple-700 dark:text-purple-400 bg-purple-500/10 border border-purple-500/20 px-1 sm:px-1.5 py-0.5 rounded uppercase tracking-wider flex-shrink-0"
                       title={`Mega-evolved speed (same EV/SP spread as base form)${entry.ability ? ` \u00B7 ${entry.ability}` : ""}`}
                     >
                       Mega
@@ -650,7 +650,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                       to the meta max-speed Garchomp. */}
                   {!entry.isYours && entry.isDuplicateOfTeam && (
                     <span
-                      className="text-[8px] sm:text-[10px] font-extrabold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-1 sm:px-1.5 py-0.5 rounded uppercase tracking-wider flex-shrink-0"
+                      className="text-[8px] sm:text-[10px] font-extrabold text-blue-700 dark:text-blue-400 bg-blue-500/15 border border-blue-500/30 px-1 sm:px-1.5 py-0.5 rounded uppercase tracking-wider flex-shrink-0"
                       title="Standard meta variant (max speed benchmark)"
                     >
                       Meta
@@ -687,10 +687,18 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                       }}
                     />
                     {/* Speed tie indicator — shows on every entry that shares
-                        its exact final speed with at least one other entry. */}
+                        its exact final speed with at least one other entry.
+                        The badge sits on the opaque `bg-surface` token rather
+                        than the old `bg-amber-500/10` wash: at 10% alpha the
+                        Speed bar underneath showed through, so the label's
+                        background was whichever bar it happened to land on —
+                        1.85 : 1 at worst, the lowest contrast in the report.
+                        Opaque makes it deterministic: amber-700 on #FFFFFF is
+                        5.03 : 1 in light mode, amber-500 on #141428 is
+                        8.48 : 1 in dark. (VGC-409) */}
                     {isTie && (
                       <div
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded cursor-help"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-amber-700 dark:text-amber-500 bg-surface px-1.5 py-0.5 rounded cursor-help"
                         title={tiePartners.length > 0 ? `Speed tie at ${entry.displaySpeed} with ${tiePartners.join(", ")}` : `Speed tie at ${entry.displaySpeed}`}
                         aria-label={tiePartners.length > 0 ? `Speed tie at ${entry.displaySpeed} with ${tiePartners.join(", ")}` : `Speed tie at ${entry.displaySpeed}`}
                       >
@@ -703,22 +711,22 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                   <div className="w-20 sm:w-32 lg:w-36 flex-shrink-0 flex items-center justify-end gap-1 sm:gap-1.5">
                     <span className={`text-xs sm:text-sm lg:text-base font-[family-name:var(--font-mono)] font-extrabold tabular-nums ${
                       entry.isMega
-                        ? "text-purple-400"
+                        ? "text-purple-700 dark:text-purple-400"
                         : entry.isYours
-                          ? entry.hasSpeedBoost ? "text-amber-500" : "text-text-primary"
+                          ? entry.hasSpeedBoost ? "text-amber-700 dark:text-amber-500" : "text-text-primary"
                           : "text-text-tertiary"
                     }`}>
                       {entry.displaySpeed}
                     </span>
                     {entry.isYours && !entry.isMega && entry.hasSpeedBoost && entry.speedBoostLabel && (
-                      <span className="text-[10px] text-amber-500/60 font-semibold hidden sm:inline">
+                      <span className="text-[10px] text-amber-700 dark:text-amber-500 font-semibold hidden sm:inline">
                         {entry.speedBoostLabel}
                       </span>
                     )}
                     {/* Delta from modifier */}
                     {entry.delta !== 0 && (
                       <span className={`text-[10px] sm:text-xs font-bold tabular-nums ${
-                        entry.delta > 0 ? "text-emerald-500" : "text-red-400"
+                        entry.delta > 0 ? "text-emerald-700 dark:text-emerald-500" : "text-red-700 dark:text-red-400"
                       }`}>
                         {entry.delta > 0 ? "+" : ""}{entry.delta}
                       </span>
@@ -726,7 +734,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                     {/* Position change indicator */}
                     {posChange !== 0 && (
                       <span className={`text-[10px] font-bold flex items-center gap-px ${
-                        posChange > 0 ? "text-emerald-500" : "text-red-400"
+                        posChange > 0 ? "text-emerald-700 dark:text-emerald-500" : "text-red-700 dark:text-red-400"
                       }`} title={`Moved ${Math.abs(posChange)} position${Math.abs(posChange) > 1 ? "s" : ""} ${posChange > 0 ? "up" : "down"}`}>
                         {posChange > 0 ? (
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15" /></svg>

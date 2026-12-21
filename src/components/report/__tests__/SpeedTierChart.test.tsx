@@ -378,3 +378,98 @@ describe("SpeedTierChart — Trick Room alone must not report a position shift",
     cleanup();
   });
 });
+
+/**
+ * THE BUG (VGC-409): the speed-tier chart hardcoded dark-tuned Tailwind colour
+ * literals — `text-purple-400`, `text-blue-400`/`text-blue-500`,
+ * `text-amber-500`, `text-amber-500/60`, `text-emerald-500`, `text-red-400`.
+ * A bare palette literal renders the SAME hex in both themes, so every one of
+ * them was read on the light background it was never tuned for: 2.65 : 1 for
+ * the Mega rows, 2.03 : 1 for a boosted Speed value, 1.55 : 1 for the Scarf
+ * label. The TIE badge was the worst at 1.85 : 1, because `bg-amber-500/10` let
+ * whichever bar sat underneath show through amber text.
+ *
+ * Each literal now carries a light-mode half (`text-amber-700
+ * dark:text-amber-500`, etc.) and the TIE badge sits on the opaque
+ * `bg-surface` token, so both themes clear 4.5 : 1.
+ */
+const PALETTE_TEXT_LITERAL =
+  /^text-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(\/\d+)?$/;
+
+/**
+ * Every bare `text-<hue>-<shade>` utility in the tree that has no `dark:text-*`
+ * partner on the same element — i.e. every colour that renders one hex in both
+ * themes. Reported as "class @ text" so a failure names the offending row.
+ */
+function darkOnlyTextLiterals(container: HTMLElement): string[] {
+  const offenders = new Set<string>();
+  for (const el of Array.from(container.querySelectorAll<HTMLElement>("*"))) {
+    const classes = Array.from(el.classList);
+    const literals = classes.filter((c) => PALETTE_TEXT_LITERAL.test(c));
+    if (literals.length === 0) continue;
+    if (classes.some((c) => c.startsWith("dark:text-"))) continue;
+    const label = (el.textContent ?? "").trim().slice(0, 24);
+    for (const literal of literals) offenders.add(`${literal} @ "${label}"`);
+  }
+  return Array.from(offenders).sort();
+}
+
+/** `mon()` plus a Choice Scarf boost, so the row renders its amber Speed + "Scarf". */
+function scarfedMon(species: string, nature: string, spe: number): AnalyzedPokemon {
+  const base = mon(species, "Choice Scarf", "Levitate", nature);
+  return {
+    ...base,
+    itemBoost: { stat: "spe", multiplier: 1.5, boostedValue: Math.floor(spe * 1.5) },
+  } as AnalyzedPokemon;
+}
+
+describe("SpeedTierChart — no dark-tuned colour literal survives in light mode (VGC-409)", () => {
+  it("the TIE badge no longer reads through to the bar behind it", () => {
+    // Venusaur @ Venusaurite: base and Mega Venusaur share 145 Spe, so both
+    // rows are badged TIE — and the top row's bar fills the whole track.
+    const { container, cleanup } = mount({
+      pokemon: [mon("Venusaur", "Venusaurite", "Chlorophyll", "Timid")],
+      speciesKeys: ["venusaur"],
+      regulation: "Reg M-C",
+      megaStates: {},
+    });
+
+    const badges = Array.from(
+      container.querySelectorAll<HTMLElement>('div[aria-label^="Speed tie at"]'),
+    );
+    expect(badges.length).toBeGreaterThan(0);
+    for (const badge of badges) {
+      // Opaque surface token: the badge's contrast no longer depends on the
+      // Speed bar underneath it.
+      expect(badge.className).toContain("bg-surface");
+      expect(badge.className).not.toContain("bg-amber-500/10");
+      // Both halves of the pair are present.
+      expect(badge.className).toContain("text-amber-700");
+      expect(badge.className).toContain("dark:text-amber-500");
+    }
+
+    cleanup();
+  });
+
+  it("every coloured label in the chart resolves per theme", () => {
+    const { container, cleanup } = mount({
+      pokemon: [
+        mon("Venusaur", "Venusaurite", "Chlorophyll", "Timid"),
+        scarfedMon("Dragapult", "Timid", 194),
+        mon("Amoonguss", null, "Regenerator", "Relaxed"),
+      ],
+      speciesKeys: ["venusaur", "dragapult", "amoonguss"],
+      regulation: "Reg M-C",
+      megaStates: {},
+    });
+
+    // Meta Threats adds the opponent rows, the "Meta"/"Yours" badges and the
+    // position-change arrows; Tailwind adds the +/- Speed deltas.
+    enableMetaThreats(container);
+    enableTailwind(container);
+
+    expect(darkOnlyTextLiterals(container)).toEqual([]);
+
+    cleanup();
+  });
+});
