@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
+import { TYPE_COLORS } from "@/lib/utils/type-colors";
 
 interface OGPokemon {
   species: string;
@@ -46,17 +47,39 @@ function parseTeamForGraphic(paste: string): OGPokemon[] {
   return team.slice(0, 6);
 }
 
-const TYPE_BG: Record<string, string> = {
-  Normal: "#A8A77A", Fire: "#EE8130", Water: "#6390F0", Electric: "#F7D02C",
-  Grass: "#7AC74C", Ice: "#96D9D6", Fighting: "#C22E28", Poison: "#A33EA1",
-  Ground: "#E2BF65", Flying: "#A98FF0", Psychic: "#F95587", Bug: "#A6B91A",
-  Rock: "#B6A136", Ghost: "#735797", Dragon: "#6F35FC", Dark: "#705746",
-  Steel: "#B7B7CE", Fairy: "#D685AD",
-};
+/**
+ * Type-badge colours for the share card, projected from the canonical
+ * `@/lib/utils/type-colors` palette.
+ *
+ * This file used to carry its own `TYPE_BG` (all 18 types) plus a `TYPE_TEXT`
+ * dark-ink override for only Electric/Ice/Ground/Steel, falling back to white
+ * everywhere else. The canonical map gives dark ink to fourteen types, so the
+ * nine remaining pastels rendered white ink at 2.08:1 (Grass) to 3.15:1
+ * (Psychic) — all far under the WCAG AA 4.5:1 floor for the 8–14px badge text.
+ * Reading the canonical pairs means the contrast guard in
+ * `src/lib/utils/__tests__/type-colors.a11y.test.ts` now covers this surface too.
+ *
+ * Satori (the `next/og` renderer) resolves no CSS custom properties, Tailwind
+ * classes, `color-mix()` or `oklch()`, so the pairs are resolved to the
+ * concrete hex values the canonical map already stores — the same pure
+ * projection `src/components/champions/type-colors.ts` does for the pills. No
+ * colour is restated here.
+ */
+const TYPE_BADGE_COLORS: Record<string, { background: string; color: string }> =
+  Object.fromEntries(
+    Object.entries(TYPE_COLORS).map(([type, { bg, text }]) => [type, { background: bg, color: text }]),
+  );
 
-const TYPE_TEXT: Record<string, string> = {
-  Electric: "#1A1A2E", Ice: "#1A1A2E", Ground: "#1A1A2E", Steel: "#1A1A2E",
-};
+/**
+ * Unknown type strings (generated data has shipped oddities like "Bird") keep
+ * the card's pre-existing neutral grey; white on #666666 is 5.74:1.
+ */
+const NEUTRAL_TYPE_BADGE = { background: "#666666", color: "#FFFFFF" } as const;
+
+/** Background + readable ink for one type badge. Never pairs white with a pastel. */
+export function typeBadgeColors(type: string): { background: string; color: string } {
+  return TYPE_BADGE_COLORS[type] ?? NEUTRAL_TYPE_BADGE;
+}
 
 function getPlacementStyle(placement: string) {
   const p = placement.toLowerCase().trim();
@@ -297,8 +320,7 @@ export async function renderTeamGraphic(
                           style={{
                             fontSize: 14,
                             fontWeight: 800,
-                            color: TYPE_TEXT[t] ?? "#FFF",
-                            background: TYPE_BG[t] ?? "#666",
+                            ...typeBadgeColors(t),
                             padding: "3px 12px",
                             borderRadius: 6,
                             textTransform: "uppercase",
@@ -485,8 +507,8 @@ export async function renderTeamGraphic(
                     <div style={{ display: "flex", gap: 3, marginBottom: 4 }}>
                       {mon.types.map((t, ti) => (
                         <div key={ti} style={{
-                          fontSize: isWide ? 12 : 8, fontWeight: 800, color: TYPE_TEXT[t] ?? "#FFF",
-                          background: TYPE_BG[t] ?? "#666", padding: "1px 5px", borderRadius: 3,
+                          fontSize: isWide ? 12 : 8, fontWeight: 800, ...typeBadgeColors(t),
+                          padding: "1px 5px", borderRadius: 3,
                           textTransform: "uppercase", letterSpacing: "0.04em",
                         }}>
                           {t}
