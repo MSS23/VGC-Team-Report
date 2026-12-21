@@ -85,6 +85,25 @@ describe("fetchTeamLink", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "PokeBin link not found." }, { status: 404 })));
     await expect(fetchTeamLink(POKEBIN.canonicalUrl)).rejects.toThrow("PokeBin link not found.");
   });
+
+  // VGC-410: a 200 body whose `paste` is missing or not a string used to be returned
+  // as a declared `paste: string`, so the import flow died in parseShowdownTeam with
+  // "Cannot read properties of undefined (reading 'split')" instead of a useful message.
+  it.each([
+    ["no paste key", { title: "Rain" }],
+    ["a null paste", { paste: null }],
+    ["a non-string paste", { paste: { text: "team" } }],
+    ["an error payload", { error: "upstream exploded" }],
+    ["an empty body", {}],
+  ])("VGC-410: rejects a malformed upstream body with %s", async (_label, body) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(body)));
+    await expect(fetchTeamLink(PASTE.canonicalUrl)).rejects.toThrow("That link returned no team data.");
+  });
+
+  it("VGC-410: drops a non-string title instead of passing it off as a string", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ paste: "team", title: { name: "Rain" } })));
+    await expect(fetchTeamLink(PASTE.canonicalUrl)).resolves.toEqual({ paste: "team", title: null });
+  });
 });
 
 describe("readTextCapped", () => {
