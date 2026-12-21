@@ -17,6 +17,25 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.39",
+    title: "Readable Charts and Cards, Clearer Paste Errors & Instant Unlisted Links",
+    emoji: "\u{1F4CB}",
+    items: [
+      { type: "fixed", text: "If part of your paste cannot be read, the report now tells you which line it was instead of quietly leaving it out. A mangled EV spread (\"252Atk\" with no space), an unrecognised Tera type, a stray line, or a whole Pok\u00e9mon that could not be read are now all named back to you with the line quoted. Previously the report simply came out missing that move, item or spread, and you had no way to know before you shared it. The warning list is also visible on phones now \u2014 it had only ever appeared on desktop." },
+      { type: "fixed", text: "Opening an unlisted team link now shows the team straight away instead of a loading spinner. The preview that appears when you post an unlisted link in Discord already showed the team, so the page it opened had been promising something it then made you wait up to fifteen seconds for. Unlisted reports still stay out of search results, out of Explore, and still hide any fields you chose to keep private." },
+      { type: "fixed", text: "Type badges on the downloadable team card are readable again. Nine types \u2014 including Grass, Fire, Water and Psychic \u2014 were printing white text on a pale background, and they now use the same dark ink as the type badges everywhere else in the app." },
+      { type: "fixed", text: "The speed tier chart reads correctly in light mode. Its Mega, Meta, speed-tie and Speed-change labels were coloured for dark mode only, so on a light background the speed-tie badge in particular was very nearly invisible." },
+      { type: "fixed", text: "Your saved report can no longer be overwritten with damaged data. If two people saved the same report at the same moment and the server's reply came back unreadable, that reply could be written over your team. Your report is now kept as it is and you are asked to reload to pick up your teammate's changes." },
+      { type: "fixed", text: "Importing a team from a PokePaste or PokeBin link now explains itself when the link returns no team data, rather than failing with a confusing error about reading a property of undefined." },
+      { type: "fixed", text: "Creator pages are now claimed without regard to capitalisation, so a creator's profile, bio and links can only ever be shown by the account that owns that name. Previously a second account could claim the same name with different capitalisation and its page could be served in place of the original." },
+      { type: "improved", text: "If you have asked your device for reduced motion, Pok\u00e9mon sprites are now shown as still images everywhere in the app. A report slide could previously show six looping animations at once with no way to stop them." },
+      { type: "improved", text: "The Tournaments page is now linked from the footer, so it can be found from anywhere on the site." },
+      { type: "improved", text: "Privacy: your email address is no longer written into our server logs when a sign-up or notification email fails to send. Only a masked address and your account id are recorded." },
+      { type: "improved", text: "Internal safety work with no visible change: type colours across the app are now pinned by an automated check that fails if a stray second copy of the palette is ever added again, the team card's colours were the last copy still drifting, and a new shared check makes sure data arriving from our own server is validated before it is trusted. Live-sync now has tests proving a database hiccup arriving after a sync gives up cannot disturb your session." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.38",
     title: "Team Card Downloads Show Your Pokémon Again",
     emoji: "\u{1F5BC}\uFE0F",
