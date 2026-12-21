@@ -3,6 +3,7 @@
  */
 
 import { escapeHtml } from "@/lib/utils/sanitize";
+import { redactEmails, redactErrorMessage } from "@/lib/utils/redact";
 
 // Re-export the shared HTML-escape helper so existing importers (e.g. the
 // weekly-digest cron route) that do `import { escapeHtml } from "@/lib/email"`
@@ -86,7 +87,10 @@ export async function sendEmail(opts: {
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    console.error("Resend error:", res.status, text);
+    // Resend quotes the rejected recipient back in its validation errors, so
+    // this body cannot go to the logs raw — an address is personal data and
+    // Vercel logs are retained and broadly readable (VGC-412).
+    console.error("Resend error:", res.status, redactEmails(text));
     return { ok: false, reason: "upstream", status: res.status };
   }
 
@@ -119,7 +123,8 @@ export async function sendCommentNotificationEmail(opts: {
       html,
     });
   } catch (e: unknown) {
-    console.warn("Failed to send comment notification email:", e);
+    // Redacted: a send failure can surface the recipient inside its message.
+    console.warn("Failed to send comment notification email:", redactErrorMessage(e));
   }
 }
 
@@ -217,7 +222,7 @@ export async function sendWelcomeEmail(opts: {
   } catch (e: unknown) {
     // A throw out of sendEmail is a network or response-parse failure, i.e.
     // transient — never the missing-API-key case, which returns a result.
-    console.warn("Failed to send welcome email:", e);
+    console.warn("Failed to send welcome email:", redactErrorMessage(e));
     return { ok: false, reason: "upstream" };
   }
 }

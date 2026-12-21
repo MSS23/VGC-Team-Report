@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import { sendWelcomeEmail } from "@/lib/email";
 import { cacheDel, cacheSetIfAbsentResult } from "@/lib/cache";
+import { redactErrorMessage } from "@/lib/utils/redact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -125,7 +126,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("Clerk webhook handler error:", e);
+    // The event payload inside this try holds the user's email address, so a
+    // throw that quotes it must not reach the logs intact — same reasoning as
+    // the Linear webhook handler logging only an error name (VGC-412).
+    console.error("Clerk webhook handler error:", redactErrorMessage(e));
     // Return HTTP 200 even on internal/handler errors so Clerk does not
     // auto-disable the webhook or retry (which would cause duplicate welcome
     // emails). Signature verification failures above still return 4xx.
