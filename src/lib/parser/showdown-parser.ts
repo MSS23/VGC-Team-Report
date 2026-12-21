@@ -20,8 +20,40 @@ function defaultIvs(): StatSpread {
   return { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
 }
 
-function parseStatLine(line: string): Partial<StatSpread> {
+/**
+ * Lines a Showdown / PokePaste export legitimately contains that this parser
+ * deliberately does not use. Ignoring them is intentional, so they must never
+ * produce a warning — only genuinely unreadable input warns.
+ *
+ * `Level:` is handled by its own branch below (VGC is always level 50, so a
+ * pasted Level line is ignored by design) and so never reaches the
+ * unreadable-line check; it is listed here anyway so the full set of
+ * deliberate ignores is visible in one place.
+ */
+const IGNORED_LINE_RE =
+  /^(?:Level|Happiness|Friendship|Poke\s?ball|Ball|Gigantamax|Dynamax Level|Hidden Power|Gender)\s*:/i;
+
+/** Longest snippet of the user's own text quoted back in a warning. */
+const MAX_QUOTED_LENGTH = 60;
+
+/** How many unreadable lines in one block get their own warning before they are summarized. */
+const MAX_LINE_WARNINGS = 3;
+
+/** Quote a slice of the paste back to the user, flattened and length-capped. */
+function quoteInput(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > MAX_QUOTED_LENGTH ? `${flat.slice(0, MAX_QUOTED_LENGTH - 1)}\u2026` : flat;
+}
+
+/**
+ * Parse an `EVs:`/`SPs:`/`IVs:` value list. Any `/`-separated chunk that does
+ * not read as `<number> <stat>` is returned in `unreadable` so the caller can
+ * tell the user which points were thrown away, instead of the spread quietly
+ * coming back short.
+ */
+function parseStatLine(line: string): { stats: Partial<StatSpread>; unreadable: string[] } {
   const stats: Partial<StatSpread> = {};
+  const unreadable: string[] = [];
   const statMap: Record<string, keyof StatSpread> = {
     hp: "hp", atk: "atk", def: "def", spa: "spa", spd: "spd", spe: "spe",
   };
@@ -29,15 +61,19 @@ function parseStatLine(line: string): Partial<StatSpread> {
   const cleaned = line.replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, " ");
   const parts = cleaned.split("/").map(s => s.trim());
   for (const part of parts) {
+    // An empty chunk is just a stray/trailing separator, not lost data.
+    if (!part) continue;
     // Case-insensitive matching with flexible whitespace
     const match = part.match(/^(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)$/i);
     if (match) {
       const value = parseInt(match[1], 10);
       const key = statMap[match[2].toLowerCase()];
       if (key) stats[key] = value;
+    } else {
+      unreadable.push(part);
     }
   }
-  return stats;
+  return { stats, unreadable };
 }
 
 type StatForm = NonNullable<ParsedPokemon["statForm"]>;
@@ -71,7 +107,7 @@ function parsePokemonBlock(
         moves: [],
         statForm: statForm ?? "ev",
       },
-      warnings: ["Empty Pokemon block"],
+      warnings: ["A block of the paste was empty, so no Pokemon was read from it."],
     };
   }
 
@@ -118,6 +154,13 @@ function parsePokemonBlock(
   let nature = "Serious";
   const moves: string[] = [];
 
+  // Input this block contained but could not read. Collected while scanning so
+  // the warnings can name the Pokemon they belong to, and so they are reported
+  // instead of being dropped on the floor.
+  const unreadableLines: string[] = [];
+  const unreadableStats: Array<{ label: string; text: string }> = [];
+  let unreadableTera: string | null = null;
+
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
     // Normalize non-breaking spaces for matching
@@ -131,21 +174,51 @@ function parsePokemonBlock(
       const tt = cleanLine.replace(/^Tera Type:\s*/i, "").trim();
       if (TERA_TYPES.includes(tt as TeraType)) {
         teraType = tt as TeraType;
+      } else if (tt) {
+        unreadableTera = tt;
       }
     } else if (/^Shiny:\s*/i.test(cleanLine)) {
       shiny = cleanLine.replace(/^Shiny:\s*/i, "").trim().toLowerCase() === "yes";
     } else if (/^(EVs|SPs?|Stat Points):/i.test(cleanLine)) {
       explicitSp = !/^EVs:/i.test(cleanLine);
+      // Echo the user's own label ("EVs", "SPs", "Stat Points") back in any warning.
+      const statLabel = cleanLine.slice(0, cleanLine.indexOf(":")).trim();
       const parsed = parseStatLine(cleanLine.slice(cleanLine.indexOf(":") + 1).trim());
-      Object.assign(evs, parsed);
+      Object.assign(evs, parsed.stats);
+      for (const text of parsed.unreadable) unreadableStats.push({ label: statLabel, text });
     } else if (/^IVs:\s*/i.test(cleanLine)) {
       const parsed = parseStatLine(cleanLine.replace(/^IVs:\s*/i, "").trim());
-      Object.assign(ivs, parsed);
+      Object.assign(ivs, parsed.stats);
+      for (const text of parsed.unreadable) unreadableStats.push({ label: "IVs", text });
     } else if (/Nature\s*$/i.test(cleanLine)) {
       nature = cleanLine.replace(/\s*Nature\s*$/i, "").trim();
     } else if (cleanLine.startsWith("- ")) {
       moves.push(cleanLine.slice(2).trim());
+    } else if (!IGNORED_LINE_RE.test(cleanLine)) {
+      // Not a line we recognise and not one we ignore on purpose: the user
+      // wrote something that did not make it into the report.
+      unreadableLines.push(cleanLine);
     }
+  }
+
+  // Report whatever this block contained but we could not read. Parsing stays
+  // lenient — everything above is still kept — but the user is told which of
+  // their own lines did not make it in, instead of the report quietly coming
+  // back missing a Tera type, a move or part of a spread.
+  const subject = species || "This Pokemon";
+  if (unreadableTera) {
+    warnings.push(`${subject}: "${quoteInput(unreadableTera)}" is not a Tera type, so no Tera type was set.`);
+  }
+  for (const { label, text } of unreadableStats) {
+    warnings.push(`${subject}: could not read "${quoteInput(text)}" on the ${label} line, so those points were ignored.`);
+  }
+  for (const text of unreadableLines.slice(0, MAX_LINE_WARNINGS)) {
+    warnings.push(`${subject}: could not read the line "${quoteInput(text)}", so it was ignored.`);
+  }
+  if (unreadableLines.length > MAX_LINE_WARNINGS) {
+    warnings.push(
+      `${subject}: ${unreadableLines.length - MAX_LINE_WARNINGS} more line(s) in this Pokemon could not be read and were ignored.`
+    );
   }
 
   // Validation — the hard game cap is 510, but only 508 are actually usable
@@ -240,10 +313,20 @@ export function parseShowdownPaste(
 
   for (const block of blocks) {
     const { pokemon: parsed, warnings } = parsePokemonBlock(block, statForm);
-    if (parsed.species !== "Unknown") {
-      pokemon.push(parsed);
-      allWarnings.push(...warnings);
+    allWarnings.push(...warnings);
+    if (parsed.species === "Unknown") {
+      // This block produced no readable species, so it is not added to the
+      // team. It used to be dropped together with its warnings, which left the
+      // user with a quietly shorter team and nothing to explain it.
+      const firstLine = block.split("\n").map(l => l.trim()).find(Boolean) ?? "";
+      allWarnings.push(
+        firstLine
+          ? `Could not read a Pokemon from this part of the paste: "${quoteInput(firstLine)}". It was left out of the report.`
+          : "Could not read a Pokemon from one part of the paste. It was left out of the report."
+      );
+      continue;
     }
+    pokemon.push(parsed);
   }
 
   if (pokemon.length === 0) {

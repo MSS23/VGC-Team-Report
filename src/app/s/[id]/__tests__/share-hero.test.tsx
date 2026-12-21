@@ -1,13 +1,22 @@
 /**
- * VGC-318 (first half): /s/[id] must server-render the team, and must not
- * server-render anything for a report the creator did not make public.
+ * VGC-318 (first half): /s/[id] must server-render the team for every report
+ * the creator shared by link, and must server-render nothing for one they did
+ * not share at all.
  *
  * `/s/[id]` was a client-redirect shell: ~5,000 sitemapped share URLs resolved
  * to a spinner with no crawlable content, and a recipient on a cold mobile
  * connection saw nothing until the bundle and a Neon round trip had landed.
- * These tests pin both halves of the fix — content for public reports, silence
- * for everything else — plus the redaction and degradation behaviour that make
- * it safe.
+ * These tests pin both halves of the fix — content for public *and unlisted*
+ * reports, silence for everything else — plus the redaction and degradation
+ * behaviour that make it safe.
+ *
+ * Unlisted was originally lumped in with private and server-rendered nothing.
+ * That gate was doing crawler work (`robots: noindex` already does it) by
+ * withholding HTML from the human holding the link, and it contradicted the
+ * unfurl: `publishShareOgImage` covers unlisted rows, so the Discord preview
+ * promised a team and the tap delivered a spinner for up to 15s. The privacy
+ * assertions below are the load-bearing half of this file: unlisted must
+ * render, yet stay noindex, stay out of every listing, and stay redacted.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -28,7 +37,7 @@ vi.mock("@/lib/sharing/og-image", async (orig) => ({
 }));
 
 import { getDb } from "@/lib/db";
-import SharePage from "@/app/s/[id]/page";
+import SharePage, { generateMetadata } from "@/app/s/[id]/page";
 import { ShareHero, buildShareHeroProps, type ShareHeroProps } from "@/app/s/[id]/hero";
 import { ShareRedirectClient } from "@/app/s/[id]/redirect";
 
@@ -183,13 +192,69 @@ describe("/s/[id] — privacy gate on the server-rendered hero", () => {
     expect(redirectProps?.heading).toBe("VGC Team Report");
   });
 
-  it("renders no hero for an unlisted report (link-only by design, and noindex)", async () => {
+  it("renders the hero for an unlisted report — the unfurl already promised it", async () => {
     const { heroProps, redirectProps } = await renderPage(
       shareRow({ is_public: false, is_unlisted: true }),
+      ["Brock"],
     );
 
-    expect(heroProps).toBeNull();
-    expect(redirectProps?.silent).toBe(false);
+    expect(heroProps).not.toBeNull();
+    expect(heroProps!.species).toEqual(["Incineroar", "Flutter Mane"]);
+    expect(heroProps!.heading).toBe("Stockholm Regional");
+    // Hero present ⇒ the redirect must not paint a spinner over it.
+    expect(redirectProps?.silent).toBe(true);
+    expect(redirectProps?.to).toBe(`/?s=${VALID_ID}`);
+  });
+
+  it("keeps an unlisted report noindex even though it now renders content", async () => {
+    // This meta is the ONLY thing keeping an unlisted share out of the index
+    // now that its team is in the HTML. /explore and the sitemap filter on
+    // `is_public = TRUE` in SQL, so neither can ever list it.
+    vi.mocked(getDb).mockReturnValue(
+      makeSql(shareRow({ is_public: false, is_unlisted: true })) as never,
+    );
+    const meta = await generateMetadata({
+      params: Promise.resolve({ id: VALID_ID }),
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(meta.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("noindexes an unlisted row whose legacy is_public column is NULL", async () => {
+    // `shares.is_public` is nullable (BOOLEAN DEFAULT FALSE), so a loose
+    // `is_public !== false` read would call a NULL row public and drop the
+    // noindex — on a row that now server-renders its team.
+    vi.mocked(getDb).mockReturnValue(
+      makeSql(shareRow({ is_public: null, is_unlisted: true })) as never,
+    );
+    const meta = await generateMetadata({
+      params: Promise.resolve({ id: VALID_ID }),
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(meta.robots).toEqual({ index: false, follow: false });
+    // oEmbed discovery is public-only; /api/oembed would 404 an unlisted id.
+    expect(meta.alternates?.types).toBeUndefined();
+  });
+
+  it("applies the creator's field redaction to an unlisted report too", () => {
+    const props = buildShareHeroProps({
+      shareId: VALID_ID,
+      row: {
+        is_public: false,
+        is_unlisted: true,
+        data: { paste: PASTE, privateFields: ["item", "evs", "nature"] },
+      },
+      collaborators: [],
+      heading: "Incineroar / Flutter Mane",
+    });
+    const html = renderToStaticMarkup(<ShareHero {...props!} />);
+
+    expect(props!.species).toEqual(["Incineroar", "Flutter Mane"]);
+    for (const hidden of ["Safety Goggles", "Booster Energy", "252", "Careful", "Timid"]) {
+      expect(html).not.toContain(hidden);
+    }
   });
 
   it("never renders fields the creator marked private", () => {
@@ -210,17 +275,40 @@ describe("/s/[id] — privacy gate on the server-rendered hero", () => {
     }
   });
 
-  it("refuses to build props for any row that is not explicitly public", () => {
-    for (const is_public of [false, undefined, null, "true", 1]) {
+  it("refuses to build props unless a visibility column is explicitly `true`", () => {
+    // Both columns are read strictly, so a truthy-but-wrong value from a
+    // malformed or legacy JSONB/boolean column fails closed instead of
+    // publishing the team.
+    for (const value of [false, undefined, null, "true", 1, {}]) {
       expect(
         buildShareHeroProps({
           shareId: VALID_ID,
-          row: { is_public, is_unlisted: true, data: { paste: PASTE } },
+          row: { is_public: value, is_unlisted: value, data: { paste: PASTE } },
           collaborators: [],
           heading: "Leaked",
         }),
       ).toBeNull();
     }
+  });
+
+  it("renders nothing for a row with no visibility columns at all", () => {
+    expect(
+      buildShareHeroProps({
+        shareId: VALID_ID,
+        row: { data: { paste: PASTE } },
+        collaborators: [],
+        heading: "Leaked",
+      }),
+    ).toBeNull();
+  });
+
+  it("renders nothing for a soft-deleted report", async () => {
+    // `loadShare` filters `deleted_at IS NULL`, so a deleted row comes back as
+    // no row at all and the page 404s before any hero can be built.
+    vi.mocked(getDb).mockReturnValue(makeSql(null) as never);
+    await expect(
+      SharePage({ params: Promise.resolve({ id: VALID_ID }) }),
+    ).rejects.toThrow();
   });
 });
 

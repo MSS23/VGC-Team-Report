@@ -9,6 +9,7 @@ import {
   type ShareableState,
 } from "@/lib/sharing/url-codec";
 import { removeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
+import { readJsonResponse } from "@/lib/api/fetch-json";
 
 type ShareStatus = "idle" | "copying" | "copied" | "error";
 
@@ -114,6 +115,70 @@ export async function parseFetchedShareState(
   for (const key of LEGACY_TOLERANT_KEYS) delete relaxed[key];
   const retry = ShareableStateSchema.safeParse(relaxed);
   return retry.success ? (retry.data as ShareableState) : null;
+}
+
+/**
+ * Shown when a 409 says a teammate's version exists but its payload cannot be
+ * validated. The save is still refused and local state is still untouched —
+ * there is just no remote side to show in the conflict UI, so the only honest
+ * instruction is "reload".
+ */
+const UNREADABLE_CONFLICT_MESSAGE =
+  "A teammate saved a newer version, but it could not be read. Reload the page to get their changes before saving again.";
+
+export interface ShareErrorBody {
+  /** The server's own `error` string, when it sent one. */
+  errorMessage?: string;
+  /** A 409's remote version — only ever set from a VALIDATED state. */
+  conflict?: { state: ShareableState; version: number };
+  /** A 409 carried a remote state, but it failed validation and was dropped. */
+  unreadableConflict?: boolean;
+}
+
+/**
+ * Read a non-OK `/api/share` response.
+ *
+ * The 409 body is the most dangerous payload this app accepts. It flows
+ * `setConflict` → `conflictRef` → `resolveConflict("remote")` →
+ * `applyRemoteState` → `setPaste`/`parseTeam` → autosave back to Neon, so an
+ * unchecked shape here does not merely crash: it is **persisted over the
+ * user's real report**. It used to be gated on `body.state` being truthy,
+ * which `"x"`, `42` and `[]` all satisfy.
+ *
+ * It is now validated with `parseFetchedShareState` — the same schema the
+ * `/api/share/{id}` load path uses — so this honours the invariant the load
+ * path states at the `settle()` call site ("the conflict baseline is captured
+ * from the VALIDATED state, never from `state` (the raw body)") and the one
+ * `useCollaborativeSync` states for live SSE frames (a shape rejected as
+ * corrupt on page load must not be injectable into a live editor instead).
+ * All three `ShareableState`-from-network paths now agree.
+ *
+ * Fails closed in both directions: no conflict is raised from an invalid body
+ * (so nothing can overwrite local state), and the caller is told the save was
+ * refused with no resolvable conflict rather than left with a dead "Resolve
+ * the conflict" state it can never clear.
+ */
+async function readShareError(res: Response): Promise<ShareErrorBody> {
+  const parsed = await readJsonResponse(res);
+  if ("error" in parsed) return {}; // non-JSON body — nothing to report
+  const body = parsed.body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return {};
+
+  const { state, version, error } = body as { state?: unknown; version?: unknown; error?: unknown };
+  const result: ShareErrorBody = {};
+  if (typeof error === "string") result.errorMessage = error;
+
+  // Only a 409 carries a conflict. `state` is absent when the server found no
+  // newer row at all (`latest[0]?.data`), which is not a malformed body.
+  if (res.status !== 409 || state === undefined || state === null) return result;
+
+  const remoteVersion = Number(version);
+  const validated = Number.isInteger(remoteVersion)
+    ? await parseFetchedShareState(state).catch(() => null)
+    : null;
+  if (validated) result.conflict = { state: validated, version: remoteVersion };
+  else result.unreadableConflict = true;
+  return result;
 }
 
 export function useShareUrl() {
@@ -382,12 +447,13 @@ export function useShareUrl() {
           // Surface the server's reason (e.g. "no tags on this report") so the
           // caller can show it, instead of swallowing it into a transient
           // "Failed" button label with no explanation.
-          let errorMessage: string | undefined;
-          try {
-            const body = await res.json();
-            if (res.status === 409 && body.state && Number.isInteger(Number(body.version))) setConflict({ state: body.state, version: Number(body.version) });
-            if (body && typeof body.error === "string") errorMessage = body.error;
-          } catch { /* non-JSON */ }
+          const { errorMessage: serverError, conflict: remoteConflict, unreadableConflict } = await readShareError(res);
+          let errorMessage = serverError;
+          if (remoteConflict) setConflict(remoteConflict);
+          else if (unreadableConflict) {
+            console.warn("[share] 409 conflict payload failed validation — not applying it over local state");
+            errorMessage = UNREADABLE_CONFLICT_MESSAGE;
+          }
           setShareStatus("error");
           if (timerRef.current) clearTimeout(timerRef.current);
           timerRef.current = setTimeout(() => setShareStatus("idle"), 3000);
@@ -475,12 +541,13 @@ export function useShareUrl() {
         return { ok: true, status: res.status, version: versionRef.current };
       }
       // Parse server error message if provided so the UI can surface it
-      let errorMessage: string | undefined;
-      try {
-        const body = await res.json();
-        if (res.status === 409 && body.state && Number.isInteger(Number(body.version))) setConflict({ state: body.state, version: Number(body.version) });
-        if (body && typeof body.error === "string") errorMessage = body.error;
-      } catch { /* non-JSON response */ }
+      const { errorMessage: serverError, conflict: remoteConflict, unreadableConflict } = await readShareError(res);
+      let errorMessage = serverError;
+      if (remoteConflict) setConflict(remoteConflict);
+      else if (unreadableConflict) {
+        console.warn("[autosave] 409 conflict payload failed validation — not applying it over local state");
+        errorMessage = UNREADABLE_CONFLICT_MESSAGE;
+      }
       setAutoSaveStatus("error");
       autoSaveResetRef.current = setTimeout(() => setAutoSaveStatus("idle"), 3000);
       return { ok: false, status: res.status, error: errorMessage ?? `Save failed (${res.status})` };

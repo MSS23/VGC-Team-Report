@@ -11,14 +11,21 @@
  * for a while; the layout deliberately echoes `loading.tsx` so the sequence
  * skeleton → hero → interactive report reads as progressive loading.
  *
- * PRIVACY: `buildShareHeroProps` returns `null` for anything that is not
- * `is_public = TRUE`, which is the same gate `/embed/[id]` uses. Private and
- * unlisted reports therefore gain no server-rendered content at all. On top of
- * that gate, the paste is passed through `applyPrivateFieldRedaction` before
- * species are extracted, so the creator's hidden items/EVs/IVs/nature can
- * never reach this HTML even indirectly. The hero only ever renders species
- * names, tournament, placement, record, creator, regulation and the creator's
- * own summary — the same fields `generateMetadata` already publishes in <head>.
+ * PRIVACY: `buildShareHeroProps` returns `null` for anything that is neither
+ * `is_public = TRUE` nor `is_unlisted = TRUE`, so a private (or soft-deleted,
+ * which never loads at all) report gains no server-rendered content. Unlisted
+ * is deliberately included: it means "anyone with the link may view, but keep
+ * it out of discovery", and discovery is controlled by `robots: noindex` in
+ * `generateMetadata` plus the `is_public = TRUE` filters on /explore and the
+ * sitemap — not by withholding HTML from the human holding the link. Rendering
+ * nothing for unlisted also contradicted the unfurl: `publishShareOgImage`
+ * covers unlisted rows, so the Discord preview showed the team and the tap
+ * showed a spinner. On top of the gate, the paste is passed through
+ * `applyPrivateFieldRedaction` before species are extracted, so the creator's
+ * hidden items/EVs/IVs/nature can never reach this HTML even indirectly. The
+ * hero only ever renders species names, tournament, placement, record,
+ * creator, regulation and the creator's own summary — the same fields
+ * `generateMetadata` already publishes in <head> for these same rows.
  */
 
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
@@ -70,10 +77,13 @@ export function buildShareHeroProps({
   collaborators: string[];
   heading: string;
 }): ShareHeroProps | null {
-  // Public only. Unlisted reports stay link-only (and are noindex) — rendering
-  // their contents server-side would hand a crawler content the creator chose
-  // to keep out of discovery, which is the opposite of the point.
-  if (row.is_public !== true) return null;
+  // Public or unlisted only, both checked strictly (`=== true`, never a truthy
+  // read) so a malformed or legacy NULL visibility column fails closed.
+  // Anything else — private, and by extension any row a caller hands us that
+  // the creator did not publish — renders nothing at all.
+  const isPublic = row.is_public === true;
+  const isUnlisted = row.is_unlisted === true;
+  if (!isPublic && !isUnlisted) return null;
 
   const data = (row.data ?? {}) as Record<string, unknown>;
 

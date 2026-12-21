@@ -21,6 +21,7 @@ import {
   DumbbellIcon,
   CopyIcon,
   LinkIcon,
+  WarningTriangleIcon,
 } from "@/components/ui/icons";
 
 // Only rendered in shared/edit views — keep its 379 lines out of the Navbar's
@@ -128,6 +129,20 @@ function getWarningFix(warning: string): string {
   if (warning.includes("No ability specified")) {
     return "Add an \"Ability:\" line to this Pokemon in your PokePaste.";
   }
+  if (warning.includes("Could not read a Pokemon")) {
+    return "That block is missing from the report. Check it is separated from the others by a blank line and that its first line is the species (and item), e.g. \"Incineroar @ Safety Goggles\".";
+  }
+  if (warning.includes("is not a Tera type")) {
+    return "Use one of the 18 types or Stellar, e.g. \"Tera Type: Fire\".";
+  }
+  if (warning.includes("on the EVs line") || warning.includes("on the IVs line")
+    || warning.includes("on the SPs line") || warning.includes("on the SP line")
+    || warning.includes("on the Stat Points line")) {
+    return "Write each value as a number, a space, then the stat, separated by slashes — e.g. \"252 Atk / 252 Spe / 4 HP\". Copies from open team sheets often lose that space.";
+  }
+  if (warning.includes("could not be read and were ignored") || warning.includes("could not read the line")) {
+    return "That line is not part of the Showdown format, so nothing from it reached the report. Re-copy the set from Showdown's export if a move or spread is missing.";
+  }
   return "Check your PokePaste for formatting issues.";
 }
 
@@ -140,8 +155,15 @@ function WarningPopover({ warnings, label }: { warnings: string[]; label: string
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   const renderedWarnings = useMemo(
@@ -150,20 +172,26 @@ function WarningPopover({ warnings, label }: { warnings: string[]; label: string
   );
 
   return (
-    <div className="relative hidden sm:inline-block" ref={ref}>
+    <div className="relative inline-block" ref={ref}>
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="text-xs font-bold text-warning hover:text-warning/80 cursor-pointer underline decoration-dotted underline-offset-2 transition-colors"
+        aria-expanded={open}
+        aria-label={`${label} — show what the paste could not read`}
+        className="inline-flex items-center gap-1 min-h-11 px-1 rounded-md text-xs font-bold text-warning hover:text-warning/80 cursor-pointer underline decoration-dotted underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
+        <WarningTriangleIcon width="13" height="13" className="shrink-0" aria-hidden="true" />
         {label}
       </button>
       {open && (
-        <div className="absolute top-full left-0 mt-1.5 z-50 w-72 rounded-lg border border-border bg-surface shadow-lg p-3 space-y-2.5">
+        <div
+          role="status"
+          className="absolute top-full left-0 mt-1.5 z-50 w-72 max-w-[calc(100vw-1.5rem)] max-h-[60vh] overflow-y-auto rounded-lg border border-border bg-surface shadow-lg p-3 space-y-2.5"
+        >
           {renderedWarnings.map(({ w, fix }, i) => (
             <div key={i} className="text-xs">
               <div className="flex items-start gap-1.5">
-                <span className="text-warning shrink-0 mt-px">&#9888;</span>
+                <WarningTriangleIcon width="13" height="13" className="text-warning shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="font-semibold text-text-primary">{w}</span>
               </div>
               <p className="text-text-tertiary mt-0.5 ml-5">{fix}</p>

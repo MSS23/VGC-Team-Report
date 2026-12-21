@@ -20,6 +20,10 @@ const NAV_LINKS = [
   // like FAQ and EV → SP, rather than primary tasks.
   { href: "/blog", label: "Blog" },
   { href: "/explore/spreads", label: "EV Spreads" },
+  // /tournaments is sitemapped at priority 0.7 but had no inbound link anywhere
+  // in src/ — the same orphan-page problem as /blog and /explore/spreads above
+  // (VGC-346). Third consecutive SEO audit to flag it.
+  { href: "/tournaments", label: "Tournaments" },
   { href: "/faq", label: "FAQ" },
   { href: "/tools/ev-to-sp", label: "EV → SP" },
   { href: "/changelog", label: "Changelog" },

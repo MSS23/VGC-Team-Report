@@ -68,13 +68,31 @@ export function PokemonSprite({
 }: PokemonSpriteProps) {
   const { genTheme } = useTheme();
   const isPrint = useIsPrintMode();
+  // Starts false and resolves in an effect, deliberately: reading matchMedia
+  // during render would make the server and the client disagree on the sprite
+  // URL and break hydration. Safe, because the GIF preload below cannot start
+  // until the static preview has fired its load event, which is after effects.
+  const [shouldReduceMotion, setShouldReduceMotion] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setShouldReduceMotion(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
   const [urlIndex, setUrlIndex] = useState(0);
   const [previewLoaded, setPreviewLoaded] = useState(false);
   const [animatedSrc, setAnimatedSrc] = useState<string | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
-  // In print mode, force static sprites (GIFs don't render in PDF)
-  const effectiveAnimated = isPrint ? false : animated;
+  // In print mode, force static sprites (GIFs don't render in PDF).
+  // Under prefers-reduced-motion, force them too: an animated sprite is a
+  // looping animation the viewer cannot pause, and a report slide can show six
+  // at once (WCAG 2.2.2, Level A). globals.css's reduce block cannot help — a
+  // GIF animates itself, with no CSS animation or transition to clamp. Gated
+  // here rather than at each call site so every consumer inherits it.
+  const effectiveAnimated = isPrint || shouldReduceMotion ? false : animated;
 
   // Reset fallback index when inputs change
   useEffect(() => {

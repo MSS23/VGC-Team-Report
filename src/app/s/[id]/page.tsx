@@ -69,7 +69,6 @@ export async function generateMetadata({
     }
 
     const data = row.data as Record<string, unknown>;
-    const isPublic = row.is_public !== false;
     const paste = (data.paste as string) ?? "";
     const tournamentName = (data.tournamentName as string) ?? "";
     const creatorName = (data.creatorName as string) ?? "";
@@ -132,9 +131,15 @@ export async function generateMetadata({
     }
 
     // Private / unlisted shares must not be indexed — thin content with no
-    // discovery value. Collaborator edit URLs (?key=…) must also be noindexed
-    // so a leaked share doesn't leak the edit token via Google's snippet cache.
-    const robotsMeta = isPublic && !hasEditKey
+    // discovery value, and for unlisted the creator's explicit choice to stay
+    // out of discovery. This meta is the only thing keeping an unlisted share
+    // out of the index now that its team is server-rendered (see hero.tsx), so
+    // it is keyed off the strict `isPublicRow`: a legacy row whose nullable
+    // `is_public` column is NULL must noindex, not inherit "public" from a
+    // loose `!== false` read. Collaborator edit URLs (?key=…) must also be
+    // noindexed so a leaked share doesn't leak the edit token via Google's
+    // snippet cache.
+    const robotsMeta = isPublicRow && !hasEditKey
       ? undefined
       : { index: false as const, follow: false as const };
 
@@ -175,7 +180,7 @@ export async function generateMetadata({
         // look for. /api/oembed takes the share URL as a `url` query param and
         // only serves rows with is_public = TRUE, so advertise it for public
         // shares only — unlisted ones would just 404 the unfurler.
-        ...(isPublic && {
+        ...(isPublicRow && {
           types: {
             "application/json+oembed": [
               {
@@ -217,9 +222,12 @@ export default async function SharePage({
   // instead of always falling back to the generic site name.
   let jsonLd: Record<string, unknown> | null = null;
   let heading = "VGC Team Report";
-  // Server-rendered content for public reports (VGC-318). Stays null for
-  // private/unlisted rows and when the database is unreachable, in which case
-  // the route degrades to exactly the redirect-only behaviour it had before.
+  // Server-rendered content for public and unlisted reports (VGC-318; unlisted
+  // added later — an unlisted link is the 1:1 "send this to my teammate" case,
+  // its unfurl already shows the team, and `robots: noindex` above is what
+  // keeps it out of discovery). Stays null for private rows and when the
+  // database is unreachable, in which case the route degrades to exactly the
+  // redirect-only behaviour it had before.
   let hero: ShareHeroProps | null = null;
   try {
     const found = await loadShare(id);
@@ -243,8 +251,10 @@ export default async function SharePage({
       const speciesLine = species.length > 0 ? species.join(" / ") : "";
       heading = teamName || tournamentName || speciesLine || "VGC Team Report";
 
-      // buildShareHeroProps re-checks is_public itself, so this stays null for
-      // unlisted rows even though they reach this branch for JSON-LD.
+      // buildShareHeroProps re-checks visibility itself — it is the single
+      // place that decides whether share content becomes HTML — so this stays
+      // null for any row that is neither public nor unlisted, matching the
+      // branch condition above.
       hero = buildShareHeroProps({
         shareId: id,
         row: shareRow,

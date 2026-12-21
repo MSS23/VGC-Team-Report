@@ -42,7 +42,13 @@ export async function fetchTeamLink(url: string): Promise<TeamLinkResult> {
     throw new Error(data.error ?? `Failed to fetch (${res.status})`);
   }
   const data = await res.json();
-  return { paste: data.paste, title: data.title ?? null };
+  // VGC-410: res.json() is `any` — an upstream error payload or schema change can
+  // carry a missing/non-string `paste`, which would reach parseShowdownTeam and
+  // throw "Cannot read properties of undefined (reading 'split')".
+  if (typeof data.paste !== "string") {
+    throw new Error("That link returned no team data.");
+  }
+  return { paste: data.paste, title: typeof data.title === "string" ? data.title : null };
 }
 
 /** Largest upstream response the link proxies will read. */

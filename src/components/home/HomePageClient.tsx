@@ -62,6 +62,8 @@ import { VersionDiffProvider } from "@/lib/contexts/VersionDiffContext";
 import { computeVersionDiff, getNavigableChanges, type VersionDiff, type DiffChange } from "@/lib/utils/version-diff";
 const DiffNavigator = dynamic(() => import("@/components/ui/DiffNavigator").then(m => ({ default: m.DiffNavigator })));
 import type { ShareableState } from "@/lib/sharing/url-codec";
+import { fetchJson } from "@/lib/api/fetch-json";
+import { parseVersionSnapshot } from "@/components/home/version-snapshot";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 
 // Lazy-load heavy modal and social components (only rendered conditionally)
@@ -358,9 +360,20 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
 
     setCompareLoading(true);
     try {
-      const res = await fetch(`/api/share/${shareId}/versions/${version}`);
-      if (!res.ok) { setCompareLoading(false); return; }
-      const { data: oldData, editorName: versionEditor } = await res.json() as { data: ShareableState; editorName?: string | null };
+      // Validated, not cast: the snapshot is the same `ShareableState` shape
+      // the share fetch and the live-sync frames both run through the schema,
+      // and an unchecked cast here crashed the compare modal on any drift.
+      const result = await fetchJson(
+        `/api/share/${shareId}/versions/${version}`,
+        parseVersionSnapshot,
+      );
+      if ("error" in result) {
+        if (result.error.reason === "invalid-shape") {
+          console.warn("[versions] ignoring version snapshot with an invalid state payload", { version });
+        }
+        return; // `finally` clears compareLoading
+      }
+      const { data: oldData, editorName: versionEditor } = result.data;
 
       // Build current state for comparison using the single canonical
       // buildShareState() from the hook. Hand-rolling it here (as before) drifted

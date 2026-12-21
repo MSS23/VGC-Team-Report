@@ -359,3 +359,64 @@ describe("GET /api/sync/[id] — BUG-SYNC-TIMEOUT: streams hit the 300s Vercel f
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+/** Let Node run a real tick so any pending `unhandledRejection` is reported. */
+async function flushRealTick() {
+  vi.useRealTimers();
+  await new Promise<void>((r) => setTimeout(r, 10));
+}
+
+describe("GET /api/sync/[id] — VGC-421: a poll abandoned at the timeout must not leak an unhandled rejection", () => {
+  /**
+   * VGC-421 reported that the timed-out poll is abandoned "with no rejection
+   * handler attached", so a Neon blip rejecting after the timeout would surface
+   * as an `unhandledRejection`. It does not: `Promise.race` installs a
+   * rejection reaction on every candidate, so a late rejection is routed to the
+   * already-settled race promise and absorbed instead of going unhandled.
+   *
+   * These tests pin that property down, because a future refactor that replaces
+   * the race (e.g. `poll().then(...)` beside a bare timer) WOULD orphan the
+   * promise and reintroduce the reported failure.
+   */
+  it("detects a genuinely orphaned late rejection (keeps the assertion below honest)", async () => {
+    const seen: unknown[] = [];
+    const onUnhandled = (r: unknown) => seen.push(r);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      // No handler of any kind — the shape VGC-421 describes.
+      void new Promise((_resolve, reject) => setTimeout(() => reject(new Error("orphaned")), 100));
+      await vi.advanceTimersByTimeAsync(300);
+      await flushRealTick();
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+    expect(seen.length).toBeGreaterThan(0);
+  });
+
+  it("stays clean when the DB rejects long after the poll timeout closed the stream", async () => {
+    const seen: unknown[] = [];
+    const onUnhandled = (r: unknown) => seen.push(r);
+    process.on("unhandledRejection", onUnhandled);
+    let text = "";
+    let done = false;
+    try {
+      let accessChecks = 0;
+      const sql = (strings: TemplateStringsArray) => {
+        const q = strings.join(" ? ");
+        // Let the pre-stream access check through, then reject every query at
+        // 20s — well after the 8s poll timeout ends the stream at 13s.
+        if (/SELECT 1 FROM shares s/.test(q) && accessChecks++ === 0) return Promise.resolve([{ ok: 1 }]);
+        return new Promise((_resolve, reject) => setTimeout(() => reject(new Error("neon blip")), 20_000));
+      };
+      vi.mocked(getDb).mockReturnValue(sql as never);
+      ({ text, done } = await drainFor(await GET(req(), params()), 40_000));
+      await flushRealTick();
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+    // The timeout path really did run, so the rejection landed on an abandoned poll.
+    expect(done).toBe(true);
+    expect(endReason(text)).toBe("timeout");
+    expect(seen).toEqual([]);
+  });
+});

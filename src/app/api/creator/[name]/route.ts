@@ -68,6 +68,11 @@ export async function GET(
       // ORDER BY, which one `rows[0]` served was nondeterministic. Prefer the
       // row an account actually owns over an unclaimed legacy row, then break
       // ties on the stored name so the public page is stable across requests.
+      // VGC-411: a tiebreak alone was not enough — an attacker could pick the
+      // casing that wins it. The write path now claims a name case
+      // insensitively and ensureTable() holds a unique index on LOWER(name), so
+      // at most one row reaches this ORDER BY; it stays as the deterministic
+      // fallback for any collision predating that index.
       sql`
         SELECT bio, twitter, discord, youtube, is_public, avatar_url
         FROM creator_profiles
