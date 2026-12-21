@@ -32,7 +32,7 @@ import sitemap from "@/app/sitemap";
 const BASE = "https://pokemonvgcteamreport.com";
 
 describe("sitewide footer links (VGC-346)", () => {
-  it.each(["/blog", "/explore/spreads"])("links %s once, with a 44px-tall target", (href) => {
+  it.each(["/blog", "/explore/spreads", "/tournaments"])("links %s once, with a 44px-tall target", (href) => {
     const html = renderToString(createElement(PageFooter));
     const anchors = html.match(new RegExp(`<a[^>]*href="${href}"[^>]*>`, "g")) ?? [];
     expect(anchors).toHaveLength(1);
