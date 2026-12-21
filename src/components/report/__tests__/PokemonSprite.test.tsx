@@ -97,6 +97,58 @@ describe("PokemonSprite animated default", () => {
   });
 });
 
+/**
+ * Regression guard: animated sprites ignored `prefers-reduced-motion`.
+ *
+ * `animated: true` was hardcoded for every report sprite, so a reduced-motion
+ * viewer got up to six looping, unpausable GIFs on a single slide — a WCAG
+ * 2.2.2 (Level A) failure. The `@media (prefers-reduced-motion: reduce)` block
+ * in globals.css could not help: a GIF animates itself, with no CSS animation
+ * or transition to clamp. The gate lives in PokemonSprite so every call site
+ * inherits it, alongside the existing print-mode gate.
+ */
+describe("PokemonSprite prefers-reduced-motion (WCAG 2.2.2)", () => {
+  function stubReducedMotion(matches: boolean) {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: query.includes("prefers-reduced-motion") ? matches : false,
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        }) as unknown as MediaQueryList,
+    );
+  }
+
+  it("serves the static sprite and never fetches the GIF when reduced motion is requested", () => {
+    stubReducedMotion(true);
+    const { img, cleanup } = mount({ species: "Incineroar", animated: true });
+
+    expect(img.getAttribute("src")).toBe(`${BASE}/home/incineroar.png`);
+    loadPreview(img);
+
+    // The GIF preload must never start — not merely be hidden once fetched.
+    expect(FakeImage.created).toHaveLength(0);
+    expect(img.getAttribute("src")).toBe(`${BASE}/home/incineroar.png`);
+    cleanup();
+  });
+
+  it("still animates for a viewer who has not asked for reduced motion", () => {
+    stubReducedMotion(false);
+    const { img, cleanup } = mount({ species: "Incineroar", animated: true });
+
+    loadPreview(img);
+    expect(FakeImage.created).toHaveLength(1);
+    expect(FakeImage.created[0].src).toBe(`${BASE}/ani/incineroar.gif`);
+    cleanup();
+  });
+});
+
 describe("PokemonSprite fallback chain", () => {
   it("advances one step per error and settles on the substitute sprite", () => {
     const { img, cleanup } = mount({ species: "Incineroar" });
