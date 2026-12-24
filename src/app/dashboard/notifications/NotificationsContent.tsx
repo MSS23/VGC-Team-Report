@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { Show, SignInButton, useAuth } from "@clerk/nextjs";
 import { I18nProvider } from "@/lib/i18n";
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { readStorageJSON, removeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 import { PageFooter } from "@/components/layout/PageFooter";
 import { BrowserPushSettings } from "@/components/ui/BrowserPushSettings";
@@ -35,7 +34,6 @@ function NotificationsInner({ userId }: { userId: string | null | undefined }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  useRandomAccent();
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();

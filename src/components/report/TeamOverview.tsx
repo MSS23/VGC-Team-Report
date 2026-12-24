@@ -419,12 +419,120 @@ function TeamOverviewBase({
     setTimeout(() => setRentalCopied(false), 2000);
   };
 
+  // Pokemon grid and stats, rendered at the top while editing (the team is the
+  // "aha", the form comes after) and in their usual place when reading.
+  const teamGrid = (
+      <div data-walkthrough="pokemon-grid" className={`stagger-children grid gap-2.5 sm:gap-5 creator:gap-6 ${
+        creatorMode
+          ? "grid-cols-1 sm:grid-cols-2"
+          : "grid-cols-2 sm:grid-cols-2 lg:grid-cols-3"
+      }`}>
+        {pokemon.map((mon, i) => {
+          const sc = getSpriteConfig?.(speciesKeys[i]);
+          const isDragging = dragIndex === i;
+          const isDragOver = dragOverIndex === i && dragIndex !== i;
+          return (
+            <LongPressWrapper
+              key={`${mon.parsed.species}-${i}`}
+              onLongPress={onPokemonLongPress ? () => onPokemonLongPress(i) : undefined}
+              onTap={onPokemonLongPress ? () => onPokemonLongPress(i) : undefined}
+              ariaLabel={`Open ${mon.parsed.species} details`}
+              draggable={canDrag}
+              onDragStart={(e: React.DragEvent) => {
+                setDragIndex(i);
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(i));
+              }}
+              onDragEnd={() => {
+                setDragIndex(null);
+                setDragOverIndex(null);
+                dragCounter.current = 0;
+              }}
+              onDragEnter={(e) => {
+                e.preventDefault();
+                dragCounter.current++;
+                setDragOverIndex(i);
+              }}
+              onDragLeave={() => {
+                dragCounter.current--;
+                if (dragCounter.current <= 0) {
+                  setDragOverIndex(null);
+                  dragCounter.current = 0;
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const from = dragIndex ?? parseInt(e.dataTransfer.getData("text/plain"), 10);
+                if (!isNaN(from) && from !== i) {
+                  onReorderPokemon?.(from, i);
+                }
+                setDragIndex(null);
+                setDragOverIndex(null);
+                dragCounter.current = 0;
+              }}
+              className={`transition-all duration-200 rounded-2xl ${
+                canDrag ? "cursor-grab active:cursor-grabbing" : onPokemonLongPress ? "cursor-pointer" : ""
+              } ${isDragging ? "opacity-40 scale-95" : ""} ${
+                isDragOver ? "ring-2 ring-accent ring-offset-2 ring-offset-background scale-[1.02]" : ""
+              }`}
+            >
+              <FieldDiffHighlight
+                field={[
+                  encodeSectionKey({ kind: "pokemon", index: i }),
+                  encodeSectionKey({ kind: "roles", speciesKey: speciesKeys[i] }),
+                ]}
+                label="Updated"
+              >
+              <PokemonCard
+                pokemon={mon}
+                creatorMode={creatorMode}
+                role={roles[speciesKeys[i]] ?? ""}
+                onRoleChange={(text) => onRoleChange(speciesKeys[i], text)}
+                isReadOnly={isReadOnly}
+                isMvp={mvpIndex === i}
+                onToggleMvp={() => onMvpIndexChange?.(mvpIndex === i ? null : i)}
+                shiny={sc?.shiny}
+                animated={sc?.animated}
+                isMega={megaStates?.[i]}
+                onToggleMega={onToggleMega ? () => onToggleMega(i) : undefined}
+                regulation={tags?.regulation}
+                onReplaceSpecies={onReplacePokemon ? (next) => onReplacePokemon(i, next) : undefined}
+                priority={i === 0}
+              />
+              </FieldDiffHighlight>
+            </LongPressWrapper>
+          );
+        })}
+      </div>
+  );
+  const teamStats = (
+      <div className={isReadOnly ? "mb-1 sm:mb-4" : ""}>
+        <TeamStats pokemon={pokemon} regulation={tags?.regulation} />
+      </div>
+  );
+
   return (
     <div className="flex flex-col gap-3 sm:gap-6 animate-fade-in">
       {isReadOnly && !teamName && (
         <h1 className="sr-only">
           {tournamentName || pokemon.map((entry) => entry.parsed.species).join(" / ") || "VGC Team Report"}
         </h1>
+      )}
+      {!isReadOnly && (
+        <>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-text-tertiary">Your team</p>
+              <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-text-primary">{teamName || "Untitled team report"}</h1>
+            </div>
+            {teamStats}
+          </div>
+          {teamGrid}
+        </>
       )}
       {/* Tournament Context */}
       {isReadOnly ? (
@@ -533,13 +641,10 @@ function TeamOverviewBase({
         )
       ) : (
         <FieldDiffHighlight field={["teamName", "tournamentName", "placement", "record", "rentalCode", "creatorName", "tags"]} label="Info changed">
-        <div>
-          <h3 className="text-xs font-extrabold uppercase tracking-widest text-text-tertiary mb-1" data-walkthrough="tournament-info">
-            Team Details
-          </h3>
-          <p className="text-[10px] text-text-tertiary mb-3 font-medium">
-            Name your team. Tournament results are optional metadata you can attach to it.
-          </p>
+        <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
+          <h2 className="text-sm font-bold text-text-primary mb-4" data-walkthrough="tournament-info">
+            Team details
+          </h2>
           <div className="mb-2">
             <input
               type="text"
@@ -596,14 +701,6 @@ function TeamOverviewBase({
               className="w-full sm:flex-1 sm:min-w-[200px] px-3 sm:px-4 py-2 sm:py-2.5 bg-surface border-2 border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
             />
           </div>
-          <p className="text-[10px] text-text-tertiary mt-1.5 flex items-center gap-1">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-            Optional — but filling these in helps your report appear in search results on the Explore page.
-          </p>
 
           {/* Tags */}
           <div className="mt-3 flex flex-col gap-2">
@@ -680,7 +777,7 @@ function TeamOverviewBase({
           summary ? (
             <div className="relative">
               <div
-                className={`w-full p-3 sm:p-6 bg-surface border border-border border-l-[3px] border-l-accent/30 rounded-xl text-sm sm:text-lg text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-xl presenting:leading-9 presenting:p-8 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide ${
+                className={`w-full p-3 sm:p-6 bg-surface border border-border rounded-xl text-sm sm:text-lg text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-xl presenting:leading-9 presenting:p-8 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide ${
                   !summaryExpanded && summary.length > 200 ? "sm:min-h-[8rem] max-h-24 sm:max-h-none overflow-hidden" : "sm:min-h-[8rem]"
                 }`}
               >
@@ -717,10 +814,7 @@ function TeamOverviewBase({
       </div>
       </FieldDiffHighlight>
 
-      {/* Team Stats Summary */}
-      <div className="mb-1 sm:mb-4">
-        <TeamStats pokemon={pokemon} regulation={tags?.regulation} />
-      </div>
+      {isReadOnly && teamStats}
 
       {/* Update Team (creator mode only) */}
       {creatorMode && !isReadOnly && onUpdatePaste && (
@@ -737,93 +831,7 @@ function TeamOverviewBase({
         />
       )}
 
-      {/* Pokemon Grid */}
-      <div data-walkthrough="pokemon-grid" className={`stagger-children grid gap-2.5 sm:gap-5 creator:gap-6 ${
-        creatorMode
-          ? "grid-cols-1 sm:grid-cols-2"
-          : "grid-cols-2 sm:grid-cols-2 lg:grid-cols-3"
-      }`}>
-        {pokemon.map((mon, i) => {
-          const sc = getSpriteConfig?.(speciesKeys[i]);
-          const isDragging = dragIndex === i;
-          const isDragOver = dragOverIndex === i && dragIndex !== i;
-          return (
-            <LongPressWrapper
-              key={`${mon.parsed.species}-${i}`}
-              onLongPress={onPokemonLongPress ? () => onPokemonLongPress(i) : undefined}
-              onTap={onPokemonLongPress ? () => onPokemonLongPress(i) : undefined}
-              ariaLabel={`Open ${mon.parsed.species} details`}
-              draggable={canDrag}
-              onDragStart={(e: React.DragEvent) => {
-                setDragIndex(i);
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/plain", String(i));
-              }}
-              onDragEnd={() => {
-                setDragIndex(null);
-                setDragOverIndex(null);
-                dragCounter.current = 0;
-              }}
-              onDragEnter={(e) => {
-                e.preventDefault();
-                dragCounter.current++;
-                setDragOverIndex(i);
-              }}
-              onDragLeave={() => {
-                dragCounter.current--;
-                if (dragCounter.current <= 0) {
-                  setDragOverIndex(null);
-                  dragCounter.current = 0;
-                }
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                const from = dragIndex ?? parseInt(e.dataTransfer.getData("text/plain"), 10);
-                if (!isNaN(from) && from !== i) {
-                  onReorderPokemon?.(from, i);
-                }
-                setDragIndex(null);
-                setDragOverIndex(null);
-                dragCounter.current = 0;
-              }}
-              className={`transition-all duration-200 rounded-2xl ${
-                canDrag ? "cursor-grab active:cursor-grabbing" : onPokemonLongPress ? "cursor-pointer" : ""
-              } ${isDragging ? "opacity-40 scale-95" : ""} ${
-                isDragOver ? "ring-2 ring-accent ring-offset-2 ring-offset-background scale-[1.02]" : ""
-              }`}
-            >
-              <FieldDiffHighlight
-                field={[
-                  encodeSectionKey({ kind: "pokemon", index: i }),
-                  encodeSectionKey({ kind: "roles", speciesKey: speciesKeys[i] }),
-                ]}
-                label="Updated"
-              >
-              <PokemonCard
-                pokemon={mon}
-                creatorMode={creatorMode}
-                role={roles[speciesKeys[i]] ?? ""}
-                onRoleChange={(text) => onRoleChange(speciesKeys[i], text)}
-                isReadOnly={isReadOnly}
-                isMvp={mvpIndex === i}
-                onToggleMvp={() => onMvpIndexChange?.(mvpIndex === i ? null : i)}
-                shiny={sc?.shiny}
-                animated={sc?.animated}
-                isMega={megaStates?.[i]}
-                onToggleMega={onToggleMega ? () => onToggleMega(i) : undefined}
-                regulation={tags?.regulation}
-                onReplaceSpecies={onReplacePokemon ? (next) => onReplacePokemon(i, next) : undefined}
-                priority={i === 0}
-              />
-              </FieldDiffHighlight>
-            </LongPressWrapper>
-          );
-        })}
-      </div>
+      {isReadOnly && teamGrid}
 
       {/* App trademark */}
       <div className="text-center pt-4 sm:pt-6 mt-2 border-t border-border-subtle">

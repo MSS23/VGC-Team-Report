@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
 
 import { PageFooter } from "@/components/layout/PageFooter";
@@ -70,8 +69,6 @@ export function MegaLandingContent({
   exploreRegulation,
 }: MegaLandingContentProps) {
   const bst = Object.values(baseStats).reduce((a, b) => a + b, 0);
-
-  useRandomAccent();
   const motionSafe = useMotionSafe();
 
   return (
@@ -79,7 +76,6 @@ export function MegaLandingContent({
       <main className="min-h-screen bg-background pb-24 sm:pb-0">
         {/* Hero */}
         <section className="relative overflow-hidden py-12 sm:py-20 px-4">
-          <div className="absolute inset-0 bg-gradient-to-b from-accent/5 via-transparent to-transparent" />
           <div className="relative max-w-5xl mx-auto">
             {/* Breadcrumb */}
             <nav className="flex items-center gap-1.5 text-xs text-text-tertiary mb-6">
@@ -92,7 +88,6 @@ export function MegaLandingContent({
               {/* Sprite */}
               <div className="flex-shrink-0">
                 <div className="relative">
-                  <div className="absolute inset-0 bg-accent/10 rounded-full blur-2xl" />
                   <FallbackSprite
                     species={mega.dataKey}
                     size={120}

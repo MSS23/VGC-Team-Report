@@ -5,7 +5,7 @@ import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import type { TeamAnalysis } from "@/lib/types/analysis";
 import type { SpriteConfig } from "@/lib/types/sprites";
 import { PokemonSprite } from "./PokemonSprite";
-import { getMoveTypeStyle } from "@/lib/utils/move-type-style";
+import { getMoveTypeColor, getMoveTypeStyle } from "@/lib/utils/move-type-style";
 import { TYPE_COLORS } from "@/lib/utils/type-colors";
 import { NATURES } from "@/lib/data/natures";
 import { isChampionsFormat } from "@/lib/data/tags";
@@ -143,7 +143,7 @@ function CompactCard({
             const translatedMove = translateMove(move, language);
             return (
               <div key={i} className="flex items-center gap-1 truncate">
-                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: style?.color ?? "var(--color-text-tertiary)", opacity: 0.8 }} />
+                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: getMoveTypeColor(move) ?? "var(--color-text-tertiary)", opacity: 0.8 }} />
                 <span className="text-[10px] font-bold truncate" style={{ color: style?.color ?? "var(--color-text-secondary)" }}>{translatedMove}</span>
               </div>
             );
@@ -182,7 +182,7 @@ function CompactCard({
             {parsed.moves.map((move, i) => {
               const style = getMoveTypeStyle(move);
               const translatedMove = translateMove(move, language);
-              const bgColor = style?.color ?? "var(--color-text-tertiary)";
+              const bgColor = getMoveTypeColor(move) ?? "var(--color-text-tertiary)";
               return (
                 <div key={i} className="flex items-center gap-1.5 text-[11px] font-bold leading-tight truncate">
                   <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: typeof bgColor === "string" ? bgColor : undefined, opacity: 0.8 }} />

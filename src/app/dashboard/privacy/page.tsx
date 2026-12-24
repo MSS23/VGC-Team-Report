@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { I18nProvider } from "@/lib/i18n";
 
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { useClerk, Show, SignInButton } from "@clerk/nextjs";
 
 import { PageFooter } from "@/components/layout/PageFooter";
@@ -18,7 +17,6 @@ export default function PrivacyDashboardPage() {
 
 function PrivacyDashboardInner() {
   const { signOut } = useClerk();
-  useRandomAccent();
 
   // Download state
   const [downloading, setDownloading] = useState(false);

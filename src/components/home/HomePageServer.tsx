@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { I18nProvider } from "@/lib/i18n";
 import HomePageClient from "./HomePageClient";
-import { LandingAbout, LandingFeedback, LandingShell, LandingSprites, LandingSteps } from "./LandingShell";
+import { LandingAbout, LandingShell, LandingSteps } from "./LandingShell";
+import { ReportPreview } from "./ReportPreview";
 
 // These static sections travel as server-rendered slots. Locale-dependent copy,
 // form controls, draft recovery and the report editor remain interactive.
@@ -18,12 +19,12 @@ export function HomePageServer() {
   return <I18nProvider>
     <Suspense fallback={<LandingShell />}>
       <HomePageClient
-        sprites={<LandingSprites />}
+        preview={<ReportPreview />}
         steps={<LandingSteps />}
-        // `LandingAbout` rides the feedback slot so it renders after hydration
-        // on the landing screen only — `/?s=…` renders a shared report and must
+        // `LandingAbout` rides its own slot so it renders after hydration on
+        // the landing screen only — `/?s=…` renders a shared report and must
         // not grow an explainer underneath it.
-        feedback={<><LandingFeedback /><LandingAbout /></>}
+        about={<LandingAbout />}
       />
     </Suspense>
   </I18nProvider>;

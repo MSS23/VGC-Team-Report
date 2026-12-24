@@ -7,7 +7,7 @@ The repo's existing design wins over this file: the live UI and its tokens in `s
 TBD
 
 ## Colours
-- Ground: #FAF9F6 (dark #0B0B1A)  Ink: #1A1A2E (dark #F0EDE6)  Accent: #DF1D47 (dark #FB7185) — Rose, the default; other palettes in `src/lib/accent-themes.ts`, and pages may apply a random accent via `data-random-accent`. Text on accent: `--accent-foreground` #FFFFFF (dark #0B0B1A).
+- Ground: #FAF9F6 (dark #0B0B1A)  Ink: #1A1A2E (dark #F0EDE6)  Accent: #DF1D47 (dark #FB7185) — Rose, the default; other palettes in `src/lib/accent-themes.ts`, and the user's gen theme picks it; site pages no longer apply a random accent. Text on accent: `--accent-foreground` #FFFFFF (dark #0B0B1A).
 - Supporting: surface #FFFFFF / surface-alt #F2F0EB, border #E0DDD5 (dark #141428 / #1C1C38 / #2A2A52). Status: success #16A34A, warning #D97706, danger #DC2626 (dark #4ADE80 / #FBBF24 / #F87171).
 - Domain colours: Pokémon stat colours (`--stat-*`) and type-heatmap cells (`--cell-*`) in `globals.css`. Dark mode keys off `[data-dark-mode]`, not the OS setting.
 - Text contrast 4.5:1 minimum in both modes (CLAUDE.md UI standards).

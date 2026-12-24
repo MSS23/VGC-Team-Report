@@ -1,105 +1,107 @@
 import { DashboardSprite } from "./DashboardSprite";
 import type { AnalyticsData } from "./dashboard-types";
 
-function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
-  return (
-    <div className="bg-surface border border-border rounded-xl px-3 sm:px-4 py-2.5 sm:py-3">
-      <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider">{label}</p>
-      <p className="text-lg sm:text-2xl font-extrabold text-text-primary mt-0.5 sm:mt-1">{value}</p>
-      {sub && <p className="text-[10px] text-text-secondary mt-0.5 leading-tight">{sub}</p>}
-    </div>
-  );
+const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h3 className="text-xs font-bold uppercase tracking-wider text-text-tertiary">{children}</h3>;
 }
 
 export function AnalyticsPanel({ data }: { data: AnalyticsData }) {
   const { overview, topByViews, monthlyActivity, topReactions, engagement } = data;
   const maxMonthCount = Math.max(...monthlyActivity.map((m) => m.count), 1);
+  const counts = [
+    ["Reactions", overview.totalReactions, `on ${plural(engagement.reportsWithReactions, "report")}`],
+    ["Comments", overview.totalComments, `on ${plural(engagement.reportsWithComments, "report")}`],
+    ["Saves", overview.totalSaves, `${plural(engagement.reportsSaved, "report")} saved`],
+    ["Followers", overview.followers, null],
+  ] as const;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Overview stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-        <StatCard label="Total Views" value={overview.totalViews.toLocaleString()} />
-        <StatCard label="Reports" value={overview.totalReports} sub={`${overview.publicReports} public / ${overview.privateReports} private`} />
-        <StatCard label="Reactions" value={overview.totalReactions} sub={`on ${engagement.reportsWithReactions} report${engagement.reportsWithReactions !== 1 ? "s" : ""}`} />
-        <StatCard label="Comments" value={overview.totalComments} sub={`on ${engagement.reportsWithComments} report${engagement.reportsWithComments !== 1 ? "s" : ""}`} />
-      </div>
+    <div className="divide-y divide-border">
+      {/* The one number this view is for */}
+      <section className="pb-6">
+        <p className="text-5xl sm:text-6xl font-extrabold tracking-[-0.03em] text-text-primary tabular-nums">
+          {overview.totalViews.toLocaleString()}
+        </p>
+        <p className="mt-2 text-sm text-text-secondary">
+          views across {plural(overview.totalReports, "report")} ({overview.publicReports} public, {overview.privateReports} private)
+        </p>
+        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+          {counts.map(([label, value, sub]) => (
+            <div key={label}>
+              <dt className="text-xs text-text-tertiary">{label}</dt>
+              <dd className="text-lg font-extrabold text-text-primary tabular-nums">
+                {value.toLocaleString()}
+                {sub && <span className="ml-1.5 text-xs font-medium text-text-tertiary">{sub}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-        <StatCard label="Saves" value={overview.totalSaves} sub={`${engagement.reportsSaved} report${engagement.reportsSaved !== 1 ? "s" : ""} saved`} />
-        <StatCard label="Followers" value={overview.followers} />
-      </div>
-
-      {/* Monthly activity chart */}
       {monthlyActivity.length > 0 && (
-        <div className="bg-surface border border-border rounded-xl px-3 sm:px-4 py-3 sm:py-4">
-          <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2 sm:mb-3">Reports Created (Last 6 Months)</p>
-          <div className="flex items-end gap-2 h-24">
+        <section className="py-6">
+          <SectionTitle>Reports created, last 6 months</SectionTitle>
+          <div className="mt-4 flex items-end gap-2 h-24">
             {monthlyActivity.map((m) => (
-              <div key={m.month} className="flex-1 flex flex-col items-center gap-1">
+              <div key={m.month} className="flex-1 flex h-full flex-col items-center justify-end gap-1">
+                <span className="text-[10px] font-bold text-text-secondary tabular-nums">{m.count}</span>
                 <div
-                  className="w-full bg-accent/20 rounded-t-md relative"
+                  className="w-full rounded-t-md bg-accent"
                   style={{ height: `${Math.max((m.count / maxMonthCount) * 100, 4)}%` }}
-                >
-                  <div
-                    className="absolute inset-0 bg-accent rounded-t-md"
-                    style={{ height: `${(m.count / maxMonthCount) * 100}%` }}
-                  />
-                </div>
+                />
                 <span className="text-[10px] text-text-tertiary font-bold">
                   {new Date(m.month + "-01").toLocaleDateString("en-GB", { month: "short" })}
                 </span>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Top reports by views */}
       {topByViews.length > 0 && (
-        <div className="bg-surface border border-border rounded-xl px-3 sm:px-4 py-3 sm:py-4">
-          <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2 sm:mb-3">Top Reports by Views</p>
-          <div className="space-y-1 sm:space-y-2">
-            {topByViews.map((report, i) => (
-              <a
-                key={report.id}
-                href={`/s/${report.id}`}
-                className="flex items-center justify-between gap-2 sm:gap-3 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg hover:bg-surface-alt/50 transition-colors"
-              >
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                  <span className="text-[10px] sm:text-xs font-extrabold text-text-tertiary w-4 sm:w-5 flex-shrink-0">{i + 1}</span>
-                  <div className="hidden sm:flex items-center gap-0.5">
-                    {report.species.slice(0, 3).map((s, j) => (
-                      <DashboardSprite key={j} species={s} />
-                    ))}
-                    {report.species.length > 3 && <span className="text-[10px] text-text-tertiary ml-1">+{report.species.length - 3}</span>}
+        <section className="py-6">
+          <SectionTitle>Most viewed</SectionTitle>
+          <ol className="mt-2">
+            {topByViews.map((report) => (
+              <li key={report.id}>
+                <a
+                  href={`/s/${report.id}`}
+                  className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-surface-alt/60 transition-colors"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="hidden sm:flex items-center gap-0.5">
+                      {report.species.slice(0, 6).map((s, j) => (
+                        <DashboardSprite key={j} species={s} />
+                      ))}
+                    </div>
+                    <span className="truncate text-sm font-bold text-text-primary">
+                      {report.tournamentName || report.species.join(" / ")}
+                    </span>
                   </div>
-                  <span className="text-[11px] sm:text-xs font-bold text-text-primary truncate">
-                    {report.tournamentName || report.species.join(" / ")}
+                  <span className="flex-shrink-0 whitespace-nowrap text-sm font-extrabold text-text-secondary tabular-nums">
+                    {report.viewCount.toLocaleString()}
                   </span>
-                </div>
-                <span className="text-[10px] sm:text-xs font-extrabold text-text-secondary whitespace-nowrap flex-shrink-0">
-                  {report.viewCount.toLocaleString()}
-                </span>
-              </a>
+                </a>
+              </li>
             ))}
-          </div>
-        </div>
+          </ol>
+        </section>
       )}
 
-      {/* Top reactions */}
       {topReactions.length > 0 && (
-        <div className="bg-surface border border-border rounded-xl px-3 sm:px-4 py-3 sm:py-4">
-          <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2 sm:mb-3">Top Reactions</p>
-          <div className="flex flex-wrap gap-3">
+        <section className="pt-6">
+          <SectionTitle>Reactions</SectionTitle>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
             {topReactions.map((r) => (
-              <div key={r.type} className="flex items-center gap-1.5 bg-surface-alt/50 px-3 py-1.5 rounded-lg">
+              <span key={r.type} className="inline-flex items-center gap-1.5">
                 <span className="text-base">{r.type}</span>
-                <span className="text-xs font-extrabold text-text-secondary">{r.count}</span>
-              </div>
+                <span className="text-sm font-extrabold text-text-secondary tabular-nums">{r.count}</span>
+              </span>
             ))}
-          </div>
-        </div>
+          </p>
+        </section>
       )}
     </div>
   );

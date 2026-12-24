@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { PageFooter } from "@/components/layout/PageFooter";
 import { JsonLd, SportsEventJsonLd } from "@/components/seo/JsonLd";
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 
 interface Tournament {
   id: string;
@@ -197,7 +196,6 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
 
 export function TournamentsContent() {
   const posthog = usePostHog();
-  useRandomAccent();
   useEffect(() => {
     posthog?.capture("tournaments_page_visited");
   }, [posthog]);
@@ -238,7 +236,6 @@ export function TournamentsContent() {
 
       <main className="min-h-screen bg-background pb-24 sm:pb-0">
         <section className="relative overflow-hidden py-16 sm:py-20 px-4">
-          <div className="absolute inset-0 bg-gradient-to-b from-accent/5 via-transparent to-transparent" />
           <div className="relative max-w-5xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-accent-surface rounded-full mb-6">
               <svg

@@ -7,88 +7,104 @@ interface PageFooterProps {
   hideFeedback?: boolean;
 }
 
-const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/explore", label: "Explore" },
-  // /champions is the root of the SEO-critical Mega landing-page cluster (75
-  // pages). It was reachable only from the top nav, so the cluster had no
-  // sitewide footer link at all.
-  { href: "/champions", label: "Champions" },
-  // /blog and /explore/spreads shipped into the sitemap with no sitewide link
-  // at all — orphan pages are crawled far less reliably than linked ones
-  // (VGC-346). The footer is their home: both are reference/content surfaces,
-  // like FAQ and EV → SP, rather than primary tasks.
-  { href: "/blog", label: "Blog" },
-  { href: "/explore/spreads", label: "EV Spreads" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/tools/ev-to-sp", label: "EV → SP" },
-  { href: "/changelog", label: "Changelog" },
-  { href: "/support", label: "Support" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
+// /champions is the root of the SEO-critical Mega landing-page cluster, and
+// /blog and /explore/spreads have no other sitewide link (VGC-346): every page
+// here must stay linked from the footer.
+const LINK_GROUPS = [
+  {
+    title: "Product",
+    links: [
+      { href: "/", label: "Create a report" },
+      { href: "/explore", label: "Explore teams" },
+      { href: "/compare", label: "Compare" },
+      { href: "/changelog", label: "Changelog" },
+    ],
+  },
+  {
+    title: "Champions",
+    links: [
+      { href: "/champions", label: "Champions hub" },
+      { href: "/tools/ev-to-sp", label: "EV → SP" },
+      { href: "/explore/spreads", label: "EV Spreads" },
+      { href: "/blog", label: "Blog" },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { href: "/faq", label: "FAQ" },
+      { href: "/support", label: "Support" },
+      { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
+    ],
+  },
 ] as const;
 
+const linkClass = "inline-flex min-h-11 sm:min-h-9 items-center text-sm text-text-secondary hover:text-text-primary transition-colors";
+
 export function PageFooter({ hideFeedback = false }: PageFooterProps) {
-  // The footer nav had no active state of any kind, so the current page was
-  // undetectable by assistive tech (WCAG 1.4.1 / 4.1.2). `aria-current="page"`
-  // exposes it without changing the visual design. Exact match only — a nested
-  // page like /champions/charizard is not itself the /champions link's target.
+  // `aria-current="page"` exposes the current page to assistive tech. Exact
+  // match only — /champions/charizard is not itself the /champions target.
   const pathname = usePathname();
 
   return (
-    <footer className="max-w-5xl mx-auto px-4 sm:px-6 py-8 pb-28 sm:pb-8 border-t border-border/50 mt-12">
-      {/* Feedback callout */}
-      {!hideFeedback && (
-        <Link
-          href="/feedback"
-          className="flex items-center gap-3 px-4 py-3.5 mb-6 bg-surface border-2 border-border rounded-xl hover:border-accent/40 hover:bg-surface-alt/50 transition-all group active:scale-[0.98]"
-        >
-          <div className="w-9 h-9 rounded-lg bg-accent/15 flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
-              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-            </svg>
-          </div>
-          <div className="flex-1 min-w-0">
-            <span className="text-sm font-bold text-text-primary">Send Feedback</span>
-            <p className="text-xs text-text-secondary mt-0.5">Bug reports, feature requests, ideas</p>
-          </div>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary group-hover:text-accent flex-shrink-0 transition-colors">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </Link>
-      )}
-
-      <div className="flex flex-col sm:flex-row items-center sm:justify-between gap-4 min-w-0">
-        <div className="flex items-center gap-1.5 text-sm text-text-secondary">
-          <span>Built by</span>
+    <footer className="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-28 sm:pb-10 border-t border-border/70 mt-16">
+      <div className="grid gap-8 sm:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div className="min-w-0">
+          <Link href="/" className="inline-flex min-h-11 items-center text-[15px] font-extrabold tracking-tight">
+            <span className="text-text-primary">VGC Team</span>
+            <span className="text-accent">&nbsp;Report</span>
+          </Link>
+          <p className="mt-1 max-w-xs text-sm leading-relaxed text-text-secondary">
+            Paste a Showdown team, get a report you can share. Free, and reading needs no account.
+          </p>
+          {!hideFeedback && (
+            <Link
+              href="/feedback"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-semibold text-text-primary hover:bg-surface-alt transition-colors"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-accent">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+              </svg>
+              Send feedback
+            </Link>
+          )}
+        </div>
+        {LINK_GROUPS.map((group) => (
+          <nav key={group.title} aria-label={group.title} className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wider text-text-tertiary">{group.title}</p>
+            <ul className="mt-2 grid grid-cols-2 gap-x-4 sm:grid-cols-1">
+              {group.links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} aria-current={pathname === link.href ? "page" : undefined} className={`${linkClass} aria-[current=page]:text-text-primary aria-[current=page]:font-semibold`}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="mt-8 flex flex-col-reverse items-start gap-2 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-text-secondary">
+          Built by{" "}
           <a
             href="https://x.com/Manny64Official"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center font-bold text-text-primary hover:text-accent active:text-accent transition-colors"
+            className="inline-flex min-h-11 items-center font-semibold text-text-primary hover:text-accent transition-colors whitespace-nowrap"
           >
             Manraj Sidhu
           </a>
-        </div>
-        <nav className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 max-w-full">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={pathname === link.href ? "page" : undefined}
-              className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all whitespace-nowrap"
-            >
-              {link.label}
-            </Link>
-          ))}
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))}
-            className="min-h-11 px-3 py-2 text-sm font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all cursor-pointer whitespace-nowrap"
-          >
-            Cookie Settings
-          </button>
-        </nav>
+          <span className="text-text-tertiary"> · Not affiliated with Nintendo or The Pokémon Company</span>
+        </p>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))}
+          className={`${linkClass} cursor-pointer`}
+        >
+          Cookie Settings
+        </button>
       </div>
     </footer>
   );

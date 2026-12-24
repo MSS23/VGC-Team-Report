@@ -23,8 +23,11 @@ export function LimitlessImport({ onImport }: { onImport: (state: ShareableState
     finally { setBusy(false); }
   }
   return (
-    <details className="mx-auto my-6 w-full max-w-3xl rounded-xl border border-border bg-surface p-4">
-      <summary className="min-h-11 cursor-pointer py-2 text-base font-semibold text-text-primary focus-visible:ring-2 focus-visible:ring-accent">Import a Limitless tournament team</summary>
+    <details className="group border-t border-border pt-2">
+      <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="self-center text-sm font-bold text-text-primary">Import a Limitless tournament team</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="self-center flex-none text-text-tertiary transition-transform duration-200 group-open:rotate-180"><polyline points="6 9 12 15 18 9" /></svg>
+      </summary>
       <form onSubmit={(event) => { event.preventDefault(); void fetchPreview(); }} className="mt-4 space-y-4">
         <label className="block space-y-2 text-sm text-text-secondary" htmlFor="limitless-url"><span>Limitless team URL</span>
           <input id="limitless-url" type="url" required value={url} disabled={busy} onChange={(e) => { setUrl(e.target.value); setPreview(null); }} placeholder="https://limitlessvgc.com/teams/6859" className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-base text-text-primary focus-visible:ring-2 focus-visible:ring-accent" />

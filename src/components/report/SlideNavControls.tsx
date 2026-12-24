@@ -321,7 +321,7 @@ export function SlideNavControls({
               onClick={() => displayToggle.onChange("mega")}
               className={`flex-1 h-full rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
                 displayToggle.mode === "mega"
-                  ? "bg-gradient-to-br from-pink-500 to-purple-600 text-white shadow-sm shadow-purple-500/30"
+                  ? "bg-accent text-accent-foreground shadow-sm"
                   : "text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -469,11 +469,10 @@ export function SlideNavControls({
                 {renderTabs()}
                 <span className="max-w-full truncate text-[10px] leading-none font-semibold text-text-tertiary">
                   <span className="text-text-secondary font-bold">{currentLabel}</span>
-                  {secTotal > 1 && (
-                    <span className="ml-1.5 tabular-nums opacity-70">
-                      {sectionPos + 1}/{secTotal}
-                    </span>
-                  )}
+                  {/* Same absolute count as the toolbar above, so the two never disagree. */}
+                  <span className="ml-1.5 tabular-nums opacity-70">
+                    {currentSlide + 1}/{totalSlides}
+                  </span>
                 </span>
               </div>
               {nextButton}

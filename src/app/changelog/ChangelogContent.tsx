@@ -4,7 +4,6 @@ import { useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { I18nProvider } from "@/lib/i18n";
 
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
 
 import { PageFooter } from "@/components/layout/PageFooter";
@@ -58,7 +57,6 @@ export function ChangelogContent({ entries }: ChangelogContentProps) {
 }
 
 function ChangelogInner({ entries }: ChangelogContentProps) {
-  useRandomAccent();
   const motionSafe = useMotionSafe();
 
   const [filter, setFilter] = useState<FilterType>("all");
@@ -106,18 +104,6 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      {/* Soft accent glow behind the hero. Pure decoration; pointer-events
-          off so it never blocks clicks. The radial-gradient ramps from
-          accent → transparent so it inherits the user's theme color. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[480px] opacity-[0.18] dark:opacity-[0.22]"
-        style={{
-          background:
-            "radial-gradient(80% 60% at 50% 0%, var(--accent) 0%, transparent 60%)",
-        }}
-      />
-
       <main className="relative max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 pb-24 sm:pb-20">
         {/* Hero */}
         <motion.div
@@ -295,7 +281,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                     <article
                       className={`rounded-2xl border overflow-hidden transition-all duration-300 ${
                         entry.highlight
-                          ? "border-accent/30 bg-gradient-to-br from-accent-surface/30 to-surface shadow-sm shadow-accent/10"
+                          ? "border-accent/30 bg-accent-surface/30"
                           : "border-border bg-surface hover:border-accent/25"
                       }`}
                     >

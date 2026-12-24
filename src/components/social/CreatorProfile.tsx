@@ -8,7 +8,6 @@ import { I18nProvider, useTranslation } from "@/lib/i18n";
 
 import { PageFooter } from "@/components/layout/PageFooter";
 import { ReportCard, type ExploreReport } from "@/components/explore/ReportCard";
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { FollowButton } from "@/components/social/FollowButton";
 import { SpinnerIcon, UserIcon, EyeIcon, UsersIcon } from "@/components/ui/icons";
@@ -43,7 +42,6 @@ export function CreatorProfileWrapper({ name }: { name: string }) {
 function CreatorProfileInner({ name }: { name: string }) {
   const { t } = useTranslation();
   const posthog = usePostHog();
-  useRandomAccent(name);
   const motionSafe = useMotionSafe();
   useEffect(() => { posthog?.capture("creator_profile_visited", { creator_name: name }); }, [name, posthog]);
   const [data, setData] = useState<CreatorData | null>(null);
@@ -103,14 +101,10 @@ function CreatorProfileInner({ name }: { name: string }) {
         ) : (
           <motion.div {...motionSafe({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.4 } })}>
             <div className="relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-accent/15 via-accent/5 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
-              <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)", backgroundSize: "24px 24px" }} />
 
               <div className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-6">
                 <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 sm:gap-6">
                   <div className="relative flex-shrink-0">
-                    <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-accent/40 to-accent/10 blur-sm" />
                     {data.profile?.avatarUrl ? (
                       <img
                         src={data.profile.avatarUrl}

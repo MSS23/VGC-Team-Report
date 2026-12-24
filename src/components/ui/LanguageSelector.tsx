@@ -28,7 +28,7 @@ export function LanguageSelector() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex min-w-11 min-h-11 items-center justify-center gap-1.5 px-2 sm:px-2.5 py-2 rounded-lg border-2 border-border text-xs font-bold text-text-secondary hover:text-text-primary hover:border-accent/40 active:scale-[0.97] bg-surface-alt transition-all cursor-pointer"
+        className="flex min-w-11 min-h-11 items-center justify-center gap-1.5 px-2 sm:px-2.5 py-2 rounded-lg text-xs font-bold text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-[0.97] transition-all cursor-pointer"
         title={t.language}
         aria-label={t.language}
       >

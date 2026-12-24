@@ -14,7 +14,6 @@ import { ExploreFilters } from "./ExploreFilters";
 import { SpotlightSection } from "./SpotlightCard";
 import { ReportCard, type ExploreReport } from "./ReportCard";
 import { ExploreEmpty } from "./ExploreEmpty";
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { useExploreUrlSync } from "@/hooks/useExploreUrlSync";
 
@@ -29,7 +28,6 @@ export function ExploreContent() {
 function ExploreInner() {
   const { t } = useTranslation();
   const posthog = usePostHog();
-  useRandomAccent();
   const motionSafe = useMotionSafe();
   useEffect(() => { posthog?.capture("explore_visited"); }, [posthog]);
 

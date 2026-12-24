@@ -4,12 +4,12 @@ import { useTranslation } from "@/lib/i18n";
 import { hapticLight } from "@/lib/utils/haptics";
 import { FieldDiffHighlight } from "../TeamReport";
 import { encodeSectionKey } from "@/lib/utils/version-diff";
-export function PokemonDetailLayout({ header, moves, stats, notes, calcs, pokemonIndex }: { header: ReactNode; moves: ReactNode; stats: ReactNode; notes: ReactNode; calcs: ReactNode; pokemonIndex?: number }) {
+export function PokemonDetailLayout({ header, moves, stats, notes, calcs, pokemonIndex, initialMobileTab = "set" }: { header: ReactNode; moves: ReactNode; stats: ReactNode; notes: ReactNode; calcs: ReactNode; pokemonIndex?: number; initialMobileTab?: "set" | "notes" }) {
 const { t } = useTranslation();
   // ── Mobile card tabs ──────────────────────────────────────────────
   const MOBILE_TABS = ["set", "stats", "notes", "calcs"] as const;
   type MobileTab = typeof MOBILE_TABS[number];
-  const [mobileTab, setMobileTab] = useState<MobileTab>("set");
+  const [mobileTab, setMobileTab] = useState<MobileTab>(initialMobileTab);
 
   const handleTabChange = useCallback((tab: MobileTab) => {
     setMobileTab(tab);
@@ -56,6 +56,7 @@ const { t } = useTranslation();
               key={tab}
               type="button"
               onClick={() => handleTabChange(tab)}
+              aria-pressed={mobileTab === tab}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 min-h-11 rounded-lg text-xs font-bold uppercase tracking-wide transition-all ${
                 mobileTab === tab
                   ? "bg-surface text-accent shadow-sm"

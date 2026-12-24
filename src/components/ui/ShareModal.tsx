@@ -359,7 +359,7 @@ export function ShareModal({
 
         {/* Thank you banner — shown when user just published the team */}
         {justPublished && (
-          <div className="mx-6 mb-4 rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-accent-surface/20 to-accent/5 p-4 animate-fade-in">
+          <div className="mx-6 mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 animate-fade-in">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600 dark:text-emerald-400">
@@ -445,7 +445,7 @@ export function ShareModal({
             Play! Pokémon use). Shown above all social/share actions. */}
         {hasRentalCode && (
           <div className="px-6 pb-4">
-            <div className="rounded-xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent p-3.5">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
                   <LockIcon width="18" height="18" className="text-amber-600 dark:text-amber-400" aria-hidden="true" />

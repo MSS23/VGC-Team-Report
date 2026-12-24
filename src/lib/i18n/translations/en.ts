@@ -4,7 +4,7 @@ const en = {
   appTitleAccent: "Report",
   appSubtitle: "Build, share, and discover competitive Pokemon team reports",
   appMission:
-    "More than a paste viewer — turn any team into a structured report with damage calcs, speed tiers, and matchup plans, so anyone can understand how it works and learn to pilot it.",
+    "Paste a team and get a report with its sets, speed tiers and damage calcs, plus a link to share it.",
   appInputHint: "Import any PokéPaste or PokeBin URL, rental code, or Showdown export to get started",
 
   // Input screen

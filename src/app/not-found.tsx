@@ -15,27 +15,35 @@ function NotFoundContent() {
   const { t } = useTranslation();
 
   return (
-    <main className="min-h-dvh min-h-screen flex items-center justify-center p-6 safe-bottom safe-top">
-      <div className="flex flex-col items-center gap-5 text-center animate-fade-in max-w-xs">
-        <div className="w-20 h-20 rounded-2xl bg-surface-alt flex items-center justify-center">
-          <svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M16 16s-1.5-2-4-2-4 2-4 2" />
-            <line x1="9" y1="9" x2="9.01" y2="9" />
-            <line x1="15" y1="9" x2="15.01" y2="9" />
-          </svg>
-        </div>
-        <h1 className="text-2xl font-extrabold text-text-primary">{t.pageNotFound}</h1>
-        <p className="text-text-secondary text-sm leading-relaxed">
+    <main className="min-h-[70dvh] flex items-center justify-center px-6 py-16 safe-bottom">
+      {/* React 19 hoists this into <head>; a client not-found cannot export metadata. */}
+      <title>Page not found | VGC Team Report</title>
+      <div className="flex w-full max-w-md flex-col items-center text-center animate-fade-in">
+        <p className="font-[family-name:var(--font-mono)] text-sm font-bold text-accent">404</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-text-primary">{t.pageNotFound}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-text-secondary">
           {t.pageNotFoundDesc}
         </p>
-        <Link
-          href="/"
-          aria-label="Go back to home page"
-          className="mt-1 px-6 py-2.5 bg-accent text-accent-foreground rounded-xl text-sm font-bold hover:brightness-110 active:scale-[0.97] transition-all shadow-sm shadow-accent/20"
-        >
-          {t.goHome}
-        </Link>
+        <div className="mt-6 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 text-sm font-bold text-accent-foreground shadow-sm shadow-accent/25 hover:brightness-110 active:scale-[0.98] transition-[filter,transform]"
+          >
+            {t.goHome}
+          </Link>
+          <Link
+            href="/explore"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface px-5 text-sm font-semibold text-text-primary hover:bg-surface-alt transition-colors"
+          >
+            Explore teams
+          </Link>
+          <Link
+            href="/champions"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors"
+          >
+            Champions hub
+          </Link>
+        </div>
       </div>
     </main>
   );
