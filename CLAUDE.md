@@ -138,3 +138,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Product, design, security, verify
+
+Before a product, UI or security decision read `docs/PRODUCT.md`, `docs/DESIGN.md` or `docs/SECURITY.md`. To prove a change works, use the `verify` skill (`.claude/skills/verify/SKILL.md`).

@@ -1,0 +1,51 @@
+# Security threat model
+
+## What is protected
+- Private reports and fields the author hid.
+- Ownership of reports, comments, collections and creator names.
+- Account data: email, identity, push subscriptions (`src/app/privacy/page.tsx`).
+- Server secrets and the production database.
+- Cost: database storage, function invocations, email and third-party quotas (`CLAUDE.md`).
+
+## Trust boundaries
+- Browser to API routes. All input is untrusted.
+- Third-party content coming in: pastes, team links, sprites, webhook bodies.
+- Secret-authenticated servers: cron, webhooks, Discord.
+- A developer PC, where `.env.local` holds production values (`.cursor/skills/verify-vgc-team-report/SKILL.md`).
+
+## Realistic attackers
+- A visitor or signed-in user trying to read or change another user's report.
+- Spammers and vandals: comments, flags, likes, guest links.
+- Scrapers and bots that run up cost.
+- Someone who finds a leaked secret or webhook URL.
+
+## Controls that exist
+- Auth is Clerk, checked inside each route. `src/proxy.ts` does not enforce sign-in.
+- Editor checks: `src/lib/collaboration-access.ts`. Saving needs a session and ownership or accepted collaboration (`src/app/api/share/route.ts`).
+- Redaction of hidden fields for non-owners: `src/lib/sharing/redact-paste.ts`.
+- Rate limit and body size cap: `src/lib/security/api-guard.ts`, `src/lib/rate-limit.ts`. Client IP from trusted headers only (`src/lib/security/input-validation.ts`).
+- Origin allowlist with no credentialed CORS: `src/lib/security/cors.ts`. CSRF token: `csrf.ts`. Bot filter: `bot-detection.ts`.
+- Secrets compared in constant time and fail closed: `src/lib/auth/verify-bearer.ts`. Webhooks verify signatures or secrets (`src/app/api/webhooks/`). Discord verifies signature and timestamp and allowlists admins (`src/app/api/discord/route.ts`).
+- Sprite proxy: one host, path prefix, type and size limits (`src/app/api/sprite/route.ts`). Paste proxy parses the link and does not follow redirects blindly (`src/app/api/pokepaste/route.ts`).
+- Headers and CSP: `next.config.ts`. JSON-LD escaping: `src/components/seo/JsonLd.tsx`. Email escaping: `src/lib/utils/sanitize.ts`.
+- Committed secrets are caught by `src/lib/security/__tests__/no-hardcoded-secrets.test.ts`.
+- Account deletion removes user rows (`src/app/api/user/delete/route.ts`).
+- The gate and verify skill run without production values (`scripts/gate-env.mjs`).
+
+## Accepted risks
+- CSP allows inline scripts (`next.config.ts`).
+- Without Upstash, rate limits are per instance (`src/lib/rate-limit.ts`).
+- Bot filtering reads the user agent, which is easy to fake. It is a cost control, not access control.
+- Unlisted means anyone with the link can read.
+- `/api/sprite` skips the proxy checks and relies on its own limits (`src/proxy.ts`).
+
+## Not worth defending against
+- Copying public or unlisted team data. Publishing is the point.
+- Forged teams, impossible stats or a false tournament claim in a report. It is user content; terms allow removal (`src/app/terms/page.tsx`).
+- Tampering with a user's own localStorage, theme unlocks or drafts.
+- Determined scrapers that imitate a browser.
+
+## Rules for agents
+- Every new mutating route checks auth and ownership, calls `apiGuard` and validates input with zod.
+- Never add a CORS or bot exemption for a route that does not exist (`src/proxy.ts`).
+- Never put secrets in `NEXT_PUBLIC_*` (`.env.example`).
