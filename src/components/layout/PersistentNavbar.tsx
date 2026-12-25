@@ -11,10 +11,10 @@ type ActivePage = "home" | "changelog" | "feedback" | "explore" | "dashboard" | 
 const HIDDEN_PREFIXES = ["/s/", "/embed/"];
 
 /** Derive the activePage prop from the current pathname */
-function getActivePage(pathname: string): ActivePage {
+function getActivePage(pathname: string): ActivePage | undefined {
   if (pathname === "/") return "home";
-  if (pathname === "/explore") return "explore";
-  if (pathname.startsWith("/champions")) return "champions";
+  if (pathname === "/explore" || pathname.startsWith("/explore/") || pathname === "/tournaments") return "explore";
+  if (pathname.startsWith("/champions") || pathname.startsWith("/tools/")) return "champions";
   if (pathname === "/compare") return "compare";
   if (pathname === "/changelog") return "changelog";
   if (pathname === "/feedback") return "feedback";
@@ -22,7 +22,8 @@ function getActivePage(pathname: string): ActivePage {
   if (pathname.startsWith("/creator/")) return "creator";
   if (pathname === "/privacy") return "privacy";
   if (pathname === "/terms") return "terms";
-  return "home";
+  // Unknown routes (FAQ, blog, support…) highlight nothing rather than "Create".
+  return undefined;
 }
 
 /**

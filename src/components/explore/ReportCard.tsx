@@ -165,7 +165,7 @@ export function ReportCard({
         aria-label={report.tournamentName || report.species.join(" / ")}
         className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       />
-      <div className="px-2 py-4 border-b border-border/60 bg-linear-to-br from-accent/10 via-surface-alt/50 to-surface-alt">
+      <div className="px-2 py-4 border-b border-border/60 bg-surface-alt/60">
         <div className="mx-auto max-w-xs">
           <div className="grid grid-cols-6 place-items-center">
             {report.species.map((species, i) => (

@@ -16,7 +16,7 @@ export function SpotlightCard({ report }: { report: ExploreReport }) {
   return (
     <a
       href={`/s/${report.id}`}
-      className="grid lg:grid-cols-[2fr_3fr] items-center bg-linear-to-r from-surface to-accent-surface rounded-2xl border border-accent/20 shadow-sm hover:shadow-md hover:border-accent/40 transition-all duration-300 overflow-hidden group"
+      className="grid lg:grid-cols-[2fr_3fr] items-center bg-surface rounded-2xl border border-accent/20 shadow-sm hover:shadow-md hover:border-accent/40 transition-all duration-300 overflow-hidden group"
 
 
 

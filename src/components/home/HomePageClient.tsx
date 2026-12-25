@@ -1,6 +1,7 @@
 "use client";
 import { matchupSectionKey } from "@/lib/sharing/collaboration";
 import { LimitlessImport } from "@/components/input/LimitlessImport";
+import { PageFooter } from "@/components/layout/PageFooter";
 
 import { type ReactNode, useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -73,7 +74,7 @@ const PrintableReport = dynamic(() => import("@/components/ui/PdfExport").then(m
 import type { ExportMode } from "@/components/ui/PdfExport";
 const OTSSheetModal = dynamic(() => import("@/components/ui/OTSSheetModal").then(m => ({ default: m.OTSSheetModal })), { ssr: false });
 
-export default function HomePageClient({ sprites, steps, feedback }: { sprites: ReactNode; steps: ReactNode; feedback: ReactNode }) {
+export default function HomePageClient({ preview, steps, about }: { preview: ReactNode; steps: ReactNode; about: ReactNode }) {
   const posthog = usePostHog();
   const {
     t,
@@ -787,17 +788,18 @@ export default function HomePageClient({ sprites, steps, feedback }: { sprites: 
     return (
       <main className="min-h-screen">
         <PasteInput
-          sprites={sprites}
+          preview={preview}
           steps={steps}
-          feedback={feedback}
+          about={about}
+          extraImports={<LimitlessImport onImport={importTeam} />}
           paste={paste}
           onPasteChange={setPaste}
           onAnalyze={handleAnalyze}
           selectedTemplate={pendingTemplateId}
           onTemplateSelect={setPendingTemplateId}
         />
-        <LimitlessImport onImport={importTeam} />
         {isPhotoImportEnabled() && <TeamPhotoImport onImport={handleUpdatePaste} />}
+        <PageFooter />
       </main>
     );
   }

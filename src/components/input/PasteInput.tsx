@@ -9,11 +9,11 @@ import { useTranslation } from "@/lib/i18n";
 
 import { SpotlightCard } from "@/components/explore/SpotlightCard";
 import type { ExploreReport } from "@/components/explore/ReportCard";
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
 import { readStorage, writeStorage, readSessionStorageJSON, writeSessionStorageJSON, STORAGE_KEYS, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
 import { QuickShare } from "./QuickShare";
+import { HeroEyebrow } from "@/components/home/LandingShell";
 
 const WhatsNewModal = dynamic(
   () => import("@/components/ui/WhatsNewModal").then(m => ({ default: m.WhatsNewModal })),
@@ -83,9 +83,11 @@ IVs: 0 Spe
 - Protect`;
 
 interface PasteInputProps {
-  sprites: ReactNode;
+  preview: ReactNode;
   steps: ReactNode;
-  feedback: ReactNode;
+  about: ReactNode;
+  /** Other import paths (Limitless) shown beside the guest link. */
+  extraImports?: ReactNode;
   paste: string;
   onPasteChange: (value: string) => void;
   onAnalyze: (directPaste?: string) => void;
@@ -107,7 +109,7 @@ function PopularCardSprite({ species }: { species: string }) {
   return <FallbackSprite species={species} size={28} className="w-7 h-7 object-contain" loading="lazy" />;
 }
 
-export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onAnalyze }: PasteInputProps) {
+export function PasteInput({ preview, steps, about, extraImports, paste, onPasteChange, onAnalyze }: PasteInputProps) {
   const { t } = useTranslation();
   const posthog = usePostHog();
   const [isFetching, setIsFetching] = useState(false);
@@ -124,33 +126,13 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
   const [showPasteHint, setShowPasteHint] = useState(false);
   const [pasteHintSeen, setPasteHintSeen] = useState(false);
 
-  // Random accent color on landing page
-  useRandomAccent();
-
-  // Collapse "How it works" for returning users
-  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const [isReturningUser, setIsReturningUser] = useState(false);
   useEffect(() => {
-    const visited = readStorage(STORAGE_KEYS.visited);
-    if (visited) {
-      setIsReturningUser(true);
-    } else {
-      setHowItWorksOpen(true);
-      writeStorage(STORAGE_KEYS.visited, "1");
-    }
+    if (readStorage(STORAGE_KEYS.visited)) setIsReturningUser(true);
+    else writeStorage(STORAGE_KEYS.visited, "1");
     // Seed hint-seen flag from localStorage
-    if (readStorage(STORAGE_KEYS.pasteHintSeen)) {
-      setPasteHintSeen(true);
-    }
+    if (readStorage(STORAGE_KEYS.pasteHintSeen)) setPasteHintSeen(true);
   }, []);
-  const [championsBannerDismissed, setChampionsBannerDismissed] = useState(true);
-  useEffect(() => {
-    setChampionsBannerDismissed(readStorage(STORAGE_KEYS.championsBannerDismissed) === "1");
-  }, []);
-  const dismissChampionsBanner = () => {
-    setChampionsBannerDismissed(true);
-    writeStorage(STORAGE_KEYS.championsBannerDismissed, "1");
-  };
 
   const [spotlight, setSpotlight] = useState<ExploreReport | null>(null);
   const [latestReports, setLatestReports] = useState<ExploreReport[]>([]);
@@ -237,385 +219,210 @@ export function PasteInput({ sprites, steps, feedback, paste, onPasteChange, onA
     }
   };
 
+  const sourceLabel = link ? (link.kind === "pokebin" ? "PokeBin" : t.pokePaste) : null;
+
   return (
     <>
-      <div className="w-full max-w-3xl mx-auto px-4 pt-3 pb-8 sm:pb-4">
-
-      {/* Static sprites on mobile save bandwidth and battery; desktop keeps
-          the animated Showdown artwork with a short entrance only. */}
-      {sprites}
-
-      {/* Title — bold, distinctive */}
-      <div
-        className="text-center mb-3 sm:mb-6"
-
-
-
-      >
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight leading-tight">
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-14 pb-8">
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12">
+      <div className="min-w-0">
+        {/* Hero — mirrors LandingShell so the server HTML and the hydrated page agree */}
+        <HeroEyebrow />
+        <h1 className="mt-5 text-[2.5rem] sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
           {t.appTitle}
           <span className="text-accent"> {t.appTitleAccent}</span>
         </h1>
-        <p className="text-sm sm:text-base text-text-secondary mt-3 font-semibold max-w-md mx-auto">
-          {t.appSubtitle}
-        </p>
-        <p className="text-xs sm:text-sm text-text-tertiary mt-2 leading-relaxed max-w-lg mx-auto">
+        <p className="mt-4 max-w-lg text-base sm:text-lg leading-relaxed text-text-secondary">
           {t.appMission}
         </p>
-      </div>
 
-      {/* Champions announcement banner */}
-      {!championsBannerDismissed && (
-        <Link
-          href="/champions"
-          className="group flex items-center gap-3 mb-4 sm:mb-6 px-4 py-3 rounded-xl bg-gradient-to-r from-accent/10 via-accent/5 to-transparent border border-accent/20 hover:border-accent/40 transition-all relative"
-
-
-
-        >
-          <div className="w-9 h-9 rounded-lg bg-accent/15 flex items-center justify-center flex-shrink-0">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
-              <path d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs sm:text-sm font-bold text-text-primary leading-snug">
-              Pok&eacute;mon Champions is here!
-            </p>
-            <p className="text-[10px] sm:text-xs text-text-secondary mt-0.5">
-              Build your Mega Evolution team report for the new format.
-            </p>
-          </div>
-          <span className="text-xs font-bold text-accent group-hover:translate-x-0.5 transition-transform flex-shrink-0 hidden sm:inline">
-            Learn more &rarr;
-          </span>
-          <button
-            type="button"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); dismissChampionsBanner(); }}
-            className="absolute top-2 right-2 p-1 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-alt transition-colors cursor-pointer"
-            aria-label="Dismiss"
-          >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </Link>
-      )}
-
-      {/* How it works — collapsible for returning mobile users */}
-      <div
-        className="mb-4 sm:mb-8"
-
-
-
-      >
-        {isReturningUser && !howItWorksOpen ? (
-          <button
-            type="button"
-            onClick={() => setHowItWorksOpen(true)}
-            className="sm:hidden w-full min-h-11 flex items-center justify-center gap-1.5 py-2 text-xs font-bold text-text-tertiary hover:text-text-secondary active:text-text-primary transition-colors cursor-pointer"
-          >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="6,9 12,15 18,9" />
-            </svg>
-            How it works
-          </button>
-        ) : null}
-        <div className={`flex flex-col sm:flex-row items-stretch gap-3 ${isReturningUser && !howItWorksOpen ? "hidden sm:flex" : "flex"}`}>
-          {steps}
-        </div>
-      </div>
-
-      {/* Textarea with accent glow */}
-      <p
-        className="text-xs text-text-tertiary font-medium mb-2 px-1"
-
-
-
-      >
-        {t.appInputHint}
-      </p>
-      <div
-        className="relative"
-
-
-
-      >
+        {/* Composer: one box, one primary action */}
         <div
-          className={`absolute -inset-px rounded-xl transition-all duration-500 ${
-            isFocused
-              ? "bg-gradient-to-b from-accent/30 via-accent/10 to-transparent shadow-lg shadow-accent/10"
-              : "bg-transparent"
+          className={`mt-8 rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-200 ${
+            isFocused ? "border-accent/60 shadow-[0_0_0_4px_var(--accent-surface)]" : "border-border shadow-sm"
           }`}
-        />
-        <textarea
-          value={paste}
-          onChange={(e) => {
-            onPasteChange(e.target.value);
-            setFetchError(null);
-            setValidationError(null);
-            // Dismiss hint on first keystroke
-            if (showPasteHint) setShowPasteHint(false);
-          }}
-          onKeyDown={handleKeyDown}
-          onFocus={() => {
-            setIsFocused(true);
-            // Show hint for new users on first focus of empty textarea
-            if (!isReturningUser && !paste.trim() && !pasteHintSeen) {
-              setShowPasteHint(true);
-              setPasteHintSeen(true);
-              writeStorage(STORAGE_KEYS.pasteHintSeen, "1");
-            }
-          }}
-          onBlur={() => {
-            setIsFocused(false);
-            setShowPasteHint(false);
-          }}
-          placeholder={
-            "Incineroar @ Sitrus Berry\nAbility: Intimidate\nLevel: 50\nEVs: 252 HP / 4 Atk / 252 Spe\nCareful Nature\n- Fake Out\n- Knock Off\n- Flare Blitz\n- Parting Shot"
-          }
-          aria-label="Paste your Showdown team export, PokéPaste or PokeBin URL, or replay URL"
-          className="relative w-full h-40 sm:h-56 p-4 sm:p-5 bg-surface border-2 border-border rounded-xl text-sm font-[family-name:var(--font-mono)] text-text-primary placeholder:text-text-tertiary/40 resize-none focus:outline-none focus:border-accent/50 transition-all duration-300"
-          spellCheck={false}
-        />
-        {link && (
-          <span
-
-
-            className="absolute top-3 right-3 px-2.5 py-1 bg-accent text-accent-foreground text-[10px] font-extrabold rounded-md uppercase tracking-widest shadow-sm"
-          >
-            {link.kind === "pokebin" ? "PokeBin" : t.pokePaste}
-          </span>
-        )}
-      </div>
-
-      {/* Contextual paste hint for new users */}
-      {showPasteHint && (
-        <p
-
-          aria-live="polite"
-          className="text-xs text-text-secondary mt-2 px-1"
         >
-          Paste your full 6-Pok&eacute;mon Showdown export, or a{" "}
-          <span className="font-semibold text-text-primary">pokepast.es</span> or{" "}
-          <span className="font-semibold text-text-primary">pokebin.com</span> URL
-        </p>
-      )}
-
-      {/* Error */}
-      {(fetchError || validationError) && (
-        <p
-
-
-          role="alert"
-          className="text-sm text-danger font-semibold mt-3 px-1"
-        >
-          {fetchError || validationError}
-        </p>
-      )}
-
-      {/* Actions */}
-      <div
-        className="flex flex-col gap-3 mt-5"
-
-
-
-      >
-        {isUrl ? (
-          <button
-            onClick={handleFetchPaste}
-            disabled={isFetching}
-
-            className="min-h-11 active:brightness-90 px-6 py-2.5 bg-accent text-accent-foreground rounded-xl text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-all hover:brightness-110 shadow-md shadow-accent/30 cursor-pointer tracking-wide"
-          >
-            {isFetching ? (
-              <span className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                {t.fetching}
+          <div className="flex min-h-11 items-center justify-between gap-3 px-4 sm:px-5 pt-4">
+            <label htmlFor="team-paste" className="text-sm font-bold text-text-primary">Your team</label>
+            {sourceLabel ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-surface px-2.5 py-1 text-[11px] font-bold text-accent">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" /></svg>
+                <span>{sourceLabel}</span> link
               </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                {t.fetchAndAnalyze}
-                <kbd className="text-[10px] opacity-60 hidden sm:inline font-[family-name:var(--font-mono)]">Ctrl+Enter</kbd>
-              </span>
-            )}
-          </button>
-        ) : (
-          <button
-            onClick={handleAnalyze}
-            disabled={!hasContent}
-
-            className={`min-h-11 active:brightness-90 px-6 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer tracking-wide ${
-              hasContent
-                ? "bg-accent text-accent-foreground hover:brightness-110 shadow-md shadow-accent/30"
-                : "bg-surface-alt text-text-tertiary border-2 border-border cursor-not-allowed"
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              {t.analyzeTeam}
-              <kbd className="text-[10px] opacity-60 hidden sm:inline font-[family-name:var(--font-mono)]">Ctrl+Enter</kbd>
-            </span>
-          </button>
-        )}
-
-        <QuickShare paste={paste} />
-
-        {/* Archetype sample team picker — 3 cards, horizontally scrollable on mobile */}
-        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs text-text-tertiary">
-          <span>Free to build</span>
-          <span aria-hidden="true">&bull;</span>
-          <span>Saved on this device</span>
-          <span aria-hidden="true">&bull;</span>
-          <span>Link-only sharing by default</span>
-        </p>
-
-        {!hasContent && (
-          <div className="flex flex-col gap-2">
-            <p className="text-xs font-bold text-text-tertiary uppercase tracking-widest px-0.5">
-              Try a sample team:
-            </p>
-            <div className="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-none -mx-1 px-1">
-              {CHAMPIONS_SAMPLE_TEAMS.map((team) => (
-                <button
-                  key={team.id}
-                  type="button"
-
-                  onClick={() => { onPasteChange(team.paste); onAnalyze(team.paste); }}
-                  className="active:brightness-90 flex-shrink-0 snap-start flex flex-col items-center justify-center gap-1.5 min-w-[140px] min-h-[88px] px-3 py-3 rounded-xl border border-accent/30 bg-accent/[0.08] hover:bg-accent/15 hover:border-accent/50 transition-all cursor-pointer text-center"
-                  aria-label={`Try ${team.name} sample team`}
-                >
-                  <div className="flex flex-wrap justify-center gap-0.5 w-full max-w-[96px]">
-                    {team.pokemon.map((species) => (
-                      <PopularCardSprite key={species} species={species} />
-                    ))}
-                  </div>
-                  <span className="text-xs font-bold text-accent leading-tight mt-0.5 px-1">
-                    {team.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-text-tertiary text-center leading-relaxed">
-              Or paste from{" "}
-              <a href="https://pokepast.es" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">PokePaste</a>{" "}
-              /{" "}
-              <a href="https://pokebin.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">PokeBin</a>{" "}
-              /{" "}
-              <a href="https://play.pokemonshowdown.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent hover:underline font-semibold">Showdown</a>
-            </p>
+            ) : null}
           </div>
+          <textarea
+            id="team-paste"
+            value={paste}
+            onChange={(e) => {
+              onPasteChange(e.target.value);
+              setFetchError(null);
+              setValidationError(null);
+              // Dismiss hint on first keystroke
+              if (showPasteHint) setShowPasteHint(false);
+            }}
+            onKeyDown={handleKeyDown}
+            onFocus={() => {
+              setIsFocused(true);
+              // Show hint for new users on first focus of empty textarea
+              if (!isReturningUser && !paste.trim() && !pasteHintSeen) {
+                setShowPasteHint(true);
+                setPasteHintSeen(true);
+                writeStorage(STORAGE_KEYS.pasteHintSeen, "1");
+              }
+            }}
+            onBlur={() => {
+              setIsFocused(false);
+              setShowPasteHint(false);
+            }}
+            placeholder={
+              "Incineroar @ Sitrus Berry\nAbility: Intimidate\nEVs: 252 HP / 4 Atk / 252 Spe\nCareful Nature\n- Fake Out\n- Knock Off\n- Flare Blitz\n- Parting Shot"
+            }
+            aria-label="Paste your Showdown team export, PokéPaste or PokeBin URL, or replay URL"
+            aria-describedby="team-paste-help"
+            aria-invalid={!!(fetchError || validationError) || undefined}
+            className="block w-full h-44 sm:h-52 px-4 sm:px-5 py-3 bg-transparent text-[13px] sm:text-sm leading-relaxed font-[family-name:var(--font-mono)] text-text-primary placeholder:text-text-tertiary resize-none focus:outline-none"
+            spellCheck={false}
+          />
+          <div className="flex items-center justify-between gap-3 border-t border-border/70 px-4 sm:px-5 py-3">
+            <p id="team-paste-help" className="min-w-0 text-xs text-text-tertiary">
+              {showPasteHint ? "Paste all six Pokémon, or a PokéPaste or PokeBin link." : ""}
+            </p>
+            {isUrl ? (
+              <button
+                type="button"
+                onClick={handleFetchPaste}
+                disabled={isFetching}
+                className="inline-flex flex-none whitespace-nowrap min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-foreground shadow-sm shadow-accent/25 transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {isFetching ? (
+                  <>
+                    <span className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" aria-hidden="true" />
+                    {t.fetching}
+                  </>
+                ) : (
+                  <>
+                    {t.fetchAndAnalyze}
+                    <kbd className="hidden sm:inline text-[10px] opacity-70 font-[family-name:var(--font-mono)]">Ctrl+Enter</kbd>
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleAnalyze}
+                disabled={!hasContent}
+                title={hasContent ? undefined : "Paste a team first"}
+                className="inline-flex flex-none whitespace-nowrap min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-foreground shadow-sm shadow-accent/25 transition-[filter,transform,opacity] duration-150 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100 cursor-pointer"
+              >
+                {t.analyzeTeam}
+                <kbd className="hidden sm:inline text-[10px] opacity-70 font-[family-name:var(--font-mono)]">Ctrl+Enter</kbd>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Error, next to its source */}
+        {(fetchError || validationError) && (
+          <p role="alert" className="mt-3 flex items-start gap-2 text-sm font-semibold text-danger">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 flex-none"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+            {fetchError || validationError}
+          </p>
         )}
       </div>
 
+      <div className="hidden lg:block lg:pt-2">{preview}</div>
+      </div>
+
+      {/* Samples: one click to a full report */}
+      {!hasContent && (
+        <section aria-labelledby="sample-teams" className="mt-12 sm:mt-16">
+          <div className="flex items-end justify-between gap-4">
+            <h2 id="sample-teams" className="text-xs font-bold uppercase tracking-wider text-text-tertiary">Sample teams</h2>
+          </div>
+          <div className="mt-4 -mx-4 px-4 scroll-pl-4 flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-none sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:overflow-visible">
+            {CHAMPIONS_SAMPLE_TEAMS.map((team) => (
+              <button
+                key={team.id}
+                type="button"
+                onClick={() => { onPasteChange(team.paste); onAnalyze(team.paste); }}
+                className="group flex-none w-[260px] sm:w-auto snap-start rounded-2xl border border-border bg-surface p-4 text-left transition-[border-color,box-shadow,transform] duration-200 hover:border-text-tertiary/40 hover:shadow-md active:scale-[0.99] cursor-pointer"
+                aria-label={`Try ${team.name} sample team`}
+              >
+                <div className="grid grid-cols-6 gap-1">
+                  {team.pokemon.map((species) => (
+                    <span key={species} className="flex aspect-square items-center justify-center rounded-lg bg-surface-alt/70">
+                      <PopularCardSprite species={species} />
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-text-primary">{team.name}</span>
+                  <span aria-hidden="true" className="text-text-tertiary transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent">&rarr;</span>
+                </div>
+                <span className="mt-0.5 block text-xs text-text-tertiary">Pokémon {team.regulation}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Other ways in, grouped instead of scattered */}
+      <section aria-labelledby="other-ways" className="mt-12 sm:mt-16">
+        <h2 id="other-ways" className="text-xs font-bold uppercase tracking-wider text-text-tertiary">Other ways to start</h2>
+        <div className="mt-4 grid items-start gap-6 sm:grid-cols-2 sm:gap-8">
+          <QuickShare paste={paste} />
+          {extraImports}
+        </div>
+      </section>
 
       {/* Spotlight report */}
       {spotlight && (
-        <div
-          className="mt-6 sm:mt-8"
-
-
-
-        >
-          <div className="flex items-center gap-2 mb-3">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-accent">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            <span className="text-[10px] font-extrabold text-text-tertiary uppercase tracking-widest">Featured Team Report</span>
-          </div>
+        <section aria-labelledby="featured-report" className="mt-12 sm:mt-16">
+          <h2 id="featured-report" className="mb-4 text-xs font-bold uppercase tracking-wider text-text-tertiary">Featured report</h2>
           <SpotlightCard report={spotlight} />
-        </div>
+        </section>
       )}
 
-      {/* Popular reports rail */}
+      {/* Latest public reports */}
       {latestReports.length > 0 && (
-        <div
-          className="mt-6 sm:mt-8"
-
-
-
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-              </svg>
-              <span className="text-[10px] font-extrabold text-text-tertiary uppercase tracking-widest">Latest Public Reports</span>
-            </div>
-            <Link href="/explore?sort=newest" className="inline-flex min-h-11 items-center px-2 text-[10px] font-bold text-text-tertiary hover:text-accent transition-colors">
-              View all →
+        <section aria-labelledby="latest-reports" className="mt-12 sm:mt-16">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="latest-reports" className="text-xs font-bold uppercase tracking-wider text-text-tertiary">Latest public reports</h2>
+            <Link href="/explore?sort=newest" className="inline-flex min-h-11 items-center text-sm font-semibold text-text-secondary hover:text-text-primary transition-colors">
+              View all &rarr;
             </Link>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-none -mx-1 px-1">
+          <ul className="divide-y divide-border border-y border-border">
             {latestReports.map((report) => (
-              <Link
-                key={report.id}
-                href={`/s/${report.id}`}
-                className="flex-shrink-0 snap-start w-40 sm:w-44 rounded-xl bg-surface border border-border hover:border-accent/40 hover:bg-surface-alt/60 transition-all p-3 group"
-              >
-                <div className="flex flex-wrap gap-0.5 mb-2">
-                  {report.species.slice(0, 6).map((s) => (
-                    <PopularCardSprite key={s} species={s} />
-                  ))}
-                </div>
-                {(report.tournamentName || report.placement) && (
-                  <p className="text-[10px] font-bold text-accent truncate leading-tight mb-0.5">
-                    {report.placement ? `${report.placement} ` : ""}{report.tournamentName ?? ""}
-                  </p>
-                )}
-                {report.creatorName && (
-                  <p className="text-[10px] text-text-tertiary truncate">
-                    by {report.creatorName}
-                  </p>
-                )}
-              </Link>
+              <li key={report.id}>
+                <Link
+                  href={`/s/${report.id}`}
+                  className="group flex min-h-14 items-center gap-3 sm:gap-4 py-3 transition-colors hover:bg-surface-alt/50 sm:-mx-3 sm:px-3 sm:rounded-lg"
+                >
+                  <span className="flex flex-none items-center gap-0.5">
+                    {report.species.slice(0, 6).map((sp) => (
+                      <PopularCardSprite key={sp} species={sp} />
+                    ))}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-text-primary">
+                      {report.tournamentName || report.species.slice(0, 3).join(" · ")}
+                    </span>
+                    <span className="block truncate text-xs text-text-tertiary">
+                      {[report.placement, report.tags?.regulation, report.creatorName ? `by ${report.creatorName}` : null].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="flex-none text-text-tertiary transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text-primary">&rarr;</span>
+                </Link>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
-      {feedback}
-
-      {/* Footer */}
-      <div
-        className="mt-8 sm:mt-10 space-y-3"
-
-
-
-      >
-        <div className="flex flex-wrap items-center justify-center gap-x-3">
-          <Link href="/feedback" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
-            Feedback
-          </Link>
-          <span className="text-text-tertiary/30">|</span>
-          <Link href="/support" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
-            Support
-          </Link>
-          <span className="text-text-tertiary/30">|</span>
-          <Link href="/privacy" className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all">
-            {t.privacy}
-          </Link>
-          {/* Hidden on phones, where the button wraps onto its own line. */}
-          <span className="hidden sm:inline text-text-tertiary/30">|</span>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))}
-            className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-bold text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:bg-surface-alt rounded-lg transition-all cursor-pointer"
-          >
-            Cookie Settings
-          </button>
-        </div>
-        <p className="text-center text-sm text-text-tertiary font-medium">
-          {t.builtBy}{" "}
-          <a
-            href="https://x.com/Manny64Official"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center font-bold text-text-primary hover:text-accent transition-colors"
-          >
-            Manraj Sidhu
-          </a>
-        </p>
-      </div>
+      {steps}
+      {about}
 
       {loadWhatsNew && <WhatsNewModal />}
       </div>

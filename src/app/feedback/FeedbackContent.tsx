@@ -5,7 +5,6 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { I18nProvider } from "@/lib/i18n";
 
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { getSessionId } from "@/lib/utils/session-id";
 
@@ -56,7 +55,6 @@ export function FeedbackContent() {
 
 function FeedbackInner() {
   const { isLoaded, isSignedIn } = useAuth();
-  useRandomAccent();
   const motionSafe = useMotionSafe();
 
   const [type, setType] = useState<string>("feature");

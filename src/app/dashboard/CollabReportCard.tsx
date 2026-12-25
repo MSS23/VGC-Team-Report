@@ -35,7 +35,7 @@ export function CollabReportCard({
   };
 
   return (
-    <div className={`bg-surface rounded-xl border shadow-sm overflow-hidden ${isPending ? "border-purple-500/30" : "border-border"}`}>
+    <div className={`bg-surface rounded-xl border shadow-sm overflow-hidden ${isPending ? "border-accent/40" : "border-border"}`}>
       <a href={isPending ? undefined : `/s/${report.id}`} className={`block ${isPending ? "" : "hover:bg-surface-alt/30"} transition-colors`}>
         <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-1.5">
           <div className="flex items-center justify-center gap-0.5">
@@ -57,7 +57,7 @@ export function CollabReportCard({
       <div className="px-2.5 sm:px-4 py-2 sm:py-3 border-t border-border bg-surface-alt/30">
         {isPending ? (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">Pending invite</span>
+            <span className="text-[10px] font-bold text-accent uppercase tracking-wider">Pending invite</span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"

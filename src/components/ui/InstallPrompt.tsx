@@ -129,7 +129,7 @@ export function InstallPrompt() {
 
             <div className="flex items-start gap-4">
               {/* App icon — larger for sheet context */}
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent/20 to-accent/5 border border-accent/10 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-accent-surface border border-accent/10 flex items-center justify-center flex-shrink-0 shadow-sm">
                 <svg width="28" height="28" viewBox="0 0 32 32">
                   <circle cx="16" cy="16" r="15" fill="#E11D48" stroke="#BE123C" strokeWidth="1"/>
                   <rect x="1" y="14.5" width="30" height="3" fill="#BE123C"/>

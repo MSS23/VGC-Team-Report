@@ -17,6 +17,8 @@ function PokemonDetailSlideBase(props: PokemonDetailSlideProps) {
   return (
     <PokemonDetailLayout
       pokemonIndex={props.pokemonIndex}
+      // Readers on phones open on the author's notes; they are why the report exists.
+      initialMobileTab={props.isReadOnly && props.note?.trim() ? "notes" : "set"}
       header={<PokemonSlideHeader model={model} isPresentationMode={props.isPresentationMode} animated={props.animated} shiny={props.shiny} />}
       moves={<MovesPanel parsed={model.parsed} />}
       stats={<StatsPanel model={model} regulation={props.regulation} />}

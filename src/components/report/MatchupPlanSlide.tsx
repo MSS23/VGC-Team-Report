@@ -506,7 +506,7 @@ function GamePlanSection({
   };
 
   return (
-    <div className={`bg-surface border border-border rounded-2xl border-l-[3px] ${color.accent} shadow-sm transition-shadow hover:shadow-md`}>
+    <div className={`bg-surface border border-border rounded-2xl shadow-sm transition-shadow hover:shadow-md`}>
       {/* Header — always visible. The collapse toggle and the delete control are
           siblings: the delete used to be a <span onClick> nested INSIDE this
           button, which made deleting a game plan impossible by keyboard and

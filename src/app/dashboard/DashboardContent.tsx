@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { I18nProvider } from "@/lib/i18n";
 
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { Show, SignInButton, useUser } from "@clerk/nextjs";
 
 import { PageFooter } from "@/components/layout/PageFooter";
@@ -29,7 +28,6 @@ export function DashboardContent() {
 
 function DashboardInner() {
   const { user, isLoaded } = useUser();
-  useRandomAccent();
 
   const [tab, setTab] = useState<"drafts" | "my" | "saved" | "feed" | "collab" | "collections" | "analytics" | "trash">("drafts");
   const [draftReports, setDraftReports] = useState<DashboardReport[]>([]);
@@ -166,24 +164,20 @@ function DashboardInner() {
                       onClick={() => setTab(t)}
                       className={`px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex-shrink-0 snap-start ${
                         tab === t
-                          ? t === "trash" ? "bg-red-500/10 text-red-500 shadow-sm"
-                            : t === "analytics" ? "bg-blue-500/10 text-blue-500 shadow-sm"
-                            : t === "collections" ? "bg-purple-500/10 text-purple-500 shadow-sm"
-                            : t === "drafts" ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 shadow-sm"
-                            : "bg-surface text-text-primary shadow-sm"
+                          ? "bg-surface text-text-primary shadow-sm"
                           : "text-text-tertiary hover:text-text-primary active:scale-[0.97]"
                       }`}
                     >
                       {label}
                       {t === "drafts" && draftReports.length > 0 && (
-                        <span className="ml-1 inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[10px] font-bold bg-amber-500 text-white rounded-full">
+                        <span className="ml-1 inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[10px] font-bold bg-accent text-accent-foreground rounded-full">
                           {draftReports.length}
                         </span>
                       )}
                       {t === "collab" && (() => {
                         const pendingCount = collabReports.filter(r => r.collabStatus === "pending").length;
                         return pendingCount > 0 ? (
-                          <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-purple-500 text-white rounded-full">
+                          <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-accent text-accent-foreground rounded-full">
                             {pendingCount}
                           </span>
                         ) : null;
@@ -306,8 +300,8 @@ function DashboardInner() {
                   </div>
                 )}
                 {tab === "collab" && collabReports.some((r) => r.collabStatus === "pending") && (
-                  <div className="bg-purple-500/5 border border-purple-500/20 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 mb-4">
-                    <p className="text-xs font-bold text-purple-600 dark:text-purple-400">
+                  <div className="bg-accent-surface/60 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 mb-4">
+                    <p className="text-xs font-bold text-text-primary">
                       You have pending collaboration invites. Accept to get co-creator credit and edit access.
                     </p>
                   </div>

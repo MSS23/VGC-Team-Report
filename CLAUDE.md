@@ -43,7 +43,7 @@ node node_modules/next/dist/bin/next build        # prod build
 | `src/lib/db.ts` | Neon client + the whole schema in `ensureTable()` (run by `GET /api/setup`). `src/lib/db/migrations/*.sql` are hand-applied; nothing runs them. |
 | `src/lib/api/` | Shared route helpers — use instead of a local copy: `ids.ts` (share/collection ids, edit tokens, `STRICT_SHARE_ID_RE`/`ShareIdSchema`), `display-name.ts` (`clerkDisplayName`), `search-vector.ts` (`weightedSearchVector` for share INSERT/UPDATE), `json-body.ts` (`readJsonBody`: malformed JSON → 400), `report-summary.ts` (`reportSummaryFields` for `user/*` list rows). |
 | `src/lib/collaboration-access.ts` | Editor checks: `hasEditorAccess` (owner or accepted collaborator), `isAcceptedCollaborator` (share row already loaded), `collaborationAccess(id)` (id + auth + editor check → 400/401/403 for collaboration routes). |
-| `src/hooks/useRandomAccent.ts` | `useRandomAccent(...deps)` — the post-mount random accent palette for pages; use instead of an inline `applyRandomAccent()` effect. |
+| `src/components/layout/PageNavbar.tsx`, `PageFooter.tsx` | Site chrome. Header: four jobs (Create, Explore, Champions, Compare) plus "More"; links stay in the prerendered HTML (`PersistentNavbar.ssr.test.tsx`). Site pages use the user's gen-theme accent (rose by default); pages no longer roll a random accent. `applyRandomAccent` in `src/lib/utils/random-accent.ts` is unused and kept only until the accent policy is confirmed. |
 | `src/lib/utils/safe-storage.ts` | SSR-safe localStorage (`readStorage`/`writeStorage`/`readStorageJSON`/…) and every key in `STORAGE_KEYS`/`STORAGE_KEY_BUILDERS`. Use for all localStorage access; never rename a key. |
 | `.claude/scripts/linear.sh` | All Linear/Discord API helpers. `source` it first. |
 
@@ -138,3 +138,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Product, design, security, verify
+
+Before a product, UI or security decision read `docs/PRODUCT.md`, `docs/DESIGN.md` or `docs/SECURITY.md`. To prove a change works, use the `verify` skill (`.claude/skills/verify/SKILL.md`).

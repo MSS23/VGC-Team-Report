@@ -53,3 +53,4 @@ Vercel never builds from Git. After a green local gate (`npm run check`), produc
 - `IMPROVEMENTS.md`: the July 2026 full review and its execution status
 - `docs/REVIEW-2026-10-10.md`: the latest review pass
 - `docs/WIKI.md`, `docs/STRIPE_PAID_REPORTS_ARCHITECTURE.md`
+- `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/SECURITY.md`: product principles, design map, threat model

@@ -42,7 +42,10 @@ yarn-error.log*
 next-env.d.ts
 
 # claude code
-.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/verify/
 
 # other agent tooling (local-only, like .claude/)
 .agents/

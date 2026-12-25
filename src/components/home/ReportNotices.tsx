@@ -10,7 +10,7 @@ import type { ForkedFromMeta } from "@/hooks/useShareUrl";
 export function WelcomeBackBanner({ onShare, onDismiss }: { onShare: () => void; onDismiss: () => void }) {
   return (
     <div className="max-w-5xl mx-auto px-4 pt-2">
-      <div className="flex items-start gap-3 px-4 py-3 bg-gradient-to-br from-emerald-500/10 via-accent-surface/20 to-accent/5 border border-emerald-500/30 rounded-xl animate-fade-in">
+      <div className="flex items-start gap-3 px-4 py-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl animate-fade-in">
         <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600 dark:text-emerald-400">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -65,7 +65,7 @@ export function WelcomeBackBanner({ onShare, onDismiss }: { onShare: () => void;
 export function SignedOutDraftBanner() {
   return (
     <div className="max-w-5xl mx-auto px-4 pt-2">
-      <div className="flex items-start gap-3 px-4 py-3 bg-gradient-to-br from-accent/10 via-accent-surface/15 to-transparent border border-accent/30 rounded-xl animate-fade-in">
+      <div className="flex items-start gap-3 px-4 py-3 bg-accent-surface/40 border border-accent/30 rounded-xl animate-fade-in">
         <div className="w-8 h-8 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center flex-shrink-0">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
             <path d="M19 21v-2a4 4 0 00-4-4H9a4 4 0 00-4 4v2" />

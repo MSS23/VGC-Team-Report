@@ -18,7 +18,7 @@ const onAnalyze = vi.fn();
 function Harness() {
   const [paste, setPaste] = useState("");
   return (
-    <PasteInput sprites={null} steps={null} feedback={null} paste={paste} onPasteChange={setPaste} onAnalyze={onAnalyze} />
+    <PasteInput preview={null} steps={null} about={null} paste={paste} onPasteChange={setPaste} onAnalyze={onAnalyze} />
   );
 }
 

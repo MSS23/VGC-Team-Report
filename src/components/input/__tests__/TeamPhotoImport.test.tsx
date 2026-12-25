@@ -338,7 +338,7 @@ describe("photo import client-side gate (HomePageClient rendered directly)", () 
   async function renderClient() {
     const { I18nProvider } = await import("@/lib/i18n");
     const HomePageClient = (await import("@/components/home/HomePageClient")).default;
-    await act(async () => root.render(<I18nProvider><HomePageClient sprites={null} steps={null} feedback={null} /></I18nProvider>));
+    await act(async () => root.render(<I18nProvider><HomePageClient preview={null} steps={null} about={null} /></I18nProvider>));
   }
 
   it("hides 'Import from a photo' when the flag is unset", async () => {

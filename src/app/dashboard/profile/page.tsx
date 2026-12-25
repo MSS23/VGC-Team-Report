@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { I18nProvider } from "@/lib/i18n";
 
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { applyAccentTheme, ACCENT_THEMES } from "@/lib/accent-themes";
 import { Show, SignInButton } from "@clerk/nextjs";
@@ -80,7 +79,7 @@ function ProfilePreview({
   return (
     <div className="bg-surface border border-border rounded-2xl overflow-hidden">
       {/* Header banner */}
-      <div className="h-20 bg-gradient-to-br from-accent/20 via-accent/10 to-transparent" />
+      <div className="h-20 bg-accent-surface" />
 
       <div className="px-5 pb-5 -mt-8">
         {/* Avatar */}
@@ -158,7 +157,6 @@ function ProfilePreview({
 /*  Main component                                                     */
 /* ------------------------------------------------------------------ */
 function ProfileInner() {
-  useRandomAccent();
   const motionSafe = useMotionSafe();
 
   const [creatorName, setCreatorName] = useState("");

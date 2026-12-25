@@ -8,7 +8,6 @@ export const CATEGORY_CONFIG = {
     label: "Offensive",
     icon: "\u2694\uFE0F",
     borderClass: "border-red-400/25",
-    leftBorder: "border-l-red-400",
     bgClass: "bg-red-500/8",
     presentBgClass: "presenting:bg-red-500/12",
     tagBg: "bg-red-500/15",
@@ -20,7 +19,6 @@ export const CATEGORY_CONFIG = {
     label: "Defensive",
     icon: "\uD83D\uDEE1\uFE0F",
     borderClass: "border-emerald-400/25",
-    leftBorder: "border-l-emerald-400",
     bgClass: "bg-emerald-500/8",
     presentBgClass: "presenting:bg-emerald-500/12",
     tagBg: "bg-emerald-500/15",
@@ -32,7 +30,6 @@ export const CATEGORY_CONFIG = {
     label: "Speed Tier",
     icon: "\u26A1",
     borderClass: "border-amber-400/25",
-    leftBorder: "border-l-amber-400",
     bgClass: "bg-amber-500/8",
     presentBgClass: "presenting:bg-amber-500/12",
     tagBg: "bg-amber-500/15",
@@ -86,7 +83,7 @@ function EditableCalcEntry({
 
   return (
     <div
-      className={`group flex items-start gap-3 px-3 py-2.5 sm:px-4 sm:py-3 ${cfg.bgClass} ${cfg.presentBgClass} border ${cfg.borderClass} border-l-[3px] ${cfg.leftBorder} rounded-lg transition-all hover:shadow-sm presenting:px-5`}
+      className={`group flex items-start gap-3 px-3 py-2.5 sm:px-4 sm:py-3 ${cfg.bgClass} ${cfg.presentBgClass} border ${cfg.borderClass} rounded-lg transition-all hover:shadow-sm presenting:px-5`}
     >
       <span className={`${cfg.bulletColor} text-sm mt-px flex-shrink-0 presenting:text-base`}>&#9656;</span>
       {editing && !isReadOnly ? (

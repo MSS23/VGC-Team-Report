@@ -25,7 +25,6 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/components/providers/PostHogProvider", () => ({ usePostHog: () => undefined }));
 vi.mock("@/components/layout/PageFooter", () => ({ PageFooter: () => null }));
-vi.mock("@/hooks/useRandomAccent", () => ({ useRandomAccent: () => {} }));
 
 import TournamentsPage from "@/app/tournaments/page";
 import { eventStatusForDate } from "@/components/seo/JsonLd";

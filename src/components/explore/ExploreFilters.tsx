@@ -179,7 +179,7 @@ export function ExploreFilters({
   if (hasRental) pills.push({ label: "Rental available", onClear: () => onHasRentalChange(false) });
 
   return (
-    <div className="mb-5 rounded-2xl border border-border bg-surface p-3 sm:p-4 shadow-sm [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-accent">
+    <div className="mb-5 border-b border-border pb-4 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-accent">
       <div className="flex items-center gap-2">
         {/* Search input */}
         <div className="relative flex-1 min-w-0">

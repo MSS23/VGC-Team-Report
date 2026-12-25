@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 
-import { useRandomAccent } from "@/hooks/useRandomAccent";
 
 import { PageFooter } from "@/components/layout/PageFooter";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -100,7 +99,6 @@ const TOTAL_MEGAS = MEGA_GROUPS.reduce((n, g) => n + g.megas.length, 0);
 
 export function ChampionsContent() {
   const posthog = usePostHog();
-  useRandomAccent();
   useEffect(() => {
     posthog?.capture("champions_page_visited");
   }, [posthog]);
@@ -122,44 +120,51 @@ export function ChampionsContent() {
         }}
       />
       <main className="min-h-screen bg-background pb-24 sm:pb-0">
-        {/* Hero */}
-        <section className="relative overflow-hidden py-16 sm:py-24 px-4">
-          <div className="absolute inset-0 bg-gradient-to-b from-accent/5 via-transparent to-transparent" />
-          <div className="relative max-w-5xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-accent-surface rounded-full mb-6">
-              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-xs font-extrabold text-accent uppercase tracking-widest">
-                Champions Ready
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight leading-tight">
-              Pokemon Champions<br />
-              <span className="text-accent">VGC Team Reports</span>
+        {/* Hero: the live format first, no marketing band */}
+        <section className="pt-12 sm:pt-16 pb-10 sm:pb-12">
+          <div className="max-w-5xl mx-auto px-4">
+            <h1 className="text-[2.25rem] sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
+              Pokemon Champions <span className="text-accent">VGC team reports</span>
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-text-secondary max-w-2xl mx-auto leading-relaxed">
-              Build detailed team reports for the official Pokemon Champions competitive format.
-              Mega Evolution support, matchup plans, damage calcs, speed tiers, and one-click sharing.
+            <p className="mt-4 max-w-xl text-base sm:text-lg text-text-secondary leading-relaxed">
+              Reg M-D is the live format until 3 March 2027. Paste a team and the report checks it against the format, with Megas, SP spreads, speed tiers and damage calcs.
             </p>
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
+                className="inline-flex min-h-11 items-center justify-center gap-2 px-5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 transition-[filter]"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-                Build a Team Report
+                Build a team report
               </Link>
               <Link
                 href="/explore?regulation=Reg+M-A"
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold text-text-secondary hover:text-text-primary bg-surface border-2 border-border hover:border-accent/30 rounded-xl transition-all"
+                className="inline-flex min-h-11 items-center justify-center px-5 text-sm font-bold text-text-secondary hover:text-text-primary border border-border hover:border-text-tertiary/40 rounded-xl transition-colors"
               >
-                Explore Champions Teams
+                Explore Champions teams
               </Link>
             </div>
           </div>
         </section>
+
+        {/* On this page: the hub is long, so the jobs people come for are one tap away */}
+        <nav aria-label="On this page" className="sticky top-14 sm:top-16 z-30 border-y border-border/70 bg-background/90 backdrop-blur-xl">
+          <ul className="max-w-5xl mx-auto px-4 flex gap-1 overflow-x-auto scrollbar-none">
+            {[
+              ["#megas", "Megas"],
+              ["#sample-teams", "Sample teams"],
+              ["#top-cut", "Top cut"],
+              ["#sp-guide", "EVs to SP"],
+              ["#how-to", "Build a report"],
+              ["#calendar", "Calendar"],
+            ].map(([href, label]) => (
+              <li key={href} className="flex-none">
+                <a href={href} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         {/* What is Pokemon Champions */}
         <section className="max-w-5xl mx-auto px-4 py-12">
@@ -197,7 +202,7 @@ export function ChampionsContent() {
         </section>
 
         {/* Mega Pokemon index — grouped by regulation */}
-        <section className="max-w-5xl mx-auto px-4 py-12">
+        <section id="megas" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Every Legal Mega Evolution
           </h2>
@@ -294,7 +299,7 @@ export function ChampionsContent() {
         </section>
 
         {/* Sample Teams */}
-        <section className="max-w-5xl mx-auto px-4 py-12">
+        <section id="sample-teams" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Sample Teams to Get You Started
           </h2>
@@ -339,7 +344,7 @@ export function ChampionsContent() {
         <MetaSnapshot />
 
         {/* Indy Regionals Top Cut */}
-        <section className="max-w-5xl mx-auto px-4 py-12">
+        <section id="top-cut" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
           <div className="flex flex-col sm:flex-row sm:items-end gap-2 mb-2">
             <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">
               Indianapolis Regionals Top Cut
@@ -460,7 +465,7 @@ export function ChampionsContent() {
         </section>
 
         {/* How it works */}
-        <section className="max-w-5xl mx-auto px-4 py-12">
+        <section id="how-to" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-5">
             How to Create a Champions Team Report
           </h2>
@@ -482,7 +487,7 @@ export function ChampionsContent() {
         </section>
 
         {/* EV → SP converter */}
-        <section className="max-w-5xl mx-auto px-4 py-12">
+        <section id="sp-guide" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Still Thinking in EVs?
           </h2>
@@ -503,7 +508,7 @@ export function ChampionsContent() {
         </section>
 
         {/* Key Events */}
-        <section className="max-w-5xl mx-auto px-4 py-12">
+        <section id="calendar" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-5">
             2026 Champions Tournament Calendar
           </h2>

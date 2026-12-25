@@ -83,8 +83,8 @@ function NotificationItem({ notification }: { notification: Notification }) {
       href={href}
       className={`flex items-start gap-4 px-4 py-4 rounded-xl transition-colors hover:bg-surface-alt/50 ${
         !notification.read
-          ? "border-l-2 border-accent bg-accent/5"
-          : "border-l-2 border-transparent"
+          ? "bg-accent/5"
+          : ""
       }`}
     >
       <div

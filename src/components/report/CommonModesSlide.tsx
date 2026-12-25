@@ -72,13 +72,6 @@ const BLOCKS: BlockDef[] = [
   { key: "gameplan", labelKey: "gameplan", placeholderKey: "gameplanPlaceholder", accent: "accent" },
 ];
 
-/** Left-border accent color for the read-only panels, per block flavor. */
-const READ_BORDER: Record<Accent, string> = {
-  accent: "border-l-accent/30",
-  emerald: "border-l-emerald-500/40",
-  amber: "border-l-amber-500/40",
-};
-
 /** Label color for the read-only panels, per block flavor. */
 const LABEL_COLOR: Record<Accent, string> = {
   accent: "text-text-tertiary",
@@ -225,7 +218,7 @@ export function CommonModesSlide({
 
                     {isReadOnly ? (
                       <div
-                        className={`w-full p-3 sm:p-5 bg-surface border border-border border-l-[3px] ${READ_BORDER[block.accent]} rounded-xl text-sm sm:text-base text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-lg presenting:leading-8 presenting:p-7 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide`}
+                        className={`w-full p-3 sm:p-5 bg-surface border border-border rounded-xl text-sm sm:text-base text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-lg presenting:leading-8 presenting:p-7 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide`}
                       >
                         {text}
                       </div>
@@ -494,7 +487,7 @@ function CombinationEditor({
   const bring = bringOf(combo);
 
   return (
-    <div className="bg-surface border border-border rounded-2xl border-l-[3px] border-l-accent/40 shadow-sm">
+    <div className="bg-surface border border-border rounded-2xl shadow-sm">
       {/* Header */}
       <div className="flex items-center justify-between px-4 sm:px-5 py-3">
         <div className="flex items-center gap-2.5">

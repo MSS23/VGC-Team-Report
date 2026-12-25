@@ -139,7 +139,7 @@ export function ManagedReportCard({
                 <button
                   type="button"
                   onClick={() => setShowCollectionMenu(!showCollectionMenu)}
-                  className="inline-flex items-center px-1.5 sm:px-2 py-1 text-[10px] font-bold rounded-md bg-purple-500/10 text-purple-500 border border-purple-500/20 hover:bg-purple-500/20 transition-all cursor-pointer"
+                  className="inline-flex items-center px-1.5 sm:px-2 py-1 text-[10px] font-bold rounded-md border border-border text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-all cursor-pointer"
                   title="Add to collection"
                   aria-label="Add to collection"
                 >

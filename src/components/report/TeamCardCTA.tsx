@@ -44,7 +44,7 @@ export function TeamCardCTA({
   };
 
   return (
-    <div className="rounded-2xl border border-border bg-gradient-to-br from-accent/10 via-accent-surface/15 to-transparent p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
+    <div className="rounded-2xl border border-border bg-accent-surface/40 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
       <div className="w-12 h-12 rounded-xl bg-accent/15 border border-accent/30 flex items-center justify-center flex-shrink-0">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
           <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />

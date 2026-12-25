@@ -244,8 +244,7 @@ Examples:
               return (
                 <div
                   key={i}
-                  className={`flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-2.5 bg-surface-alt border ${cfg.borderClass} border-l-[3px] rounded-lg`}
-                  style={{ borderLeftColor: "currentColor" }}
+                  className={`flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-2.5 bg-surface-alt border ${cfg.borderClass} rounded-lg`}
                 >
                   <span className="flex-1 text-xs text-text-primary leading-snug break-words">
                     {line.text}
