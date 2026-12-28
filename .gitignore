@@ -67,3 +67,7 @@ manraj app.png
 
 # local gate output (npm run check)
 gate-artifacts/
+
+# Auto-generated PostHog ticket bodies carry raw event payloads (per-user distinct_id).
+# Keep future batches out of this public repo — see .swarm/c4-security-28-12-26.md M-2.
+.swarm/tickets-*/
