@@ -29,7 +29,7 @@ vi.mock("@/lib/sharing/og-image", async (orig) => ({
 
 import { getDb } from "@/lib/db";
 import { JsonLd } from "@/components/seo/JsonLd";
-import SharePage from "@/app/s/[id]/page";
+import SharePage, { generateMetadata } from "@/app/s/[id]/page";
 import { ShareHero, buildShareHeroProps, type ShareHeroProps } from "@/app/s/[id]/hero";
 import { ShareRedirectClient } from "@/app/s/[id]/redirect";
 
@@ -223,6 +223,16 @@ describe("/s/[id] — privacy gate on the server-rendered hero", () => {
     expect(jsonLd.name).toBe("Pikachu / Raichu - VGC Team Report");
     expect(jsonLd.description).toBe("VGC team: Pikachu, Raichu");
     expect(renderToStaticMarkup(tree)).not.toMatch(/252|Life Orb|Protect/);
+  });
+
+  it("keeps a hidden nature with a note out of the page and its metadata", async () => {
+    const paste = "Pikachu\u2028Timid Nature (fast)\n- Protect\n\nRaichu\n\nNature: Timid\n- Protect";
+    vi.mocked(getDb).mockReturnValue(makeSql(shareRow({ data: { paste, privateFields: ["nature"] } })) as never);
+    const props = { params: Promise.resolve({ id: VALID_ID }), searchParams: Promise.resolve({}) };
+    const tree = await SharePage(props);
+
+    expect((findByType(tree, JsonLd)?.props as { data: Row }).data.description).toBe("VGC team: Pikachu, Raichu");
+    expect(JSON.stringify(await generateMetadata(props)) + renderToStaticMarkup(tree)).not.toMatch(/timid|nature|fast/i);
   });
 
   it("refuses to build props for any row that is not explicitly public", () => {

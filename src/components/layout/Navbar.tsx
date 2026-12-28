@@ -12,6 +12,9 @@ import type { GenTheme } from "@/hooks/useTheme";
 import type { DraftSaveStatus } from "@/hooks/useAutoDraft";
 import { NotificationBell } from "@/components/ui/NotificationBell";
 import { hapticLight } from "@/lib/utils/haptics";
+import { isChampionsFormat } from "@/lib/data/tags";
+import { STAT_VIEW_LABELS, useSpreadView } from "@/components/report/ReportUnits";
+import type { ExportMode } from "@/components/ui/PdfExport";
 import {
   CheckIcon,
   ClockIcon,
@@ -97,7 +100,9 @@ interface NavbarProps {
   compareLoading?: boolean;
 
   // Export
-  onExportPdf?: (mode?: "all-slides" | "tournament-evs" | "tournament-stats") => void;
+  onExportPdf?: (mode?: ExportMode) => void;
+  /** Decides whether the tournament sheet lists EVs or SP. */
+  regulation?: string;
   onExportPokepaste?: () => void;
   onCreatePokepaste?: (mode: "ots" | "cts") => void;
   pokepasteCreating?: null | "ots" | "cts";
@@ -194,13 +199,14 @@ export function Navbar(props: NavbarProps) {
     isOwner, activeShareId, sessionShareId,
     onUndo, onRedo, canUndo, canRedo,
     comparingVersion, onCompareVersion, onClearCompareVersion, compareLoading,
-    onExportPdf, onExportPokepaste, onCreatePokepaste, pokepasteCreating, onOpenOTSSheet,
+    onExportPdf, regulation, onExportPokepaste, onCreatePokepaste, pokepasteCreating, onOpenOTSSheet,
     tournamentMode, onSetTournamentMode,
     onShowShortcuts, onSetCreatorMode, onSetPresentationMode, onEditPresentation,
     onReset, onStartTour,
   } = props;
 
   const { t } = useTranslation();
+  const spreadView = useSpreadView(isChampionsFormat(regulation));
   const { isLoaded, isSignedIn } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuMaxHeight, setMenuMaxHeight] = useState<number>();
@@ -935,11 +941,11 @@ export function Navbar(props: NavbarProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => { setMenuOpen(false); onExportPdf("tournament-evs"); }}
+                      onClick={() => { setMenuOpen(false); onExportPdf(`tournament-${spreadView}`); }}
                       className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
                       <DumbbellIcon width="14" height="14" />
-                      Export Tournament (EVs)
+                      Export Tournament ({STAT_VIEW_LABELS[spreadView]})
                     </button>
                     <button
                       type="button"

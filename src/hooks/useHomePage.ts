@@ -28,7 +28,7 @@ import { getTemplate } from "@/lib/templates";
 import type { SpriteConfig } from "@/lib/types/sprites";
 // detect-archetype / detect-regulation pull the dex subset (~130KB raw) via
 // mega-detect — imported lazily in their effects to keep it off first paint.
-import { isDifferentTeam } from "@/lib/utils/extract-species";
+import { extractSpecies, isDifferentTeam } from "@/lib/utils/extract-species";
 import { buildSpeciesKeys, shareStateToMeta, LEGACY_PREFIXES } from "@/hooks/home-page-helpers";
 import { isSharePath } from "@/hooks/share-path";
 
@@ -745,7 +745,7 @@ export function useHomePage() {
     parseTeam(teamPaste);
     // Track team creation
     const hasMega = teamPaste.includes("-Mega") || teamPaste.includes("-Primal");
-    posthog?.capture("team_created", { has_mega: hasMega, pokemon_count: teamPaste.split(/\n\n+/).filter(Boolean).length });
+    posthog?.capture("team_created", { has_mega: hasMega, pokemon_count: extractSpecies(teamPaste).length });
   };
 
   const handleReset = useCallback(() => {

@@ -24,7 +24,6 @@ import { isPhotoImportEnabled } from "@/lib/feature-flags";
 import { WalkthroughOverlay } from "@/components/ui/WalkthroughOverlay";
 import { ShortcutHintOverlay } from "@/components/ui/ShortcutHintOverlay";
 import { ShareViewCTA } from "@/components/ui/ShareViewCTA";
-import { SwipeHint } from "@/components/ui/SwipeHint";
 import { EditFab } from "@/components/ui/EditFab";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { Navbar } from "@/components/layout/Navbar";
@@ -495,7 +494,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   const handleExportPdf = useCallback((mode: ExportMode = "all-slides") => {
     // Tournament exports get a theme picker; all-slides uses current theme
-    if (mode === "tournament-evs" || mode === "tournament-stats") {
+    if (mode !== "all-slides") {
       setPendingExportMode(mode);
       setExportTheme(darkMode ? "dark" : "light");
       setShowExportThemePicker(true);
@@ -517,19 +516,19 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
     if (!isPdfPrinting) return;
     // Wait for the print container to render, then either trigger the
     // browser print dialog (all-slides → PDF via window.print) or capture
-    // the container as a PNG (tournament-evs / tournament-stats).
+    // the container as a PNG (tournament-evs / tournament-sp / tournament-stats).
     let cancelled = false;
 
     const finish = async () => {
       if (cancelled) return;
       const container = document.getElementById("print-container");
       const mode = exportMode;
-      if (mode === "tournament-evs" || mode === "tournament-stats") {
+      if (mode !== "all-slides") {
         try {
           if (container) {
             const { exportAsImage } = await import("@/lib/utils/export-report");
             const stem = tournamentName || teamName || "vgc-team";
-            const suffix = mode === "tournament-stats" ? "team-sheet-stats" : "team-sheet-evs";
+            const suffix = mode.replace("tournament", "team-sheet");
             await exportAsImage(container, `${stem}-${suffix}`);
             posthog?.capture("report_exported", { format: mode });
           }
@@ -893,7 +892,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   // Show report
   return (
-    <>
+    <ReportUnits>
     <main className={`bg-background ${isPresentationStyle ? "h-dvh h-screen overflow-y-auto" : "min-h-dvh min-h-screen"}`} style={{ scrollPaddingTop: "var(--nav-height)" }}>
       <Navbar
         isPresentationStyle={isPresentationStyle}
@@ -939,6 +938,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         onClearCompareVersion={handleClearCompare}
         compareLoading={compareLoading}
         onExportPdf={analysis ? handleExportPdf : undefined}
+        regulation={tags?.regulation}
         onExportPokepaste={analysis ? handleExportTeam : undefined}
         onCreatePokepaste={analysis ? handleCreatePokepaste : undefined}
         pokepasteCreating={pokepasteCreating}
@@ -1005,7 +1005,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
       {/* Report content */}
       <FormPreview.Provider value={formPreview}>
-      <ReportUnits>
       <VersionDiffProvider value={versionDiffContextValue}>
       <div
         ref={swipeRef}
@@ -1160,7 +1159,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
       </div>
       </VersionDiffProvider>
-      </ReportUnits>
       </FormPreview.Provider>
 
       {/* Slide navigation — hidden in tournament mode */}
@@ -1225,9 +1223,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           window.location.reload();
         }}
       />
-
-      {/* Swipe hint for mobile (one-time) */}
-      <SwipeHint />
 
       {/* Collaborator management (owner only) + Edit changelog (all editors) */}
       {isSharedView && isEditingUnlocked && activeShareId && (
@@ -1389,6 +1384,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
       </div>,
       document.body
     )}
-    </>
+    </ReportUnits>
   );
 }

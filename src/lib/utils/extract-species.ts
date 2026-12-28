@@ -1,4 +1,4 @@
-import { namesPokemon, pasteBlocks, splitItem } from "@/lib/parser/paste-lines";
+import { pokemonBlocks, splitItem } from "@/lib/parser/paste-lines";
 
 /**
  * Extract species names from a Showdown paste string.
@@ -10,8 +10,7 @@ import { namesPokemon, pasteBlocks, splitItem } from "@/lib/parser/paste-lines";
  */
 export function extractSpecies(paste: string): string[] {
   const species: string[] = [];
-  for (const [firstLine] of pasteBlocks(paste)) {
-    if (!namesPokemon(firstLine)) continue;
+  for (const [firstLine] of pokemonBlocks(paste)) {
     const namePart = splitItem(firstLine).name.replace(/\s*\([MF]\)\s*$/, "");
     const nicknameMatch = namePart.match(/^.*\((.+)\)$/);
     species.push(nicknameMatch ? nicknameMatch[1].trim() : namePart);

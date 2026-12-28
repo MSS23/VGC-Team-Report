@@ -279,7 +279,7 @@ export function MatchupPlanSlide({
                         <div className="flex items-center gap-2 mb-2">
                           <PokemonSprite species={mon.parsed.species} size={28} />
                           <span className="text-sm font-bold text-text-primary">{mon.parsed.species}</span>
-                          <span className="text-xs font-medium text-text-secondary">({mon.parsed.nature})</span>
+                          {!mon.parsed.natureOmitted && <span className="text-xs font-medium text-text-secondary">({mon.parsed.nature})</span>}
                         </div>
                         <div className="space-y-1.5" role="list" aria-label="Stat values">
                           {(["hp", "atk", "def", "spa", "spd", "spe"] as const).map((stat) => {

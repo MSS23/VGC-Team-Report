@@ -17,6 +17,27 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.40",
+    title: "Tournament Sheets That Match Their Label",
+    emoji: "\u{1F4CB}",
+    items: [
+      { type: "fixed", text: "Tournament sheets for Pokémon Champions teams said \"EVs\" above Stat Points. The sheet now says SP when it lists Stat Points and EVs when it lists EVs, on screen and in the download. It follows the EV and SP switch on your report." },
+      { type: "fixed", text: "On phones, the swipe hint no longer covers your stats. It now shows for a moment in the bar at the bottom." },
+      { type: "fixed", text: "A report that hides its natures no longer says \"Serious\" next to the stats." },
+      { type: "fixed", text: "A stray blank line inside a set no longer adds an extra Pokémon called \"- Protect\" to your team." },
+      { type: "fixed", text: "A Pokémon whose nickname looks like a spread, with its species in lower case, no longer disappears when you hide EVs." },
+      { type: "fixed", text: "A nature with a note, such as \"Timid Nature (fast)\", now shows on your report, and stays hidden from viewers when you hide natures." },
+      { type: "fixed", text: "A move with a Pokémon in its note, such as \"- Protect (Miraidon)\", no longer starts a new Pokémon below a blank line." },
+      { type: "fixed", text: "Invisible characters copied from a website or chat no longer let a hidden nature, spread or item through, and no longer stop your set from being read." },
+      { type: "fixed", text: "A hidden item now stays hidden when its note names a Pokémon, when it stands on its own line or in a list, or when it is written without spaces, such as \"Pikachu (M)@Light Ball (Pikachu)\"." },
+      { type: "fixed", text: "An empty \"Item:\" line above a blank line now leaves the next Pokémon and its moves alone." },
+      { type: "fixed", text: "A Pokémon whose nickname looks like a move, a spread or an item, such as \"- Protect (Raichu) (F) @ Life Orb\", keeps its own card and moves, also when you hide its item." },
+      { type: "fixed", text: "A Pokémon with an @ in its nickname, such as \"Mew@home (Raichu) (F) @ Life Orb\", is now read as the right Pokémon with the right item, also when you hide fields or change its species." },
+      { type: "fixed", text: "A Pokémon with a nickname such as \"- Protect (Ditto)\", without a gender or an item, keeps its own card. So does one with a nickname that looks like a field, such as \"252 HP Atk (Ditto)\", or that resembles a move, such as \"- Fly / Ace (Ditto)\" or \"- F.L.Y (Ditto)\", also with only moves below it." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.39",
     title: "Share Without an Account & Link Previews",
     emoji: "\u{1F517}",

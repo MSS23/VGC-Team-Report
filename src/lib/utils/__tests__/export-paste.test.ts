@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { pokemonToShowdown, teamToShowdown } from "@/lib/utils/export-paste";
+import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import type { ParsedPokemon } from "@/lib/types/pokemon";
 
 const GARCHOMP: ParsedPokemon = {
@@ -66,6 +67,12 @@ describe("pokemonToShowdown", () => {
     });
     expect(output).toContain("IVs: 0 Atk");
   });
+});
+
+it("does not print a nature the paste did not have", () => {
+  const text = (paste: string) => pokemonToShowdown(parseShowdownPaste(paste).pokemon[0]);
+  expect(text("Pikachu\n- Protect")).not.toContain("Nature");
+  expect(text("Pikachu\nSerious Nature\n- Protect")).toContain("Serious Nature");
 });
 
 describe("teamToShowdown", () => {

@@ -12,8 +12,7 @@ type CopyStatus = "idle" | "copied" | "error";
 
 /**
  * Copies the team as a Showdown import paste. For viewers the server has already
- * stripped the hidden fields, but the parser back-fills defaults for them
- * ("Serious" nature), so `redactedFields` drops those made-up lines again.
+ * stripped the hidden fields; `redactedFields` makes sure none comes back.
  */
 export function CopyShowdownButton({ pokemon, redactedFields }: { pokemon: ParsedPokemon[]; redactedFields?: string[] }) {
   const { t } = useTranslation();

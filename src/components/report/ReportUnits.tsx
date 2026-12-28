@@ -12,12 +12,21 @@ export function ReportUnits({ children }: { children: ReactNode }) {
   return <Units.Provider value={{ flipped, setFlipped }}>{children}</Units.Provider>;
 }
 
+/** What a tournament sheet lists for each stat. Its label and its values both come from this. */
+export type StatView = "evs" | "sp" | "stats";
+export const STAT_VIEW_LABELS: Record<StatView, string> = { evs: "EVs", sp: "SP", stats: "Stats" };
+
+function useUnit(champions: boolean): Unit {
+  const flipped = useContext(Units)?.flipped ?? false;
+  return champions !== flipped ? "SP" : "EV";
+}
+
+/** The sheet that matches the unit the report shows now. */
+export const useSpreadView = (champions: boolean): StatView => (useUnit(champions) === "SP" ? "sp" : "evs");
+
 // Keep the pasted spread intact. In particular, 252 EV becomes 32 SP,
 // but the minimum EV equivalent of 32 SP is 248 in the converter.
-export function useReportSpread(raw: StatSpread, champions: boolean, explicitSp = false) {
-  const controls = useContext(Units);
-  const native = champions ? "SP" : "EV";
-  const unit = controls?.flipped ? (champions ? "EV" : "SP") : native;
+export function spreadInUnit(raw: StatSpread, champions: boolean, explicitSp: boolean, unit: Unit): StatSpread {
   const sourceSp = explicitSp || (champions && isSpFormSpread(raw));
   const convert = unit === "SP" ? evToChampionsSp : championsSpToEv;
   // The native Champions view must match the spread used for battle stats,
@@ -29,6 +38,14 @@ export function useReportSpread(raw: StatSpread, champions: boolean, explicitSp 
       values[key] = convert(raw[key]);
     }
   }
+  return values;
+}
+
+export function useReportSpread(raw: StatSpread, champions: boolean, explicitSp = false) {
+  const controls = useContext(Units);
+  const native = champions ? "SP" : "EV";
+  const unit = useUnit(champions);
+  const values = spreadInUnit(raw, champions, explicitSp, unit);
   const total = Object.values(values).reduce((a, b) => a + b, 0);
   return { values, total, unit, native, select: controls ? (choice: Unit) => controls.setFlipped(choice !== native) : undefined };
 }

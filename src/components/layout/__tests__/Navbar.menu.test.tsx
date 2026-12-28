@@ -82,3 +82,19 @@ it("signed-out Share opens the guest link flow, not a sign-in wall", async () =>
   await act(async () => container.querySelector<HTMLButtonElement>("[data-walkthrough='share-button']")!.click());
   expect(onGuestShareClick).toHaveBeenCalledOnce();
 });
+
+// The sheet was offered as "EVs" for Champions teams, whose values are Stat Points.
+it.each([["Reg M-D", "SP", "tournament-sp"], ["Reg I", "EVs", "tournament-evs"]])(
+  "in %s the tournament export is named %s and exports it",
+  async (regulation, unit, mode) => {
+    const onExportPdf = vi.fn();
+    await render({ regulation, onExportPdf });
+    expect((await menuItems()).filter((item) => item?.startsWith("Export Tournament"))).toEqual([
+      `Export Tournament (${unit})`, "Export Tournament (Stats)",
+    ]);
+    await act(async () => settings().click());
+    const item = [...container.querySelectorAll("button")].find((el) => el.textContent?.trim() === `Export Tournament (${unit})`)!;
+    await act(async () => item.click());
+    expect(onExportPdf).toHaveBeenCalledWith(mode);
+  },
+);

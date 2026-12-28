@@ -8,7 +8,7 @@ import type { ExportMode } from "@/components/ui/PdfExport";
  * all-slides PDF export uses the page's own styles (undefined).
  */
 export function printContainerStyle(exportMode: ExportMode, exportTheme: "light" | "dark"): CSSProperties | undefined {
-  return (exportMode === "tournament-evs" || exportMode === "tournament-stats") ? {
+  return exportMode !== "all-slides" ? {
     backgroundColor: exportTheme === "dark" ? "#0B0B1A" : "#FAF9F6",
     padding: "16px",
     colorAdjust: "exact",

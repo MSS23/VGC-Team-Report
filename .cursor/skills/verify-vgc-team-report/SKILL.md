@@ -96,7 +96,7 @@ Each `drive` or `shots` run creates one folder and prints its path and file size
 | `result.json` | Commit, build id, and every check with its result or error. |
 | `analytics.json` | Every intercepted analytics request: journey phase, time, path, decoded events. |
 | `<name>-1280.png`, `<name>-390.png` | Screenshots. |
-| `ots.pdf`, `ots.png`, `tournament-evs.png` | Files downloaded by `report-export`. |
+| `ots.pdf`, `ots.png`, `tournament-sp.png`, `tournament-stats.png`, `tournament-evs.png` | Files downloaded by `report-export`. |
 
 `commit` is the checked-out commit, not proof of a clean tree. Run `git status` as well when you cite evidence.
 

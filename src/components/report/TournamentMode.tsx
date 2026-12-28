@@ -9,12 +9,11 @@ import { getMoveTypeColor, getMoveTypeStyle } from "@/lib/utils/move-type-style"
 import { TYPE_COLORS } from "@/lib/utils/type-colors";
 import { NATURES } from "@/lib/data/natures";
 import { isChampionsFormat } from "@/lib/data/tags";
-import { displayStats, initialSpread } from "@/lib/analysis/spread-builder";
+import { displayStats } from "@/lib/analysis/spread-builder";
 import { useTranslation } from "@/lib/i18n";
 import { translateMove } from "@/lib/utils/translate-move";
 import type { PokemonType } from "@/lib/types/pokemon";
-
-export type StatView = "evs" | "stats";
+import { spreadInUnit, STAT_VIEW_LABELS, useSpreadView, type StatView } from "./ReportUnits";
 
 interface TournamentModeProps {
   analysis: TeamAnalysis;
@@ -78,11 +77,11 @@ function CompactCard({
   const types = data?.types ?? [];
   const sc = getSpriteConfig?.(speciesKey);
   const natureData = NATURES[parsed.nature];
-  // Champions reports spend SP, not EVs: the spread row has to show the
-  // converted SP values and the stats row has to use the SP formula, or the
-  // card disagrees with PokemonCard/SpeedTierChart — VGC-292.
-  const spread = initialSpread(parsed, regulation);
-  const displayedStats = data ? displayStats(parsed, data.baseStats, regulation) : calculatedStats;
+  // The values come from `statView`, like the label above them, so the two cannot
+  // disagree. Champions stats have to use the SP formula (VGC-292).
+  const values = statView === "stats"
+    ? (data ? displayStats(parsed, data.baseStats, regulation) : calculatedStats)
+    : spreadInUnit(parsed.evs, isChampionsFormat(regulation), parsed.explicitSp ?? false, statView === "sp" ? "SP" : "EV");
   const showTera = !hideTera && parsed.teraType;
 
   const statKeys = ["hp", "atk", "def", "spa", "spd", "spe"] as const;
@@ -90,7 +89,7 @@ function CompactCard({
 
   const stats = statKeys.map((key) => ({
     label: statLabels[key],
-    value: statView === "stats" ? (displayedStats[key] ?? 0) : spread[key],
+    value: values[key] ?? 0,
     key,
   }));
 
@@ -220,9 +219,11 @@ function CompactCard({
 }
 
 export function TournamentMode({ analysis, speciesKeys, getSpriteConfig, regulation }: TournamentModeProps) {
-  const [statView, setStatView] = useState<StatView>("evs");
+  const [showStats, setShowStats] = useState(false);
   const pokemon = analysis.pokemon;
   const hideTera = isChampionsFormat(regulation);
+  const spreadView = useSpreadView(isChampionsFormat(regulation));
+  const statView = showStats ? "stats" : spreadView;
 
   // Sort by speed for the speed tier section
   const speedTiers = [...pokemon]
@@ -243,22 +244,22 @@ export function TournamentMode({ analysis, speciesKeys, getSpriteConfig, regulat
           Tournament Mode
         </span>
 
-        {/* EVs / Stats toggle */}
+        {/* Spread / Stats toggle */}
         <div className="ml-auto flex items-center bg-surface border border-border rounded-lg overflow-hidden">
           <button
-            onClick={() => setStatView("evs")}
+            onClick={() => setShowStats(false)}
             className={`px-2.5 py-1 text-[10px] sm:text-xs font-bold transition-colors ${
-              statView === "evs"
+              !showStats
                 ? "bg-amber-500/20 text-amber-500"
                 : "text-text-tertiary hover:text-text-secondary"
             }`}
           >
-            EVs
+            {STAT_VIEW_LABELS[spreadView]}
           </button>
           <button
-            onClick={() => setStatView("stats")}
+            onClick={() => setShowStats(true)}
             className={`px-2.5 py-1 text-[10px] sm:text-xs font-bold transition-colors ${
-              statView === "stats"
+              showStats
                 ? "bg-amber-500/20 text-amber-500"
                 : "text-text-tertiary hover:text-text-secondary"
             }`}
@@ -354,7 +355,7 @@ export function PrintableTournamentMode({
           Tournament Mode
         </span>
         <span className="ml-auto text-[10px] font-bold text-amber-500/60 uppercase tracking-wider">
-          {statView === "stats" ? "Stats" : "EVs"}
+          {STAT_VIEW_LABELS[statView]}
         </span>
       </div>
 

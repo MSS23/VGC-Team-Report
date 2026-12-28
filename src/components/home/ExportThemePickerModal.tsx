@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import type { ExportMode } from "@/components/ui/PdfExport";
+import { STAT_VIEW_LABELS, type StatView } from "@/components/report/ReportUnits";
 
 interface ExportThemePickerModalProps {
   dialogRef: RefObject<HTMLDivElement | null>;
@@ -101,7 +102,7 @@ export function ExportThemePickerModal({
           onClick={onConfirm}
           className="w-full py-2.5 rounded-xl bg-accent text-accent-foreground font-bold text-sm hover:bg-accent/90 transition-colors cursor-pointer"
         >
-          Download PNG {pendingExportMode === "tournament-stats" ? "(Stats)" : "(EVs)"}
+          Download PNG ({STAT_VIEW_LABELS[pendingExportMode?.slice("tournament-".length) as StatView]})
         </button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { namesPokemon, pasteBlocks, splitItem } from "@/lib/parser/paste-lines";
+import { pokemonBlocks, splitItem } from "@/lib/parser/paste-lines";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
@@ -15,8 +15,7 @@ interface OGPokemon {
 function parseTeamForGraphic(paste: string): OGPokemon[] {
   const team: OGPokemon[] = [];
 
-  for (const lines of pasteBlocks(paste)) {
-    if (!namesPokemon(lines[0])) continue;
+  for (const lines of pokemonBlocks(paste)) {
     const { name, item } = splitItem(lines[0]);
     const namePart = name.replace(/\s*\([MF]\)\s*$/, "");
     const nicknameMatch = namePart.match(/^.*\((.+)\)$/);

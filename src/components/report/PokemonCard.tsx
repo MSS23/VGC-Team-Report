@@ -274,7 +274,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
         <div>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-1 sm:mb-2 creator:mb-2.5 flex-wrap">
             <h4 className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-text-tertiary">
-              {t.stats} <span className="normal-case tracking-normal font-medium text-text-tertiary/70 hidden sm:inline">({parsed.nature})</span>
+              {t.stats} {!parsed.natureOmitted && <span className="normal-case tracking-normal font-medium text-text-tertiary/70 hidden sm:inline">({parsed.nature})</span>}
             </h4>
 
             <SpreadUnits spread={spread} />

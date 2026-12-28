@@ -43,7 +43,7 @@ it.each([
   ["on normal lines", "Garchomp @ Life Orb\nAbility: Rough Skin\nEVs: 252 Atk / 252 Spe\nJolly Nature\nIVs: 7 SpA\n- Earthquake"],
   ["split by Unicode separators", "Garchomp @\u2028\u2028Life Orb\nAbility: Rough Skin\nEVs:\u2028\u2028252 Atk /\u2028252 Spe\nJolly\u2028Nature\nIVs:\u2029\u20297 SpA\n- Earthquake"],
   ["split from a nickname that looks like a move", "- Ace (Garchomp) @\u2028\u2028Choice Band\nAbility: Rough Skin\n- Earthquake", "- Ace (Garchomp)"],
-  ["below a nickname that looks like a spread", "252 HP (Garchomp) @\u2028Adamant\u2028Orb\nAbility: Rough Skin\nEVs: 252 Atk\n- Earthquake", "252 HP (Garchomp)"],
+  ["in and below a nickname that looks like a spread", "252 HP (Garchomp) @\u2028Adamant\u2028Orb\nAbility: Rough Skin\nEVs: 252 Atk\n- Earthquake"],
 ])("sends none of the fields the creator hid: %s", async (_name, paste, header = "Garchomp") => {
   await act(async () => root.render(<GuestShareDialog paste={paste} privateFields={["evs", "ivs", "nature", "item"]} onClose={onClose} />));
   expect(container.textContent).toContain("The fields you hid are left out.");

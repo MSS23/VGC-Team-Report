@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { hapticLight } from "@/lib/utils/haptics";
+import { SwipeHint } from "@/components/ui/SwipeHint";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -467,13 +468,15 @@ export function SlideNavControls({
             <div className="flex items-center gap-1.5 py-1">
               <div className="flex-1 min-w-0 flex flex-col items-center gap-0.5">
                 {renderTabs()}
-                <span className="max-w-full truncate text-[10px] leading-none font-semibold text-text-tertiary">
-                  <span className="text-text-secondary font-bold">{currentLabel}</span>
-                  {/* Same absolute count as the toolbar above, so the two never disagree. */}
-                  <span className="ml-1.5 tabular-nums opacity-70">
-                    {currentSlide + 1}/{totalSlides}
+                <SwipeHint>
+                  <span className="max-w-full truncate text-[10px] leading-none font-semibold text-text-tertiary">
+                    <span className="text-text-secondary font-bold">{currentLabel}</span>
+                    {/* Same absolute count as the toolbar above, so the two never disagree. */}
+                    <span className="ml-1.5 tabular-nums opacity-70">
+                      {currentSlide + 1}/{totalSlides}
+                    </span>
                   </span>
-                </span>
+                </SwipeHint>
               </div>
               {nextButton}
               {overflowButton}

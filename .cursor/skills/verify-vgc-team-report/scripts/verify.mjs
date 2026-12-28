@@ -506,12 +506,16 @@ const JOURNEYS = {
       assert(/Careful Nature/.test(text) && /EVs:/.test(text), `unexpected clipboard text: ${text.slice(0, 80)}`);
       await page.getByRole("button", { name: "Settings", exact: true }).click(); // this item leaves the menu open
     });
-    await ctx.step("Export Tournament (EVs) saves an image", async () => {
-      await menu("Export Tournament (EVs)");
-      const { bytes, suggested } = await download(() => page.getByRole("button", { name: "Download PNG (EVs)" }).click(), "tournament-evs.png");
-      assert(isPng(bytes), "not a PNG");
-      return `${suggested}, ${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
-    });
+    // The team is a Champions one, so the report starts in SP. The export follows the EV/SP switch.
+    for (const [unit, name] of [["SP", "tournament-sp.png"], ["Stats", "tournament-stats.png"], ["EVs", "tournament-evs.png"]]) {
+      await ctx.step(`Export Tournament (${unit}) saves an image`, async () => {
+        if (unit === "EVs") await page.getByRole("button", { name: "EV — Show Effort Values" }).first().click();
+        await menu(`Export Tournament (${unit})`);
+        const { bytes, suggested } = await download(() => page.getByRole("button", { name: `Download PNG (${unit})` }).click(), name);
+        assert(isPng(bytes), "not a PNG");
+        return `${suggested}, ${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+      });
+    }
     await ctx.step("Export All Slides opens the print dialog", async () => {
       await menu("Export All Slides");
       await page.waitForFunction(() => window.__printCalls === 1);

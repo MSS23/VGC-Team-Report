@@ -10,14 +10,15 @@
  *   `IVs: 0 Spe`              → drop the line entirely when "ivs" is private
  *   `Adamant Nature`          → drop the line entirely when "nature" is private
  *
- * Moves, ability, tera type, level, shiny, and all other lines are
- * preserved — those are the "public shell" the ticket calls for.
+ * Moves, ability, tera type, level, shiny and the other labelled lines are
+ * preserved — those are the "public shell" the ticket calls for. A line the
+ * parser does not read is dropped, because it can hold a hidden value.
  *
  * The line rules are the parser's own (`paste-lines.ts`). Do not add a pattern
  * here: anything the parser reads that this misses is a leak.
  */
 
-import { isNicknamedHeader, isSpreadValue, isTitleLine, pasteLines, splitItem, spreadField, startsBlock } from "@/lib/parser/paste-lines";
+import { isNotedHeader, isReadLine, isTitleLine, mayHoldNature, mayHoldSpread, namesPokemon, openFieldValues, pasteLines, spreadField, startsBlock, withoutHidden, withoutItem, withoutItemHalf } from "@/lib/parser/paste-lines";
 
 export type PrivateField = "evs" | "ivs" | "nature" | "item";
 
@@ -49,18 +50,29 @@ export function normalizePrivateFields(input: unknown): PrivateField[] {
 
 export function redactPasteFields(paste: string, fields: readonly PrivateField[]): string {
   if (!paste || fields.length === 0) return paste;
-  const hidden = new Set<string | null>(fields);
-  const spreadHidden = hidden.has("evs") || hidden.has("ivs");
+  const hidden = new Set(fields);
+  const spread = hidden.has("evs") || hidden.has("ivs");
+  const nature = hidden.has("nature");
+  const item = hidden.has("item");
 
   // Every line is checked, whatever its position: a missing or stray blank line
   // must not let a hidden field through.
-  return pasteLines(paste)
-    .flatMap((line, i, lines) => {
-      if (line === "" || isTitleLine(line)) return line;
-      // Loose numbers have no label to say which spread they belong to.
-      const header = startsBlock(lines, i) && isNicknamedHeader(line);
-      if (!header && (hidden.has(spreadField(line)) || (spreadHidden && isSpreadValue(line)))) return [];
-      return hidden.has("item") ? splitItem(line).name || [] : line;
+  const all = pasteLines(paste);
+  const openValues = openFieldValues(all, { spread, nature, item });
+  return all
+    .flatMap((text, i, lines) => {
+      if (text === "" || isTitleLine(text)) return text;
+      const line = item ? withoutItemHalf(lines, i) : text;
+      if (line === "") return [];
+      const first = startsBlock(lines, i);
+      const field = spreadField(line);
+      // Fail closed: numbers with no label could be from either spread.
+      const secret = (field && hidden.has(field)) || (spread && mayHoldSpread(line)) || (nature && mayHoldNature(line, first));
+      const open = openValues[i];
+      if (first && namesPokemon(line)) return (secret || item || open || isNotedHeader(line) ? withoutHidden(line, { spread, nature, item }, open) : line) ?? [];
+      // Fail closed: text the parser does not read can be a hidden value without its label.
+      if (secret || !isReadLine(line) || (open && line.startsWith("-"))) return [];
+      return (item ? withoutItem(line) : line) || [];
     })
     .join("\n");
 }

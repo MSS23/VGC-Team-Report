@@ -1,0 +1,82 @@
+/**
+ * Every item name, and nothing else, so code in the homepage's first-load JS can
+ * tell the item in `Ace@Light Ball (Pikachu)` from the nickname in
+ * `S@sh (Pikachu)`. `item-ids.test.ts` fails when an item is missing here.
+ */
+const ITEM_IDS = new Set(
+  `
+  abilityshield abomasite absolite absolitez absorbbulb adamantcrystal adamantorb adrenalineorb aerodactylite
+  aggronite aguavberry airballoon alakazite aloraichiumz altarianite ampharosite apicotberry armorfossil aspearberry
+  assaultvest audinite auspiciousarmor babiriberry banettite barbaracite baxcalibrite beastball beedrillite
+  belueberry berry berryjuice berrysweet berserkgene bignugget bigroot bindingband bitterberry blackbelt
+  blackglasses blacksludge blastoisinite blazikenite blueorb blukberry blunderpolicy boosterenergy bottlecap
+  brightpowder buggem buginiumz bugmemory burndrive burntberry cameruptite cellbattery chandelurite charcoal
+  charizarditex charizarditey chartiberry cheriberry cherishball chesnaughtite chestoberry chilanberry chilldrive
+  chimechite chippedpot choiceband choicescarf choicespecs chopleberry clawfossil clearamulet clefablite cloversweet
+  cobaberry colburberry cornerstonemask cornnberry coverfossil covertcloak crabominite crackedpot custapberry
+  damprock darkgem darkiniumz darkmemory darkranite dawnstone decidiumz deepseascale deepseatooth delphoxite
+  destinyknot diancite diveball domefossil dousedrive dracoplate dragalgite dragonfang dragongem dragoninite
+  dragoniumz dragonmemory dragonscale drampanite dreadplate dreamball dubiousdisc durinberry duskball duskstone
+  earthplate eelektrossite eeviumz ejectbutton ejectpack electirizer electricgem electricmemory electricseed
+  electriumz emboarite enigmaberry eviolite excadrite expertbelt fairiumz fairyfeather fairygem fairymemory
+  falinksite fastball feraligite fightinggem fightingmemory fightiniumz figyberry firegem firememory firestone
+  firiumz fistplate flameorb flameplate floatstone floettite flowersweet flyinggem flyingmemory flyiniumz focusband
+  focussash fossilizedbird fossilizeddino fossilizeddrake fossilizedfish friendball froslassite fullincense
+  galaricacuff galaricawreath galladite ganlonberry garchompite garchompitez gardevoirite gengarite ghostgem
+  ghostiumz ghostmemory glalitite glimmoranite goldberry goldbottlecap golisopite golurkite grassgem grassiumz
+  grassmemory grassyseed greatball greninjite grepaberry gripclaw griseouscore griseousorb groundgem groundiumz
+  groundmemory gyaradosite habanberry hardstone hawluchanite healball hearthflamemask heatranite heatrock heavyball
+  heavydutyboots helixfossil heracronite hondewberry houndoominite iapapaberry iceberry icegem icememory icestone
+  icicleplate iciumz icyrock inciniumz insectplate ironball ironplate jabocaberry jawfossil kangaskhanite kasibberry
+  kebiaberry keeberry kelpsyberry kingsrock kommoniumz laggingtail lansatberry latiasite latiosite laxincense
+  leafstone leek leftovers leppaberry levelball liechiberry lifeorb lightball lightclay loadeddice lopunnite
+  loveball lovesweet lucarionite lucarionitez luckypunch lumberry luminousmoss lunaliumz lureball lustrousglobe
+  lustrousorb luxuryball lycaniumz machobrace magearnite magmarizer magnet magoberry magostberry mail malamarite
+  maliciousarmor manectite marangaberry marshadiumz masterball masterpieceteacup mawilite meadowplate medichamite
+  meganiumite mentalherb meowsticite metagrossite metalalloy metalcoat metalpowder metronome mewniumz mewtwonitex
+  mewtwonitey micleberry mimikiumz mindplate mintberry miracleberry miracleseed mirrorherb mistyseed moonball
+  moonstone muscleband mysteryberry mysticwater nanabberry nestball netball nevermeltice nomelberry normalgem
+  normaliumz occaberry oddincense oldamber oranberry ovalstone pamtreberry parkball passhoberry payapaberry
+  pechaberry persimberry petayaberry pidgeotite pikaniumz pikashuniumz pinapberry pinkbow pinsirite pixieplate
+  plumefossil poisonbarb poisongem poisoniumz poisonmemory pokeball polkadotbow pomegberry poweranklet powerband
+  powerbelt powerbracer powerherb powerlens powerweight premierball prettyfeather primariumz prismscale
+  protectivepads protector przcureberry psncureberry psychicgem psychicmemory psychicseed psychiumz punchingglove
+  pyroarite qualotberry quickball quickclaw quickpowder rabutaberry raichunitex raichunitey rarebone rawstberry
+  razorclaw razorfang razzberry reapercloth redcard redorb repeatball ribbonsweet rindoberry ringtarget rockgem
+  rockincense rockiumz rockmemory rockyhelmet roomservice rootfossil roseincense roseliberry rowapberry rustedshield
+  rustedsword sablenite sachet safariball safetygoggles sailfossil salacberry salamencite sceptilite scizorite
+  scolipite scopelens scovillainite scraftinite seaincense sharpbeak sharpedonite shedshell shellbell shinystone
+  shockdrive shucaberry silkscarf silverpowder sitrusberry skarmorite skullfossil skyplate slowbronite smoothrock
+  snorliumz snowball softsand solganiumz souldew spelltag spelonberry splashplate spookyplate sportball staraptite
+  starfberry starminite starsweet steelgem steeliumz steelixite steelmemory stick stickybarb stoneplate strangeball
+  strawberrysweet sunstone swampertite sweetapple syrupyapple tamatoberry tangaberry tapuniumz tartapple
+  tatsugirinite terrainextender thickclub throatspray thunderstone timerball toxicorb toxicplate tr00 tr01 tr02 tr03
+  tr04 tr05 tr06 tr07 tr08 tr09 tr10 tr11 tr12 tr13 tr14 tr15 tr16 tr17 tr18 tr19 tr20 tr21 tr22 tr23 tr24 tr25 tr26
+  tr27 tr28 tr29 tr30 tr31 tr32 tr33 tr34 tr35 tr36 tr37 tr38 tr39 tr40 tr41 tr42 tr43 tr44 tr45 tr46 tr47 tr48 tr49
+  tr50 tr51 tr52 tr53 tr54 tr55 tr56 tr57 tr58 tr59 tr60 tr61 tr62 tr63 tr64 tr65 tr66 tr67 tr68 tr69 tr70 tr71 tr72
+  tr73 tr74 tr75 tr76 tr77 tr78 tr79 tr80 tr81 tr82 tr83 tr84 tr85 tr86 tr87 tr88 tr89 tr90 tr91 tr92 tr93 tr94 tr95
+  tr96 tr97 tr98 tr99 twistedspoon tyranitarite ultraball ultranecroziumz unremarkableteacup upgrade utilityumbrella
+  venusaurite victreebelite wacanberry watergem wateriumz watermemory waterstone watmelberry waveincense
+  weaknesspolicy wellspringmask wepearberry whippeddream whiteherb widelens wikiberry wiseglasses yacheberry
+  zapplate zeraorite zoomlens zygardite
+`.trim().split(/\s+/),
+);
+
+const LONGEST_ID = Math.max(...[...ITEM_IDS].map((id) => id.length));
+
+/** True when `text` is exactly one item. */
+export const isItemName = (text: string) => ITEM_IDS.has(text.toLowerCase().replace(/[^a-z0-9]/g, ""));
+
+/** True when `text` opens with a real item in any letter case and spacing, as in `light ball (fast)`. */
+export function startsWithItem(text: string): boolean {
+  let id = "";
+  let words = 0;
+  // Read word by word, because `text` can be a whole paste line and this runs at every word of it.
+  // \u0130 and \u212a are letters whose lower case is a plain i or k.
+  for (const [word] of text.matchAll(/[a-z0-9\u0130\u212a]+/gi)) {
+    id += word.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (ITEM_IDS.has(id)) return true;
+    if (++words === 5 || id.length > LONGEST_ID) return false;
+  }
+  return false;
+}

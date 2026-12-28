@@ -1,7 +1,7 @@
 import type { ParsedPokemon, ParsedTeam, PokemonType, StatSpread, TeraType } from "@/lib/types/pokemon";
 import { isSpFormSpread } from "@/lib/analysis/stat-calculator";
 import { isChampionsFormat } from "@/lib/data/tags";
-import { pasteBlocks, pasteLines, spreadField, splitItem } from "@/lib/parser/paste-lines";
+import { namesPokemon, pasteBlocks, pasteLines, spreadField, splitItem } from "@/lib/parser/paste-lines";
 
 const POKEMON_TYPES: PokemonType[] = [
   "Normal", "Fire", "Water", "Electric", "Grass", "Ice",
@@ -83,7 +83,7 @@ function parsePokemonBlock(
   let namePart = name;
 
   // Check for gender at end: (M) or (F)
-  const genderMatch = namePart.match(/\s+\(([MF])\)\s*$/);
+  const genderMatch = namePart.match(/(?<!\s)\s*\(([MF])\)$/);
   if (genderMatch) {
     gender = genderMatch[1] as "M" | "F";
     namePart = namePart.slice(0, genderMatch.index).trim();
@@ -132,7 +132,7 @@ function parsePokemonBlock(
       const parsed = parseStatLine(cleanLine.slice(cleanLine.indexOf(":") + 1).trim());
       Object.assign(ivs, parsed);
     } else if (field === "nature") {
-      nature = cleanLine.replace(/\s*Nature\s*$/i, "").trim();
+      nature = cleanLine.replace(/\s*Nature(?!\w).*$/i, "").trim();
     } else if (cleanLine.startsWith("- ")) {
       moves.push(cleanLine.slice(2).trim());
     }
@@ -219,6 +219,10 @@ export function parseShowdownPaste(
   const pokemon: ParsedPokemon[] = [];
 
   for (const block of blocks) {
+    if (!namesPokemon(block[0])) {
+      allWarnings.push("Skipped part of the paste: it does not start with a Pokémon name");
+      continue;
+    }
     const { pokemon: parsed, warnings } = parsePokemonBlock(block, statForm);
     if (parsed.species !== "Unknown") {
       pokemon.push(parsed);

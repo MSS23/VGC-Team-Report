@@ -25,7 +25,7 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
     <div>
       <div className="flex items-center gap-2 sm:gap-3 mb-2.5 sm:mb-3 flex-wrap">
         <h3 className="text-xs font-extrabold uppercase tracking-widest text-text-tertiary">
-          {t.stats} <span className="normal-case tracking-normal font-medium text-text-tertiary/70">({parsed.nature})</span>
+          {t.stats} {!parsed.natureOmitted && <span className="normal-case tracking-normal font-medium text-text-tertiary/70">({parsed.nature})</span>}
         </h3>
 
         <SpreadUnits spread={spread} />
