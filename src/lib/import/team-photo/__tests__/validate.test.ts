@@ -73,6 +73,20 @@ Careful Nature
     ]);
   });
 
+  // VGC-433: the species dictionary was pinned to CHAMPIONS_MC_DEX, so all 27 Reg
+  // M-D additions were missing from it and only the full dex disambiguated them —
+  // worst on the newest Pokémon, which are the ones on a fresh M-D team sheet.
+  it("disambiguates a Reg M-D species through the Champions dictionary", () => {
+    // One edit from Virizion (Reg M-D) and from Vivillon (not in Champions at all).
+    const { paste, warnings } = read({ species: "Virilion", ability: "Justified" });
+    expect(paste).toContain("Virizion @ Sitrus Berry");
+    expect(paste).not.toContain("Vivillon");
+    expect(warnings).toMatchObject([{ pokemon: "Virizion", field: "species", kind: "corrected" }]);
+
+    // Latias has no Champions neighbour, so the pinned dex gave up on it entirely.
+    expect(read({ species: "Latras", ability: "Levitate" }).paste).toContain("Latias @ Sitrus Berry");
+  });
+
   it("does not guess when two names are equally close", () => {
     // One edit from both Haban Berry and Wacan Berry.
     const { paste, warnings } = read({ item: "Hacan Berry" });
