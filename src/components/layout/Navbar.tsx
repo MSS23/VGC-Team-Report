@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useId, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/Button";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
@@ -21,6 +21,7 @@ import {
   DumbbellIcon,
   CopyIcon,
   LinkIcon,
+  WarningTriangleIcon,
 } from "@/components/ui/icons";
 
 // Only rendered in shared/edit views — keep its 379 lines out of the Navbar's
@@ -131,42 +132,93 @@ function getWarningFix(warning: string): string {
   return "Check your PokePaste for formatting issues.";
 }
 
-function WarningPopover({ warnings, label }: { warnings: string[]; label: string }) {
+/**
+ * Parse/validation warnings, on demand.
+ *
+ * `audience` decides the wording, not whether the warnings exist (VGC-432):
+ * the author can go back and fix the paste, so they get the count plus a fix
+ * per line; a viewer of a shared report cannot, so they get a quiet marker
+ * that the report may be incomplete and the unreadable lines themselves.
+ */
+function WarningPopover({
+  warnings,
+  label,
+  ariaLabel,
+  note,
+  audience = "author",
+}: {
+  warnings: string[];
+  label: string;
+  /** Accessible name — "3 warnings" alone says nothing about what it belongs to. */
+  ariaLabel?: string;
+  /** Viewer-facing lead-in shown above the list, in place of the per-line fixes. */
+  note?: string;
+  audience?: "author" | "viewer";
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
-    const handler = (e: MouseEvent) => {
+    const onPointerDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
+  const isViewer = audience === "viewer";
   const renderedWarnings = useMemo(
-    () => warnings.map((w) => ({ w, fix: getWarningFix(w) })),
-    [warnings]
+    () => warnings.map((w) => ({ w, fix: isViewer ? null : getWarningFix(w) })),
+    [warnings, isViewer]
   );
 
   return (
-    <div className="relative hidden sm:inline-block" ref={ref}>
+    // The viewer marker stays visible at 390px: most shared reports are read
+    // on a phone, and that reader is the one the dropped lines mislead.
+    <div className={`relative ${isViewer ? "inline-block" : "hidden sm:inline-block"}`} ref={ref}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="text-xs font-bold text-warning hover:text-warning/80 cursor-pointer underline decoration-dotted underline-offset-2 transition-colors"
+        aria-label={ariaLabel ?? label}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        className={
+          isViewer
+            ? "inline-flex min-h-11 items-center gap-1.5 px-2 rounded-lg text-xs font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-alt/60 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-1"
+            : "inline-flex min-h-11 items-center text-xs font-bold text-warning hover:text-warning/80 cursor-pointer underline decoration-dotted underline-offset-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-1 rounded-sm"
+        }
       >
+        {isViewer && <WarningTriangleIcon width="14" height="14" className="text-warning shrink-0" />}
         {label}
       </button>
       {open && (
-        <div className="absolute top-full left-0 mt-1.5 z-50 w-72 rounded-lg border border-border bg-surface shadow-lg p-3 space-y-2.5">
+        <div
+          id={panelId}
+          // The viewer trigger sits ~6rem in from the left edge, so the panel
+          // is clamped below sm to keep it inside a 360px viewport.
+          className="absolute top-full left-0 mt-1.5 z-50 w-72 max-w-[calc(100vw-6.5rem)] sm:max-w-none rounded-lg border border-border bg-surface shadow-lg p-3 space-y-2.5"
+        >
+          {note && <p className="text-xs text-text-secondary">{note}</p>}
           {renderedWarnings.map(({ w, fix }, i) => (
             <div key={i} className="text-xs">
               <div className="flex items-start gap-1.5">
-                <span className="text-warning shrink-0 mt-px">&#9888;</span>
+                <WarningTriangleIcon width="12" height="12" className="text-warning shrink-0 mt-0.5" />
                 <span className="font-semibold text-text-primary">{w}</span>
               </div>
-              <p className="text-text-tertiary mt-0.5 ml-5">{fix}</p>
+              {fix && <p className="text-text-tertiary mt-0.5 ml-5">{fix}</p>}
             </div>
           ))}
         </div>
@@ -274,6 +326,8 @@ export function Navbar(props: NavbarProps) {
   }, [menuOpen]);
 
   const isLocalDraft = !isSharedView && !isPresentationStyle;
+  // Author-facing count ("3 warnings"); the viewer wording is in t.mayBeIncomplete*.
+  const warningCountLabel = `${warnings.length} ${warnings.length > 1 ? t.warningsPlural : t.warnings}`;
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -315,7 +369,7 @@ export function Navbar(props: NavbarProps) {
                 <span className="sm:hidden">&larr;</span>
               </Button>
               {warnings.length > 0 && (
-                <WarningPopover warnings={warnings} label={`${warnings.length} ${warnings.length > 1 ? t.warningsPlural : t.warnings}`} />
+                <WarningPopover warnings={warnings} label={warningCountLabel} />
               )}
               <span className={`text-xs font-bold text-emerald-500 hidden sm:inline transition-opacity duration-300 ${saveFlash ? "opacity-100" : "opacity-0"}`}>
                 {t.saved}
@@ -350,11 +404,31 @@ export function Navbar(props: NavbarProps) {
               )}
             </>
           ) : isSharedView && !isPresentationStyle ? (
-            // eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state
-            <a href="/" className="flex min-h-11 items-center gap-1 font-bold text-xs sm:text-sm hover:opacity-80 active:opacity-70 transition-opacity">
-              <span className="text-text-primary">VGC</span>
-              <span className="text-accent">Report</span>
-            </a>
+            <>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state */}
+              <a href="/" className="flex min-h-11 items-center gap-1 font-bold text-xs sm:text-sm hover:opacity-80 active:opacity-70 transition-opacity">
+                <span className="text-text-primary">VGC</span>
+                <span className="text-accent">Report</span>
+              </a>
+              {/* VGC-432: the shared report is the artefact other people act
+                  on, so the viewer — who cannot fix the paste — needs to know
+                  lines were dropped on import before they copy the team. An
+                  owner with editing unlocked still gets the author wording,
+                  because for them the paste is fixable. */}
+              {warnings.length > 0 && (
+                isEditingUnlocked ? (
+                  <WarningPopover warnings={warnings} label={warningCountLabel} />
+                ) : (
+                  <WarningPopover
+                    warnings={warnings}
+                    audience="viewer"
+                    label={t.mayBeIncomplete}
+                    ariaLabel={t.mayBeIncompleteAria}
+                    note={t.mayBeIncompleteNote}
+                  />
+                )
+              )}
+            </>
           ) : isPresentationStyle ? (
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-sm text-text-secondary">
               {/* Home — reports open straight into presentation, so this is the

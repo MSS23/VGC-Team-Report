@@ -20,6 +20,12 @@ const en = {
   newTeam: "New Team",
   warnings: "warning",
   warningsPlural: "warnings",
+  // Viewer-facing wording for the same parse warnings (VGC-432). Someone
+  // opening a shared report cannot fix the paste, so this marks the report as
+  // possibly incomplete instead of asking them to correct a line.
+  mayBeIncomplete: "May be incomplete",
+  mayBeIncompleteAria: "This report may be incomplete — show what could not be read",
+  mayBeIncompleteNote: "Parts of this team could not be read when the report was created, so some details may be missing. Check with the creator before copying this team.",
   saved: "Saved",
   editing: "Editing",
   share: "Share",
