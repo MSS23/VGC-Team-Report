@@ -508,20 +508,19 @@ export function useShareUrl() {
   /**
    * Fork an existing share: creates a new report owned by the current user
    * that tracks its lineage back to the source via forked_from_id.
-   * Returns the new account-owned report ID on success.
+   * Returns the new account-owned report ID, or the reason it was refused.
    */
   const forkReport = useCallback(async (
     sourceId: string
-  ): Promise<{ id: string } | null> => {
+  ): Promise<{ id: string } | { error: string } | null> => {
     try {
       const res = await fetch(`/api/share/${sourceId}/fork`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
-      if (!res.ok) return null;
       const data = await res.json();
-      if (!data?.id) return null;
-      return { id: data.id };
+      if (!res.ok) return data?.error ? { error: data.error } : null;
+      return data?.id ? { id: data.id } : null;
     } catch {
       return null;
     }

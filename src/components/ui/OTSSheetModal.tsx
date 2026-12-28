@@ -280,6 +280,8 @@ export function OTSSheetModal({
         allowTaint: false,
         scale: 2,
         backgroundColor: null,
+        // On screen the dialog header names the sheet. The image needs its own title.
+        onclone: (_, sheet) => sheet.querySelector("[data-image-title]")?.classList.remove("hidden"),
       });
       const link = document.createElement("a");
       link.download = `ots-sheet${teamName ? `-${teamName.replace(/\s+/g, "-").toLowerCase()}` : ""}.png`;
@@ -393,10 +395,12 @@ export function OTSSheetModal({
           <div ref={sheetRef} className="p-4 sm:p-5 bg-background">
             <div className="flex items-start justify-between gap-3 sm:gap-4 mb-4">
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-extrabold text-text-tertiary uppercase tracking-widest mb-0.5">Open Team Sheet</p>
-                {(teamName || tournamentName) && (
-                  <p className="text-sm font-bold text-text-primary break-words">{teamName || tournamentName}</p>
-                )}
+                <div data-image-title className="hidden">
+                  <p className="text-[10px] font-extrabold text-text-tertiary uppercase tracking-widest mb-0.5">Open Team Sheet</p>
+                  {(teamName || tournamentName) && (
+                    <p className="text-sm font-bold text-text-primary break-words">{teamName || tournamentName}</p>
+                  )}
+                </div>
                 <p className="text-[11px] text-text-tertiary mt-0.5">Species · Item · Ability · Tera · Moves</p>
               </div>
               {qrDataUrl && shareUrl && (

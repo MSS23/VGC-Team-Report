@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import { useHomePage } from "@/hooks/useHomePage";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
+import { isPasteLengthError } from "@/lib/sharing/paste-limit";
 import { PasteInput } from "@/components/input/PasteInput";
 // Report-view components never render on the initial paste screen — lazy-load
 // them so first paint doesn't pay for the full report bundle.
@@ -36,7 +37,7 @@ import {
   ForkAttributionBanner,
   HiddenSlideBanner,
   TourOfferPrompt,
-  PokepasteErrorToast,
+  ErrorToast,
 } from "@/components/home/ReportNotices";
 import { GuestShareDialog } from "@/components/home/GuestShareDialog";
 import { useConsentDecided } from "@/hooks/useConsentDecided";
@@ -120,7 +121,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
     setAllowComments,
     autoSaveStatus,
     draftSaveStatus,
-    draftSaveError,
+    draftSaveError, clearDraftSaveError,
     saveDraft,
     collaboratorNames,
     collaborators,
@@ -222,6 +223,8 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const [showShareModal, setShowShareModal] = useState(false);
+  // A too long paste fails every autosave, so say so. The top bar shows other draft errors.
+  const saveError = publishError ?? (isPasteLengthError(draftSaveError) ? draftSaveError : null);
   const [showGuestShare, setShowGuestShare] = useState(false);
   const consentDecided = useConsentDecided();
   const [showOTSSheet, setShowOTSSheet] = useState(false);
@@ -760,6 +763,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   // Fork: server-side copy linked back to the original via forked_from_id
   const [forkStatus, setForkStatus] = useState<"idle" | "forking" | "error">("idle");
+  const [forkError, setForkError] = useState<string | null>(null);
   const handleForkReport = useCallback(async () => {
     if (!activeShareId || forkStatus === "forking") return;
     if (!isSignedIn) {
@@ -769,10 +773,12 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
       return;
     }
     setForkStatus("forking");
+    setForkError(null);
     posthog?.capture("report_fork_clicked", { source_id: activeShareId });
     try {
       const result = await forkReport(activeShareId);
-      if (!result) {
+      if (!result || "error" in result) {
+        setForkError(result?.error ?? null);
         setForkStatus("error");
         setTimeout(() => setForkStatus("idle"), 3000);
         return;
@@ -1351,7 +1357,14 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
     {/* PokéPaste creation error toast */}
     {pokepasteError && (
-      <PokepasteErrorToast message={pokepasteError} onDismiss={() => setPokepasteError(null)} />
+      <ErrorToast message={`PokéPaste error: ${pokepasteError}`} onDismiss={() => setPokepasteError(null)} />
+    )}
+
+    {forkError && <ErrorToast aboveDuplicateBar message={forkError} onDismiss={() => setForkError(null)} />}
+
+    {/* The share dialog shows this itself, but it opens only after a share worked */}
+    {saveError && !showShareModal && (
+      <ErrorToast message={saveError} onDismiss={() => { clearPublishError(); clearDraftSaveError(); }} />
     )}
 
     {/* Portal print container to body so CSS selector body > *:not(#print-container) works */}

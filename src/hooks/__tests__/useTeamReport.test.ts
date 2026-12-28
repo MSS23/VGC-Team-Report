@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "./render-hook";
 import { useTeamReport, readRestorableDraft } from "@/hooks/useTeamReport";
+import { SAMPLE_PASTE } from "@/data/champions-sample-teams";
 
 const PASTE = "Pikachu @ Light Ball\nAbility: Static\n- Protect";
 
@@ -48,6 +49,34 @@ describe("useTeamReport paste persistence", () => {
     expect(localStorage.getItem("vgc-team-paste-published-v2")).toBe(PASTE);
     // The paste itself stays — editing after publish re-marks it "user".
     expect(localStorage.getItem("vgc-team-paste-v2")).toBe(PASTE);
+  });
+
+  // The parser decides what a sample is, and it loads later. Until then nothing may be saved.
+  it("never stores a sample over the user's draft, and stores an edited sample", async () => {
+    const hook = renderHook(() => {
+      const [isSample, setIsSample] = useState(false);
+      const report = useTeamReport(!isSample);
+      return {
+        analyze: (paste: string) => { setIsSample(true); report.setPaste(paste); report.parseTeam(paste, setIsSample); },
+        isSample, analysis: report.analysis,
+      };
+    });
+    const stored = () => localStorage.getItem("vgc-team-paste-v2");
+    await act(async () => hook.current.analyze(PASTE));
+    await vi.waitFor(() => expect(stored()).toBe(PASTE));
+
+    const writes = vi.spyOn(Storage.prototype, "setItem");
+    await act(async () => hook.current.analyze(SAMPLE_PASTE.replace("252 HP", "252HP")));
+    await vi.waitFor(() => expect(hook.current.analysis?.pokemon).toHaveLength(6));
+    expect(hook.current.isSample).toBe(true);
+    expect(writes).not.toHaveBeenCalled();
+    writes.mockRestore();
+    expect(stored()).toBe(PASTE);
+
+    const edited = SAMPLE_PASTE.replace("- Protect", "- Detect");
+    await act(async () => hook.current.analyze(edited));
+    await vi.waitFor(() => expect(stored()).toBe(edited));
+    expect(hook.current.isSample).toBe(false);
   });
 
   it("markPastePublished is a no-op when nothing is stored", () => {

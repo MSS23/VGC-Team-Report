@@ -1,6 +1,6 @@
 // Custom commands for VGC Team Report testing
 
-// Verbatim copy of SAMPLE_PASTE in src/components/input/PasteInput.tsx. The app
+// Verbatim copy of SAMPLE_PASTE in src/data/champions-sample-teams.ts. The app
 // flags a report as the sample team (Share disabled, nothing persisted) only when
 // the analyzed paste equals that constant, so keep the two identical.
 const SAMPLE_PASTE = `Kangaskhan-Mega @ Kangaskhanite

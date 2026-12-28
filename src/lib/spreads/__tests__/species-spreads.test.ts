@@ -7,12 +7,14 @@ import {
   EXAMPLES_PER_SPREAD,
   formatSpread,
   isKnownSpeciesSlug,
+  rankSpeciesUsage,
   speciesDisplayName,
   speciesSlug,
   SPREAD_CANDIDATE_LIMIT,
   TOP_SPREAD_COUNT,
   type SpreadShareRow,
 } from "@/lib/spreads/species-spreads";
+import { MAX_PASTE_LENGTH } from "@/lib/sharing/paste-limit";
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -545,4 +547,37 @@ describe("getSpeciesUsage — usage hub data", () => {
     vi.doUnmock("@/lib/db");
     vi.resetModules();
   });
+});
+
+/** Regression (critic pass 3): one hostile public report could stall the page for a minute. */
+describe("pastes over the size cap", () => {
+  const padded = (size: number) => {
+    const paste = incineroarPaste("252 HP / 4 Atk / 252 Def");
+    return paste + "\n" + " ".repeat(size - paste.length - 2) + "\n";
+  };
+
+  it("reads a paste at the cap and leaves out a longer one", () => {
+    expect(padded(MAX_PASTE_LENGTH)).toHaveLength(MAX_PASTE_LENGTH);
+    expect(aggregateSpeciesSpreads("incineroar", [row("at", padded(MAX_PASTE_LENGTH))]).totalReports).toBe(1);
+    const result = aggregateSpeciesSpreads("incineroar", [row("over", padded(MAX_PASTE_LENGTH + 1)), ...EV_ROWS]);
+    expect(result.totalReports).toBe(EV_ROWS.length);
+    expect(rankSpeciesUsage([padded(MAX_PASTE_LENGTH + 1)], 1)).toEqual([]);
+    expect(rankSpeciesUsage([padded(MAX_PASTE_LENGTH)], 1)).toMatchObject([{ slug: "incineroar", count: 1 }]);
+  });
+
+  it.each([
+    ["open brackets", (n: number) => "x" + "( ".repeat(n / 2)],
+    ["a long gap", (n: number) => "a" + " ".repeat(n) + "b"],
+  ])("stays fast with a page full of hostile reports: %s", (_name, shape) => {
+    const good = incineroarPaste("252 HP / 4 Atk / 252 Def");
+    // Below the cap each one is parsed in full. Above it none is.
+    for (const size of [MAX_PASTE_LENGTH - good.length - 10, 64_000, 250_000, 512_000]) {
+      const paste = `${good}\n\n${shape(size)}`;
+      const rows = Array.from({ length: size < MAX_PASTE_LENGTH ? 20 : SPREAD_CANDIDATE_LIMIT }, (_, i) => row(`h${i}`, paste));
+      const start = performance.now();
+      const { totalReports } = aggregateSpeciesSpreads("incineroar", rows);
+      expect(performance.now() - start).toBeLessThan(5_000);
+      expect(totalReports).toBe(size < MAX_PASTE_LENGTH ? 20 : 0);
+    }
+  }, 30_000);
 });

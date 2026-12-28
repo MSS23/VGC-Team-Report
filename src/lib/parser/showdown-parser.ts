@@ -1,7 +1,7 @@
 import type { ParsedPokemon, ParsedTeam, PokemonType, StatSpread, TeraType } from "@/lib/types/pokemon";
 import { isSpFormSpread } from "@/lib/analysis/stat-calculator";
 import { isChampionsFormat } from "@/lib/data/tags";
-import { namesPokemon, pasteBlocks, pasteLines, spreadField, splitItem } from "@/lib/parser/paste-lines";
+import { isTitleLine, namesPokemon, pasteBlocks, pasteLines, spreadField, splitItem } from "@/lib/parser/paste-lines";
 
 const POKEMON_TYPES: PokemonType[] = [
   "Normal", "Fire", "Water", "Electric", "Grass", "Ice",
@@ -37,6 +37,21 @@ function parseStatLine(line: string): Partial<StatSpread> {
     }
   }
   return stats;
+}
+
+/**
+ * Split `Nickname (Species)`. The species is all text from the first ` (` after
+ * the last earlier `)`. A regex for this takes quadratic time on a long run of
+ * spaces or open brackets, and the server parses pastes that strangers saved.
+ */
+function splitNickname(name: string): { nickname: string; species: string } | null {
+  const text = name.trimEnd();
+  const end = text.length - 1;
+  if (text[end] !== ")") return null;
+  for (let at = text.indexOf("(", text.lastIndexOf(")", end - 1) + 1); at >= 0 && at < end - 1; at = text.indexOf("(", at + 1)) {
+    if (at >= 2 && /\s/.test(text[at - 1])) return { nickname: text.slice(0, at).trim(), species: text.slice(at + 1, end).trim() };
+  }
+  return null;
 }
 
 type StatForm = NonNullable<ParsedPokemon["statForm"]>;
@@ -90,13 +105,9 @@ function parsePokemonBlock(
   }
 
   // Check for species in parentheses: Nickname (Species)
-  const speciesMatch = namePart.match(/^(.+?)\s+\(([^)]+)\)\s*$/);
-  if (speciesMatch) {
-    nickname = speciesMatch[1].trim();
-    species = speciesMatch[2].trim();
-  } else {
-    species = namePart.trim();
-  }
+  const nicknamed = splitNickname(namePart);
+  nickname = nicknamed?.nickname ?? null;
+  species = nicknamed?.species ?? namePart.trim();
 
   // Parse remaining lines
   let explicitSp = false;
@@ -199,16 +210,10 @@ export function parseShowdownPaste(
       : "ev";
 
   const allWarnings: string[] = [];
-  let teamName: string | undefined;
-
-  const normalized = pasteLines(paste).join("\n");
 
   // Check for team name header: === [format] Team Name === or === Team Name ===
-  const headerMatch = normalized.match(/^===\s*(?:\[[^\]]*\]\s*)?(.+?)\s*===\s*$/m);
-  if (headerMatch) {
-    const name = headerMatch[1].trim();
-    if (name) teamName = name;
-  }
+  const title = pasteLines(paste).find((line) => isTitleLine(line) && line.length > "======".length);
+  const teamName = title?.slice(3, -3).replace(/^\s*\[[^\]]*\](?=.)/, "").trim() || undefined;
 
   const blocks = pasteBlocks(paste);
 

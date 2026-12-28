@@ -17,6 +17,19 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.41",
+    title: "Mega Kangaskhan Teams Save Again",
+    emoji: "\u{1F4BE}",
+    items: [
+      { type: "fixed", text: "A team that starts with Mega Kangaskhan was refused as a sample team. You can now save and share it, and also a sample team that you changed." },
+      { type: "improved", text: "When a share, a fork or a restore of an older version does not work, the app now tells you why. Before, the button only said \"Failed\"." },
+      { type: "improved", text: "A team paste can be up to 16,000 characters long, also the paste of an opponent, and also when you fork a report or restore an older version. A full team takes about 1,500." },
+      { type: "fixed", text: "On a shared report on a phone, a heading that the page scrolls to no longer stops under the top bar." },
+      { type: "fixed", text: "The Open Team Sheet no longer shows its title twice. The downloaded image keeps its title." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.40",
     title: "Tournament Sheets That Match Their Label",
     emoji: "\u{1F4CB}",

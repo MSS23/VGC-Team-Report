@@ -1,4 +1,5 @@
 import { verifyBearer } from "@/lib/auth/verify-bearer";
+import { reportJson } from "@/lib/api/report-json";
 import { weightedSearchVector } from "@/lib/api/search-vector";
 import { getDb } from "@/lib/db";
 import { normalizeReportData } from "@/lib/utils/normalize-report";
@@ -53,7 +54,9 @@ export async function POST(request: Request) {
         try {
           const data = row.data as Record<string, unknown>;
           const normalized = normalizeReportData(data);
-          const changed = JSON.stringify(data) !== JSON.stringify(normalized);
+          // An older report over the paste limit keeps its data as it is; reads normalize it.
+          const stored = reportJson(normalized);
+          const json = "json" in stored && stored.json !== JSON.stringify(data) ? stored.json : null;
 
           // Check if search_vector needs backfill
           const needsSearchVector = row.is_public && !row.search_vector;
@@ -64,18 +67,18 @@ export async function POST(request: Request) {
             summary: (normalized.teamSummary as string) ?? "",
           };
 
-          if (changed && needsSearchVector) {
+          if (json && needsSearchVector) {
             await sql`
               UPDATE shares
-              SET data = ${JSON.stringify(normalized)}::jsonb,
+              SET data = ${json}::jsonb,
                   search_vector = ${weightedSearchVector(sql, searchFields)}
               WHERE id = ${row.id}
             `;
             stats.migrated++;
             stats.searchVectorBackfilled++;
-          } else if (changed) {
+          } else if (json) {
             await sql`
-              UPDATE shares SET data = ${JSON.stringify(normalized)}::jsonb WHERE id = ${row.id}
+              UPDATE shares SET data = ${json}::jsonb WHERE id = ${row.id}
             `;
             stats.migrated++;
           } else if (needsSearchVector) {

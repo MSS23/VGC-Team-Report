@@ -39,6 +39,7 @@ import { POKEMON_DATA } from "@/lib/data/pokemon";
 import { isChampionsFormat } from "@/lib/data/tags";
 import { getDb } from "@/lib/db";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
+import { isPasteTooLong } from "@/lib/sharing/paste-limit";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import type { StatName, StatSpread } from "@/lib/types/pokemon";
 import { extractSpecies } from "@/lib/utils/extract-species";
@@ -217,6 +218,8 @@ export function aggregateSpeciesSpreads(
   let totalReports = 0;
 
   for (const row of rows) {
+    // Saved before the cap. One page reads up to 400 pastes, so skip it before any parsing.
+    if (isPasteTooLong(row.data?.paste)) continue;
     const { data, redactedFields } = applyPrivateFieldRedaction(row.data ?? {});
     // A hidden spread is unknown, not "No investment", so it joins no group.
     if (redactedFields.includes("evs")) continue;
@@ -385,7 +388,7 @@ export function rankSpeciesUsage(
 ): SpeciesUsage[] {
   const counts = new Map<string, number>();
   for (const paste of pastes) {
-    if (typeof paste !== "string") continue;
+    if (typeof paste !== "string" || isPasteTooLong(paste)) continue;
     // De-dup within a team: a doubles team cannot field the same species
     // twice, and species clause aside, counting it twice would skew usage.
     const slugs = new Set(extractSpecies(paste).map(speciesSlug));

@@ -1,5 +1,13 @@
 import { pokemonBlocks, splitItem } from "@/lib/parser/paste-lines";
 
+/** The species in the name part of a header: `Ace (Raichu) (F)` is Raichu. */
+export function speciesOfName(name: string): string {
+  const text = name.replace(/(?<!\s)\s*\([MF]\)\s*$/, "");
+  // The last bracket with text in it. A regex tries every bracket up to the end of the line.
+  const open = text.length > 2 && text.endsWith(")") ? text.lastIndexOf("(", text.length - 3) : -1;
+  return open < 0 ? text : text.slice(open + 1, -1).trim();
+}
+
 /**
  * Extract species names from a Showdown paste string.
  *
@@ -9,13 +17,7 @@ import { pokemonBlocks, splitItem } from "@/lib/parser/paste-lines";
  * draft, so a title directly above the first Pokemon must not hide it.
  */
 export function extractSpecies(paste: string): string[] {
-  const species: string[] = [];
-  for (const [firstLine] of pokemonBlocks(paste)) {
-    const namePart = splitItem(firstLine).name.replace(/\s*\([MF]\)\s*$/, "");
-    const nicknameMatch = namePart.match(/^.*\((.+)\)$/);
-    species.push(nicknameMatch ? nicknameMatch[1].trim() : namePart);
-  }
-  return species.slice(0, 6);
+  return pokemonBlocks(paste).slice(0, 6).map(([firstLine]) => speciesOfName(splitItem(firstLine).name));
 }
 
 /**

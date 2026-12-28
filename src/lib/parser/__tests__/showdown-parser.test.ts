@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import { extractSpecies } from "@/lib/utils/extract-species";
+import { replacePokemonSpecies } from "@/lib/utils/paste-edit";
 
 const GARCHOMP_BLOCK = `Garchomp @ Life Orb
 Ability: Rough Skin
@@ -478,4 +479,61 @@ describe("a new Pokemon below a field with no value (review 7)", () => {
     const { pokemon } = parseShowdownPaste("Pikachu\nItem:\n\nRachu (F)\n- Protect");
     expect(pokemon.map((mon) => [mon.species, mon.moves])).toEqual([["Pikachu", []], ["Rachu", ["Protect"]]]);
   });
+});
+
+describe("Nickname (Species) headers", () => {
+  it.each([
+    ["Raichu", null, "Raichu", null],
+    ["Ace (Raichu)", "Ace", "Raichu", null],
+    ["Ace (Raichu) (F)", "Ace", "Raichu", "F"],
+    ["Raichu (M)", null, "Raichu", "M"],
+    ["Mr. X  (Urshifu-Rapid-Strike)  ", "Mr. X", "Urshifu-Rapid-Strike", null],
+    ["A (B) C (Raichu)", "A (B) C", "Raichu", null],
+    ["Ace\t( Raichu )", "Ace", "Raichu", null],
+    // Not a nickname: no space before the bracket, no text in it, or nothing before it.
+    ["Ace(Raichu)", null, "Ace(Raichu)", null],
+    ["Ace ()", null, "Ace ()", null],
+    ["(Raichu)", null, "(Raichu)", null],
+    // The species runs from the first open bracket after the last closed one.
+    ["A (B (Raichu)", "A", "B (Raichu", null],
+  ])("reads %j", (name, nickname, species, gender) => {
+    const [mon] = parseShowdownPaste(`${name} @ Life Orb\n- Protect`).pokemon;
+    expect(mon).toMatchObject({ nickname, species, gender, item: "Life Orb" });
+  });
+});
+
+describe("team titles", () => {
+  it.each([
+    ["=== Rain ===", "Rain"],
+    ["=== [gen9vgc2026] Rain ===", "Rain"],
+    ["=== [gen9vgc2026] Folder/Rain ===  ", "Folder/Rain"],
+    ["===Rain===", "Rain"],
+    ["=== ===", undefined],
+  ])("reads %j", (title, name) => {
+    expect(parseShowdownPaste(`${title}\n\nRaichu\n- Protect`).teamName).toBe(name);
+  });
+});
+
+/**
+ * Regression (critic pass 3): the header regex took 20 to 59 seconds on these at
+ * 250K. The share API accepted bodies up to 512,000 bytes.
+ */
+describe("time on hostile headers up to the body cap", () => {
+  const SHAPES: Record<string, (size: number) => string> = {
+    "open brackets": (n) => "x" + "( ".repeat(n / 2),
+    "a long gap": (n) => "a" + " ".repeat(n) + "b",
+    "a long gap in a title": (n) => "===" + " ".repeat(n) + "x",
+    "a long gap before a gender": (n) => "Ace" + " ".repeat(n) + "(F) x",
+  };
+  it.each(Object.keys(SHAPES))("stays fast at 64K, 250K and 512K: %s", (name) => {
+    for (const size of [64_000, 250_000, 512_000]) {
+      const paste = SHAPES[name](size);
+      const start = performance.now();
+      parseShowdownPaste(paste);
+      extractSpecies(paste);
+      replacePokemonSpecies(paste, 0, "Mew");
+      // About 0.5 s at 512K. Quadratic time is over a minute.
+      expect(performance.now() - start).toBeLessThan(5_000);
+    }
+  }, 30_000);
 });

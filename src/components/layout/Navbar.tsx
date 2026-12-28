@@ -721,7 +721,7 @@ export function Navbar(props: NavbarProps) {
                       <span className="flex-1 text-left">
                         {draftSaveLabel}
                         <span className="block text-[10px] font-medium text-text-tertiary mt-0.5">
-                          {draftSaveStatus === "error" ? draftSaveError : "Available in Dashboard → Drafts"}
+                          {draftSaveStatus === "error" ? draftSaveError ?? "Try again." : "Available in Dashboard → Drafts"}
                         </span>
                       </span>
                     </button>

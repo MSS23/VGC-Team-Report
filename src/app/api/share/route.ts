@@ -11,6 +11,8 @@ import { generateAlphanumericId, generateEditToken } from "@/lib/api/ids";
 import { clerkDisplayName } from "@/lib/api/display-name";
 import { weightedSearchVector } from "@/lib/api/search-vector";
 import { readJsonBody } from "@/lib/api/json-body";
+import { reportJson } from "@/lib/api/report-json";
+import { isSamplePaste } from "@/lib/parser/sample-paste";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
@@ -141,6 +143,8 @@ export async function POST(request: Request) {
       );
     }
     const { state, existingId, editToken, draftId, isPublic, isUnlisted, isPublish, expectedVersion } = parsed.data;
+    const stored = reportJson(state);
+    if ("error" in stored) return stored.error;
 
     // Require authentication for ALL writes — both create and update. An edit
     // token in localStorage alone must never grant mutation rights to an
@@ -160,7 +164,7 @@ export async function POST(request: Request) {
     }
 
     // Never save sample teams
-    if (state.paste.trimStart().startsWith("Kangaskhan-Mega @ Kangaskhanite\nAbility: Parental Bond")) {
+    if (isSamplePaste(state.paste)) {
       return NextResponse.json({ error: "Sample teams cannot be saved" }, { status: 400 });
     }
 
@@ -252,7 +256,10 @@ export async function POST(request: Request) {
           }
         }
 
-        if (shouldSnapshot) {
+        // An older report over the paste limit gets no snapshot: it could not be
+        // restored, and refusing the save would stop its owner from shortening it.
+        const snapshot = reportJson(oldData);
+        if (shouldSnapshot && "json" in snapshot) {
           let snapshotInserted = false;
           try {
             const { userId } = await auth();
@@ -264,7 +271,7 @@ export async function POST(request: Request) {
             try {
               await sql`
                 INSERT INTO share_versions (share_id, version, data, editor_id, editor_name)
-                VALUES (${existingId}, ${oldVersion}, ${JSON.stringify(oldData)}::jsonb, ${userId ?? null}, ${editorName})
+                VALUES (${existingId}, ${oldVersion}, ${snapshot.json}::jsonb, ${userId ?? null}, ${editorName})
                 ON CONFLICT (share_id, version) DO NOTHING
               `;
               snapshotInserted = true;
@@ -276,7 +283,7 @@ export async function POST(request: Request) {
             try {
               await sql`
                 INSERT INTO share_versions (share_id, version, data)
-                VALUES (${existingId}, ${oldVersion}, ${JSON.stringify(oldData)}::jsonb)
+                VALUES (${existingId}, ${oldVersion}, ${snapshot.json}::jsonb)
                 ON CONFLICT (share_id, version) DO NOTHING
               `;
               snapshotInserted = true;
@@ -361,7 +368,7 @@ export async function POST(request: Request) {
         effectiveIsPublic !== currentIsPublic || effectiveIsUnlisted !== currentIsUnlisted;
       const rows = await sql`
         UPDATE shares
-        SET data = ${JSON.stringify(state)}::jsonb, updated_at = NOW(),
+        SET data = ${stored.json}::jsonb, updated_at = NOW(),
             version = COALESCE(version, 1) + ${reportFingerprint(oldState) !== reportFingerprint(state) || visibilityChanged ? 1 : 0},
             is_public = ${effectiveIsPublic},
             is_unlisted = ${effectiveIsUnlisted},
@@ -476,7 +483,7 @@ export async function POST(request: Request) {
       const effectiveIsUnlistedDup = isUnlisted ?? !!dup.is_unlisted;
       await sql`
         UPDATE shares
-        SET data = ${JSON.stringify(state)}::jsonb, updated_at = NOW(),
+        SET data = ${stored.json}::jsonb, updated_at = NOW(),
             version = COALESCE(version, 1) + 1,
             is_public = ${effectiveIsPublic},
             is_unlisted = ${effectiveIsUnlistedDup},
@@ -523,7 +530,7 @@ export async function POST(request: Request) {
     await sql`
       INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, search_vector)
       VALUES (
-        ${id}, ${newEditToken}, ${JSON.stringify(state)}::jsonb, 1, ${isPublic ?? false}, ${isUnlisted ?? false}, ${ownerId},
+        ${id}, ${newEditToken}, ${stored.json}::jsonb, 1, ${isPublic ?? false}, ${isUnlisted ?? false}, ${ownerId},
         ${weightedSearchVector(sql, searchFields)}
       )
     `;

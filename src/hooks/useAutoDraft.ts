@@ -22,6 +22,7 @@ interface AutoDraftOptions {
   isSampleTeam: boolean;
   isSharedView: boolean;
   buildShareState: () => ShareableState;
+  onSaved?: () => void;
 }
 
 function readStoredDraftId(): string | null {
@@ -33,7 +34,7 @@ function readStoredDraftId(): string | null {
  * "save for later" action. A resumed draft can explicitly replace the local
  * draft ID so edits always update the report the user actually opened.
  */
-export function useAutoDraft({ isSignedIn, analysis, isSampleTeam, isSharedView, buildShareState }: AutoDraftOptions) {
+export function useAutoDraft({ isSignedIn, analysis, isSampleTeam, isSharedView, buildShareState, onSaved }: AutoDraftOptions) {
   const [draftId, setDraftIdState] = useState<string | null>(readStoredDraftId);
   const [status, setStatus] = useState<DraftSaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +97,7 @@ export function useAutoDraft({ isSignedIn, analysis, isSampleTeam, isSharedView,
 
         setActiveDraft(data.id);
         setStatus("saved");
+        onSaved?.();
         statusTimerRef.current = setTimeout(() => setStatus("idle"), SAVED_STATUS_MS);
         return { ok: true, id: data.id };
       } catch (saveError) {
@@ -110,7 +112,7 @@ export function useAutoDraft({ isSignedIn, analysis, isSampleTeam, isSharedView,
     const result = await request;
     if (inFlightRef.current === request) inFlightRef.current = null;
     return result;
-  }, [analysis, buildShareState, isSampleTeam, isSharedView, isSignedIn, setActiveDraft]);
+  }, [analysis, buildShareState, isSampleTeam, isSharedView, isSignedIn, setActiveDraft, onSaved]);
 
   useEffect(() => {
     if (!isSignedIn || !analysis || isSampleTeam || isSharedView) return;
@@ -153,6 +155,7 @@ export function useAutoDraft({ isSignedIn, analysis, isSampleTeam, isSharedView,
     draftId,
     status,
     error,
+    clearError: () => setError(null),
     saveDraft,
     setActiveDraft,
     clearDraft,

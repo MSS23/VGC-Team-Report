@@ -37,6 +37,7 @@ export function VersionHistoryPanel({
   const [currentVersion, setCurrentVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [reverting, setReverting] = useState<number | null>(null);
+  const [revertError, setRevertError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const fetchVersions = useCallback(async () => {
@@ -89,6 +90,7 @@ export function VersionHistoryPanel({
   const handleRevert = async (version: number) => {
     if (reverting) return;
     setReverting(version);
+    setRevertError(null);
     try {
       const res = await fetch(`/api/share/${shareId}/versions`, {
         method: "POST",
@@ -98,9 +100,11 @@ export function VersionHistoryPanel({
       if (res.ok) {
         // Navigate to the share URL so reverted data loads correctly
         window.location.href = `/s/${shareId}`;
+        return;
       }
+      setRevertError((await res.json()).error);
     } catch {
-      // ignore
+      setRevertError("Could not restore this version. Please try again.");
     } finally {
       setReverting(null);
     }
@@ -189,6 +193,10 @@ export function VersionHistoryPanel({
             </svg>
           </button>
         </div>
+
+        {revertError && (
+          <p role="alert" className="px-5 py-2.5 bg-danger text-white text-sm font-bold">{revertError}</p>
+        )}
 
         {/* Compare mode hint */}
         {onCompare && !isComparing && !loading && versions.length > 0 && (

@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import { extractSpecies } from "@/lib/utils/extract-species";
 import { generateAlphanumericId, generateEditToken, ShareIdSchema } from "@/lib/api/ids";
 import { readJsonBody } from "@/lib/api/json-body";
+import { reportJson } from "@/lib/api/report-json";
 import { apiGuard } from "@/lib/security/api-guard";
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
@@ -10,6 +11,7 @@ import { z } from "zod";
 // static zod import. `url-codec.ts` no longer re-exports the schemas (VGC-256)
 // because it sits in the homepage client graph.
 import { ShareableStateSchema } from "@/lib/sharing/url-codec.schemas";
+import { isSamplePaste } from "@/lib/parser/sample-paste";
 
 const DraftBodySchema = z.object({
   // Reuse the canonical report schema so drafts cannot silently lose newly
@@ -101,9 +103,11 @@ export async function POST(request: NextRequest) {
     }
 
     const { state, draftId } = parsed.data;
+    const stored = reportJson(state);
+    if ("error" in stored) return stored.error;
 
-    // Never save sample teams — reject any paste that starts with the sample identifier
-    if (state.paste.trimStart().startsWith("Kangaskhan-Mega @ Kangaskhanite\nAbility: Parental Bond")) {
+    // Never save sample teams
+    if (isSamplePaste(state.paste)) {
       return NextResponse.json({ error: "Sample teams cannot be saved as drafts" }, { status: 400 });
     }
 
@@ -113,7 +117,7 @@ export async function POST(request: NextRequest) {
     if (draftId) {
       const rows = await sql`
         UPDATE shares
-        SET data = ${JSON.stringify(state)}::jsonb, updated_at = NOW()
+        SET data = ${stored.json}::jsonb, updated_at = NOW()
         WHERE id = ${draftId} AND owner_id = ${userId} AND is_draft = TRUE AND deleted_at IS NULL
         RETURNING id
       `;
@@ -129,7 +133,7 @@ export async function POST(request: NextRequest) {
 
     await sql`
       INSERT INTO shares (id, edit_token, data, version, is_public, is_draft, owner_id)
-      VALUES (${id}, ${editToken}, ${JSON.stringify(state)}::jsonb, 1, FALSE, TRUE, ${userId})
+      VALUES (${id}, ${editToken}, ${stored.json}::jsonb, 1, FALSE, TRUE, ${userId})
     `;
 
     return NextResponse.json({ id, updated: false });

@@ -76,9 +76,9 @@ export function replaceSpeciesInBlock(block: string, newSpecies: string): string
   const itemSuffix = item ? ` @ ${item}` : "";
 
   // Strip and remember the trailing gender marker
-  const genderMatch = namePart.match(/\s*(\([MF]\))\s*$/);
+  const genderMatch = namePart.match(/(?<!\s)\s*(\([MF]\))\s*$/);
   const genderSuffix = genderMatch ? ` ${genderMatch[1]}` : "";
-  const stripped = namePart.replace(/\s*\([MF]\)\s*$/, "").trim();
+  const stripped = namePart.replace(/(?<!\s)\s*\([MF]\)\s*$/, "").trim();
 
   // If the stripped form is "Nickname (Species)", swap inside the parens.
   // Otherwise the whole stripped form IS the species.

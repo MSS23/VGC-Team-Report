@@ -1,3 +1,4 @@
+import { isSamplePaste } from "@/lib/parser/sample-paste";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import { lookupPokemon } from "@/lib/data/pokemon";
 import { calculateAllChampionsStats, calculateAllStats } from "@/lib/analysis/stat-calculator";
@@ -13,7 +14,7 @@ import type { AnalyzedPokemon, TeamAnalysis } from "@/lib/types/analysis";
  * would put the data back into every visitor's first paint. Import it with
  * `await import("@/lib/analysis/analyze-team")` from event handlers/effects.
  */
-export { parseShowdownPaste };
+export { isSamplePaste, parseShowdownPaste };
 
 export function analyzeTeam(parsedTeam: ParsedTeam): TeamAnalysis {
   const analyzedPokemon: AnalyzedPokemon[] = parsedTeam.pokemon.map((parsed) => {

@@ -256,18 +256,18 @@ export function TourOfferPrompt({ onStart, onDismiss }: { onStart: () => void; o
   );
 }
 
-/** PokéPaste creation error toast. */
-export function PokepasteErrorToast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+/** An action failed, and the dialog that would show why is not open. */
+export function ErrorToast({ message, onDismiss, aboveDuplicateBar }: { message: string; onDismiss: () => void; aboveDuplicateBar?: boolean }) {
   return (
     <div
       role="alert"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[110] px-4 py-3 rounded-xl bg-danger text-white text-sm font-bold shadow-2xl animate-fade-in max-w-sm"
+      className={`fixed ${aboveDuplicateBar ? "bottom-[calc(9rem+env(safe-area-inset-bottom,0px))]" : "bottom-20"} left-1/2 -translate-x-1/2 z-[110] w-max max-w-[min(24rem,calc(100vw-2rem))] pl-4 pr-2 py-2 flex items-center gap-2 rounded-xl bg-danger text-white text-sm font-bold shadow-2xl animate-fade-in`}
     >
-      PokéPaste error: {message}
+      <span>{message}</span>
       <button
         type="button"
         onClick={onDismiss}
-        className="ml-3 underline decoration-white/70 decoration-2 underline-offset-2 hover:decoration-white"
+        className="flex-shrink-0 min-h-11 px-2 underline decoration-white/70 decoration-2 underline-offset-2 hover:decoration-white"
       >
         Dismiss
       </button>

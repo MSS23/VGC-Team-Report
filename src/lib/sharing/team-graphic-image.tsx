@@ -3,6 +3,7 @@ import { pokemonBlocks, splitItem } from "@/lib/parser/paste-lines";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
+import { speciesOfName } from "@/lib/utils/extract-species";
 
 interface OGPokemon {
   species: string;
@@ -17,9 +18,7 @@ function parseTeamForGraphic(paste: string): OGPokemon[] {
 
   for (const lines of pokemonBlocks(paste)) {
     const { name, item } = splitItem(lines[0]);
-    const namePart = name.replace(/\s*\([MF]\)\s*$/, "");
-    const nicknameMatch = namePart.match(/^.*\((.+)\)$/);
-    const species = nicknameMatch ? nicknameMatch[1].trim() : namePart;
+    const species = speciesOfName(name);
 
     let ability: string | null = null;
     let teraType: string | null = null;

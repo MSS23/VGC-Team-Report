@@ -21,7 +21,6 @@ import { useCollaborativeSync } from "@/hooks/useCollaborativeSync";
 import { useSlideSystem } from "@/hooks/useSlideSystem";
 import { useAutoDraft } from "@/hooks/useAutoDraft";
 import { useAuth } from "@clerk/nextjs";
-import { SAMPLE_PASTE } from "@/components/input/PasteInput";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { useTranslation } from "@/lib/i18n";
 import { getTemplate } from "@/lib/templates";
@@ -305,6 +304,7 @@ export function useHomePage() {
     draftId,
     status: draftSaveStatus,
     error: draftSaveError,
+    clearError: clearDraftSaveError,
     saveDraft,
     setActiveDraft,
     clearDraft,
@@ -314,6 +314,7 @@ export function useHomePage() {
     isSampleTeam,
     isSharedView: share.isSharedView || !!share.sessionShareId,
     buildShareState,
+    onSaved: share.clearLengthError,
   });
   activeDraftIdRef.current = draftId;
 
@@ -694,7 +695,7 @@ export function useHomePage() {
     regulationDetected.current = true;
     setIsSampleTeam(false);
     setPaste(state.paste);
-    parseTeam(state.paste);
+    parseTeam(state.paste, () => setIsSampleTeam(false)); // again, in case a sample was still loading
   }, [setActiveDraft, setPaste, parseTeam]);
 
   useEffect(() => {
@@ -738,11 +739,11 @@ export function useHomePage() {
     if (draftId && (!analysis || isDifferentTeam(analysis.pokemon.map((p) => p.parsed.species), teamPaste))) {
       clearDraft();
     }
-    setIsSampleTeam(teamPaste.trim() === SAMPLE_PASTE.trim());
+    setIsSampleTeam(true); // save nothing until the parser says what this paste is
     templateApplied.current = false; // reset so template applies on next parse
     archetypeDetected.current = false;
     regulationDetected.current = false;
-    parseTeam(teamPaste);
+    parseTeam(teamPaste, setIsSampleTeam);
     // Track team creation
     const hasMega = teamPaste.includes("-Mega") || teamPaste.includes("-Primal");
     posthog?.capture("team_created", { has_mega: hasMega, pokemon_count: extractSpecies(teamPaste).length });
@@ -802,7 +803,7 @@ export function useHomePage() {
     autoSaveStatus: share.autoSaveStatus,
     draftId,
     draftSaveStatus,
-    draftSaveError,
+    draftSaveError, clearDraftSaveError,
     saveDraft,
     collaboratorNames: share.fetchedCollaborators,
     forkedFrom: share.forkedFrom,

@@ -11,13 +11,14 @@ const reportState = {
 };
 const analysis = { pokemon: [{ parsed: { species: "Pikachu" } }] };
 
-function mount() {
+function mount(onSaved?: () => void) {
   return renderHook(() => useAutoDraft({
     isSignedIn: true,
     analysis: analysis as never,
     isSampleTeam: false,
     isSharedView: false,
     buildShareState: () => reportState,
+    onSaved,
   }));
 }
 
@@ -54,6 +55,19 @@ describe("useAutoDraft", () => {
     expect(hook.current.draftId).toBe("draft-new");
     expect(hook.current.status).toBe("saved");
     expect(localStorage.getItem("vgc-draft-id")).toBe("draft-new");
+    hook.unmount();
+  });
+
+  // Regression (critic pass 3, review 3): a refused share left its length error on screen after the draft saved.
+  it("reports a save that worked, and not one that failed", async () => {
+    const onSaved = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Failed" }) });
+    vi.stubGlobal("fetch", fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ id: "draft-new" }) }));
+    const hook = mount(onSaved);
+    await act(async () => { await hook.current.saveDraft(); });
+    expect(onSaved).not.toHaveBeenCalled();
+    await act(async () => { await hook.current.saveDraft(); });
+    expect(onSaved).toHaveBeenCalledTimes(1);
     hook.unmount();
   });
 

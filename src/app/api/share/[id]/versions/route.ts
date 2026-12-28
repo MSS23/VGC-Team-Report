@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
 import { ShareIdSchema } from "@/lib/api/ids";
 import { clerkDisplayName } from "@/lib/api/display-name";
+import { reportJson } from "@/lib/api/report-json";
 import { readJsonBody } from "@/lib/api/json-body";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { auth, currentUser } from "@clerk/nextjs/server";
@@ -129,7 +130,14 @@ export async function POST(
     }
 
     const currentVersion = Number(shareRows[0].current_version);
-    const currentData = shareRows[0].data;
+
+    // Both writes are checked before anything is stored. If the current report is
+    // over the paste limit it cannot go into the history, and restoring without
+    // that copy would lose it, so its owner has to shorten it first.
+    const snapshot = reportJson(shareRows[0].data);
+    if ("error" in snapshot) return snapshot.error;
+    const reverted = reportJson(versionRows[0].data);
+    if ("error" in reverted) return reverted.error;
 
     // Snapshot current state before reverting
     const user = await currentUser();
@@ -140,18 +148,17 @@ export async function POST(
     // separately, so a crash between them could bump the version without ever
     // preserving the pre-revert state. Batch both in a single transaction so
     // either both land or neither does.
-    const revertedData = versionRows[0].data;
     let newVersion: number;
     try {
       const results = await sql.transaction([
         sql`
           INSERT INTO share_versions (share_id, version, data, editor_id, editor_name)
-          VALUES (${id}, ${currentVersion}, ${JSON.stringify(currentData)}::jsonb, ${userId}, ${editorName})
+          VALUES (${id}, ${currentVersion}, ${snapshot.json}::jsonb, ${userId}, ${editorName})
           ON CONFLICT (share_id, version) DO NOTHING
         `,
         sql`
           UPDATE shares
-          SET data = ${JSON.stringify(revertedData)}::jsonb, updated_at = NOW(), version = COALESCE(version, 1) + 1
+          SET data = ${reverted.json}::jsonb, updated_at = NOW(), version = COALESCE(version, 1) + 1
           WHERE id = ${id}
           RETURNING COALESCE(version, 1) AS version
         `,

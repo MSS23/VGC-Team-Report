@@ -15,6 +15,7 @@ vi.mock("@/lib/posthog-server", () => ({ captureServerEvent: vi.fn() }));
 import { auth } from "@clerk/nextjs/server";
 import { getDb } from "@/lib/db";
 import { POST } from "@/app/api/share/route";
+import { CHAMPIONS_SAMPLE_TEAMS, SAMPLE_PASTE } from "@/data/champions-sample-teams";
 
 const TOKEN = "a".repeat(64);
 const body = {
@@ -183,5 +184,42 @@ describe("POST /api/share — only the owner can change visibility", () => {
     const response = await POST(request({ ...body, isPublic: false, isUnlisted: true }));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ id: "abcd1234", updated: true });
+  });
+});
+
+/** Regressions (critic pass 3). */
+describe("POST /api/share: samples and long pastes", () => {
+  const KANGASKHAN = "Kangaskhan-Mega @ Kangaskhanite\nAbility: Parental Bond\nLevel: 50\nEVs: 252 HP / 252 Atk / 4 SpD\nAdamant Nature\n- Fake Out\n- Double-Edge\n- Sucker Punch\n- Protect";
+  const save = (paste: string) => POST(request({ state: { ...body.state, paste } }));
+
+  beforeEach(() => {
+    vi.mocked(auth).mockResolvedValue({ userId: "owner-1" } as never);
+    vi.mocked(getDb).mockReturnValue(makeSql(false) as never);
+  });
+
+  it.each([
+    ["a real team led by Mega Kangaskhan", KANGASKHAN],
+    ["an edited sample", SAMPLE_PASTE.replace("Jolly Nature", "Adamant Nature")],
+    ["a paste of exactly 16,000 characters", KANGASKHAN.padEnd(16_000, "\n")],
+  ])("saves %s", async (_name, paste) => {
+    expect((await save(paste)).status).toBe(200);
+  });
+
+  it.each([
+    ["the original sample", SAMPLE_PASTE],
+    ["the sample with Windows line endings", SAMPLE_PASTE.replace(/\n/g, "\r\n")],
+    ["the sample with no space in a spread", SAMPLE_PASTE.replace("252 HP", "252HP")],
+    ["the sample with extra spaces and blank lines", `\n${SAMPLE_PASTE.replace(/\n/g, "  \n").replace(/\n  \n/g, "\n\n\n")}\n\n`],
+    ...CHAMPIONS_SAMPLE_TEAMS.map((team) => [team.name, team.paste]),
+  ])("refuses %s", async (_name, paste) => {
+    const response = await save(paste);
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/^Sample teams cannot be saved/);
+  });
+
+  it("refuses 16,001 characters and says why", async () => {
+    const response = await save(KANGASKHAN.padEnd(16_001, "\n"));
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe("This team paste is too long to save. The limit is 16,000 characters. Shorten it and try again.");
   });
 });

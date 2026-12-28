@@ -103,8 +103,11 @@ export function useTeamReport(persist = true) {
   // paint. Both loads hit the same module, so the chunk downloads once;
   // after that these resolve in a microtask. Callers already treat
   // parsedTeam/analysis as async state, so the extra tick changes nothing.
-  const parseTeam = useCallback((input: string) => {
-    void import("@/lib/analysis/analyze-team").then(({ parseShowdownPaste }) => {
+  // `onSample` hears whether the paste is an untouched sample, in the same
+  // render as the team, so a sample is never saved as the user's own draft.
+  const parseTeam = useCallback((input: string, onSample?: (isSample: boolean) => void) => {
+    void import("@/lib/analysis/analyze-team").then(({ isSamplePaste, parseShowdownPaste }) => {
+      onSample?.(isSamplePaste(input));
       setParsedTeam(parseShowdownPaste(input));
     });
   }, []);
