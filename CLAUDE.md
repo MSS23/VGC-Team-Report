@@ -33,7 +33,7 @@ node node_modules/next/dist/bin/next build        # prod build
 |------|------------------|
 | `src/lib/parser/showdown-parser.ts` | Showdown paste → `ParsedTeam`. No EVs line ⇒ all-zero spread. |
 | `src/lib/analysis/stat-calculator.ts` | Stat formulas + Champions SP: `convertToChampionsSp` (EV→SP, passthrough for SP-form pastes), budget constants. |
-| `src/lib/validation/champions-legality.ts` | Reg M-A/M-B/M-C/M-D legality (`getChampionsDex(reg)`): dex, per-reg Mega Stones, restricted (max 2), item/species clauses, SP/EV budgets. |
+| `src/lib/validation/champions-legality.ts` | Reg M-A/M-B/M-C/M-D legality (`getChampionsDex(reg)`): dex, per-reg Mega Stones, item/species clauses, SP/EV budgets. Restricted legendaries are in no Champions dex, so they fail the dex check outright — there is no max-2 allowance in the code (whether that is the right ruling is VGC-290, a human decision). |
 | `src/lib/data/` | Champions dexes, mega list, natures, base stats. |
 | `src/components/report/` | Report UI — `PokemonCard`, `PokemonDetailSlide` (via `pokemon-detail/`), `SpeedTierChart` all derive SP via `convertToChampionsSp`. |
 | `src/components/report/PokemonSprite.tsx`, `FallbackSprite.tsx` | `PokemonSprite` follows the gen theme and print mode; `FallbackSprite` (own file, so it never loads `useTheme`) is the theme-independent sprite with the URL fallback chain (`proxied` for canvas capture). Use one of these, not a local `<img>` fallback copy. |

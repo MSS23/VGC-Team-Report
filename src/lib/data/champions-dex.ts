@@ -376,12 +376,62 @@ export function championsSpeciesKey(species: string, ability?: string | null): s
   return key;
 }
 
-// Items introduced with the December rotation, excluding separately checked Mega Stones.
+/**
+ * Held items *claimed* to have arrived with the M-D rotation, excluding the
+ * separately checked Mega Stones.
+ *
+ * ⚠️ NOT ENFORCED. This list does not gate legality or regulation detection.
+ * See `requiresRegMD` below for why, and do not re-wire it into either without
+ * reading that note first.
+ *
+ * Provenance: the only in-repo source for this list is one sentence of
+ * user-facing prose in `src/app/faq/page.tsx` ("Choice Band, Choice Specs,
+ * Assault Vest, Weakness Policy, Mirror Herb, Adrenaline Orb, Toxic Orb and
+ * Flame Orb are also newly available"), added by the M-D feature commit
+ * 5b2eb78. That commit cites four official Pokémon HOME roster pages — but
+ * those citations are for the *species* roster, and every structured record of
+ * the M-D delta it shipped alongside them (the `CHAMPIONS_MD_BASE_ADDITIONS`
+ * docstring above, changelog 5.35, `public/llms-full.txt`, the format-guide
+ * blog post) describes the delta as 24 Pokémon plus 4 Megas and does not model
+ * held items at all. So the claim is uncited prose, not data.
+ */
 const MD_ITEMS = new Set([
   "adrenaline orb", "assault vest", "choice band", "choice specs", "flame orb",
   "mirror herb", "toxic orb", "weakness policy",
 ]);
 
+/**
+ * Whether `item` is on the unverified M-D item list above.
+ *
+ * Informational only — deliberately has no production caller.
+ *
+ * This predicate used to gate two things, and both were wrong under the
+ * nested-superset model that the rest of this module implements:
+ *
+ *   1. `validateChampionsTeam` raised `severity: "error"` — "<item> is not
+ *      legal in Reg M-A/M-B/M-C". Because stored reports are re-validated
+ *      against their *stored* regulation tag, that retro-judged every saved
+ *      M-A/M-B/M-C report holding Choice Band, Choice Specs, Assault Vest,
+ *      Flame Orb, Toxic Orb or Weakness Policy — six staple items — as hard
+ *      illegal, months after those reports were published.
+ *   2. `teamFitsDex` refused M-A/M-B/M-C for such a team, so the detector
+ *      relabelled genuine M-A teams as M-D.
+ *
+ * The regulations are nested supersets: an item legal in M-A stays legal in
+ * M-B, M-C and M-D. A set of items that *only* M-D permits is therefore a
+ * claim that needs a source, and the balance of in-repo evidence does not
+ * support it (see MD_ITEMS). Under that uncertainty the costs are badly
+ * asymmetric: not flagging an M-D-only item on a mis-tagged team loses one
+ * advisory message, whereas enforcing a wrong list tells players their legal,
+ * already-published teams are illegal. So this is not enforced.
+ *
+ * TODO(Manraj): confirm the real M-D held-item delta against the official
+ * format list. If some items genuinely did rotate in, re-enable enforcement
+ * with that citation recorded here — and make it a `warning` worded as
+ * "rotated into Champions with M-D" for reports tagged before M-D, rather than
+ * an error. If no items rotated in, delete MD_ITEMS, this function and the
+ * FAQ sentence together.
+ */
 export function requiresRegMD(item?: string | null): boolean {
   return !!item && MD_ITEMS.has(item.trim().toLowerCase());
 }

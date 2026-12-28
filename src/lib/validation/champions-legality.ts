@@ -3,7 +3,11 @@
  *
  * Validates a parsed team against Reg M-A rules:
  * - Species must be in the Champions dex
- * - Max 2 restricted Pokemon
+ * - Restricted Pokemon (box legendaries) are not in any Champions dex, so the
+ *   dex check above rejects every one of them. There is no "max 2" allowance:
+ *   this module does not implement one. Whether an outright ban is the correct
+ *   ruling is a separate, human product decision (VGC-290) — until it lands,
+ *   the text here describes only what the code enforces.
  * - Any number of Mega Stones allowed on the team (only one Pokemon can
  *   actually Mega Evolve per battle — that's an in-battle constraint, not
  *   a team-construction one)
@@ -17,7 +21,7 @@
  */
 
 import type { ParsedPokemon } from "@/lib/types/pokemon";
-import { championsSpeciesKey, getChampionsDex, requiresRegMD } from "@/lib/data/champions-dex";
+import { championsSpeciesKey, getChampionsDex } from "@/lib/data/champions-dex";
 import { getSpecies } from "@/lib/data/dex-subset";
 import { MEGA_POKEMON_LIST } from "@/lib/data/mega-pokemon";
 import { getRegulationLookupKey } from "@/lib/data/gen9-regulation-signals";
@@ -44,7 +48,8 @@ export interface LegalityResult {
 }
 
 // ── Restricted Pokemon ──────────────────────────────────────────────────────
-// Box legendaries and ultra beasts that are limited to 2 per team.
+// Box legendaries and ultra beasts. None of them appear in any Champions dex,
+// so this set exists only to name them in the summary — it grants no slots.
 // Base forms only — forms (Origin, Crowned, etc.) map to the same base.
 
 const RESTRICTED_BASE_NAMES = new Set([
@@ -200,9 +205,16 @@ export function validateChampionsTeam(
   }
 
   // Mega Stones from a later rotation (e.g. Garchompite Z in Reg M-B).
+  //
+  // Ordinary held items are NOT checked per regulation. An earlier version
+  // also errored when `requiresRegMD(p.item)` matched an uncited "M-D items"
+  // list, which retro-banned Choice Band, Choice Specs, Assault Vest, Flame
+  // Orb, Toxic Orb and Weakness Policy in every stored M-A/M-B/M-C report.
+  // See the note on `requiresRegMD` in champions-dex.ts before adding any
+  // per-regulation item rule here.
   for (const p of pokemon) {
     const megaKey = p.item ? MEGA_STONE_TO_KEY.get(p.item.toLowerCase()) : undefined;
-    if ((megaKey && !dex.has(megaKey)) || (regulation !== "Reg M-D" && requiresRegMD(p.item))) {
+    if (megaKey && !dex.has(megaKey)) {
       issues.push({
         severity: "error",
         message: `${p.item} is not legal in ${regLabel}`,
@@ -211,19 +223,23 @@ export function validateChampionsTeam(
     }
   }
 
-  // Restricted count (max 2)
+  // Restricted Pokemon — collected for the summary line further down.
+  //
+  // The roster check above already errors on every restricted species, because
+  // none of them are in any Champions dex. So there is no surviving "max 2"
+  // allowance to count against, and this block deliberately raises no verdict
+  // of its own: the old `> 2` error described a cap the code had stopped
+  // enforcing, and could only ever fire on a team the roster check had already
+  // rejected. Dropping it changes no team's legality.
+  //
+  // Whether banning restricteds outright is the *correct* ruling is VGC-290, a
+  // human product decision. Do not re-add a cap here to pre-empt it.
   const restrictedFound: string[] = [];
   for (const p of pokemon) {
     const base = getRestrictedBase(p.species);
     if (RESTRICTED_BASE_NAMES.has(base)) {
       restrictedFound.push(p.species);
     }
-  }
-  if (restrictedFound.length > 2) {
-    issues.push({
-      severity: "error",
-      message: `Too many restricted Pokemon (${restrictedFound.length}/2 max): ${restrictedFound.join(", ")}`,
-    });
   }
 
   // Mega Stone holders — informational only.
@@ -322,11 +338,14 @@ export function validateChampionsTeam(
     }
   }
 
-  // Restricted count info (even if legal, useful to know)
-  if (restrictedFound.length > 0 && restrictedFound.length <= 2) {
+  // Restricted Pokemon summary. This used to read "Restricted Pokemon (1/2)",
+  // which told the player a restricted slot was spare while the roster check
+  // on the same screen rejected the Pokemon outright. It now states what the
+  // code actually does, for any number of restricteds.
+  if (restrictedFound.length > 0) {
     issues.push({
       severity: "info",
-      message: `Restricted Pokemon (${restrictedFound.length}/2): ${restrictedFound.join(", ")}`,
+      message: `Restricted Pokemon are not in the ${regLabel} dex: ${restrictedFound.join(", ")}`,
     });
   }
 

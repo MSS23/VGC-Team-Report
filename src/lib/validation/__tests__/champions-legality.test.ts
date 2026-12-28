@@ -22,7 +22,10 @@ function makePokemon(overrides: Partial<ParsedPokemon> = {}): ParsedPokemon {
 
 function makeTeam(count = 6): ParsedPokemon[] {
   const species = ["Incineroar", "Whimsicott", "Garchomp", "Kingambit", "Arcanine", "Tsareena"];
-  const items = ["Sitrus Berry", "Focus Sash", "Life Orb", "Lum Berry", "Shuca Berry", "Miracle Seed"];
+  // Restored to the pre-9779a2b fixture. That commit rewrote "Assault Vest"
+  // and "Clear Amulet" out of this happy-path team purely to escape its own
+  // new MD_ITEMS rule — the fixture was never the problem.
+  const items = ["Sitrus Berry", "Focus Sash", "Life Orb", "Assault Vest", "Clear Amulet", "Miracle Seed"];
   return species.slice(0, count).map((s, i) => makePokemon({ species: s, item: items[i] }));
 }
 
@@ -54,36 +57,49 @@ describe("validateChampionsTeam", () => {
     expect(result.issues.some((i) => i.message.includes("Item Clause"))).toBe(true);
   });
 
-  it("flags too many restricted Pokemon", () => {
+  it("rejects every restricted Pokemon on a team", () => {
     const team = makeTeam();
     team[0] = makePokemon({ species: "Kyogre", item: "Mystic Water" });
     team[1] = makePokemon({ species: "Groudon", item: "Assault Vest" });
     team[2] = makePokemon({ species: "Rayquaza", item: "Life Orb" });
     const result = validateChampionsTeam(team);
     expect(result.legal).toBe(false);
-    expect(result.issues.some((i) => i.message.includes("restricted Pokemon") && i.message.includes("3/2"))).toBe(true);
+    expect(result.issues.filter((i) => i.message.includes("not available"))).toHaveLength(3);
   });
 
-  it("counts form variants like Zygarde-10% toward the restricted cap", () => {
+  it("recognises form variants like Zygarde-10% as restricted", () => {
     // Regression: -10/-50/-complete/-terastal/-stellar suffixes escaped
-    // getRestrictedBase, undercounting restricted Pokemon.
+    // getRestrictedBase, so those forms were not recognised as restricted.
     const team = makeTeam();
     team[0] = makePokemon({ species: "Zygarde-10%", item: "Mystic Water" });
     team[1] = makePokemon({ species: "Terapagos-Terastal", item: "White Herb" });
     team[2] = makePokemon({ species: "Kyogre", item: "Leftovers" });
     const result = validateChampionsTeam(team);
     expect(result.legal).toBe(false);
-    expect(result.issues.some((i) => i.message.includes("restricted Pokemon") && i.message.includes("3/2"))).toBe(true);
+    const summary = result.issues.find(
+      (i) => i.severity === "info" && i.message.startsWith("Restricted Pokemon"),
+    );
+    expect(summary?.message).toContain("Zygarde-10%");
+    expect(summary?.message).toContain("Terapagos-Terastal");
+    expect(summary?.message).toContain("Kyogre");
   });
 
-  it("rejects off-roster restricted Pokémon even within the two-slot cap", () => {
+  it("rejects off-roster restricted Pokémon and says so in the summary", () => {
     const team = makeTeam();
     team[0] = makePokemon({ species: "Kyogre", item: "Mystic Water" });
     team[1] = makePokemon({ species: "Groudon", item: "White Herb" });
     const result = validateChampionsTeam(team);
     expect(result.legal).toBe(false);
     expect(result.issues.filter((i) => i.message.includes("not available"))).toHaveLength(2);
-    expect(result.issues.some((i) => i.severity === "info" && i.message.includes("Restricted Pokemon (2/2)"))).toBe(true);
+    expect(
+      result.issues.some(
+        (i) =>
+          i.severity === "info" &&
+          i.message.includes("Restricted Pokemon are not in the Reg M-A dex") &&
+          i.message.includes("Kyogre") &&
+          i.message.includes("Groudon"),
+      ),
+    ).toBe(true);
   });
 
   it("allows multiple Mega Stones on one team (only one can Mega Evolve per battle)", () => {
@@ -282,14 +298,18 @@ describe("validateChampionsTeam", () => {
     }
   });
 
-  it("treats restricted forms as the same restricted slot", () => {
+  it("recognises restricted forms by their base species", () => {
     const team = makeTeam();
     team[0] = makePokemon({ species: "Calyrex-Ice", item: "Choice Band" });
     team[1] = makePokemon({ species: "Kyogre", item: "Mystic Water" });
     const result = validateChampionsTeam(team);
     expect(result.legal).toBe(false);
     expect(result.issues.filter((i) => i.message.includes("not available"))).toHaveLength(2);
-    expect(result.issues.some((i) => i.message.includes("Restricted Pokemon (2/2)"))).toBe(true);
+    expect(
+      result.issues.some(
+        (i) => i.severity === "info" && i.message.includes("Calyrex-Ice") && i.message.includes("Kyogre"),
+      ),
+    ).toBe(true);
   });
 
   it("Species Clause catches alternate forms of the same dex number (regression)", () => {
@@ -404,15 +424,110 @@ describe("Champions roster boundaries", () => {
     expect(validateChampionsTeam(team, "Reg M-D").legal).toBe(true);
   });
 
-  it("accepts Assault Vest from M-D only", () => {
-    const team = [makePokemon({ item: "Assault Vest" })];
-    expect(validateChampionsTeam(team, "Reg M-C").legal).toBe(false);
-    expect(validateChampionsTeam(team, "Reg M-D").legal).toBe(true);
+  it("still rejects a Mega Stone from a later rotation", () => {
+    // The per-regulation item rule that used to live beside this one was
+    // removed; the Mega Stone half of the same check must keep working.
+    const team = [makePokemon({ species: "Garchomp", item: "Garchompite Z" })];
+    expect(validateChampionsTeam(team, "Reg M-B").legal).toBe(false);
+    expect(validateChampionsTeam(team, "Reg M-C").legal).toBe(true);
   });
 
   it("checks explicit SP against the per-stat limit", () => {
     const mon = makePokemon({ explicitSp: true });
     mon.evs.hp = 33;
     expect(validateChampionsTeam([mon], "Reg M-D").issues.some(i => i.message.includes("32 SP"))).toBe(true);
+  });
+});
+
+describe("restricted Pokemon: summary and verdict agree (VGC-428 regression)", () => {
+  // The bug: the dex check rejects every restricted Pokemon (none of them are
+  // on any Champions roster), but the summary still counted them against an
+  // old "max 2" rule. A team with one Kyogre got a hard legality error *and*
+  // an info pill reading "Restricted Pokemon (1/2)" — the app contradicting
+  // itself about the same Pokemon on the same screen.
+  //
+  // Whether restricteds *should* be allowed is VGC-290, a human ruling. This
+  // test only pins that the two surfaces cannot disagree, whatever the answer.
+  const RESTRICTED = [
+    "Mewtwo", "Lugia", "Ho-Oh", "Kyogre", "Groudon", "Rayquaza", "Dialga",
+    "Palkia", "Giratina", "Reshiram", "Zekrom", "Kyurem", "Xerneas", "Yveltal",
+    "Zygarde", "Solgaleo", "Lunala", "Necrozma", "Zacian", "Zamazenta",
+    "Eternatus", "Calyrex", "Koraidon", "Miraidon", "Terapagos",
+  ] as const;
+
+  const REGULATIONS = ["Reg M-A", "Reg M-B", "Reg M-C", "Reg M-D"] as const;
+
+  for (const regulation of REGULATIONS) {
+    it(`never tells a ${regulation} team a restricted slot is spare`, () => {
+      for (const species of RESTRICTED) {
+        const result = validateChampionsTeam([makePokemon({ species })], regulation);
+
+        // Verdict: the dex check rejects it outright.
+        expect(result.legal, `${species} should be illegal in ${regulation}`).toBe(false);
+        expect(
+          result.issues.some((i) => i.severity === "error" && i.message.includes("not available")),
+          `${species} should fail the ${regulation} roster check`,
+        ).toBe(true);
+
+        // Summary: no message may imply an allowance the code does not grant.
+        const restrictedMessages = result.issues
+          .map((i) => i.message)
+          .filter((m) => m.toLowerCase().includes("restricted"));
+        expect(restrictedMessages.length, `${species} should be named in the summary`).toBeGreaterThan(0);
+        for (const message of restrictedMessages) {
+          expect(message, `${species} summary must not claim a slot allowance`).not.toMatch(/\d\s*\/\s*2/);
+          expect(message, `${species} summary must not claim a max`).not.toMatch(/max/i);
+        }
+      }
+    });
+  }
+
+  it("leaves non-restricted teams free of any restricted message", () => {
+    const result = validateChampionsTeam(makeTeam(), "Reg M-D");
+    expect(result.legal).toBe(true);
+    expect(result.issues.some((i) => i.message.toLowerCase().includes("restricted"))).toBe(false);
+  });
+});
+
+describe("common held items are not retro-banned in earlier regs (MD_ITEMS regression)", () => {
+  // The bug (commit 9779a2b): `requiresRegMD` gated an uncited eight-item
+  // MD_ITEMS set, and validateChampionsTeam raised `severity: "error"` —
+  // "<item> is not legal in Reg M-A" — for any of them outside Reg M-D.
+  //
+  // The regulations are nested supersets, so an item legal in M-A stays legal
+  // in M-B, M-C and M-D. Because stored reports are re-validated against their
+  // *stored* regulation tag, the rule retro-judged every saved M-A/M-B/M-C
+  // report holding one of six staple items as hard illegal, months after
+  // publication. The commit even had to rewrite makeTeam()'s own happy-path
+  // items to escape its new rule.
+  //
+  // Whether any held item genuinely arrived with M-D is unconfirmed — see the
+  // note on `requiresRegMD` in champions-dex.ts. Until it is confirmed against
+  // the official format list, no item may fail legality in any Champions reg.
+  const RETRO_BANNED = [
+    "Choice Band", "Choice Specs", "Assault Vest",
+    "Flame Orb", "Toxic Orb", "Weakness Policy",
+  ] as const;
+
+  const REGULATIONS = ["Reg M-A", "Reg M-B", "Reg M-C", "Reg M-D"] as const;
+
+  for (const regulation of REGULATIONS) {
+    it(`accepts every one of them in ${regulation}`, () => {
+      for (const item of RETRO_BANNED) {
+        const result = validateChampionsTeam([makePokemon({ item })], regulation);
+        expect(
+          result.issues.some((i) => i.severity === "error" && i.message.includes(item)),
+          `${item} must not be an error in ${regulation}`,
+        ).toBe(false);
+        expect(result.legal, `${item} must be legal in ${regulation}`).toBe(true);
+      }
+    });
+  }
+
+  it("keeps a six-Pokemon M-A team holding Assault Vest and Clear Amulet legal", () => {
+    // Exactly the fixture 9779a2b rewrote.
+    const result = validateChampionsTeam(makeTeam(), "Reg M-A");
+    expect(result.legal).toBe(true);
+    expect(result.issues.filter((i) => i.severity === "error")).toHaveLength(0);
   });
 });

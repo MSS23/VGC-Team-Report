@@ -53,11 +53,35 @@ describe("Regulation signals", () => {
 
   it("does not collapse a later Mega into its earlier base form", () => {
     expect(detectRegulation(team(["Raichu-Mega-X"]))).toBe("Reg M-B");
-    expect(detectRegulation(team(["Raichu", "Raichunite X"], ["Incineroar", "Assault Vest"]))).toBe("Reg M-D");
+    // An ordinary held item is not a regulation signal: this team is M-B
+    // because Raichu-Mega-X is, and the Assault Vest says nothing either way.
+    expect(detectRegulation(team(["Raichu", "Raichunite X"], ["Incineroar", "Assault Vest"]))).toBe("Reg M-B");
   });
 
   it("distinguishes two restricted Pokémon from a ranked Mythical team", () => {
-    expect(detectRegulation(team(["Miraidon"], ["Calyrex-Ice"]))).toBe("Reg I");
+    // Regression: 9779a2b mapped two restricted to "Reg I". The repo's own
+    // docs put the two-restricted allowance on Regulation G
+    // (public/llms-full.txt, docs/campaigns/VGC-74-legality-validator.md), so
+    // that inverted it. Restricted count never picks between G and I.
+    expect(detectRegulation(team(["Miraidon"], ["Calyrex-Ice"]))).toBe("Reg G");
     expect(detectRegulation(team(["Mew"], ["Miraidon"]))).toBe("Reg J");
+  });
+
+  it("tags any restricted count as Reg G, not just one", () => {
+    expect(detectRegulation(team(["Calyrex-Shadow"], ["Rillaboom"]))).toBe("Reg G");
+    expect(detectRegulation(team(["Kyogre"], ["Groudon"], ["Incineroar"]))).toBe("Reg G");
+    expect(detectRegulation(team(["Kyogre"], ["Groudon"], ["Rayquaza"]))).toBe("Reg G");
+  });
+
+  it("does not let a common held item shift a Champions team to Reg M-D", () => {
+    // Regression: MD_ITEMS made `teamFitsDex` refuse M-A/M-B/M-C for any team
+    // holding Choice Band, Choice Specs, Assault Vest, Flame Orb, Toxic Orb or
+    // Weakness Policy, so a genuine M-A team was relabelled Reg M-D.
+    for (const item of ["Choice Band", "Choice Specs", "Assault Vest", "Flame Orb", "Toxic Orb", "Weakness Policy"]) {
+      expect(
+        detectRegulation(team(["Kangaskhan", "Kangaskhanite"], ["Incineroar", item])),
+        `${item} must not push an M-A team to M-D`,
+      ).toBe("Reg M-A");
+    }
   });
 });

@@ -15,8 +15,11 @@
  *      the earliest Champions reg whose dex fits the whole team.
  *
  *   2. Restricted Legendary present → "Reg G"
- *      One restricted suggests Reg G, two suggest Reg I. Reg J can also
- *      include Mythical Pokémon and can be selected manually.
+ *      Any number of restricted suggests Reg G — the repo's own docs record
+ *      Reg G as the ruleset allowing two restricted, and a count cannot
+ *      distinguish G from I because one restricted is legal in both. Reg I
+ *      and Reg J (which can also include Mythical Pokémon) can be selected
+ *      manually.
  *
  *   3. Clean of Paradox / Sub-Legendary / Mythical + has DLC species → "Reg H"
  *      Reg H bans every Legendary, Paradox, and Mythical. A team clean
@@ -42,7 +45,7 @@
 
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import { detectMegaFromItem, isMegaForm } from "@/lib/utils/mega-detect";
-import { championsSpeciesKey, getChampionsDex, requiresRegMD } from "@/lib/data/champions-dex";
+import { championsSpeciesKey, getChampionsDex } from "@/lib/data/champions-dex";
 import {
   RESTRICTED_LEGENDARIES,
   PARADOX_POKEMON,
@@ -62,10 +65,13 @@ const PRIMAL_ORB_ITEMS = new Set(["red orb", "blue orb"]);
 
 const CHAMPIONS_REGS = ["Reg M-A", "Reg M-B", "Reg M-C", "Reg M-D"] as const;
 
+// Fit is decided by species and Mega Stones only. An earlier version also
+// refused M-A/M-B/M-C whenever `requiresRegMD(parsed.item)` matched an uncited
+// "M-D items" list, which relabelled a genuine M-A team as M-D for holding a
+// Choice Band. See the note on `requiresRegMD` in champions-dex.ts.
 function teamFitsDex(pokemon: AnalyzedPokemon[], reg: typeof CHAMPIONS_REGS[number]): boolean {
   const dex = getChampionsDex(reg);
   return pokemon.every(({ parsed }) => {
-    if (reg !== "Reg M-D" && requiresRegMD(parsed.item)) return false;
     const key = championsSpeciesKey(parsed.species, parsed.ability);
     const stone = detectMegaFromItem(parsed.item, parsed.species);
     return dex.has(key) && (!stone || dex.has(stone.dataKey));
@@ -137,7 +143,17 @@ function detectRegulationWithSignals(
     signals.push(
       `Restricted Legendary: ${restrictedHolders.join(", ")} (allowed in Reg G / Reg I / Reg J)`,
     );
-    return { regulation: restrictedHolders.length === 2 ? "Reg I" : "Reg G", signals };
+    // Always Reg G, whatever the count. A count-based split was tried and is
+    // not supportable: `public/llms-full.txt` ("Two restricted Legendary
+    // Pokémon are allowed (same as Regulation G/H)") and
+    // docs/campaigns/VGC-74-legality-validator.md ("Restricted Pokemon: 2
+    // allowed per team") both attribute the two-restricted allowance to
+    // Regulation G, so tagging two restricted as Reg I inverted it. Nothing in
+    // the repo says Reg I is the one-restricted ruleset either —
+    // gen9-regulation-signals.ts only records that G and I are the two regs
+    // permitting restricteds at all — so the count cannot pick between them.
+    // The signal above already discloses "allowed in Reg G / Reg I / Reg J".
+    return { regulation: "Reg G", signals };
   }
 
   // ── Collect disqualifying signals for Reg H detection ───────────
