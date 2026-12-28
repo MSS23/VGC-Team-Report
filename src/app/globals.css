@@ -43,9 +43,22 @@
      BOTH white-on-accent and accent-as-text-on-#FAF9F6 clear 4.5 : 1.
      (VGC-315) */
   --accent-foreground: #FFFFFF;
-  --success: #16A34A;
-  --warning: #D97706;
-  --danger: #DC2626;
+  /* Semantic status colors, dark enough to be used as TEXT in light mode.
+     The Tailwind-600 originals (#16A34A / #D97706 / #DC2626) measured only
+     3.13 / 3.03 / 4.59 : 1 on --background and 2.89 / 2.80 / 4.24 : 1 on
+     --surface-alt, so `text-success` and `text-warning` could never carry
+     small text and `text-danger` failed on cards — which put CLAUDE.md's
+     "use semantic tokens" rule in direct conflict with its 4.5:1 rule and
+     forced SpeedTierChart (VGC-409) back onto literal light/dark pairs.
+     Each is the SAME hue and saturation, darkened the minimum amount that
+     clears AA on the worst of the three light surfaces (--surface-alt
+     #F2F0EB): success 5.03 / 5.30 / 4.65 : 1, warning 5.03 / 5.29 / 4.65,
+     danger 5.00 / 5.26 / 4.62 on --background / --surface / --surface-alt.
+     Darkening also helps the only solid-fill pairing in the app
+     (`bg-danger text-white`, 4.83 → 5.26 : 1). (VGC-424) */
+  --success: #117C38;
+  --warning: #A25904;
+  --danger: #D22222;
 
   /* Type coverage heatmap cells — high contrast in both modes */
   --cell-immune: #E4E4E7;
@@ -306,11 +319,12 @@ body {
   --accent-light: #FDA4AF;
   --accent-surface: #3B1525;
   --accent-foreground: #0B0B1A;
-  /* Dark-appropriate semantic status colors. The light values (#DC2626 /
-     #16A34A / #D97706) only reach 4.04 / 5.92 / 6.12 : 1 on the #0B0B1A
-     background and 3.75 / 5.49 / 5.68 : 1 on #141428, so `text-danger` —
+  /* Dark-appropriate semantic status colors. The light values (#D22222 /
+     #117C38 / #A25904) only reach 3.71 / 3.68 / 3.68 : 1 on the #0B0B1A
+     background and 3.44 / 3.42 / 3.42 : 1 on #141428 — they are tuned for
+     the light surfaces and got darker still in VGC-424 — so `text-danger`,
      the validation-error color in the EV→SP converter and on the Pokémon
-     cards — fell under the 4.5:1 bar. These are the same hue families one
+     cards, fell under the 4.5:1 bar. These are the same hue families one
      step lighter: danger 7.05 : 1 on the background, 6.54 : 1 on surface,
      5.97 : 1 on surface-alt; success 11.19 / 10.39 / 9.47; warning
      11.68 / 10.84 / 9.89. */
@@ -783,9 +797,9 @@ body {
     --accent-light: #FDA4AF;
     --accent-surface: #FFF1F2;
     --accent-foreground: #FFFFFF;
-    --success: #16A34A;
-    --warning: #D97706;
-    --danger: #DC2626;
+    --success: #117C38;
+    --warning: #A25904;
+    --danger: #D22222;
     --cell-immune: #E4E4E7;
     --cell-immune-text: #71717A;
     --cell-nve: #FEE2E2;
