@@ -17,6 +17,24 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.39",
+    title: "Honest Legality Checks, Readable Status Colours & Spreads on Every Mega Page",
+    emoji: "\u{1F4CA}",
+    highlight: true,
+    items: [
+      { type: "fixed", text: "Teams saved under an earlier Champions regulation no longer show a false \"not legal\" warning for common held items like Choice Band, Choice Specs or Assault Vest. A recent change had treated eight items as Regulation M-D only, which marked older saved teams illegal and relabelled them as M-D. The check now makes no claim about which items each regulation allows until we can confirm it against the official format list. Teams with two restricted Legendaries are also labelled with the right format again." },
+      { type: "fixed", text: "When a team includes a restricted legendary like Kyogre, the legality summary now says plainly that restricted Pok\u00e9mon aren\u0027t part of the Champions roster, instead of showing a confusing \"Restricted Pokemon (1/2)\" note right next to the error. Whether that ban is the correct rule is still an open question we are checking." },
+      { type: "new", text: "Every Mega Evolution guide page now shows the stat spreads and moves players are actually running on that Mega, taken straight from public team reports, with the exact numbers, the most common nature and item, and links to the reports they came from. Pages for a Mega nobody has published a report for say so honestly rather than guessing \u2014 nothing on these pages is estimated." },
+      { type: "fixed", text: "If some of a pasted team could not be read, anyone opening the shared report now sees a small \"May be incomplete\" note with the details. Previously only the person who pasted the team saw it, so a viewer could copy an incomplete team with no idea anything was missing." },
+      { type: "fixed", text: "Warning and success messages are now a deeper shade, so they stay easy to read against the page and inside cards instead of washing out on a light background. Error red was slightly deepened for the same reason." },
+      { type: "fixed", text: "Accent colours you pick for your profile now use their proper dark-mode shades. With dark mode on, a picked accent was showing its light colour and a near-white panel, which left coloured text and anything written on an accent panel very hard to read." },
+      { type: "fixed", text: "Type labels on move buttons and on shared team images are now easier to read in both light and dark mode. On downloaded team graphics and link preview cards, nine of the eighteen type badges had white text on a pale background." },
+      { type: "fixed", text: "Photos of Champions team sheets now recognise the newest Pok\u00e9mon in the current rotation. Names like Virizion and Latias were being read as a similar-looking Pok\u00e9mon from an older list." },
+      { type: "improved", text: "Internal work with no visible change: a per-player analytics identifier that had been written into this project\u0027s public notes has been removed, and the notes folder that produced it can no longer be committed. The Mega guide tests now check the same Regulation M-D list the site actually builds from, including a new guard on the three Mega Tatsugiri preview images, and a stale note about how the screenshot tool is bundled has been corrected after measuring it properly." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.38",
     title: "Team Card Downloads Show Your Pokémon Again",
     emoji: "\u{1F5BC}\uFE0F",
