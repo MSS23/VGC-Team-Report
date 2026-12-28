@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
-import { ACCENT_THEMES } from "@/lib/accent-themes";
+import { afterEach, describe, expect, it } from "vitest";
+import { ACCENT_THEMES, applyAccentTheme } from "@/lib/accent-themes";
 
 /**
  * Contrast guard for the accent system (VGC-315 / VGC-316).
@@ -67,6 +68,26 @@ function cssToken(selector: string, prop: string): string {
 
 const FG_LIGHT = cssToken(":root {", "--accent-foreground");
 const FG_DARK = cssToken("[data-dark-mode] {", "--accent-foreground");
+
+/**
+ * The two mode palettes, read from the stylesheet so the guard tracks the
+ * tokens rather than a copy of them. `:root` is light; `[data-dark-mode]`
+ * re-declares the same names.
+ */
+const MODES = {
+  light: {
+    background: cssToken(":root {", "--background"),
+    card: cssToken(":root {", "--surface"),
+    text: cssToken(":root {", "--text-primary"),
+    ink: FG_LIGHT,
+  },
+  dark: {
+    background: cssToken("[data-dark-mode] {", "--background"),
+    card: cssToken("[data-dark-mode] {", "--surface"),
+    text: cssToken("[data-dark-mode] {", "--text-primary"),
+    ink: FG_DARK,
+  },
+} as const;
 
 /** GEN_PRESETS in useTheme.ts: nine `accent` / `accentDark` pairs. */
 function genPresets(): Record<string, { light: string; dark: string }> {
@@ -180,29 +201,82 @@ describe("accent foreground contrast (VGC-315)", () => {
 
 // ── ACCENT_THEMES: the /dashboard/profile unlockable picker ─────────
 
-describe("ACCENT_THEMES contrast (VGC-315)", () => {
-  // `applyAccentTheme` pins `--accent` INLINE with the LIGHT value in both
-  // modes (a pre-existing bug documented on the function), and now pins
-  // `--accent-foreground: #FFFFFF` with it. So white-on-light-accent is the
-  // ratio that governs this path in BOTH modes.
+/**
+ * VGC-427: `applyAccentTheme` wrote the LIGHT half unconditionally, so every
+ * palette the picker could apply shipped its light accent into dark mode:
+ * `text-accent` 3.42-4.10 : 1 on #0B0B1A, and a near-white `--accent-surface`
+ * pinned there where the dark `--text-primary` measured 1.06-1.13 : 1. The
+ * dark halves existed in the data and nothing selected them.
+ *
+ * Every pair below is asserted for EVERY palette in BOTH modes, which is the
+ * matrix the old guard only covered one cell of.
+ */
+describe("ACCENT_THEMES contrast (VGC-315 / VGC-427)", () => {
+  /** [label, the half that is live in that mode, that mode's palette]. */
+  const matrix = ACCENT_THEMES.flatMap((t) => [
+    [
+      `${t.id}/light`,
+      { accent: t.accent, surface: t.accentSurface, tint: t.accentLight },
+      MODES.light,
+    ] as const,
+    [
+      `${t.id}/dark`,
+      { accent: t.darkAccent, surface: t.darkSurface, tint: t.accentLight },
+      MODES.dark,
+    ] as const,
+  ]);
+
+  it("covers every palette in both modes", () => {
+    expect(matrix).toHaveLength(ACCENT_THEMES.length * 2);
+    expect(ACCENT_THEMES.length).toBeGreaterThanOrEqual(6);
+  });
+
+  // `text-accent` — links and body copy — on the page and on a card.
+  it.each(matrix)("%s: accent is legible as text on the page", (_label, half, mode) => {
+    expect(contrast(half.accent, mode.background)).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  it.each(matrix)("%s: accent is legible as text on a card", (_label, half, mode) => {
+    expect(contrast(half.accent, mode.card)).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  // `bg-accent text-accent-foreground` — the primary CTA. The ink is no longer
+  // pinned inline, so it is whichever value the live mode's block declares.
+  it.each(matrix)("%s: the mode's ink is legible on the accent", (_label, half, mode) => {
+    expect(contrast(mode.ink, half.accent)).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  // `bg-accent-surface` — tinted panels. The 1.06 : 1 failure was body text on
+  // a light surface pinned into dark mode, so this is the assertion that
+  // catches it.
+  it.each(matrix)("%s: body text is legible on the accent surface", (_label, half, mode) => {
+    expect(contrast(mode.text, half.surface)).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  // ...and the surface has to read as a surface. In dark mode the pinned light
+  // surface was a near-white slab (17.75 : 1 against the background) — not a
+  // weak distinction but the wrong side of it entirely, which is why the bound
+  // is an upper one. The light surfaces are pale tints separated from #FAF9F6
+  // by hue rather than luminance (1.00-1.04 : 1, emerald's #ECFDF5 is
+  // identical in luminance), so only the dark half carries a lower bound;
+  // raising the light tints means moving the nine gen presets with them.
+  it.each(matrix)("%s: the accent surface sits near the page background", (_label, half, mode) => {
+    expect(contrast(half.surface, mode.background)).toBeLessThanOrEqual(3);
+  });
+
   it.each(ACCENT_THEMES.map((t) => [t.id, t] as const))(
-    "%s: white is legible on the pinned light accent",
+    "%s: the dark surface is still distinguishable from the dark background",
     (_id, theme) => {
-      expect(contrast("#FFFFFF", theme.accent)).toBeGreaterThanOrEqual(AA_NORMAL);
+      expect(contrast(theme.darkSurface, MODES.dark.background)).toBeGreaterThanOrEqual(1.15);
     }
   );
 
-  it("pins --accent-foreground so dark mode's ink cannot pair with a light accent", () => {
-    const src = read("src/lib/accent-themes.ts");
-    expect(src).toContain('setProperty("--accent-foreground", "#FFFFFF")');
-  });
-
-  // Should this path ever be migrated to the --random-accent-* mechanism, the
-  // dark halves become live and must clear AA against #0B0B1A.
+  // The pale tint (`--accent-light`) is shared by both modes, so it has to
+  // clear the dark background as well as serve as a light-mode tint.
   it.each(ACCENT_THEMES.map((t) => [t.id, t] as const))(
-    "%s: dark accent would clear AA under the dark ink",
+    "%s: the shared tint is legible on the dark background",
     (_id, theme) => {
-      expect(contrast(FG_DARK, theme.darkAccent)).toBeGreaterThanOrEqual(AA_NORMAL);
+      expect(contrast(theme.accentLight, MODES.dark.background)).toBeGreaterThanOrEqual(AA_NORMAL);
     }
   );
 
@@ -210,6 +284,69 @@ describe("ACCENT_THEMES contrast (VGC-315)", () => {
     expect(read("src/lib/utils/random-accent.ts")).toMatch(
       /THEME_PROPS[\s\S]*?"--accent-foreground"[\s\S]*?\] as const/
     );
+  });
+});
+
+// ── applyAccentTheme must select the half, not pin one (VGC-427) ────
+
+describe("applyAccentTheme writes the live mode's half", () => {
+  const root = () => document.documentElement;
+  const inline = (prop: string) => root().style.getPropertyValue(prop);
+
+  afterEach(() => {
+    root().removeAttribute("data-dark-mode");
+    root().removeAttribute("style");
+  });
+
+  it.each(ACCENT_THEMES.map((t) => [t.id, t] as const))(
+    "%s: light mode gets the light half",
+    (_id, theme) => {
+      applyAccentTheme(theme);
+      expect(inline("--accent")).toBe(theme.accent);
+      expect(inline("--accent-surface")).toBe(theme.accentSurface);
+      expect(inline("--accent-light")).toBe(theme.accentLight);
+    }
+  );
+
+  it.each(ACCENT_THEMES.map((t) => [t.id, t] as const))(
+    "%s: dark mode gets the dark half",
+    (_id, theme) => {
+      root().setAttribute("data-dark-mode", "");
+      applyAccentTheme(theme);
+      expect(inline("--accent")).toBe(theme.darkAccent);
+      expect(inline("--accent-surface")).toBe(theme.darkSurface);
+    }
+  );
+
+  // Pinning the ink inline outranks both `--accent-foreground` blocks, so it
+  // would survive into the other mode and pair with the wrong accent (white on
+  // a dark pastel: 1.67-2.72 : 1; #0B0B1A on a light accent: 3.42-4.10 : 1).
+  it("never pins --accent-foreground, in either mode", () => {
+    applyAccentTheme(ACCENT_THEMES[0]);
+    expect(inline("--accent-foreground")).toBe("");
+    root().setAttribute("data-dark-mode", "");
+    applyAccentTheme(ACCENT_THEMES[0]);
+    expect(inline("--accent-foreground")).toBe("");
+  });
+
+  it("clears an ink or legacy token left by an earlier apply", () => {
+    root().style.setProperty("--accent-foreground", "#FFFFFF");
+    root().style.setProperty("--accent-dark", "#FB7185");
+    root().style.setProperty("--accent-surface-dark", "#3B1525");
+    applyAccentTheme(ACCENT_THEMES[1]);
+    for (const dead of ["--accent-foreground", "--accent-dark", "--accent-surface-dark"]) {
+      expect(inline(dead), dead).toBe("");
+    }
+  });
+
+  it("writes only tokens the stylesheet consumes", () => {
+    root().setAttribute("data-dark-mode", "");
+    applyAccentTheme(ACCENT_THEMES[2]);
+    const written = (root().getAttribute("style") ?? "")
+      .split(";")
+      .map((decl) => decl.split(":")[0].trim())
+      .filter((prop) => prop.startsWith("--"));
+    expect(written.sort()).toEqual(["--accent", "--accent-light", "--accent-surface"]);
   });
 });
 

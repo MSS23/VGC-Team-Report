@@ -48,29 +48,50 @@ export function getNextTier(totalViews: number): { views: number; unlocks: numbe
 /**
  * Apply a specific accent theme to the document root.
  *
- * KNOWN BUG (pre-existing, not VGC-315): this writes the LIGHT `--accent`
- * inline in both modes, and writes `--accent-dark` / `--accent-surface-dark`,
- * which nothing in `globals.css` reads. So a theme picked here shows its light
- * accent even in dark mode, and is lost entirely on the next dark-mode toggle
- * (`useTheme`'s observer rewrites `--accent` from the gen preset). This is the
- * same shape as the c4938de regression that `random-accent.ts` documents and
- * solves via the `--random-accent-*` data properties plus the
- * `:root[data-dark-mode][data-random-accent]` mapping; this path was never
- * migrated. Worth its own ticket — the fix is to route through that mechanism
- * rather than pinning tokens inline.
+ * These writes are INLINE, so they outrank every selector, `[data-dark-mode]`
+ * included. That is why the mode has to be resolved HERE and the matching half
+ * written: the same thing `useTheme.applyTheme` does, off the same signal
+ * (`data-dark-mode` on <html>, set by `useDarkMode`/the blocking bootstrap).
+ *
+ * REGRESSION (VGC-427): this used to write the LIGHT half unconditionally, so
+ * in dark mode the picked theme rendered its light accent on the #0B0B1A
+ * background — `text-accent` measured 3.42-4.10 : 1 (violet worst) against the
+ * 4.5 : 1 bar — and pinned its near-white `--accent-surface` there, where the
+ * dark `--text-primary` (#F0EDE6) landed at 1.06-1.13 : 1, i.e. invisible. The
+ * dark halves were already in the data (`darkAccent` / `darkSurface`); nothing
+ * selected them. Dark now measures 7.16-11.68 : 1 for the accent and 8.31+ : 1
+ * for text on its surface.
+ *
+ * `--accent-foreground` is deliberately NOT pinned any more. `globals.css`
+ * already scopes it per mode (#FFFFFF on `:root`, #0B0B1A under
+ * `[data-dark-mode]`), and now that the accent we write always matches the
+ * live mode, the stylesheet's ink is the correct one — white on the light
+ * accents is >= 4.76 : 1, #0B0B1A on the dark accents >= 7.16 : 1. Pinning
+ * white survived a toggle into dark mode (2.69 : 1 on its pastel), and pinning
+ * either value left the wrong ink behind for the other mode.
+ *
+ * STILL OPEN (not a contrast defect): a theme picked here is lost on the next
+ * dark-mode toggle, because `useTheme`'s observer rewrites `--accent` from the
+ * gen preset. The fallback is that preset's own correctly-moded half, so the
+ * result stays legible; restoring the user's pick across a toggle needs this
+ * path routed through the `--random-accent-*` data properties plus the
+ * `:root[data-dark-mode][data-random-accent]` mapping that `random-accent.ts`
+ * documents, which is its own change.
  */
 export function applyAccentTheme(theme: AccentTheme): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.style.setProperty("--accent", theme.accent);
+  const isDark = root.hasAttribute("data-dark-mode");
+  root.style.setProperty("--accent", isDark ? theme.darkAccent : theme.accent);
+  // The pale tint reads on both backgrounds (every tint here clears 10 : 1 on
+  // #0B0B1A), so both modes share it — as random-accent.ts and the gen presets
+  // already do.
   root.style.setProperty("--accent-light", theme.accentLight);
-  root.style.setProperty("--accent-surface", theme.accentSurface);
-  // These are INLINE, so they outrank the [data-dark-mode] block: this path
-  // pins the LIGHT accent in both modes (see the note below). The ink has to
-  // be pinned with it, or dark mode would pair its #0B0B1A
-  // --accent-foreground with this light accent — 3.42 : 1 on violet. White on
-  // every theme.accent here is >= 4.75 : 1. (VGC-315)
-  root.style.setProperty("--accent-foreground", "#FFFFFF");
-  root.style.setProperty("--accent-dark", theme.darkAccent);
-  root.style.setProperty("--accent-surface-dark", theme.darkSurface);
+  root.style.setProperty("--accent-surface", isDark ? theme.darkSurface : theme.accentSurface);
+  // Drop a pin left by an earlier apply in this session, so the stylesheet's
+  // per-mode ink always applies. (`--accent-dark` / `--accent-surface-dark`
+  // were written here too and nothing ever read them.)
+  for (const dead of ["--accent-foreground", "--accent-dark", "--accent-surface-dark"]) {
+    root.style.removeProperty(dead);
+  }
 }
