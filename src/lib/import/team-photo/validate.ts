@@ -1,6 +1,7 @@
 import { CHAMPIONS_MAX_SP_PER_STAT, CHAMPIONS_TOTAL_SP } from "@/lib/analysis/stat-calculator";
-import { CHAMPIONS_MC_DEX } from "@/lib/data/champions-dex";
+import { getChampionsDex } from "@/lib/data/champions-dex";
 import { allMegaStones, allSpecies, getSpecies } from "@/lib/data/dex-subset";
+import { CHAMPIONS_REG_ORDER } from "@/lib/data/mega-pokemon";
 import { MOVE_NAMES } from "@/lib/data/move-names";
 import { MOVES } from "@/lib/data/moves";
 import { NATURES } from "@/lib/data/natures";
@@ -23,7 +24,13 @@ const byId = (names: Iterable<string>): Names => new Map([...names].map((name) =
 
 const realSpecies = allSpecies().filter((s) => !["CAP", "Custom"].includes(s.isNonstandard ?? ""));
 const SPECIES = byId(realSpecies.map((s) => s.name));
-const CHAMPIONS_IDS = new Set([...CHAMPIONS_MC_DEX].map(toId));
+// Champions regs are nested supersets, so the newest one is the widest dex and the
+// right dictionary to disambiguate a photographed team sheet against. Derived from
+// CHAMPIONS_REG_ORDER (oldest first) so a future reg needs no edit here: pinning
+// this to M-C left all 27 Reg M-D species out, and "Virilion" was corrected to
+// Vivillon instead of Virizion (VGC-433).
+const CURRENT_CHAMPIONS_REG = `Reg ${CHAMPIONS_REG_ORDER[CHAMPIONS_REG_ORDER.length - 1]}`;
+const CHAMPIONS_IDS = new Set([...getChampionsDex(CURRENT_CHAMPIONS_REG)].map(toId));
 const CHAMPIONS_SPECIES: Names = new Map([...SPECIES].filter(([id]) => CHAMPIONS_IDS.has(id)));
 const ITEMS = byId([...HELD_ITEMS, ...allMegaStones().map((stone) => stone.name)]);
 const ABILITIES = byId(realSpecies.flatMap((s) => s.abilities));
