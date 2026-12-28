@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { getRegMCMegasWithSprites } from "@/lib/data/mega-pokemon";
+import { CHAMPIONS_REG_MD_ONLY_MEGAS, getRegMDMegasWithSprites } from "@/lib/data/mega-pokemon";
 import { INDY_TOP_CUT } from "@/data/indy-top-cut";
 import { homeSpriteUrl, resolveSlug } from "@/lib/utils/sprite-slug";
+import { ogSpriteCandidates } from "@/lib/sharing/og-sprite";
 import { megaGuideSpecies } from "../og-sprite";
 
 const megaGuideSpriteUrl = (slug: string) => homeSpriteUrl(megaGuideSpecies(slug));
 
-const HOME = "https://play.pokemonshowdown.com/sprites/home";
+const SPRITES = "https://play.pokemonshowdown.com/sprites";
+const HOME = `${SPRITES}/home`;
 
 describe("Mega guide og:image sprite (regression: route slug used as sprite name)", () => {
   it("asks for the data-key sprite, not home/mega-<name>.png", () => {
@@ -20,12 +22,41 @@ describe("Mega guide og:image sprite (regression: route slug used as sprite name
   });
 
   it("never emits a mega-prefixed sprite name for any published Mega guide", () => {
-    const megas = getRegMCMegasWithSprites();
-    expect(megas.length).toBeGreaterThan(0);
+    // The published guides are whatever generateStaticParams renders, and that
+    // is getRegMDMegasWithSprites() (page.tsx) — M-D is the live regulation and
+    // the widest set. Iterating the narrower M-C set left the six newest Megas
+    // unguarded, so assert they are in the set being checked.
+    const megas = getRegMDMegasWithSprites();
+    expect(megas.map((m) => m.dataKey)).toEqual(
+      expect.arrayContaining([...CHAMPIONS_REG_MD_ONLY_MEGAS]),
+    );
     for (const mega of megas) {
       const url = megaGuideSpriteUrl(mega.slug);
       expect(url, mega.slug).toBe(`${HOME}/${resolveSlug(mega.dataKey)}.png`);
       expect(url, mega.slug).not.toContain("/home/mega-");
+    }
+  });
+
+  it("keeps the Tatsugiri Megas' hand-mapped joined sprite names through the OG chain", () => {
+    // These three are the only published guides whose sprite name cannot be
+    // derived from the data key: Showdown joins form + "mega", so the slug is
+    // hand-mapped in sprite-slug.ts. Literal URLs on purpose — comparing
+    // against resolveSlug() would still pass with the mapping deleted and the
+    // og:image would 404 unnoticed. Showdown only has these in `gen5`, so the
+    // joined name has to survive the whole HOME → dex → gen5 candidate chain
+    // that opengraph-image.tsx feeds to resolveOgSprite.
+    const forms = [
+      ["mega-tatsugiri-curly", "tatsugiri-curlymega"],
+      ["mega-tatsugiri-droopy", "tatsugiri-droopymega"],
+      ["mega-tatsugiri-stretchy", "tatsugiri-stretchymega"],
+    ] as const;
+    for (const [routeSlug, joined] of forms) {
+      expect(megaGuideSpriteUrl(routeSlug), routeSlug).toBe(`${HOME}/${joined}.png`);
+      expect(ogSpriteCandidates(megaGuideSpecies(routeSlug)), routeSlug).toEqual([
+        `${SPRITES}/home/${joined}.png`,
+        `${SPRITES}/dex/${joined}.png`,
+        `${SPRITES}/gen5/${joined}.png`,
+      ]);
     }
   });
 

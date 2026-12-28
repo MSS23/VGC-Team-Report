@@ -1,8 +1,8 @@
 /**
  * PERF-SSG-DB-FANOUT regression: the Mega guide featured-teams fetch lived
  * inside `src/app/champions/[pokemon]/page.tsx` and ran once per statically
- * generated page — 81 sprited Reg M-C Megas means 81 Neon round-trips on every
- * build (and 81 "No database connection string" lines when there is no
+ * generated page — 87 sprited Reg M-D Megas means 87 Neon round-trips on every
+ * build (and 87 "No database connection string" lines when there is no
  * `DATABASE_URL`).
  *
  * The assertions worth having are therefore:
@@ -23,7 +23,7 @@ vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 import { getDb } from "@/lib/db";
 import { getFeaturedTeamsForMega, __resetFeaturedTeamsBatch } from "@/lib/data/featured-teams";
 import { __resetDatabaseUnavailableWarning } from "@/lib/db-availability";
-import { getRegMCMegasWithSprites, getRegMDMegasWithSprites } from "@/lib/data/mega-pokemon";
+import { CHAMPIONS_REG_MD_ONLY_MEGAS, getRegMDMegasWithSprites } from "@/lib/data/mega-pokemon";
 
 const db = new PGlite();
 
@@ -97,8 +97,13 @@ describe("getFeaturedTeamsForMega", () => {
       { id: "b", paste: "Charizard-Mega-Y @ Charizardite Y", updatedAt: "2026-10-02T00:00:00Z" },
     ]);
 
-    const megas = getRegMCMegasWithSprites();
+    // `fetchBatch` batches getRegMDMegasWithSprites(); anything narrower (the
+    // M-C subset this used to call) is not what the build renders.
+    const megas = getRegMDMegasWithSprites();
     expect(megas.length).toBeGreaterThan(50); // the fan-out this guards against
+    expect(megas.map((m) => m.dataKey)).toEqual(
+      expect.arrayContaining([...CHAMPIONS_REG_MD_ONLY_MEGAS]),
+    );
 
     // Every statically generated page, exactly as the build renders them.
     const results = await Promise.all(
@@ -109,7 +114,7 @@ describe("getFeaturedTeamsForMega", () => {
     for (const m of megas) await getFeaturedTeamsForMega(m.dataKey, m.megaStone);
 
     expect(results).toHaveLength(megas.length);
-    // One batched teams query + one batched like-count query. Not 81 of each.
+    // One batched teams query + one batched like-count query. Not 87 of each.
     expect(queries).toHaveLength(2);
     expect(queries.filter((q) => q.includes("CROSS JOIN LATERAL"))).toHaveLength(1);
     expect(getDb).toHaveBeenCalledTimes(1);
@@ -156,7 +161,7 @@ describe("getFeaturedTeamsForMega", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const megas = getRegMCMegasWithSprites();
+    const megas = getRegMDMegasWithSprites();
     const results = await Promise.all(
       megas.map((m) => getFeaturedTeamsForMega(m.dataKey, m.megaStone)),
     );
@@ -169,8 +174,13 @@ describe("getFeaturedTeamsForMega", () => {
 
   it("falls back to a single query for an on-demand Mega outside the batch", async () => {
     await seed([{ id: "gone", paste: "Froslass-Mega @ Froslassite", updatedAt: "2026-10-01T00:00:00Z" }]);
-    const batchKeys = new Set(getRegMCMegasWithSprites().map((m) => m.dataKey));
-    expect(batchKeys.has("not-a-real-mega")).toBe(false);
+    // "Outside the batch" has to mean outside the set production batches, i.e.
+    // getRegMDMegasWithSprites(). Built from the M-C subset, this set made the
+    // six M-D-only Megas look on-demand when the build actually prerenders
+    // them, so assert both halves: they are in, the key below is not.
+    const batchKeys = new Set(getRegMDMegasWithSprites().map((m) => m.dataKey));
+    for (const key of CHAMPIONS_REG_MD_ONLY_MEGAS) expect(batchKeys.has(key), key).toBe(true);
+    expect(batchKeys.has("froslass-mega-notprerendered")).toBe(false);
 
     const teams = await getFeaturedTeamsForMega("froslass-mega-notprerendered", "Froslassite");
     expect(teams.map((t) => t.id)).toEqual(["gone"]);
