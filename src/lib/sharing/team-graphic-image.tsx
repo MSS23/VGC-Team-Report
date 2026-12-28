@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
+import { TYPE_COLORS } from "@/lib/utils/type-colors";
 
 interface OGPokemon {
   species: string;
@@ -46,17 +47,25 @@ function parseTeamForGraphic(paste: string): OGPokemon[] {
   return team.slice(0, 6);
 }
 
-const TYPE_BG: Record<string, string> = {
-  Normal: "#A8A77A", Fire: "#EE8130", Water: "#6390F0", Electric: "#F7D02C",
-  Grass: "#7AC74C", Ice: "#96D9D6", Fighting: "#C22E28", Poison: "#A33EA1",
-  Ground: "#E2BF65", Flying: "#A98FF0", Psychic: "#F95587", Bug: "#A6B91A",
-  Rock: "#B6A136", Ghost: "#735797", Dragon: "#6F35FC", Dark: "#705746",
-  Steel: "#B7B7CE", Fairy: "#D685AD",
-};
+/**
+ * Type badge colours for the team graphic — a projection of the canonical
+ * `@/lib/utils/type-colors` palette, not a palette of its own (VGC-426).
+ *
+ * This file used to carry its own `TYPE_BG`/`TYPE_TEXT` pair. The backgrounds
+ * matched the canonical hexes, but `TYPE_TEXT` only named ink for Electric,
+ * Ice, Ground and Steel and everything else fell through to `#FFF`, so 9 of 18
+ * badges failed WCAG AA — Grass worst at 2.08:1. Reading both halves of the
+ * pair from the canonical map keeps the graphic in step with the in-app badges
+ * and under the contrast guard in `src/lib/utils/__tests__/type-colors.a11y.test.ts`.
+ */
+const TYPE_PILL = TYPE_COLORS as Record<string, { bg: string; text: string } | undefined>;
 
-const TYPE_TEXT: Record<string, string> = {
-  Electric: "#1A1A2E", Ice: "#1A1A2E", Ground: "#1A1A2E", Steel: "#1A1A2E",
-};
+/** Unknown type strings (generated data has shipped oddities like "Bird"). */
+const NEUTRAL_TYPE_PILL = { bg: "#4B5563", text: "#FFFFFF" };
+
+function typeBadgeColors(type: string): { bg: string; text: string } {
+  return TYPE_PILL[type] ?? NEUTRAL_TYPE_PILL;
+}
 
 function getPlacementStyle(placement: string) {
   const p = placement.toLowerCase().trim();
@@ -297,8 +306,8 @@ export async function renderTeamGraphic(
                           style={{
                             fontSize: 14,
                             fontWeight: 800,
-                            color: TYPE_TEXT[t] ?? "#FFF",
-                            background: TYPE_BG[t] ?? "#666",
+                            color: typeBadgeColors(t).text,
+                            background: typeBadgeColors(t).bg,
                             padding: "3px 12px",
                             borderRadius: 6,
                             textTransform: "uppercase",
@@ -485,8 +494,8 @@ export async function renderTeamGraphic(
                     <div style={{ display: "flex", gap: 3, marginBottom: 4 }}>
                       {mon.types.map((t, ti) => (
                         <div key={ti} style={{
-                          fontSize: isWide ? 12 : 8, fontWeight: 800, color: TYPE_TEXT[t] ?? "#FFF",
-                          background: TYPE_BG[t] ?? "#666", padding: "1px 5px", borderRadius: 3,
+                          fontSize: isWide ? 12 : 8, fontWeight: 800, color: typeBadgeColors(t).text,
+                          background: typeBadgeColors(t).bg, padding: "1px 5px", borderRadius: 3,
                           textTransform: "uppercase", letterSpacing: "0.04em",
                         }}>
                           {t}
