@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { cache } from "react";
 import { MEGA_BY_SLUG, megaSlugForSpecies, getMegaRegulation, getMegaLegalInLabel, getRegMDMegasWithSprites, CHAMPIONS_REG_ORDER } from "@/lib/data/mega-pokemon";
 import { lookupPokemon } from "@/lib/data/pokemon";
 import { getFeaturedTeamsForMega } from "@/lib/data/featured-teams";
+import {
+  emptyMegaSpreads,
+  getMegaSpreads,
+  type MegaSpreadsSummary,
+  type MegaSpreadUsage,
+} from "@/lib/spreads/mega-spreads";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { MegaLandingContent } from "./MegaLandingContent";
 
@@ -49,6 +56,27 @@ function regulationCopy(dataKey: string) {
   };
 }
 
+/** Human-readable unit for a spread group. `SP` for Champions, `EVs` otherwise. */
+function unitLabel(unit: MegaSpreadUsage["unit"]): string {
+  return unit === "sp" ? "SP" : "EVs";
+}
+
+/**
+ * The spread/moveset aggregate for one Mega, shared by `generateMetadata` and
+ * the page body. `cache()` dedupes the two within a single render pass; the
+ * batch memo inside `getMegaSpreads` is what keeps all 87 pages to one query.
+ *
+ * Keyed on the slug alone so both callers hit the same cache entry.
+ */
+const loadMegaSpreads = cache(async (slug: string): Promise<MegaSpreadsSummary> => {
+  const mega = MEGA_BY_SLUG.get(slug);
+  if (!mega) return emptyMegaSpreads(slug);
+  // Base stats only feed the derived level-50 stat line; a Mega we cannot
+  // look up still gets its real counts, just without that line.
+  const baseStats = lookupPokemon(mega.dataKey)?.baseStats ?? null;
+  return getMegaSpreads(mega, baseStats, getRegMDMegasWithSprites());
+});
+
 export async function generateMetadata({
   params,
 }: {
@@ -65,7 +93,17 @@ export async function generateMetadata({
   // It used to read "— SP Spreads, Movesets & Teams", which rendered at 78.
   const title = `${mega.displayName} VGC Guide — SP Spreads`;
   const reg = regulationCopy(mega.dataKey);
-  const description = `Complete ${mega.displayName} VGC guide for Pokemon Champions ${reg.legalIn}: best SP spreads, movesets, damage calcs, and top competitive teams. ${mega.ability} with ${mega.megaStone}.`;
+  const spreads = await loadMegaSpreads(pokemon);
+  // The description must describe what the page actually carries (VGC-430). It
+  // used to promise "best SP spreads, movesets, damage calcs" on a page whose
+  // only unique prose was one sentence of `mega.description` — a false promise
+  // on all 87 prerendered pages. There is still no damage calculation here, so
+  // it is not advertised, and the spread sentence is only used when there are
+  // real spreads behind it.
+  const description =
+    spreads.spreads.length > 0
+      ? `${mega.displayName} in Pokemon Champions ${reg.legalIn}: the ${spreads.spreads.length} most-used spreads counted from ${spreads.totalReports} public team reports, with exact Stat Points, natures, items and the moves each set runs.`
+      : `${mega.displayName} in Pokemon Champions ${reg.legalIn}: ${mega.ability} with ${mega.megaStone}, full base stats and legality. Its most-used SP spreads and moves appear here as public reports featuring it are published.`;
 
   return {
     title,
@@ -139,6 +177,11 @@ export default async function MegaPokemonPage({
   // build. The rows for this Mega are unchanged — see src/lib/data/featured-teams.ts.
   const teams = await getFeaturedTeamsForMega(mega.dataKey, mega.megaStone);
 
+  // Spreads + move usage counted from the public reports that really field
+  // this Mega (VGC-430). Nothing is estimated: an empty aggregate renders an
+  // honest empty state and emits no Dataset markup.
+  const spreads = await loadMegaSpreads(pokemon);
+
   // Pick up to 8 related Megas (excluding current). Filter to "legal AND
   // sprited" so we never link to a broken-image page.
   //
@@ -156,6 +199,7 @@ export default async function MegaPokemonPage({
   ).map((m) => ({ slug: m.slug, displayName: m.displayName, types: m.types as string[] }));
 
   const reg = regulationCopy(mega.dataKey);
+  const canonical = `https://pokemonvgcteamreport.com/champions/${mega.slug}`;
 
   return (
     <>
@@ -165,7 +209,7 @@ export default async function MegaPokemonPage({
           "@type": "WebPage",
           name: `${mega.displayName} VGC Guide — SP Spreads`,
           description: mega.description,
-          url: `https://pokemonvgcteamreport.com/champions/${mega.slug}`,
+          url: canonical,
           isPartOf: {
             "@type": "WebApplication",
             name: "VGC Team Report",
@@ -190,10 +234,62 @@ export default async function MegaPokemonPage({
           },
         }}
       />
+      {/* Dataset markup is emitted only when there is a real dataset behind
+          it, and it describes only what the page renders: the share of sampled
+          reports running each spread and each move. An empty Dataset, or one
+          carrying invented distribution values, would be structured-data spam
+          — and these pages are prerendered, so it would be frozen into the
+          HTML. */}
+      {spreads.spreads.length > 0 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "Dataset",
+            name: `${mega.displayName} spread and move usage in VGC team reports`,
+            description: `The most-used ${mega.displayName} stat spreads and moves across ${spreads.totalReports} public team reports published on VGC Team Report, with the share of reports running each. Spread values are labelled with their unit — Champions Stat Points (SP) or classic EVs — and the two are never pooled.`,
+            url: canonical,
+            license: "https://pokemonvgcteamreport.com/terms",
+            isAccessibleForFree: true,
+            keywords: [
+              `${mega.displayName} SP spread`,
+              `${mega.displayName} moveset`,
+              "Pokemon Champions",
+              "Pokemon VGC",
+            ],
+            creator: {
+              "@type": "Organization",
+              name: "VGC Team Report",
+              url: "https://pokemonvgcteamreport.com",
+            },
+            variableMeasured: [
+              {
+                "@type": "PropertyValue",
+                name: "Public reports fielding this Mega",
+                value: spreads.totalReports,
+              },
+              ...spreads.spreads.map((spread) => ({
+                "@type": "PropertyValue",
+                name: `${spread.label} (${unitLabel(spread.unit)})`,
+                value: spread.percentage,
+                unitText: "PERCENT",
+                description: `${spread.count} of ${spreads.totalReports} public ${mega.displayName} reports${spread.nature ? `, most commonly ${spread.nature} Nature` : ""}${spread.item ? ` holding ${spread.item}` : ""}.`,
+              })),
+              ...spreads.moves.map((move) => ({
+                "@type": "PropertyValue",
+                name: `${move.move} (move usage)`,
+                value: move.percentage,
+                unitText: "PERCENT",
+                description: `${move.count} of ${spreads.totalReports} public ${mega.displayName} reports list ${move.move}.`,
+              })),
+            ],
+          }}
+        />
+      )}
       <MegaLandingContent
         mega={mega}
         baseStats={pokemonData.baseStats}
         teams={teams}
+        spreads={spreads}
         relatedMegas={relatedMegas}
         regulationLabel={reg.legalIn}
         exploreRegulation={reg.exploreRegulation}
