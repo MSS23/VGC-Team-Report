@@ -113,7 +113,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     target: "share-button",
     title: "Share Your Report",
     description:
-      "Copies a short permanent link. Set a passcode to let trusted people edit and re-share. Without one, the link is read-only.",
+      "Signed in, this saves the report and copies its link. Without an account, it makes a link to your team that lasts 30 days.",
     placement: "below",
     mobileSkip: true,
   },

@@ -49,7 +49,7 @@ describe("PokemonCard Champions spread warnings", () => {
 describe("Report EV/SP controls", () => {
   it.each([
     ["Reg M-D", "Stat Points: 65 of 66", "SP"],
-    ["Reg J", "Effort Values: 508 of 510", "EV"],
+    ["Reg J", "Effort Values: 508 of 508", "EV"],
   ])("shows the native investment budget by default in %s", (regulation, budget, unit) => {
     const [pokemon] = analyzeTeam(parseShowdownPaste("Heatran\nEVs: 252 HP / 4 Def / 252 SpA\n- Protect")).pokemon;
     const html = renderToStaticMarkup(

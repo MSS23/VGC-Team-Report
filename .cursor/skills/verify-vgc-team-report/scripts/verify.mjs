@@ -448,6 +448,9 @@ const JOURNEYS = {
     const returning = await ctx.visitor({ storage: { "vgc-has-visited": "1", "vgc-whats-new-v10": null } });
     await ctx.step("returning visitor: What's new opens and its Close button dismisses it", async () => {
       await returning.goto(BASE + "/");
+      await banner(returning).waitFor();
+      assert(!(await returning.locator("[aria-labelledby=whats-new-title]").isVisible()), "What's new opened over the cookie notice");
+      await answerBanner(returning, "Reject all");
       await returning.locator("[aria-labelledby=whats-new-title]").waitFor();
       await closeWhatsNew(returning);
       assert(await returning.evaluate(() => localStorage.getItem("vgc-whats-new-v10")) === "1", "the dismissal was not stored");
@@ -594,7 +597,7 @@ const JOURNEYS = {
 
     const page = await visit("before-choice");
     await ctx.step("the banner offers all three choices", async () => {
-      for (const name of ["Accept all", "Reject all", "Manage preferences"]) await banner(page).getByRole("button", { name, exact: true }).waitFor();
+      for (const name of ["Accept all", "Reject all", "Preferences"]) await banner(page).getByRole("button", { name, exact: true }).waitFor();
     });
     await ctx.shoot(page, "banner");
     await ctx.step("before a choice: anonymous $pageview, nothing stored", async () => {
@@ -632,8 +635,8 @@ const JOURNEYS = {
     });
 
     const managing = await visit("before-manage");
-    await ctx.step("Manage preferences: analytics is off until switched on", async () => {
-      await banner(managing).getByRole("button", { name: "Manage preferences", exact: true }).click();
+    await ctx.step("Preferences: analytics is off until switched on", async () => {
+      await banner(managing).getByRole("button", { name: "Preferences", exact: true }).click();
       const toggle = managing.locator("#cc-main .pm input.section__toggle[value=analytics]");
       await toggle.waitFor({ state: "attached" });
       assert(!(await toggle.isChecked()), "analytics is on by default");

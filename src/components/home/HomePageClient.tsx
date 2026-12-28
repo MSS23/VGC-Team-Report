@@ -39,6 +39,8 @@ import {
   TourOfferPrompt,
   PokepasteErrorToast,
 } from "@/components/home/ReportNotices";
+import { GuestShareDialog } from "@/components/home/GuestShareDialog";
+import { useConsentDecided } from "@/hooks/useConsentDecided";
 import { SharedReportActions, EndOfReportCta, CommentsDisabledNotice } from "@/components/home/SharedReportSocial";
 import { ExportThemePickerModal } from "@/components/home/ExportThemePickerModal";
 import { SharedReportSkeletonCards } from "@/components/home/SharedReportSkeletonCards";
@@ -221,6 +223,8 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showGuestShare, setShowGuestShare] = useState(false);
+  const consentDecided = useConsentDecided();
   const [showOTSSheet, setShowOTSSheet] = useState(false);
   const [tournamentMode, setTournamentMode] = useState(false);
   // Tracks whether the shared-view "Duplicate this team" CTA has been
@@ -919,6 +923,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         shareButtonText={shareButtonText}
         lastShareResult={lastShareResult}
         onShareClick={handleShareClick}
+        onGuestShareClick={() => setShowGuestShare(true)}
         onReshare={handleReshare}
         onViewerShare={handleViewerShare}
         creatorRequired={creatorRequired}
@@ -954,7 +959,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           setCreatorMode(true);
         }}
         onReset={handleReset}
-        onStartTour={!presentationMode ? startWalkthrough : undefined}
+        onStartTour={!presentationMode && !isViewerOnly ? startWalkthrough : undefined}
       />
 
       {/* Welcome-back banner — shown when paste was restored from localStorage.
@@ -966,12 +971,17 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         <WelcomeBackBanner onShare={handleShareClick} onDismiss={dismissRestoreBanner} />
       )}
 
-      {/* Logged-out banner — draft is local-only, signing in is required to publish.
+      {/* Logged-out banner — draft is local-only; Share makes a guest link, signing in publishes.
           Shown whenever there's an analysis but no authenticated user. Distinct
           from the restore banner so the messaging is explicit about the local
           nature of the draft and what sign-in unlocks. */}
       {authLoaded && !isSignedIn && analysis && !isSharedView && (
         <SignedOutDraftBanner />
+      )}
+
+      {/* First-visit tour offer. Waits for the cookie choice: one prompt at a time. */}
+      {walkthroughIsFirstTime && consentDecided && (
+        <TourOfferPrompt onStart={startWalkthrough} onDismiss={dismissWalkthroughPrompt} />
       )}
 
       {/* URL length warning */}
@@ -1227,11 +1237,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         </div>
       )}
 
-      {/* First-visit tour offer — non-blocking, clears the slide nav and swipe hint */}
-      {walkthroughIsFirstTime && (
-        <TourOfferPrompt onStart={startWalkthrough} onDismiss={dismissWalkthroughPrompt} />
-      )}
-
       {/* Walkthrough overlay */}
       {walkthroughActive && walkthroughStep && (
         <WalkthroughOverlay
@@ -1281,6 +1286,10 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           publishError={publishError}
           onClearPublishError={clearPublishError}
         />
+      )}
+
+      {showGuestShare && (
+        <GuestShareDialog paste={paste} privateFields={privateFields} onClose={() => setShowGuestShare(false)} />
       )}
 
       {/* Visual OTS Sheet modal */}

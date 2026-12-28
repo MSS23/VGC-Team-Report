@@ -260,6 +260,45 @@ describe("aggregateSpeciesSpreads — what counts as a report for this species",
 
 // ── EV vs Champions SP units ────────────────────────────────────────────────
 
+describe("aggregateSpeciesSpreads — fields the creator hid", () => {
+  const pikachu = (id: string, paste: string, privateFields?: string[]) =>
+    row(id, `${paste}\n- Protect`, { creatorName: "Ada", ...(privateFields && { privateFields }) });
+
+  // Before the shared paste rules, the first shape matched no species and the
+  // second read as "No investment". Reading them must not publish them.
+  it.each(["Pikachu@Light Ball\nEVs: 252 Spe", "Pikachu\nEVs: 252Spe", "Pikachu @ Light Ball\nEVs: 252 Spe\nTimid Nature"])(
+    "publishes nothing about a hidden spread: %j",
+    (paste) => {
+      const hidden = aggregateSpeciesSpreads("pikachu", [pikachu("secret", paste, ["item", "evs"])]);
+      expect(hidden).toMatchObject({ totalReports: 0, spreads: [] });
+      expect(JSON.stringify(hidden)).not.toMatch(/252|Light Ball|secret|Ada/);
+      // The same report with nothing hidden still counts.
+      expect(aggregateSpeciesSpreads("pikachu", [pikachu("open", paste)]).spreads[0].label).toBe("252 Spe");
+    },
+  );
+
+  it("counts a public spread without its hidden item and nature", () => {
+    const paste = "Pikachu @ Light Ball\nEVs: 252 Spe\nTimid Nature";
+    const { totalReports, spreads } = aggregateSpeciesSpreads("pikachu", [pikachu("r1", paste, ["item", "nature"])]);
+    expect(totalReports).toBe(1);
+    expect(spreads[0]).toMatchObject({ label: "252 Spe", count: 1, nature: null, item: null });
+  });
+
+  it.each(["252 HP (Pikachu) @ Light Ball", ":) (Pikachu) @ Light Ball", "- Ace (Pikachu) @\u2028\u2028Light Ball", "Pikachu @\u2028Adamant\u2028Orb"])(
+    "counts %j without its hidden item",
+    (header) => {
+      const result = aggregateSpeciesSpreads("pikachu", [pikachu("r1", `${header}\nEVs: 252 Spe`, ["item"])]);
+      expect(result.spreads[0]).toMatchObject({ label: "252 Spe", count: 1, item: null });
+      expect(JSON.stringify(result)).not.toMatch(/Light|Ball|Adamant|Orb/);
+    },
+  );
+
+  it("does not let a hidden spread change the percentages", () => {
+    const rows = [...EV_ROWS, row("h1", incineroarPaste("4 HP"), { privateFields: ["evs"] }), row("h2", incineroarPaste("4 HP"), { privateFields: "evs" })];
+    expect(aggregateSpeciesSpreads("incineroar", rows)).toEqual(aggregateSpeciesSpreads("incineroar", EV_ROWS));
+  });
+});
+
 describe("aggregateSpeciesSpreads — EV and Champions SP never share a bucket", () => {
   const champions = { tags: { regulation: "Reg M-C" } };
 

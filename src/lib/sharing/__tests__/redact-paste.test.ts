@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
+import { extractSpecies } from "@/lib/utils/extract-species";
 import {
   applyPrivateFieldRedaction,
   normalizePrivateFields,
@@ -407,22 +409,131 @@ Jolly Nature
     expect(noItemRedact.split("\n")[0]).toBe("Chomp@Speed (Garchomp) @ Life Orb");
   });
 
-  it("when item IS private and header has a nickname with @, strips from first @ onward", () => {
-    // The implementation strips everything from the first @ — this documents
-    // the current (known) behaviour so future changes are visible.
-    const nicknameAtPaste = `Chomp@Speed (Garchomp) @ Life Orb
-Ability: Rough Skin
-Level: 50
-EVs: 252 Atk / 4 SpD / 252 Spe
-Jolly Nature
-- Earthquake`;
-    const result = redactPasteFields(nicknameAtPaste, ["item"]);
-    // Current behaviour: strips from the first @, leaving just "Chomp"
-    expect(result.split("\n")[0]).toBe("Chomp");
+  it("keeps a nickname with an @ when the item is private", () => {
+    const paste = "Chomp@Speed (Garchomp) @ Life Orb\nAbility: Rough Skin\n- Earthquake";
+    expect(redactPasteFields(paste, ["item"])).toBe("Chomp@Speed (Garchomp)\nAbility: Rough Skin\n- Earthquake");
   });
 });
 
 it.each(["SP", "SPs", "Stat Points"])("removes private %s spreads as well as EVs", label => {
   const paste = `Heatran\n${label}: 32 HP / 32 SpA / 2 Spe\n- Protect`;
   expect(redactPasteFields(paste, ["evs"])).toBe("Heatran\n- Protect");
+});
+
+// ---------------------------------------------------------------------------
+// Every line shape the parser accepts must be redacted
+// ---------------------------------------------------------------------------
+
+describe("redaction covers what parseShowdownPaste reads", () => {
+  const ALL = ["evs", "ivs", "nature", "item"] as const;
+  const SECRET = /Life Orb|Safety Goggles|252|31 Spe|Jolly|Careful/;
+
+  it.each([
+    ["a title directly above the first Pokemon", `=== [gen9vgc2026] Worlds ===\n${TWO_POKEMON_PASTE}`],
+    ["bare \\r line endings", TWO_POKEMON_PASTE.replace(/\n/g, "\r")],
+    ["\\r\\n line endings", TWO_POKEMON_PASTE.replace(/\n/g, "\r\n")],
+    ["a blank line between every line", TWO_POKEMON_PASTE.replace(/\n/g, "\n\n")],
+    ["no blank line between Pokemon", TWO_POKEMON_PASTE.replace(/\n\n/g, "\n")],
+  ])("%s", (_name, paste) => {
+    expect(paste).toMatch(SECRET);
+    const redacted = redactPasteFields(paste, ALL);
+    expect(redacted).not.toMatch(SECRET);
+    expect(redacted).toContain("Garchomp");
+    expect(redacted).toContain("- Earthquake");
+  });
+
+  // Redacting must remove every value the parser can read, and nothing else.
+  it.each([
+    ["a nonbreaking space inside Stat Points", "Pikachu @ Light Ball\nStat\u00a0Points: 32 Spe\nTimid Nature\n- Protect"],
+    ["a nickname that starts like a move", "- Ace (Pikachu) @ Light Ball\nEVs: 252 Spe\n- Protect"],
+    ["a nickname with an @", "S@sh (Pikachu) @ Light Ball\nEVs: 252 Spe\n- Protect"],
+    ["no spaces around the item @", "Pikachu@Light Ball\nEVs: 252 Spe\n- Protect"],
+    ["nonbreaking spaces around the item @", "Pikachu\u00a0@\u00a0Light Ball\nEVs: 252 Spe\n- Protect"],
+    ["wide spaces and a space before the colon", "Pikachu\n\u3000EVs\u2009: 252 Spe\nIVs\u00a0: 0 Atk\nTimid\u202fNature\u00a0\n- Protect"],
+    ["invisible characters", "Pikachu @\u200b Light Ball\n\ufeffE\u200bVs: 252 Spe\nTimid Nat\u00adure\n- Protect"],
+    ["a Unicode line separator", "Pikachu @ Light Ball\u2028EVs: 252 Spe\u2028- Protect"],
+  ])("agrees with the parser on %s", (_name, paste) => {
+    const before = parseShowdownPaste(paste).pokemon;
+    const redacted = redactPasteFields(paste, ALL);
+    const after = parseShowdownPaste(redacted).pokemon;
+
+    expect(before).toHaveLength(1);
+    expect(before[0].item ?? before[0].evs.spe).toBeTruthy();
+    const zero = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+    expect(after).toEqual([expect.objectContaining({ species: "Pikachu", nickname: before[0].nickname, moves: ["Protect"], item: null, evs: zero, natureOmitted: true })]);
+    expect(after[0].ivs.atk).toBe(31);
+    expect(redacted).not.toMatch(/Light|Ball|252|32|Spe|Atk|Timid/);
+  });
+
+  // A label and its value can sit on different lines. The label alone was
+  // hidden, and a blank line in between made the value look like a species.
+  it.each([
+    ["a spread after two Unicode separators", "Pikachu\nEVs:\u2028\u2028252 Spe\n- Protect"],
+    ["a spread after blank lines", "Pikachu\nEVs:\n\n\n252 Spe\n- Protect"],
+    ["a spread broken after a slash", "Pikachu\nEVs: 252 Spe /\u2028\u20284 SpD\n- Protect"],
+    ["a second stat below the first", "Pikachu\nEVs: 252 Spe\n\n4 SpD\n- Protect"],
+    ["a broken label", "Pikachu\nStat\u2028Points\u2028: 32 Spe\n- Protect"],
+    ["a broken nature", "Pikachu\nTimid\u2028\u2028Nature\n- Protect"],
+    ["text after a nature", "Pikachu\nTimid Nature\u2028fast\n- Protect"],
+    ["an item below its @", "Pikachu @\n\nLight Ball\n- Protect"],
+    ["an @ below the name", "Pikachu\n@ Light Ball\n- Protect"],
+    ["a broken item name", "Pikachu @ Light\u2028\u2028Ball\n- Protect"],
+    ["an item split from a nickname that starts like a move", "- Ace (Pikachu) @\u2028\u2028Choice Band\n- Protect"],
+    ["an item that starts with a nature", "Pikachu @\u2028Adamant\u2028Orb\n- Protect"],
+    ["an item name broken by a newline", "Pikachu @ Light\nBall\n- Protect"],
+    ["numbers with no label", "Pikachu\n- Protect\n\n252 Spe"],
+  ])("hides %s", (_name, paste) => {
+    const redacted = redactPasteFields(paste, ALL);
+    expect(redacted).not.toMatch(/Light|Ball|Choice|Band|Adamant|Orb|252|32|Sp[de]|Timid|Nature/i);
+    expect(redacted).toContain("- Protect");
+    // Pages that list species read the paste as stored, so that list must be clean too.
+    expect(extractSpecies(paste)).toEqual(["Pikachu"]);
+    expect(extractSpecies(redacted)).toEqual(["Pikachu"]);
+  });
+
+  // The first line of a block names the Pokemon, whatever its nickname looks like.
+  it.each(["252 HP", ":)", "/ 4", "7", "EVs: lol", "SP: 1 HP", "Level: 9", "Timid", "Mr - X", "- Ace"])(
+    "keeps the Pokemon nicknamed %s",
+    (nickname) => {
+      const paste = `Raichu\n- Fake Out\n\n${nickname} (Pikachu) @ Light Ball\nEVs: 252 Spe\n- Protect`;
+      expect(redactPasteFields(paste, ["evs"])).toBe(`Raichu\n- Fake Out\n\n${nickname} (Pikachu) @ Light Ball\n- Protect`);
+      expect(redactPasteFields(paste, ALL)).toBe(`Raichu\n- Fake Out\n\n${nickname} (Pikachu)\n- Protect`);
+      expect(extractSpecies(paste)).toEqual(["Raichu", "Pikachu"]);
+      expect(extractSpecies(redactPasteFields(paste, ALL))).toEqual(["Raichu", "Pikachu"]);
+      expect(parseShowdownPaste(paste).pokemon[1]).toMatchObject({ species: "Pikachu", nickname, item: "Light Ball" });
+    },
+  );
+
+  it.each([
+    "Pikachu @ Light Ball",
+    "- Big Ace (Pikachu) (F) @ Light Ball",
+    "Mr - X (Pikachu) @ Light Ball",
+    "252 HP (Pikachu) @ Adamant Orb",
+  ])("hides every field with a separator at any two places in the set of %s", (header) => {
+    const set = header + "\nAbility: Static\nEVs: 252 Spe / 4 SpD\nIVs: 7 Atk\nTimid Nature\n- Protect";
+    const gaps = [...set.matchAll(/\s|(?<=@)|(?<=:)/g)].map((m) => [m.index, m.index + m[0].length]);
+    const leaks: string[] = [];
+    for (const sep of ["\u2028", "\u2029\u2029", "\v", "\f \f", "\u0085\u0085"]) {
+      gaps.forEach(([from, to], i) => {
+        for (const [from2, to2] of gaps.slice(i + 1)) {
+          const paste = set.slice(0, from) + sep + set.slice(to, from2) + sep + set.slice(to2);
+          const redacted = redactPasteFields(paste, ALL);
+          if (/Light|Ball|Adamant|Orb|252 Spe|SpD|Atk|Timid/.test(redacted) || extractSpecies(redacted)[0] !== "Pikachu") leaks.push(paste);
+        }
+      });
+    }
+    expect(leaks).toEqual([]);
+  });
+
+  it("does not join separate Pokemon or drop public lines", () => {
+    const paste = "Pikachu\nEVs:\n\nRaichu @ Light Ball\nEVs: 252 Spe\n\n3 Stooges (Dugtrio)\nAbility: Arena Trap\n- Protect\u2028\u2028Garchomp @ Life Orb\n- Protect";
+    expect(extractSpecies(paste)).toEqual(["Pikachu", "Raichu", "Dugtrio", "Garchomp"]);
+    expect(redactPasteFields(paste, ["evs"])).toBe(
+      "Pikachu\n\nRaichu @ Light Ball\n\n3 Stooges (Dugtrio)\nAbility: Arena Trap\n- Protect\n\nGarchomp @ Life Orb\n- Protect",
+    );
+  });
+
+  it("keeps an @ in the team title", () => {
+    expect(redactPasteFields(`=== Team @ Worlds ===\n\n${GARCHOMP_BLOCK}`, ["item"])).toContain("=== Team @ Worlds ===\n\nGarchomp\n");
+  });
 });

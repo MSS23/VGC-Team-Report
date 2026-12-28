@@ -61,7 +61,7 @@ export function WelcomeBackBanner({ onShare, onDismiss }: { onShare: () => void;
   );
 }
 
-/** Logged-out banner — the draft is local-only; signing in is required to publish. */
+/** Logged-out banner — the draft is local-only; Share makes a guest link, signing in keeps the report. */
 export function SignedOutDraftBanner() {
   return (
     <div className="max-w-5xl mx-auto px-4 pt-2">
@@ -77,13 +77,13 @@ export function SignedOutDraftBanner() {
             This draft only lives on this device
           </p>
           <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-            Sign in to save your team report and share it with others. Without an account, your edits stay in this browser and can&apos;t be published.
+            Share gives you a guest link that lasts 30 days. Sign in to save the full report, with your notes, and publish it.
           </p>
           <div className="flex items-center gap-2 mt-2">
             <SignUpButton mode="modal">
               <button
                 type="button"
-                className="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-accent text-accent-foreground hover:brightness-110 transition-all cursor-pointer shadow-sm shadow-accent/25"
+                className="min-h-11 px-3 py-1.5 text-xs font-extrabold rounded-lg bg-accent text-accent-foreground hover:brightness-110 transition-all cursor-pointer shadow-sm shadow-accent/25"
               >
                 Sign up to save
               </button>
@@ -91,7 +91,7 @@ export function SignedOutDraftBanner() {
             <SignInButton mode="modal">
               <button
                 type="button"
-                className="px-3 py-1.5 text-[11px] font-bold rounded-lg text-text-secondary hover:text-accent hover:bg-surface-alt transition-colors cursor-pointer"
+                className="min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg text-text-secondary hover:text-accent hover:bg-surface-alt transition-colors cursor-pointer"
               >
                 Sign in
               </button>
@@ -225,14 +225,15 @@ export function HiddenSlideBanner({ title, description, showLabel, onShow }: { t
   );
 }
 
-/** First-visit tour offer — non-blocking, clears the slide nav and swipe hint. */
+/** First-visit tour offer — a row in the page flow, so it cannot cover the report or the menu. */
 export function TourOfferPrompt({ onStart, onDismiss }: { onStart: () => void; onDismiss: () => void }) {
   return (
+    <div className="max-w-5xl mx-auto px-4 pt-2">
     <div
       role="status"
-      className="fixed left-1/2 -translate-x-1/2 bottom-[calc(10rem+env(safe-area-inset-bottom))] sm:bottom-20 z-50 flex items-center gap-1 rounded-full border border-border bg-surface shadow-lg pl-4 pr-1 py-1"
+      className="flex items-center gap-1 rounded-xl border border-border bg-surface pl-4 pr-1 py-1 animate-fade-in"
     >
-      <span className="text-sm text-text-secondary whitespace-nowrap">New here?</span>
+      <span className="flex-1 text-sm text-text-secondary whitespace-nowrap">New here?</span>
       <button
         type="button"
         onClick={onStart}
@@ -250,6 +251,7 @@ export function TourOfferPrompt({ onStart, onDismiss }: { onStart: () => void; o
           <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
         </svg>
       </button>
+    </div>
     </div>
   );
 }

@@ -8,8 +8,7 @@
  * in hand on the server (it is loaded for <head> and JSON-LD), so the cheap fix
  * is to spend it on real markup. Markup approach copied from
  * `src/app/embed/[id]/page.tsx`, which has rendered the same facts server-side
- * for a while; the layout deliberately echoes `loading.tsx` so the sequence
- * skeleton → hero → interactive report reads as progressive loading.
+ * for a while.
  *
  * PRIVACY: `buildShareHeroProps` returns `null` for anything that is not
  * `is_public = TRUE`, which is the same gate `/embed/[id]` uses. Private and

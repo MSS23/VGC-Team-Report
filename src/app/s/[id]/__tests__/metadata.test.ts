@@ -97,14 +97,27 @@ describe("generateMetadata /s/[id] — oEmbed discovery link", () => {
     );
   });
 
-  it("keeps images empty when no card has been pre-rendered", async () => {
-    // `images: []` is load-bearing: it blocks inheritance of the root
-    // opengraph-image. Guard it so the oembed work can't regress it.
-    vi.mocked(getDb).mockReturnValue(makeSql(shareRow()) as never);
+  it("uses the on-demand card, as a large image, when none has been pre-rendered", async () => {
+    const row = shareRow();
+    vi.mocked(getDb).mockReturnValue(makeSql(row) as never);
     const meta = await generateMetadata(args());
 
-    expect(meta.openGraph?.images).toEqual([]);
-    expect(meta.twitter?.images).toEqual([]);
+    const fp = ogCardFingerprint(row.data as Record<string, unknown>);
+    const image = {
+      url: `https://pokemonvgcteamreport.com/s/${VALID_ID}/opengraph-image?v=${fp}`,
+      width: 1200,
+      height: 630,
+    };
+    expect(meta.openGraph?.images).toEqual([expect.objectContaining(image)]);
+    expect(meta.twitter?.images).toEqual([expect.objectContaining(image)]);
+    expect((meta.twitter as { card?: string }).card).toBe("summary_large_image");
+  });
+
+  it.each(["does-not-exist-xyz", "short", "zzzz9999"])("404s for the missing id %s", async (id) => {
+    vi.mocked(getDb).mockReturnValue(makeSql(null) as never);
+    await expect(generateMetadata(args(id))).rejects.toMatchObject({
+      digest: expect.stringContaining("404"),
+    });
   });
 
   it("points og:image at the pre-rendered Blob card when one exists", async () => {
@@ -121,18 +134,39 @@ describe("generateMetadata /s/[id] — oEmbed discovery link", () => {
     expect(scheduleOgImageBackfill).not.toHaveBeenCalled();
   });
 
-  it("VGC-318: server-rendering content must not re-enable an on-demand OG image", async () => {
-    // An opengraph-image.tsx on this route, and /api/team-graphic as og:image,
-    // both produced "image failed to load" unfurls. The only og:image this
-    // route may ever emit is a pre-rendered Blob URL; with no card, the empty
-    // array has to stay, or Next falls back to the root opengraph-image and
-    // every share link unfurls a generic site picture.
-    vi.mocked(getDb).mockReturnValue(makeSql(shareRow()) as never);
-    const meta = await generateMetadata(args());
+  it("skips a stored card drawn before the creator hid the items, on every view until the redraw lands", async () => {
+    const before = { paste: "Garchomp @ Life Orb\n", creatorName: "Ash" };
+    const stale = { url: `https://blob.example/og/${VALID_ID}.png?v=old`, fp: ogCardFingerprint(before) };
+    const now = { ...before, privateFields: ["item"] };
+    vi.mocked(getDb).mockReturnValue(makeSql(shareRow({ data: now })) as never);
 
-    expect(meta.openGraph?.images).toEqual([]);
-    expect(meta.twitter?.images).toEqual([]);
-    expect((meta.twitter as { card?: string }).card).toBe("summary");
+    // The second view is a failed backfill: the stale card is still stored.
+    for (let view = 1; view <= 2; view++) {
+      vi.mocked(getShareOgCard).mockResolvedValueOnce(stale);
+      const meta = await generateMetadata(args());
+      const live = `https://pokemonvgcteamreport.com/s/${VALID_ID}/opengraph-image?v=${ogCardFingerprint(now)}`;
+      expect(meta.openGraph?.images).toEqual([expect.objectContaining({ url: live })]);
+      expect(meta.twitter?.images).toEqual([expect.objectContaining({ url: live })]);
+      expect(JSON.stringify(meta)).not.toContain("blob.example");
+      expect(scheduleOgImageBackfill).toHaveBeenCalledTimes(view);
+    }
+  });
+
+  const STRAY = "Pikachu\n\nEVs: 252 Spe\n- Protect\n\nTimid Nature\n\nRaichu @ Life Orb\n- Protect";
+  const SPLIT = "Pikachu\nEVs:\u2028\u2028252 Spe\nTimid\u2028\u2028Nature\n- Protect\n\nRaichu @\u2028\u2028Life Orb\n- Protect";
+  const NICKNAMES = "252 HP (Pikachu) @ Light Ball\nEVs: 252 Spe\n- Protect\n\n- Ace (Raichu) @\u2028\u2028Life Orb\n- Protect";
+  it.each([
+    ["hidden", ["evs", "ivs", "nature", "item"], STRAY],
+    ["not hidden", [], STRAY],
+    ["hidden and split by Unicode separators", ["evs", "ivs", "nature", "item"], SPLIT],
+    ["not hidden and split by Unicode separators", [], SPLIT],
+    ["hidden below nicknames that look like set lines", ["evs", "ivs", "nature", "item"], NICKNAMES],
+    ["not hidden below nicknames that look like set lines", [], NICKNAMES],
+  ])("never lists a set line as a species when the spread is %s", async (_name, privateFields, paste) => {
+    vi.mocked(getDb).mockReturnValue(makeSql(shareRow({ data: { paste, privateFields } })) as never);
+    const meta = await generateMetadata(args());
+    expect(meta.title).toBe("Pikachu / Raichu — VGC Team");
+    expect(JSON.stringify(meta)).not.toMatch(/252|Timid|Life Orb|Protect/);
   });
 
   it("leaks nothing into <head> for a private report", async () => {

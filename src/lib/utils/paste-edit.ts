@@ -1,3 +1,5 @@
+import { pasteLines } from "@/lib/parser/paste-lines";
+
 /**
  * Surgical paste-edit helpers — modify a single Pokemon block inside a
  * Showdown paste without forcing the user to re-paste the whole team.
@@ -15,8 +17,8 @@
  * (split → join) is a no-op.
  */
 function splitPaste(paste: string): { header: string | null; blocks: string[] } {
-  const normalized = paste.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  const lines = normalized.split("\n");
+  // The parser's own lines, so block N here is Pokemon N there.
+  const lines = pasteLines(paste);
 
   // Header is the first non-empty line if it matches "===...==="
   let headerEnd = 0;

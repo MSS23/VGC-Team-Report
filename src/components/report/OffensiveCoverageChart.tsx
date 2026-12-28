@@ -271,7 +271,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
 
       {/* Heatmap grid */}
       <div className="overflow-x-auto -mx-2 px-2 scrollbar-none" style={{ touchAction: "pan-x" }}>
-        <table className="w-full table-fixed sm:table-auto border-collapse text-center min-w-[40rem]">
+        <table className="w-full table-fixed sm:table-auto border-collapse text-center min-w-[57.5rem] sm:min-w-[40rem]">
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 z-10 bg-background px-1.5 sm:px-2 py-2 text-left text-[10px] sm:text-xs font-bold text-text-tertiary uppercase tracking-wider w-14 sm:w-32">
@@ -292,7 +292,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
                         hapticLight();
                         setHighlightedType((prev) => (prev === type ? null : type));
                       }}
-                      className="block w-full rounded-md cursor-pointer select-none"
+                      className="flex w-full items-center rounded-md cursor-pointer select-none max-sm:min-h-11"
                     >
                       <span
                         className={`inline-block w-full px-0.5 sm:px-1 py-1 text-[10px] sm:text-[11px] font-bold uppercase rounded-md leading-tight transition-opacity ${highlightedType && highlightedType !== type ? "opacity-50" : ""}`}

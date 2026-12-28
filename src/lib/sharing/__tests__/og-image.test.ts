@@ -7,18 +7,29 @@ vi.mock("@/lib/cache", () => ({
   cacheDel: vi.fn(async (k: string) => { store.delete(k); }),
   cacheSetIfAbsent: vi.fn(async () => true),
 }));
+/** The header of a PNG that says it is `width` x `height`. */
+const { pngHeader } = vi.hoisted(() => ({
+  pngHeader: (width: number, height: number) => {
+    const bytes = Buffer.alloc(24);
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    bytes.writeUInt32BE(width, 16);
+    bytes.writeUInt32BE(height, 20);
+    return bytes;
+  },
+}));
 vi.mock("@vercel/blob", () => ({
   put: vi.fn(async (path: string) => ({ url: `https://blob.example/${path}` })),
   del: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/sharing/team-graphic-image", async (orig) => ({
   ...(await orig<typeof import("@/lib/sharing/team-graphic-image")>()),
-  renderTeamGraphic: vi.fn(() => ({ arrayBuffer: async () => new ArrayBuffer(8) })),
+  renderTeamGraphic: vi.fn(async () => new Response(pngHeader(1200, 630))),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 import { put, del } from "@vercel/blob";
 import { after } from "next/server";
+import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
 import {
   publishShareOgImage,
   removeShareOgImage,
@@ -134,15 +145,34 @@ describe("og image pre-render", () => {
       expect(put).toHaveBeenCalledTimes(1);
     });
 
-    it("keeps serving the old card if the re-render fails", async () => {
+    it("leaves the old card marked as stale if the re-render fails, so metadata skips it", async () => {
       store.set("og:abc", old);
       vi.mocked(put).mockRejectedValueOnce(new Error("blob down"));
       const spy = vi.spyOn(console, "error").mockImplementation(() => {});
       await publishShareOgImage("abc", data, PUBLIC);
       expect(await getShareOgCard("abc")).toEqual(old);
+      expect(old.fp).not.toBe(ogCardFingerprint(data));
       expect(del).not.toHaveBeenCalled();
       spy.mockRestore();
     });
+  });
+
+  it.each([
+    ["an empty body", new Uint8Array()],
+    ["an error page", new TextEncoder().encode("<!doctype html><title>500 Internal Server Error</title>")],
+    ["a PNG of the wrong size", pngHeader(1200, 400)],
+  ])("never stores %s as a card", async (_name, bytes) => {
+    vi.mocked(renderTeamGraphic).mockResolvedValueOnce(new Response(bytes as BodyInit) as never);
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await publishShareOgImage("abc", data, PUBLIC);
+    expect(put).not.toHaveBeenCalled();
+    expect(await getShareOgCard("abc")).toBeNull();
+    spy.mockRestore();
+  });
+
+  it("redraws cards stored before OG_CARD_VERSION, which can have blank sprites", () => {
+    // ogCardFingerprint(data) before the version became an input.
+    expect(ogCardFingerprint(data)).not.toBe("1o6dqau");
   });
 
   it("never lets a Blob failure escape", async () => {

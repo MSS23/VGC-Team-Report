@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import * as CookieConsent from "vanilla-cookieconsent";
 import "vanilla-cookieconsent/dist/cookieconsent.css";
-import { notifyConsentChange } from "@/lib/consent";
+import { CONSENT_PENDING_ATTR, notifyConsentChange } from "@/lib/consent";
 
 /**
  * Initialises vanilla-cookieconsent on mount.
@@ -13,15 +13,33 @@ import { notifyConsentChange } from "@/lib/consent";
  */
 export function CookieBanner() {
   useEffect(() => {
-    CookieConsent.run({
+    const setPending = (pending: boolean) => document.documentElement.toggleAttribute(CONSENT_PENDING_ATTR, pending);
+    // The library skips bots, and content blockers hide the notice. Release the
+    // reserved strip, and the prompts waiting on it, when nothing is showing.
+    const releaseIfHidden = () => {
+      if (!document.querySelector<HTMLElement>("#cookie-banner .cm")?.offsetHeight) setPending(false);
+    };
+    // Also catches a blocker that hides or removes the notice after it opened.
+    const noticeSize = new ResizeObserver(releaseIfHidden);
+    void CookieConsent.run({
+      // In the page flow at the top (see globals.css), so it never covers content.
+      root: "#cookie-banner",
+      onModalShow: ({ modalName }) => {
+        if (modalName !== "consentModal") return;
+        setPending(true);
+        releaseIfHidden();
+        const notice = document.querySelector("#cookie-banner .cm");
+        if (notice) noticeSize.observe(notice);
+      },
+      onModalHide: ({ modalName }) => { if (modalName === "consentModal") setPending(false); },
       cookie: {
         name: "cc_cookie",
         expiresAfterDays: 365,
       },
       guiOptions: {
         consentModal: {
-          layout: "box inline",
-          position: "bottom right",
+          layout: "bar inline",
+          position: "top",
           equalWeightButtons: true,
           flipButtons: false,
         },
@@ -63,7 +81,7 @@ export function CookieBanner() {
                 'We use analytics cookies (PostHog, Microsoft Clarity) to understand how you use the app and fix bugs. This includes session recording — clicks, scrolling and page navigation are replayed to spot interface problems. <a href="/privacy" class="cc-link">Privacy Policy</a>',
               acceptAllBtn: "Accept all",
               acceptNecessaryBtn: "Reject all",
-              showPreferencesBtn: "Manage preferences",
+              showPreferencesBtn: "Preferences",
             },
             preferencesModal: {
               title: "Cookie preferences",
@@ -90,13 +108,14 @@ export function CookieBanner() {
           },
         },
       },
-    });
+    }).finally(releaseIfHidden);
 
     // Wire the "Cookie Settings" footer button to reopen the preferences modal
     const handleOpenSettings = () => CookieConsent.showPreferences();
     window.addEventListener("open-cookie-settings", handleOpenSettings);
 
     return () => {
+      noticeSize.disconnect();
       window.removeEventListener("open-cookie-settings", handleOpenSettings);
     };
   }, []);

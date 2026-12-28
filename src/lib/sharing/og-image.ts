@@ -2,13 +2,14 @@ import { put, del } from "@vercel/blob";
 import { after } from "next/server";
 import { z } from "zod";
 import { cacheGet, cacheSet, cacheDel, cacheSetIfAbsent } from "@/lib/cache";
+import { isPng } from "@/lib/sharing/og-sprite";
 import { renderTeamGraphic, WIDE_GRAPHIC_SIZE } from "@/lib/sharing/team-graphic-image";
 
 /**
  * Pre-rendered og:image cards for shared reports.
  *
  * Rendering the card on demand (an opengraph-image route, or pointing og:image
- * at /api/team-graphic) made Discord/X unfurls time out, so the card is
+ * at /api/team-graphic) has made Discord/X unfurls time out, so the card is
  * rendered once when a report is saved and stored in Vercel Blob. The share
  * page then points og:image at a static Blob URL that unfurlers can fetch fast.
  *
@@ -16,8 +17,8 @@ import { renderTeamGraphic, WIDE_GRAPHIC_SIZE } from "@/lib/sharing/team-graphic
  * with a fingerprint of the fields the card shows so autosaves that don't
  * change the card skip the render.
  *
- * Without BLOB_READ_WRITE_TOKEN every function here is a no-op and share links
- * keep their text-only unfurl.
+ * Until a card matching the current data is stored, and always without BLOB_READ_WRITE_TOKEN (every
+ * function here is then a no-op), share links use /s/{id}/opengraph-image.
  */
 
 /** The card reuses the downloadable "wide" team graphic. */
@@ -39,12 +40,22 @@ export function ogImageEnabled(): boolean {
   return !!process.env.BLOB_READ_WRITE_TOKEN;
 }
 
+// Bump when stored cards must be redrawn for a reason the data does not show.
+// 2: cards stored before the sprite fix can have blank boxes instead of a team.
+const OG_CARD_VERSION = 2;
+
+/** A PNG header with the size the metadata promises. */
+function isOgCard(bytes: Buffer): boolean {
+  return isPng(bytes) && bytes.readUInt32BE(16) === OG_IMAGE_SIZE.width && bytes.readUInt32BE(20) === OG_IMAGE_SIZE.height;
+}
+
 /**
  * FNV-1a over the fields renderTeamGraphic draws, so equal cards hash equal.
  * The size is included so cards stored at an older size re-render (VGC-416).
  */
 export function ogCardFingerprint(data: Record<string, unknown>): string {
   const input = JSON.stringify([
+    OG_CARD_VERSION,
     OG_IMAGE_SIZE,
     data.paste ?? "",
     data.tournamentName ?? "",
@@ -137,7 +148,8 @@ export async function publishShareOgImage(
 
   try {
     const image = await renderTeamGraphic(data, OG_IMAGE_STYLE, "no-store");
-    const png = await image.arrayBuffer();
+    const png = Buffer.from(await image.arrayBuffer());
+    if (!isOgCard(png)) throw new Error(`render is not a ${OG_IMAGE_SIZE.width}x${OG_IMAGE_SIZE.height} PNG`);
     const { url } = await put(blobPath(shareId), png, {
       access: "public",
       contentType: "image/png",

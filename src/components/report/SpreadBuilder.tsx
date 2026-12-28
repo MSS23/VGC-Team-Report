@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import type { ParsedPokemon, StatSpread } from "@/lib/types/pokemon";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import { evaluateSpread, initialSpread, SPREAD_STATS, spreadRules, spreadStats, spreadTotal, suggestSpread, wastedInvestment } from "@/lib/analysis/spread-builder";
+import { evDisplayLimit } from "@/lib/analysis/stat-calculator";
 
 const control = "min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-accent";
 export default function SpreadBuilder({ pokemon, regulation, onApply }: { pokemon: ParsedPokemon; regulation?: string; onApply: (spread: StatSpread, reasoning: string) => void }) {
@@ -47,7 +48,7 @@ export default function SpreadBuilder({ pokemon, regulation, onApply }: { pokemo
   }
   return <section aria-label="Spread builder" className="space-y-4 rounded-xl border border-border bg-surface-alt p-4">
     <h4 className="font-bold">{rules.unit} spread builder</h4>
-    <p className="text-sm text-text-secondary">Adjust your spread and compare it with the current report. Nature, IVs, item, and form stay fixed. {total}/{rules.total} {rules.unit} used.</p>
+    <p className="text-sm text-text-secondary">Adjust your spread and compare it with the current report. Nature, IVs, item, and form stay fixed. {total}/{rules.unit === "EVs" ? evDisplayLimit(total) : rules.total} {rules.unit} used.</p>
     <div className="space-y-2">{SPREAD_STATS.map((stat) => <div key={stat} className="grid grid-cols-[3rem_1fr_3rem] items-center gap-3"><label htmlFor={`${id}-${stat}`} className="text-sm font-semibold uppercase">{stat}</label><input id={`${id}-${stat}`} aria-valuetext={`${spread[stat]} ${rules.unit}`} type="range" min={0} max={rules.max} step={rules.step} value={spread[stat]} onChange={(e) => { const others = total - spread[stat]; const value = Math.min(Number(e.target.value), Math.max(0, rules.total - others)); setSpread({ ...spread, [stat]: Math.floor(value / rules.step) * rules.step }); setMessage(""); }} className="ph-no-rageclick h-11 w-full accent-accent focus-visible:ring-2 focus-visible:ring-accent" /><output htmlFor={`${id}-${stat}`} className="text-right text-sm tabular-nums">{spread[stat]}</output></div>)}</div>
     {/* role=region + tabIndex make the overflowing table scrollable by keyboard
         (WCAG 2.1.1); its cells hold no focusable content. Matches ThreatMatrix. */}

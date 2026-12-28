@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useConsentDecided } from "@/hooks/useConsentDecided";
 import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 /**
@@ -9,8 +10,10 @@ import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storag
  */
 export function SwipeHint() {
   const [visible, setVisible] = useState(false);
+  const consentDecided = useConsentDecided();
 
   useEffect(() => {
+    if (!consentDecided) return; // one prompt at a time: the cookie notice goes first
     // Only show on touch devices
     if (typeof window === "undefined" || !("ontouchstart" in window)) return;
     if (readStorage(STORAGE_KEYS.swipeHintSeen)) return;
@@ -19,7 +22,7 @@ export function SwipeHint() {
     const showTimer = setTimeout(() => setVisible(true), 1200);
 
     return () => clearTimeout(showTimer);
-  }, []);
+  }, [consentDecided]);
 
   useEffect(() => {
     if (!visible) return;
@@ -42,7 +45,7 @@ export function SwipeHint() {
       onClick={dismiss}
       role="status"
       aria-live="polite"
-      className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 sm:hidden animate-fade-in"
+      className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 sm:hidden animate-fade-in"
     >
       <div className="flex items-center gap-2.5 px-4 py-2.5 bg-surface/95 backdrop-blur-lg border border-border rounded-full shadow-lg">
         {/* Left arrow */}

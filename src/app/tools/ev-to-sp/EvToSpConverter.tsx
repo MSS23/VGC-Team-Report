@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useId } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 import type { StatName } from "@/lib/types/pokemon";
 import {
   evToChampionsSp,
@@ -56,9 +56,44 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
+/** "SPs: 2 HP / 32 Atk": the line the report parser and Showdown pastes use. */
+export function spreadLine(rows: Rows): string {
+  return `SPs: ${STATS.filter((s) => rows[s.key].sp > 0).map((s) => `${rows[s.key].sp} ${s.short}`).join(" / ")}`;
+}
+
+/** SP values in stat order. SP, not EVs: typed SP above 32 has no EV equal. */
+export function rowsFromParam(param: string | null): Rows | null {
+  if (!param || !/^\d{1,2}(-\d{1,2}){5}$/.test(param)) return null;
+  const values = param.split("-").map(Number);
+  return Object.fromEntries(
+    STATS.map(({ key }, i) => [key, { sp: values[i], ev: championsSpToEv(values[i]) }]),
+  ) as Rows;
+}
+
 export function EvToSpConverter() {
   const [rows, setRows] = useState<Rows>(EMPTY_ROWS);
+  const [copyNote, setCopyNote] = useState("");
   const headingId = useId();
+
+  // Read after mount: the page is static, so the server never sees the query.
+  useEffect(() => {
+    const shared = rowsFromParam(new URLSearchParams(window.location.search).get("sp"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (shared) setRows(shared);
+  }, []);
+
+  // A note about the old numbers would be wrong after an edit.
+  const [notedRows, setNotedRows] = useState(rows);
+
+  async function copy(text: string, done: string) {
+    setNotedRows(rows);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyNote(done);
+    } catch {
+      setCopyNote(`Could not copy automatically. Copy this instead: ${text}`);
+    }
+  }
 
   function setEv(stat: StatName, raw: string) {
     const ev = clamp(Number(raw), 0, MAX_EV_PER_STAT);
@@ -265,6 +300,29 @@ export function EvToSpConverter() {
             classic games, so this spread is only meaningful as a Champions SP spread.
           </p>
         )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={totals.totalSp === 0}
+          onClick={() => copy(spreadLine(rows), "Spread copied.")}
+          className="inline-flex min-h-11 items-center px-4 py-2 rounded-xl bg-accent text-sm font-bold text-accent-foreground hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.97] transition-all"
+        >
+          Copy spread
+        </button>
+        <button
+          type="button"
+          disabled={totals.totalSp === 0}
+          onClick={() => copy(
+            `${window.location.origin}/tools/ev-to-sp?sp=${STATS.map((s) => rows[s.key].sp).join("-")}`,
+            "Share link copied.",
+          )}
+          className="inline-flex min-h-11 items-center px-4 py-2 rounded-xl bg-surface-alt border border-border text-sm font-semibold text-text-primary hover:border-accent/40 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.97] transition-all"
+        >
+          Copy share link
+        </button>
+        <p role="status" className="min-w-0 break-words text-sm text-text-secondary">{notedRows === rows && copyNote}</p>
       </div>
     </section>
   );

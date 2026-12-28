@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { championsSpToEv, convertToChampionsSp, evToChampionsSp, isSpFormSpread, CHAMPIONS_TOTAL_SP } from "@/lib/analysis/stat-calculator";
+import { championsSpToEv, convertToChampionsSp, evToChampionsSp, isSpFormSpread, evDisplayLimit, CHAMPIONS_TOTAL_SP } from "@/lib/analysis/stat-calculator";
 import type { StatSpread } from "@/lib/types/pokemon";
 
 type Unit = "EV" | "SP";
@@ -36,7 +36,7 @@ export function useReportSpread(raw: StatSpread, champions: boolean, explicitSp 
 export function SpreadUnits({ spread }: { spread: ReturnType<typeof useReportSpread> }) {
   const { select, total, unit, native } = spread;
   const sp = unit === "SP";
-  const limit = sp ? CHAMPIONS_TOTAL_SP : 510;
+  const limit = sp ? CHAMPIONS_TOTAL_SP : evDisplayLimit(total);
   const over = total > limit;
   return (
     <>

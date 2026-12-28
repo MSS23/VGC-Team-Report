@@ -13,10 +13,11 @@
  * Moves, ability, tera type, level, shiny, and all other lines are
  * preserved — those are the "public shell" the ticket calls for.
  *
- * Pokemon names are detected as paste-block headers — the first line of
- * each block. We also drop trailing-empty-line cruft to keep the output
- * tidy.
+ * The line rules are the parser's own (`paste-lines.ts`). Do not add a pattern
+ * here: anything the parser reads that this misses is a leak.
  */
+
+import { isNicknamedHeader, isSpreadValue, isTitleLine, pasteLines, splitItem, spreadField, startsBlock } from "@/lib/parser/paste-lines";
 
 export type PrivateField = "evs" | "ivs" | "nature" | "item";
 
@@ -46,57 +47,22 @@ export function normalizePrivateFields(input: unknown): PrivateField[] {
   return Array.from(out);
 }
 
-const NATURE_LINE_RE = /\s+Nature\s*$/i;
-const EV_LINE_RE = /^\s*(?:EVs|SPs?|Stat Points)\s*:/i;
-const IV_LINE_RE = /^\s*IVs\s*:/i;
-
 export function redactPasteFields(paste: string, fields: readonly PrivateField[]): string {
   if (!paste || fields.length === 0) return paste;
-  const fieldSet = new Set(fields);
+  const hidden = new Set<string | null>(fields);
+  const spreadHidden = hidden.has("evs") || hidden.has("ivs");
 
-  // We split on \n and rebuild line-by-line. Showdown pastes use \n
-  // canonically; \r\n round-trips fine because we don't insert \r anywhere.
-  const lines = paste.split("\n");
-  const out: string[] = [];
-
-  // The header line of a Pokemon block is the line after a blank line (or
-  // the very first non-empty line). Items live on that header line, after
-  // the @ separator. We need to track block boundaries to know which line
-  // is a header.
-  let atBlockStart = true;
-
-  for (const line of lines) {
-    if (line.trim() === "") {
-      out.push(line);
-      atBlockStart = true;
-      continue;
-    }
-
-    if (atBlockStart) {
-      // Header line. Strip "@ Item" suffix when item is private.
-      if (fieldSet.has("item")) {
-        const atIdx = line.indexOf("@");
-        if (atIdx >= 0) {
-          out.push(line.slice(0, atIdx).trimEnd());
-        } else {
-          out.push(line);
-        }
-      } else {
-        out.push(line);
-      }
-      atBlockStart = false;
-      continue;
-    }
-
-    // Body lines.
-    if (fieldSet.has("evs") && EV_LINE_RE.test(line)) continue;
-    if (fieldSet.has("ivs") && IV_LINE_RE.test(line)) continue;
-    if (fieldSet.has("nature") && NATURE_LINE_RE.test(line)) continue;
-
-    out.push(line);
-  }
-
-  return out.join("\n");
+  // Every line is checked, whatever its position: a missing or stray blank line
+  // must not let a hidden field through.
+  return pasteLines(paste)
+    .flatMap((line, i, lines) => {
+      if (line === "" || isTitleLine(line)) return line;
+      // Loose numbers have no label to say which spread they belong to.
+      const header = startsBlock(lines, i) && isNicknamedHeader(line);
+      if (!header && (hidden.has(spreadField(line)) || (spreadHidden && isSpreadValue(line)))) return [];
+      return hidden.has("item") ? splitItem(line).name || [] : line;
+    })
+    .join("\n");
 }
 
 /**

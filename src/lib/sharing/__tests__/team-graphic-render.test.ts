@@ -11,6 +11,7 @@ vi.mock("@/lib/sharing/og-sprite", () => ({
   resolveOgSprite: vi.fn(async (species: string) => solidPng(COLORS[SPECIES.indexOf(species)])),
 }));
 
+import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
 import { OG_IMAGE_SIZE, OG_IMAGE_STYLE } from "@/lib/sharing/og-image";
 
@@ -91,6 +92,22 @@ const BRANDING = [0xa0, 0xa0, 0xc0];
 const paste = SPECIES.map((s) => `${s}\nAbility: Pressure`).join("\n\n");
 const pasteWithItems = SPECIES.map((s) => `${s} @ Covert Cloak\nAbility: Pressure`).join("\n\n");
 const long = (word: string) => Array.from({ length: 40 }, () => word).join(" ");
+
+describe("team on the card", () => {
+  it.each([
+    ["a title directly above the first Pokemon", "=== Team ===\nGarchomp @ Life Orb\n- Protect\n\nIncineroar\n- Fake Out"],
+    ["a spread and an item split by Unicode separators", "Garchomp @\u2028\u2028Life Orb\nEVs:\u2028\u2028252 Spe\n- Protect\n\nIncineroar\n- Fake Out"],
+    ["nicknames that look like set lines", "252 HP (Garchomp) @ Life Orb\n- Protect\n\n- Ace (Incineroar) @\u2028\u2028Choice Band\n- Fake Out"],
+    ["bare \\r line endings", "=== Team ===\rGarchomp @ Life Orb\r- Protect\r\rIncineroar\r- Fake Out"],
+    ["a set line after a stray blank line", "Garchomp\n\nEVs: 252 Spe\n- Protect\n\nIncineroar\n- Fake Out"],
+  ])("lists only the Pokemon with %s", async (_name, team) => {
+    for (const privateFields of [[], ["evs", "ivs", "nature", "item"]]) {
+      vi.mocked(resolveOgSprite).mockClear();
+      await renderTeamGraphic({ paste: team, privateFields }, OG_IMAGE_STYLE, "no-store");
+      expect(vi.mocked(resolveOgSprite).mock.calls.map(([species]) => species)).toEqual(["Garchomp", "Incineroar"]);
+    }
+  });
+});
 
 describe("share card PNG", () => {
   it.each([

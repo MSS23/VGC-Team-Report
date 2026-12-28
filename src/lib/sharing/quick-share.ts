@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { pasteBlocks } from "@/lib/parser/paste-lines";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import { lookupPokemon } from "@/lib/data/pokemon";
 
@@ -18,8 +19,7 @@ export function ownsQuickShare(token: string | null, hash: string): boolean {
 export function validateQuickPaste(value: unknown): string {
   if (typeof value !== "string" || !value.trim() || value.length > 16_000) throw new Error("Paste a Showdown team of up to six Pokémon (maximum 16,000 characters).");
   const paste = value.trim();
-  const blocks = paste.replace(/\r\n?/g, "\n").replace(/^===.*===[ \t]*$/gm, "").split(/\n\s*\n/).filter((block) => block.trim());
-  if (blocks.length > 6) throw new Error("A guest link supports one team of up to six Pokémon.");
+  if (pasteBlocks(paste).length > 6) throw new Error("A guest link supports one team of up to six Pokémon.");
   const team = parseShowdownPaste(paste);
   if (!team.pokemon.length || team.pokemon.length > 6 || team.pokemon.some((p) => !lookupPokemon(p.species) || !p.moves.length || p.moves.length > 4)) throw new Error("Each Pokémon needs a recognized species and one to four moves.");
   return paste;

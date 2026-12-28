@@ -99,7 +99,7 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
                 key={arch}
                 type="button"
                 onClick={() => setLabel(arch)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-surface-alt/50 text-text-secondary border border-border hover:border-accent/30 hover:text-accent hover:bg-accent-surface/30 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 max-sm:min-h-11 px-2.5 py-1 text-xs font-semibold rounded-lg bg-surface-alt/50 text-text-secondary border border-border hover:border-accent/30 hover:text-accent hover:bg-accent-surface/30 transition-all cursor-pointer"
               >
                 <span className="text-[11px]">{ARCHETYPE_ICONS[arch] ?? ""}</span>
                 {arch}

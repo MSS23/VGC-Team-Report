@@ -13,6 +13,7 @@ import {
   CHAMPIONS_TOTAL_SP,
   CHAMPIONS_MAX_SP_PER_STAT,
   MAX_EV_PER_STAT,
+  evDisplayLimit,
 } from "@/lib/analysis/stat-calculator";
 import type { StatSpread } from "@/lib/types/pokemon";
 
@@ -605,5 +606,11 @@ describe("regression: a real EV line under the 32 cap was read verbatim as SP", 
       expect(isSpFormSpread(tell)).toBe(true);
       expect(convertToChampionsSp(tell)).toEqual(tell);
     });
+  });
+});
+
+describe("evDisplayLimit", () => {
+  it.each([[0, 508], [508, 508], [509, 510], [510, 510], [512, 510]])("shows a total of %i against %i", (total, limit) => {
+    expect(evDisplayLimit(total)).toBe(limit);
   });
 });

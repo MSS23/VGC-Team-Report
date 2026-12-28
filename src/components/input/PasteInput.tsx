@@ -10,6 +10,7 @@ import { useTranslation } from "@/lib/i18n";
 import { SpotlightCard } from "@/components/explore/SpotlightCard";
 import type { ExploreReport } from "@/components/explore/ReportCard";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
+import { useConsentDecided } from "@/hooks/useConsentDecided";
 import { readStorage, writeStorage, readSessionStorageJSON, writeSessionStorageJSON, STORAGE_KEYS, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
 import { QuickShare } from "./QuickShare";
@@ -115,11 +116,15 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [loadWhatsNew, setLoadWhatsNew] = useState(false);
+  const consentDecided = useConsentDecided();
   useEffect(() => {
     // Storage can be blocked in private browsing; the helpers swallow that.
-    const eligible = !!readStorage(STORAGE_KEYS.hasVisited) && !readStorage(STORAGE_KEYS.whatsNewSeen);
-    if (eligible) setLoadWhatsNew(true);
-    else writeStorage(STORAGE_KEYS.hasVisited, "1");
+    if (!readStorage(STORAGE_KEYS.hasVisited)) {
+      // First visit: nothing is new to this person. Marking this release as seen
+      // too matters, because this screen remounts within the same visit.
+      writeStorage(STORAGE_KEYS.hasVisited, "1");
+      writeStorage(STORAGE_KEYS.whatsNewSeen, "1");
+    } else if (!readStorage(STORAGE_KEYS.whatsNewSeen)) setLoadWhatsNew(true);
   }, []);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
@@ -251,6 +256,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
               </span>
             ) : null}
           </div>
+          <div className="pb-3">
           <textarea
             id="team-paste"
             value={paste}
@@ -281,9 +287,10 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
             aria-label="Paste your Showdown team export, PokéPaste or PokeBin URL, or replay URL"
             aria-describedby="team-paste-help"
             aria-invalid={!!(fetchError || validationError) || undefined}
-            className="block w-full h-44 sm:h-52 px-4 sm:px-5 py-3 bg-transparent text-[13px] sm:text-sm leading-relaxed font-[family-name:var(--font-mono)] text-text-primary placeholder:text-text-tertiary resize-none focus:outline-none"
+            className="block w-full h-[10.25rem] sm:h-[12.25rem] px-4 sm:px-5 pt-3 bg-transparent text-[13px] sm:text-sm leading-relaxed font-[family-name:var(--font-mono)] text-text-primary placeholder:text-text-tertiary resize-none focus:outline-none"
             spellCheck={false}
           />
+          </div>
           <div className="flex items-center justify-between gap-3 border-t border-border/70 px-4 sm:px-5 py-3">
             <p id="team-paste-help" className="min-w-0 text-xs text-text-tertiary">
               {showPasteHint ? "Paste all six Pokémon, or a PokéPaste or PokeBin link." : ""}
@@ -424,7 +431,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
       {steps}
       {about}
 
-      {loadWhatsNew && <WhatsNewModal />}
+      {loadWhatsNew && consentDecided && <WhatsNewModal />}
       </div>
     </>
   );

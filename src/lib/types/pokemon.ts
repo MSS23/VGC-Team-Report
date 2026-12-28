@@ -50,6 +50,8 @@ export interface ParsedPokemon {
   statForm?: "ev" | "sp";
   /** An explicit SP line distinguishes Champions pastes without a Mega Stone. */
   explicitSp?: boolean;
+  /** True when the paste gives no nature, so `nature` is only the default. */
+  natureOmitted?: boolean;
 }
 
 export interface ParsedTeam {

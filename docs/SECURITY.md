@@ -22,7 +22,7 @@
 ## Controls that exist
 - Auth is Clerk, checked inside each route. `src/proxy.ts` does not enforce sign-in.
 - Editor checks: `src/lib/collaboration-access.ts`. Saving needs a session and ownership or accepted collaboration (`src/app/api/share/route.ts`).
-- Redaction of hidden fields for non-owners: `src/lib/sharing/redact-paste.ts`.
+- Redaction of hidden fields for non-owners: `src/lib/sharing/redact-paste.ts`. Guest links are redacted in the browser before the paste is sent, so the server never stores the hidden fields. Redaction uses the parser's own line rules (`src/lib/parser/paste-lines.ts`), and every page or metadata reader redacts before it reads the paste. `/explore/spreads` does too: a report that hides its spread is left out of the spread counts, and a hidden item or nature is not counted.
 - Rate limit and body size cap: `src/lib/security/api-guard.ts`, `src/lib/rate-limit.ts`. Client IP from trusted headers only (`src/lib/security/input-validation.ts`).
 - Origin allowlist with no credentialed CORS: `src/lib/security/cors.ts`. CSRF token: `csrf.ts`. Bot filter: `bot-detection.ts`.
 - Secrets compared in constant time and fail closed: `src/lib/auth/verify-bearer.ts`. Webhooks verify signatures or secrets (`src/app/api/webhooks/`). Discord verifies signature and timestamp and allowlists admins (`src/app/api/discord/route.ts`).

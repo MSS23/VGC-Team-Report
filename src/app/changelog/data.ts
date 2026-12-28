@@ -17,6 +17,23 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.39",
+    title: "Share Without an Account & Link Previews",
+    emoji: "\u{1F517}",
+    items: [
+      { type: "new", text: "You can now share straight from the editor without an account. Share makes a link that lasts 30 days and shows your team paste, without any fields you chose to hide. Sign in if you want to keep the full report, with your notes." },
+      { type: "new", text: "Links to public and unlisted reports now show a picture of the team when you post them on Discord, X and elsewhere." },
+      { type: "new", text: "The EV to SP converter can copy your spread as text, or as a link that opens the same spread." },
+      { type: "fixed", text: "The settings menu now fits on the screen and scrolls, so every export is reachable. On a shared report it no longer loses its copy and export options after a reload." },
+      { type: "fixed", text: "On phones, the buttons at the top of a shared report no longer run off the screen when the tournament name is long." },
+      { type: "improved", text: "The cookie notice now sits at the top of the page instead of covering it, first-time visitors no longer see What's New, and the tour offer no longer covers your stats." },
+      { type: "fixed", text: "Hidden fields now stay hidden however the paste is laid out, in the report, its link preview and guest links. Before, an unusual space or a stray blank line could let one through. The Explore spread pages no longer count spreads, items or natures that a creator hid." },
+      { type: "improved", text: "EV totals now read 508/508 for a full spread, because the last 2 of the 510 EVs can never raise a stat. Small buttons in the editor are easier to tap on phones." },
+      { type: "fixed", text: "A link to a report that does not exist now returns a proper not-found page to search engines." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.38",
     title: "Team Card Downloads Show Your Pokémon Again",
     emoji: "\u{1F5BC}\uFE0F",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/Button";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
@@ -73,6 +73,8 @@ interface NavbarProps {
   shareButtonText: string;
   lastShareResult?: { updated?: boolean; publicUrl?: string } | null;
   onShareClick: () => void;
+  /** Signed-out users: offer a 30-day guest link. */
+  onGuestShareClick: () => void;
   onReshare: () => void;
   onViewerShare?: () => void;
   creatorRequired?: boolean;
@@ -188,7 +190,7 @@ export function Navbar(props: NavbarProps) {
     collaborators,
     isSampleTeam,
     shareStatus, shareButtonText, lastShareResult,
-    onShareClick, onReshare, onViewerShare, creatorRequired,
+    onShareClick, onGuestShareClick, onReshare, onViewerShare, creatorRequired,
     isOwner, activeShareId, sessionShareId,
     onUndo, onRedo, canUndo, canRedo,
     comparingVersion, onCompareVersion, onClearCompareVersion, compareLoading,
@@ -201,6 +203,7 @@ export function Navbar(props: NavbarProps) {
   const { t } = useTranslation();
   const { isLoaded, isSignedIn } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMaxHeight, setMenuMaxHeight] = useState<number>();
   const [versionPanelOpen, setVersionPanelOpen] = useState(false);
   const [pasteCopied, setPasteCopied] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -262,17 +265,43 @@ export function Navbar(props: NavbarProps) {
   const versionShareId = (activeShareId && isOwner) ? activeShareId : sessionShareId;
   const canShowVersionHistory = !!versionShareId;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!menuOpen) return;
     const handleClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
     };
+    // Capture phase: the report also uses Escape, to leave presentation mode.
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setMenuOpen(false);
+      menuRef.current?.querySelector("button")?.focus();
+    };
+    // Fit the menu between its button and the bottom slide nav. The rest scrolls.
+    const fit = () => {
+      if (!menuRef.current) return;
+      const top = menuRef.current.getBoundingClientRect().bottom + 6;
+      const navTop = document.querySelector("[data-walkthrough='slide-nav']")?.getBoundingClientRect().top;
+      setMenuMaxHeight(Math.max(160, Math.min(navTop || Infinity, window.innerHeight) - top - 8));
+    };
+    fit();
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleEscape, true);
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, { passive: true, capture: true });
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleEscape, true);
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit, { capture: true });
+    };
   }, [menuOpen]);
 
+  // A shared report opens in presentation mode, and Escape, P or F5 leaves it.
+  // Its copy and export items must not come and go with that state.
+  const showReportTools = isSharedView || !isPresentationStyle;
   const isLocalDraft = !isSharedView && !isPresentationStyle;
   const [scrolled, setScrolled] = useState(false);
 
@@ -307,7 +336,7 @@ export function Navbar(props: NavbarProps) {
       <div className="max-w-5xl mx-auto px-2.5 sm:px-6 py-1 sm:py-2.5 flex items-center justify-between gap-1 sm:gap-2">
 
         {/* ── Left ── */}
-        <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-shrink-0">
+        <div className={`flex items-center gap-1 sm:gap-2 min-w-0 ${isPresentationStyle ? "" : "flex-shrink-0"}`}>
           {isLocalDraft ? (
             <>
               <Button variant="ghost" size="sm" onClick={onReset}>
@@ -374,7 +403,7 @@ export function Navbar(props: NavbarProps) {
                 <>
                   <span className="font-extrabold text-text-primary truncate tracking-tight">{tournamentName}</span>
                   {placement && (
-                    <span className="text-xs font-extrabold text-accent bg-accent-surface px-2.5 py-0.5 rounded-md flex-shrink-0">{placement}</span>
+                    <span className="text-xs font-extrabold text-accent bg-accent-surface px-2.5 py-0.5 rounded-md flex-shrink-0 hidden sm:inline">{placement}</span>
                   )}
                 </>
               )}
@@ -518,11 +547,9 @@ export function Navbar(props: NavbarProps) {
                   )}
                 </div>
               ) : (
-                <SignInButton mode="modal">
-                  <Button variant="secondary" size="sm" data-walkthrough="share-button">
-                    Sign in to share
-                  </Button>
-                </SignInButton>
+                <Button variant="secondary" size="sm" onClick={() => { hapticLight(); onGuestShareClick(); }} data-walkthrough="share-button">
+                  {t.share}
+                </Button>
               )}
             </>
           )}
@@ -633,11 +660,12 @@ export function Navbar(props: NavbarProps) {
             </button>
 
             {menuOpen && (
-              <div role="menu" className="absolute right-0 top-full mt-1.5 bg-surface border border-border rounded-xl shadow-2xl py-2 min-w-[240px] z-50 animate-fade-in">
+              <div role="menu" style={{ maxHeight: menuMaxHeight }} className="absolute right-0 top-full mt-1.5 flex w-[17.5rem] max-w-[calc(100vw-1.25rem)] flex-col bg-surface border border-border rounded-xl shadow-2xl z-50 animate-fade-in">
                 {/* Account section */}
                 {showUser && (
                   <>
-                    <div className="px-4 py-2.5 flex items-center gap-3">
+                    {/* Outside the scroll area, which would clip the notification panel. */}
+                    <div className="flex-none px-4 pt-3 pb-2.5 flex items-center gap-3">
                       <UserButton appearance={{ elements: { avatarBox: "w-8 h-8" } }} />
                       <div className="flex-1 min-w-0">
                         <a href="/dashboard" className="text-sm font-bold text-text-primary hover:text-accent transition-colors" onClick={() => setMenuOpen(false)}>
@@ -646,9 +674,10 @@ export function Navbar(props: NavbarProps) {
                       </div>
                       <NotificationBell enabled={true} />
                     </div>
-                    <div className="border-t border-border/50 mx-3 my-1" />
+                    <div className="flex-none border-t border-border/50 mx-3" />
                   </>
                 )}
+                <div className="min-h-0 overflow-y-auto overscroll-contain scrollbar-thin py-2">
                 {showSignIn && (
                   <>
                     <div className="px-4 py-2.5">
@@ -711,7 +740,7 @@ export function Navbar(props: NavbarProps) {
                     <div className="border-t border-border/50 mx-3 my-1" />
                     <div className="px-4 py-2.5">
                       <span className="text-[10px] font-extrabold text-text-tertiary uppercase tracking-widest mb-2 block">Theme</span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
                         {GEN_THEMES.map((theme) => {
                           const isActive = genTheme === theme.id;
                           return (
@@ -749,7 +778,7 @@ export function Navbar(props: NavbarProps) {
                   <button
                     type="button"
                     onClick={() => { setMenuOpen(false); onSetCreatorMode(!creatorMode); }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                    className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={creatorMode ? "text-accent" : ""}>
                       <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -767,7 +796,7 @@ export function Navbar(props: NavbarProps) {
                     type="button"
                     onClick={() => { toggleSaved(); }}
                     disabled={saveLoading}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors disabled:opacity-60 disabled:cursor-wait"
+                    className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors disabled:opacity-60 disabled:cursor-wait"
                     aria-label={saved ? "Remove from saved" : "Save report"}
                   >
                     <svg
@@ -792,7 +821,7 @@ export function Navbar(props: NavbarProps) {
                   <button
                     type="button"
                     onClick={() => { setMenuOpen(false); onSetPresentationMode(true); }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-accent hover:bg-surface-alt/50 transition-colors"
+                    className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-accent hover:bg-surface-alt/50 transition-colors"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polygon points="5,3 19,12 5,21" fill="currentColor" stroke="none" />
@@ -802,13 +831,13 @@ export function Navbar(props: NavbarProps) {
                 )}
 
                 {/* Tournament mode */}
-                {onSetTournamentMode && !isPresentationStyle && (
+                {onSetTournamentMode && showReportTools && (
                   <>
                     <div className="border-t border-border/50 mx-3 my-1" />
                     <button
                       type="button"
                       onClick={() => { setMenuOpen(false); onSetTournamentMode(!tournamentMode); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
                       <DumbbellIcon width="14" height="14" className={tournamentMode ? "text-amber-500" : ""} />
                       {tournamentMode ? "Exit Tournament Mode" : "Tournament Mode"}
@@ -823,7 +852,7 @@ export function Navbar(props: NavbarProps) {
                     <button
                       type="button"
                       onClick={() => { setMenuOpen(false); setVersionPanelOpen(true); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
                       <ClockIcon width="14" height="14" />
                       Version History
@@ -832,7 +861,7 @@ export function Navbar(props: NavbarProps) {
                 )}
 
                 {/* Export Pokepaste */}
-                {onExportPokepaste && !isPresentationStyle && (
+                {onExportPokepaste && showReportTools && (
                   <>
                     <div className="border-t border-border/50 mx-3 my-1" />
                     <button
@@ -842,7 +871,7 @@ export function Navbar(props: NavbarProps) {
                         setPasteCopied(true);
                         setTimeout(() => setPasteCopied(false), 2000);
                       }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
                       <CopyIcon width="14" height="14" />
                       {pasteCopied ? "Copied to Clipboard!" : "Copy Paste"}
@@ -851,11 +880,11 @@ export function Navbar(props: NavbarProps) {
                 )}
 
                 {/* Visual OTS Sheet — sprites + QR code, downloadable as PNG */}
-                {onOpenOTSSheet && !isPresentationStyle && (
+                {onOpenOTSSheet && showReportTools && (
                   <button
                     type="button"
                     onClick={() => { setMenuOpen(false); onOpenOTSSheet(); }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                    className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
@@ -865,13 +894,13 @@ export function Navbar(props: NavbarProps) {
                 )}
 
                 {/* Create PokéPaste — OTS (Open Team Sheet) & CTS (Closed / full spread) */}
-                {onCreatePokepaste && !isPresentationStyle && (
+                {onCreatePokepaste && showReportTools && (
                   <>
                     <button
                       type="button"
                       disabled={pokepasteCreating !== null && pokepasteCreating !== undefined}
                       onClick={() => { setMenuOpen(false); onCreatePokepaste("ots"); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors disabled:opacity-50 disabled:cursor-wait"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors disabled:opacity-50 disabled:cursor-wait"
                     >
                       <LinkIcon width="14" height="14" />
                       {pokepasteCreating === "ots" ? "Uploading…" : "Create PokéPaste (OTS)"}
@@ -880,7 +909,7 @@ export function Navbar(props: NavbarProps) {
                       type="button"
                       disabled={pokepasteCreating !== null && pokepasteCreating !== undefined}
                       onClick={() => { setMenuOpen(false); onCreatePokepaste("cts"); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors disabled:opacity-50 disabled:cursor-wait"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors disabled:opacity-50 disabled:cursor-wait"
                     >
                       <LinkIcon width="14" height="14" />
                       {pokepasteCreating === "cts" ? "Uploading…" : "Create PokéPaste (CTS)"}
@@ -889,13 +918,13 @@ export function Navbar(props: NavbarProps) {
                 )}
 
                 {/* PDF Export (mobile — all three options) */}
-                {onExportPdf && !isPresentationStyle && (
+                {onExportPdf && showReportTools && (
                   <>
                     <div className="border-t border-border/50 mx-3 my-1" />
                     <button
                       type="button"
                       onClick={() => { setMenuOpen(false); onExportPdf("all-slides"); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -907,7 +936,7 @@ export function Navbar(props: NavbarProps) {
                     <button
                       type="button"
                       onClick={() => { setMenuOpen(false); onExportPdf("tournament-evs"); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
                       <DumbbellIcon width="14" height="14" />
                       Export Tournament (EVs)
@@ -915,7 +944,7 @@ export function Navbar(props: NavbarProps) {
                     <button
                       type="button"
                       onClick={() => { setMenuOpen(false); onExportPdf("tournament-stats"); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
                       <DumbbellIcon width="14" height="14" />
                       Export Tournament (Stats)
@@ -930,7 +959,7 @@ export function Navbar(props: NavbarProps) {
                     <button
                       type="button"
                       onClick={() => { setMenuOpen(false); onStartTour(); }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                      className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <circle cx="12" cy="12" r="10" />
@@ -954,6 +983,7 @@ export function Navbar(props: NavbarProps) {
                   </svg>
                   Feedback
                 </a>
+                </div>
               </div>
             )}
           </div>

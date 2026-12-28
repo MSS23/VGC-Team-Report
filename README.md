@@ -8,7 +8,7 @@ It supports the mainline VGC regulations and **Pokémon Champions Reg M-A / M-B 
 
 ## Main features
 
-- **Report builder** (`/`): paste or import from pokepast.es or a Limitless tournament, edit inline, then share at `/s/<id>`. Reports can be public, unlisted, or private. Signed-out users get an expiring guest link at `/q/<id>`.
+- **Report builder** (`/`): paste or import from pokepast.es or a Limitless tournament, edit inline, then share at `/s/<id>`. Reports can be public, unlisted, or private. Signed-out users get a 30-day guest link at `/q/<id>`, from the home page or from Share in the editor.
 - **Analysis** (`src/lib/analysis/`): stat math for EVs and SP, speed tiers with Tailwind, paralysis, Icy Wind, Scarf and Booster modifiers, `@smogon/calc` damage benchmarks, a spread builder, archetype and regulation detection, and Champions legality checks.
 - **Social**: comments, reactions, saves, collections, follows, real-time collaborators with version history, and a creator page at `/creator/<name>`.
 - **SEO pages**: `/champions` and SSG pages for each Mega at `/champions/mega-<name>`, plus `/explore`, `/tournaments`, `/faq`, `/changelog` and `llms.txt`.

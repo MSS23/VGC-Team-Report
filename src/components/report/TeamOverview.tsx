@@ -743,7 +743,7 @@ function TeamOverviewBase({
                       const next = active ? current.filter((x) => x !== a) : [...current, a];
                       onTagsChange?.({ ...(tags ?? {}), archetype: next.length > 0 ? next : undefined });
                     }}
-                    className={`text-xs font-semibold px-2.5 py-1 rounded-md border transition-all ${
+                    className={`max-sm:min-h-11 text-xs font-semibold px-2.5 py-1 rounded-md border transition-all ${
                       active
                         ? "bg-accent text-accent-foreground border-accent shadow-sm shadow-accent/20"
                         : "bg-surface-alt/50 text-text-secondary border-border hover:border-accent/30 hover:text-accent"
@@ -841,7 +841,7 @@ function TeamOverviewBase({
             href="https://x.com/Manny64Official"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-text-tertiary/80 hover:text-accent transition-colors font-bold"
+            className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center text-text-tertiary/80 hover:text-accent transition-colors font-bold"
           >
             @Manny64Official
           </a>
@@ -903,7 +903,7 @@ function PrivateFieldsPanel({
                 type="button"
                 onClick={() => toggle(opt.value)}
                 aria-pressed={on}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-[0.97] ${
+                className={`inline-flex items-center gap-1.5 max-sm:min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-[0.97] ${
                   on
                     ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/30"
                     : "bg-surface-alt/50 text-text-secondary hover:text-text-primary"

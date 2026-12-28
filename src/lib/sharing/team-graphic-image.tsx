@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { namesPokemon, pasteBlocks, splitItem } from "@/lib/parser/paste-lines";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
@@ -12,27 +13,20 @@ interface OGPokemon {
 }
 
 function parseTeamForGraphic(paste: string): OGPokemon[] {
-  const blocks = paste.trim().split(/\n\s*\n/);
   const team: OGPokemon[] = [];
 
-  for (const block of blocks) {
-    const lines = block.trim().split("\n").map((l) => l.trim()).filter(Boolean);
-    if (lines.length === 0) continue;
-
-    const firstLine = lines[0];
-    let item: string | null = null;
-    const [before, ...rest] = firstLine.split(" @ ");
-    if (rest.length > 0) item = rest.join(" @ ").trim();
-
-    const namePart = before.trim().replace(/\s*\([MF]\)\s*$/, "");
-    const nicknameMatch = namePart.match(/^.+\((.+)\)$/);
+  for (const lines of pasteBlocks(paste)) {
+    if (!namesPokemon(lines[0])) continue;
+    const { name, item } = splitItem(lines[0]);
+    const namePart = name.replace(/\s*\([MF]\)\s*$/, "");
+    const nicknameMatch = namePart.match(/^.*\((.+)\)$/);
     const species = nicknameMatch ? nicknameMatch[1].trim() : namePart;
 
     let ability: string | null = null;
     let teraType: string | null = null;
 
     for (let i = 1; i < lines.length; i++) {
-      const line = lines[i].replace(/[\u00a0]/g, " ");
+      const line = lines[i];
       if (/^Ability:\s*/i.test(line)) ability = line.replace(/^Ability:\s*/i, "").trim();
       else if (/^Tera Type:\s*/i.test(line)) teraType = line.replace(/^Tera Type:\s*/i, "").trim();
     }
@@ -74,6 +68,27 @@ function getPlacementStyle(placement: string) {
 
 /** Size of the "wide" graphic: the standard 1.91:1 link preview (VGC-416). */
 export const WIDE_GRAPHIC_SIZE = { width: 1200, height: 630 } as const;
+
+/**
+ * Cache-Control for the generated PNG.
+ *
+ * - Public reports render identically for every viewer, so they keep the
+ *   aggressive edge cache — unfurlers (Twitter/Discord/Slack/iMessage) hold
+ *   OG images for hours-to-days anyway.
+ * - Unlisted reports get the short edge window that GET /api/share/{id}
+ *   uses. `cacheDel()` cannot purge Vercel's CDN, so a day-long `s-maxage`
+ *   would keep handing out the graphic after the creator flips the report to
+ *   private.
+ * - A private report is only ever rendered for its owner or an accepted
+ *   collaborator, so its PNG must never land in a shared cache.
+ */
+export function graphicCacheControl(isPublic: boolean, privileged = false): string {
+  if (isPublic) {
+    return "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
+  }
+  if (privileged) return "private, no-store";
+  return "public, max-age=0, s-maxage=30, must-revalidate";
+}
 
 /** One line, cut with an ellipsis: long text must not push the team out of the wide card. */
 const oneLine = (maxWidth: number) =>
