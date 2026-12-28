@@ -1,46 +1,47 @@
-# Step 0C — Linear webhook health check (07-12-26)
+# Linear webhook health check — run 28-12-26
 
-## Handler located
-`src/app/api/webhooks/linear/route.ts` (+ tests at `src/app/api/webhooks/linear/__tests__/route.test.ts`).
+Handler: `src/app/api/webhooks/linear/route.ts` (App Router, `runtime = "nodejs"`,
+`dynamic = "force-dynamic"`). Audited inline — no subagent spent.
 
-## Code audit — ALL CHECKS PASS
+## Step 0C checklist — all pass (4th consecutive clean audit)
 
 | Check | Result |
 |---|---|
-| Secret from `process.env.LINEAR_WEBHOOK_SIGNING_SECRET` | ✅ (legacy `LINEAR_WEBHOOK_SECRET` accepted as fallback) |
-| No literal secret in source | ✅ — enforced by `src/lib/security/__tests__/no-hardcoded-secrets.test.ts` |
-| Raw body read before JSON parse (`await request.text()`) | ✅ |
-| HMAC-SHA256 over raw bytes, hex | ✅ |
-| Constant-time compare (`timingSafeEqual`) | ✅ with a length pre-check (timingSafeEqual throws on length mismatch) |
-| 200 valid / 401 invalid signature / 400 missing header | ✅ |
-| 200 for unknown event types | ✅ (falls through to `{ ok: true }`) |
-| Setup-time verification ping / empty body | ✅ returns 200 early; `url_verification` echoes the challenge |
-| No secret / signature / PII logging | ✅ catch block logs `e.name` only, deliberately |
-| App Router: exports `POST`, `dynamic = 'force-dynamic'` | ✅ also pins `runtime = "nodejs"` |
+| Secret from `process.env.LINEAR_WEBHOOK_SIGNING_SECRET` | ✅ line 34 (legacy `LINEAR_WEBHOOK_SECRET` fallback on 35 — VGC-236 tracks removal) |
+| No literal secret in source | ✅ repo-wide grep clean |
+| Raw body read before JSON parse | ✅ `await request.text()` line 26; `JSON.parse` at line 62, after verification |
+| `linear-signature` header, HMAC-SHA256 hex | ✅ lines 39–52 |
+| Constant-time compare | ✅ `timingSafeEqual` with explicit length guard (54–58) |
+| 200 valid / 401 invalid / 400 missing header | ✅ 90 / 59 / 44 |
+| 401 when signing secret unset (fails closed) | ✅ 36–38 |
+| 200 for unknown event types | ✅ falls through to 90 |
+| Setup-time verification ping tolerated | ✅ empty body short-circuits 28–30; `url_verification` challenge echoed 87–89 |
+| No secret / signature / PII logging | ✅ catch logs `e.name` only (94) |
+| Exports POST, `force-dynamic` | ✅ (plus 405 GET with `Allow: POST`) |
 
-Extras already in place from an earlier run: replay protection on `webhookTimestamp`
-(±60s window) that **acknowledges with 200 rather than 401**, with an in-code comment
-explaining that answering 401 to Linear's retries (which carry the original timestamp)
-was itself the cause of the auto-disable spiral.
+Replay protection present (±60 s `webhookTimestamp` window, 80–86), answering a
+stale payload with 200 rather than 401 — the in-code comment records why
+(a Linear retry carries the ORIGINAL timestamp and can never become fresh, so
+401 on retries is exactly what drove the original auto-disable).
 
-## Conclusion
-The handler is healthy in code. `CLAUDE.md` independently records this P0 as stale and
-merged on `main` since May, with an explicit instruction not to re-verify it. No code
-fix is warranted and **no commit was made for this step**.
+Last code change to this route: `13dcffc VGC-WEBHOOK: acknowledge stale Linear
+payloads with 200 so retries stop failing` — already on `main`.
 
-## What this run could NOT verify
-No Vercel MCP server is attached to this session (MCP servers available: Linear,
-claude-code-remote). So neither of these could be checked from the swarm:
+## Verdict: no code fix required. No `VGC-WEBHOOK` commit this run.
 
-- whether `LINEAR_WEBHOOK_SIGNING_SECRET` is present and non-placeholder in the
-  Vercel **Production** environment;
-- the last 50 invocations of the route and their status codes.
+## What remains is NOT code and NOT the swarm's to do
 
-Per the guardrails, env-var changes are never attempted from the swarm. Because the
-code audit is clean and `CLAUDE.md` marks the incident closed, this run does **not**
-file a P0 env-var ticket — filing one would re-open a ticket the project has already
-declared stale. If Linear reports fresh delivery failures, the human should check the
-Vercel Production env var against Linear's webhook settings as the first step.
+1. **Vercel env var unverifiable from here.** No `VERCEL_TOKEN` in this
+   container and no Vercel MCP server attached to this session (only Linear,
+   GitHub, claude-code-remote, claude-artifacts). Whether
+   `LINEAR_WEBHOOK_SIGNING_SECRET` exists in Production and matches Linear's
+   webhook config is unknown from here. Per guardrails, env-var changes are
+   never attempted from the swarm.
+2. **Re-enabling the webhook in Linear settings** is a human UI action.
 
-## PostHog cross-reference
-Not possible — no PostHog credentials in the container env. See `.swarm/posthog-insights.md`.
+No new P0 ticket filed: **VGC-213**, **VGC-222** and **VGC-236** already cover
+the whole remainder (same conclusion as 16-11, 30-11). A fourth would duplicate.
+
+## Invocation logs
+
+Not retrievable — no Vercel credentials and no PostHog credentials this run.

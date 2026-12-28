@@ -78,3 +78,83 @@ each time. The changelog commit was gated separately (cold tsc + full vitest) af
 What this does *not* guarantee: that each intermediate commit would build in isolation. The
 changes are in disjoint files with no cross-imports, so the risk is low, but a reviewer
 bisecting this branch should know the per-commit property was not individually verified.
+
+## Run 28-12-26
+
+### VGC-421 — NOT a rejection, a refuted premise (no commit, deliberately)
+
+Agent A3 did not ship a fix because the ticket's finding is a **false positive**,
+and it demonstrated that empirically rather than by argument.
+
+The ticket claims `src/app/api/sync/[id]/route.ts:175` abandons the `poll()`
+promise when the timeout wins the `Promise.race`, so a late Neon rejection
+becomes an `unhandledRejection` that "can take down the invocation".
+
+`Promise.race` is specified (PerformPromiseRace) to call
+`.then(resolveElement, rejectElement)` on *every* input promise, so a rejection
+handler is already attached to `poll()`. A late rejection is consumed by
+`rejectElement` against an already-settled capability — not orphaned.
+
+Agent A3 drove the real unmodified route in a throwaway vitest harness with a
+`process.on('unhandledRejection')` listener: queries rejecting at 20 s, poll
+timing out at 13 s, so the rejection lands 7 s after the route gives up.
+Result: stream ended with `{"reason":"timeout"}`, **unhandled count 0**. It then
+guarded against a false negative in its own harness by injecting a genuinely
+orphaned rejecting promise — the listener fired immediately (count 1). So the
+harness detects real orphans; this route has none.
+
+It declined to add a defensive `.catch()` anyway, because the required
+regression test cannot be made to fail against the unfixed code: the test would
+be permanently green and document nothing, against CLAUDE.md's "focused diffs,
+no drive-by refactors".
+
+**Board action:** VGC-421 is NOT moved to In Review. A comment records the
+refutation and it stays in Backlog for a human to close as "Won't Do" (the
+swarm may not set a terminal state).
+
+**One genuine, smaller finding worth its own ticket:** `catch { /* DB error —
+skip this cycle */ }` at lines 179-181 discards real DB errors with no logging,
+so a Neon blip during a poll is invisible in logs. That is an observability gap,
+not the invocation-killing bug the P3 describes. Filed separately.
+
+### VGC-362 — STALE, already fixed (no commit, deliberately)
+
+Agent A4 found the finding does not reproduce. Every item in the ticket's FIX
+has already landed, and the premise rests on a migration file that no longer
+exists.
+
+- `src/lib/db/migrations/add-species-column.sql` is **gone**. The directory now
+  holds `add-creator-profile-user-id.sql`, `add-unlisted-column.sql` and
+  `drop-species-column.sql`.
+- **`shares.species` must NOT be re-added.** VGC-218 dropped it deliberately: it
+  was write-only (no read path ever moved off `extractSpecies(data->>'paste')`),
+  so it was pure write amplification plus an idle GIN index on the 512MB Neon
+  tier. `ensureTable()` carries a comment saying exactly this (`src/lib/db.ts`
+  lines 8-25, "VGC-362 audit (14-12-26)").
+- No share INSERT path writes `species` — all four checked
+  (`api/share/route.ts:524`, `api/share/[id]/fork/route.ts:131`,
+  `api/user/drafts/route.ts:131`, `api/quick-share/[id]/claim/route.ts:38`).
+  A fresh `ensureTable()`-only database takes every one of those INSERTs.
+- **Full drift list: EMPTY.** `creator_profiles.user_id` → mirrored at db.ts:125.
+  `shares.is_unlisted` → mirrored at db.ts:60. `shares.species` → correctly
+  absent (net-dropped). `idx_shares_species` → a DROP, never created. No
+  migration adds or drops a constraint.
+- Ticket step 4 (fixture derives from `ensureTable()`) landed in commit `5cb76a6`
+  (VGC-396). Step 5's test exists twice: `src/lib/__tests__/ensure-table.test.ts`
+  and two new assertions in `share-flow.test.ts`.
+
+**⚠️ Triage warning:** whoever closes VGC-362 must NOT act on its "fold
+`species text[]` into `ensureTable()`" instruction — doing so would regress
+VGC-218.
+
+**Board action:** not moved to In Review. A comment records the evidence and
+recommends a human close it as *already fixed* (not wontfix). The swarm may not
+set a terminal state.
+
+**One gap noted, deliberately not changed:** `ensure-table.test.ts` parses only
+ADD/DROP COLUMN, not CREATE/DROP INDEX or ADD CONSTRAINT. That covers 100% of
+today's migration corpus, so widening it now would be a speculative drive-by.
+Filed as a low-priority ticket instead.
+
+**Baseline confirmed by this agent:** cold `tsc --noEmit --incremental false`
+exits 0; full `vitest run` = 179 files / 1899 tests passing.

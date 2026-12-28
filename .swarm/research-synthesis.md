@@ -1,77 +1,86 @@
-# Research synthesis — run 07-12-26
+# Research synthesis — run 28-12-26
 
-## 0. The finding that dominates this run
+Wave 1 was 7 agents, not the scripted 13. Reason, stated plainly: `.swarm/`
+shows R1–R8 have each run roughly ten times with the same competitor set, and
+the board carries **133 `auto-research` tickets, 108 of them unimplemented**.
+Research is not the constraint — implementation and review are. The run's own
+priority order puts Goal A (drain the board) above Goal B (compound it), so
+budget moved to Wave 2. Wave 1 kept the 5 code-quality audits, which feed
+implementation directly, plus 2 delta-only research agents.
 
-**Draft PR #99 (`swarm-nightly-2026-11-30` → `main`) has 17 unmerged commits covering 12 In
-Review tickets, and has been open 7 days.** It touches **56 source files**. Nothing in it is
-on `main`.
+## Top 5 highest-leverage opportunities
 
-Consequences, all of which shaped tonight's plan:
-- It is the real blocker on the board, not a shortage of swarm throughput.
-- Six tickets that were otherwise tonight's best candidates (VGC-363, VGC-364, VGC-365 part 1,
-  VGC-378, VGC-379, and the VGC-385–389 rage-click dedupe root cause) target files PR #99
-  already edits. Implementing them tonight would have manufactured merge conflicts in exactly
-  those files. They were deliberately NOT implemented. See `.swarm/board-reconciliation-07-12-26.md`.
-- VGC-363 is the clearest case: it was *already* deferred once by the 30-11 run because
-  `MegaLandingContent.tsx` was owned by that run's VGC-344 agent — and VGC-344's work is
-  sitting in PR #99. Deferred twice now by the same unmerged branch.
-- `src/app/changelog/data.ts` is in PR #99, and both branches add a top entry claiming
-  **version 5.34**. A conflict there is unavoidable; tonight's entry is numbered **5.35** to
-  make the resolution mechanical.
+1. **Reconcile the 100 In Review tickets.** Human-only, and the single biggest
+   thing available. Unmerged remote branches are down to two, so most prior
+   swarm work has reached `main` — a large share of those 100 are shipped and
+   waiting on a status flip. VGC-265 and VGC-342 said this when the figure was
+   10 and 50. It is now 100.
+2. **`teamsheet.gg` (R-A).** A direct "team report builder", live since 10 June
+   2026, with a Reg M-D public library, password-protected reports, no-account
+   publishing, OG previews and creator pages — **invisible across ten prior
+   teardowns**. Three of its live reports print Champions SP under the label
+   "EVs" (spreads summing to exactly 66, max exactly 32), which is hard evidence
+   nobody else actually models SP. That is our moat, and it is narrower than we
+   thought because a closer competitor exists than any prior report recorded.
+3. **Pikalytics has moved into our lane (R-A).** A new `/guides` hub including
+   `/guides/stat-points` ("SP Guide & EV Converter") and
+   `/guides/vgc-team-building` (metadata updated 18 Dec), plus "SpeedIQ speed
+   tiers". None of those strings appear in ~60 prior reports.
+4. **Showdown may accept PokePaste URLs after all (R-A).** The 14-12 report's
+   headline "OVERTURNED 1.1" is itself wrong. If true and the importer is not
+   host-allowlisted, the existing read-only share-API ticket (VGC-414) becomes
+   "our link pastes straight into Showdown". **A 15-minute human check that could
+   reprioritise a whole ticket.** Unverified — do not act on it until checked.
+5. **The verified-creator takeover is still unfixed (C4).** `creator_profiles.name`
+   is a case-sensitive `TEXT PRIMARY KEY`, reads use `LOWER(name)`, and no unique
+   index on `LOWER(name)` was ever added. Carry-over, not new.
 
-**Recommended merge order: PR #99 first, then tonight's PR.**
+## Top 5 quick wins — four of which were implemented tonight
 
-## 1. Tickets verified ALREADY DONE or INVALID — close these, do not implement
+1. ✅ MD_ITEMS retro-ban (C5 #1) — implemented, commit `25c2aad`.
+2. ✅ Status tokens below AA (VGC-424) — implemented, `50e5341`.
+3. ✅ Team-graphic type badges (VGC-426) — implemented, `6b0f24f`.
+4. ✅ Mega guide test staleness (C1 NEW-1) — implemented, `423b675`.
+5. ⬜ `/s/[id]`'s new hero is cancelled by a `router.replace` to `/?s=` which
+   canonicalises to `/` — about 5,000 URLs (R-B). Not implemented; filed.
 
-| Ticket | Verdict | Evidence |
-|---|---|---|
-| VGC-226 (P2, rental-code field) | **Already shipped — close** | `src/components/ui/ShareModal.tsx:30-34,286-296,443` has the full rental-code copy-to-clipboard block; `src/app/api/share/route.ts:74` accepts `rentalCode`; `PdfExport.tsx` threads it. Orchestrator verified by grep, independently of the agent that reported it. |
-| VGC-226 spec defect | Spec is wrong | The ticket specifies "6 chars alphanumeric". Champions replica/rental codes are **10** characters (e.g. `QGYAG5WE3C`). A 6-char validator would reject every valid code. Sources are content farms — confirm against a first-party Play! Pokémon source before anyone writes a validator. |
-| VGC-153 (P2, tiered publishing) | **No demand evidence — do not build** | Targeted search found nothing. Counter-evidence: coaching listings advertise spread review (so coaches want spreads *visible*), and the axis players actually care about is **time** (embargo until after an event), not which fields are public. A cheap unlisted/embargo mode fits the evidence; tiered field-level publishing does not. |
-| VGC-362 (P3, shares.species missing) | Premise contradicted by VGC-371 | VGC-371 states the column was dropped deliberately (`drop-species-column.sql`, VGC-218) and that VGC-362 should be closed. Adjudicated by the W-A agent tonight — see its verdict in the PR body. Adding the column back would have been a real regression. |
+## Blockers hit this run
 
-That is four tickets removed from the board by *not* writing code. Worth more than four more
-research tickets.
+- **PostHog: no credentials.** Skipped for the whole run per the setup rule. No
+  error/rage-click/funnel data, so nothing was prioritised on analytics evidence
+  and no `[PostHog]` tickets were filed.
+- **Vercel: no token, no MCP.** Env vars and invocation logs unreadable, so the
+  webhook's remaining env-var question stays open.
+- **Reddit and X unreachable.** Reddit blocks Anthropic's crawler at source;
+  x.com and smogon.com are proxy-blocked. R-A has **no community quote from the
+  last six weeks and did not fabricate one** — brief item 3 simply could not be
+  executed.
+- **Trainer Hill: three runs, zero findings.** Recommend dropping it from the
+  competitor brief.
 
-## 2. Instrument failures this run (affects how much to trust §3)
+## Four tickets whose premise was refuted or stale
 
-- **No PostHog credentials** in the container → zero PostHog-driven prioritisation, zero
-  `[PostHog]` tickets filed. See `.swarm/posthog-insights.md`. (Tracked: VGC-220.)
-- **Egress is 403 at the proxy for all direct HTTP.** `WebFetch` and `curl` failed for every
-  host including a control domain; only `WebSearch` worked. So every competitor and community
-  claim below is a search-result summary, not a read of a primary source, and is tagged as
-  such in the underlying reports. **This confirms VGC-255 (P1) is still live and unfixed.**
-- **Linear MCP is connected to the wrong workspace** (Atlaria, not VGC). All Linear I/O
-  tonight went through `LINEAR_API_KEY` + GraphQL instead.
+This is the run's most useful by-product and deserves its own heading, because
+it means the board has been sending agents after work that does not exist:
 
-## 3. Opportunities worth filing (GOAL B)
+| Ticket | Verdict |
+|---|---|
+| VGC-421 | **Refuted.** `Promise.race` attaches a rejection handler to every input promise, so the "abandoned poll" cannot raise an `unhandledRejection`. Proven empirically with a harness validated against a real orphan: unhandled count 0. |
+| VGC-362 | **Stale.** Already fixed by VGC-396 plus the 14-12 audit. ⚠️ Its stated fix would *regress* VGC-218 — do not act on it when closing. |
+| VGC-406 | **Misdiagnosed.** html2canvas-pro ships once; the "duplicate" is a different package (`html2canvas@1.4.1`) that jsPDF declares as an optional dependency and no user ever fetches. Real saving 0 KB, not 43.6 KB. |
+| VGC-429 | **Not reproducible** (R-B). The allow-list runs first; 16 real AI-crawler UAs all pass. Re-scope or close. |
 
-Deliberately short. The backlog is 87 deep with 77 In Review; adding volume here is the
-documented failure mode (VGC-265, VGE-342). Only findings that are both new and concrete:
+Also worth noting: **VGC-354 is closed, for the fifth report running.** Installed
+`next` is 16.4.6; GHSA-f3mh ranges 16.0.0–16.4.4, fixed in 16.4.5. Already
+applied in commit `6b61e64`. `next` appears zero times in tonight's 33-advisory
+audit.
 
-1. **Outcome-attached reports.** Nothing in the market ties a team to its result in an
-   artifact the builder owns. `match_logs` already stores win/loss and tournament name behind
-   auth and shows it to nobody. An opt-in "7-2 at <event>" badge on public reports and their
-   OG card is small, and is the one thing a competitor cannot copy by adding an export button.
-2. **Open Team Sheet readability.** Three independently maintained browser extensions exist
-   solely to make Showdown's Open Team Sheet readable — forks plus cross-browser ports is the
-   strongest demand signal found all night. The repo already has `OTSSheetModal.tsx`; worth
-   checking how close it is to what those extensions do.
-3. **Champions SP confusion is an SEO/AEO opening.** Published guides contradict each other
-   and at least one states there is no per-stat cap, which is wrong. Our implementation
-   (4-then-8 ladder, 32 cap) matches outside consensus. `/tools/ev-to-sp` already targets this.
-4. **Reg M-D went live 2 Dec 2026.** CLAUDE.md still describes M-C as current (Sep 9 – Dec 2
-   2026) and competitors have already moved. NOT acted on tonight: CLAUDE.md carries a standing
-   instruction that "Reg M-D format work is held until he says ship." Filed so the doc drift is
-   at least visible.
+## High-conflict-risk files
 
-## 4. Blocked by PR #99 — ready to go the moment it merges
-
-- C1's single safe deletion: `exportAsPdf` + its `getJsPDF` cascade,
-  `src/lib/utils/export-report.ts:96-119` and `:3-7`, ~28 LOC. `rg -w exportAsPdf` returns only
-  its own declaration. Keep `jspdf` itself — live via `OTSSheetModal.tsx:29`. **That file is in
-  PR #99**, hence ticket-only tonight.
-- `STORAGE_KEYS` inversion: 10 registry entries read as unreferenced because 10 call sites
-  hardcode the same string literals, and `PasteInput.tsx` uses bare `localStorage`. This is a
-  CLAUDE.md convention violation, not dead code — fix the call sites, keep the registry.
-  `safe-storage.ts` is in PR #99.
+Cross-referencing recommendations against `.swarm/main-changed-files.md`:
+`src/app/globals.css`, `src/lib/accent-themes.ts` and
+`src/components/layout/Navbar.tsx` all appear there and were all edited tonight.
+They were serialized (VGC-427 before VGC-424) and fenced per-agent, and the
+integrated tree gated green, so no conflict materialised. C3's T2 candidate
+(Clerk's `Show` shipping the Pages Router to 4 dashboard routes) touches four
+files that are *all* on the list — flagged, not implemented.
