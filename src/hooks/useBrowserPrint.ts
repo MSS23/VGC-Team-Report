@@ -7,8 +7,8 @@ import type { TeamAnalysis } from "@/lib/types/analysis";
 import type { MatchupPlan } from "@/hooks/useMatchupPlans";
 import { loadPrintModule, printModule } from "@/lib/utils/print-module";
 
-/** The longest that a shared report waits for its print pictures. */
-export const PICTURE_WAIT_MS = 1000;
+/** The longest that a shared report waits for the printable report and its pictures together. */
+export const PRINT_WAIT_MS = 1500;
 
 /**
  * The printable report, and whether the browser itself is printing (Ctrl+P or
@@ -16,8 +16,9 @@ export const PICTURE_WAIT_MS = 1000;
  *
  * The browser reads the page as soon as `beforeprint` returns, so nothing can
  * load at that point. A shared report therefore stays on its loading screen
- * until `printReady`: the component is there, and its pictures have loaded or
- * took longer than `PICTURE_WAIT_MS`. Once true it stays true.
+ * until `printReady`: the component and its pictures have loaded, one of them
+ * failed, or `PRINT_WAIT_MS` has passed. Once true it stays true. Without the
+ * component the browser prints the slide on screen.
  */
 export function useBrowserPrint(
   analysis: TeamAnalysis | null,
@@ -26,32 +27,33 @@ export function useBrowserPrint(
   isShiny: (index: number) => boolean,
   exporting: boolean,
 ): { PrintableReport: ComponentType<PdfExportProps> | null; browserPrinting: boolean; printReady: boolean } {
-  const [loaded, setLoaded] = useState(false);
+  const [, setLoaded] = useState(false); // renders again when the component is there
   const [printReady, setPrintReady] = useState(false);
   const [browserPrinting, setBrowserPrinting] = useState(false);
+
+  // One deadline from the moment there is a report. Edits and new plans do not start it again.
+  const hasReport = !!analysis;
+  useEffect(() => {
+    if (!hasReport) return;
+    const timer = setTimeout(() => setPrintReady(true), PRINT_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [hasReport]);
 
   useEffect(() => {
     if (!analysis) return;
     let cancelled = false;
-    const ready = () => { if (!cancelled) setPrintReady(true); };
-    const start = () => {
-      if (cancelled) return;
+    const prepare = async () => {
+      if (!printModule()) await loadPrintModule();
       const print = printModule();
-      if (!print) return ready(); // offline: the browser then prints the slide on screen
+      if (cancelled || !print) return;
       setLoaded(true);
-      void print.preloadPrintImages(analysis, plans, genTheme, isShiny).then(ready);
+      await print.preloadPrintImages(analysis, plans, genTheme, isShiny);
     };
-    if (printModule()) start();
-    else void loadPrintModule().then(start);
+    const ready = () => { if (!cancelled) setPrintReady(true); };
+    prepare().then(ready, ready);
     return () => { cancelled = true; };
     // `exporting`: the export button tries again after a failed download.
   }, [analysis, plans, genTheme, isShiny, exporting]);
-
-  useEffect(() => {
-    if (!loaded || printReady) return;
-    const timer = setTimeout(() => setPrintReady(true), PICTURE_WAIT_MS);
-    return () => clearTimeout(timer);
-  }, [loaded, printReady]);
 
   useEffect(() => {
     const before = () => flushSync(() => setBrowserPrinting(true));

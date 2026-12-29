@@ -15,7 +15,7 @@ The non-negotiables, restated for skimmers:
 All checks run on this PC. GitHub Actions is manual-only (`workflow_dispatch`) and Vercel never builds from Git (`git.deploymentEnabled: false` in `vercel.json`).
 
 1. Run the gate from the repo root: `npm run check` (`node scripts/check.mjs` under the heavy lock). It stops at the first failure: lint, type-check, unit tests, production build, then a Playwright smoke of the public screens. Add `--clean` to delete `.next` afterwards.
-2. Look at the screenshots in `gate-artifacts/screenshots/` (gitignored; 1280x800 and 390x844).
+2. Look at the screenshots in `gate-artifacts/screenshots/` (gitignored; 390, 768, 1024, 1280, 1440 and 1920 px).
 3. When the gate is green and a different model has reviewed the diff, squash to one commit and merge/push to `dev`.
 4. Production only on Manraj's explicit yes: `vercel pull --yes --environment=production`, `vercel build --prod`, `vercel deploy --prebuilt --prod`, then verify https://pokemonvgcteamreport.com.
 

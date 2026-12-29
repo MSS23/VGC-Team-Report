@@ -1,6 +1,6 @@
 ---
 name: verify-vgc-team-report
-description: Launch VGC Team Report (Next.js web app) locally without production data, drive real user flows in headless Chromium, and save screenshots at 1280px and 390px plus captured analytics payloads. Use when you need proof that a change to the web UI, report, exports, Champions pages, Explore or cookie consent works in the running app.
+description: Launch VGC Team Report (Next.js web app) locally without production data, drive real user flows in headless Chromium, and save screenshots at 390, 768, 1024, 1280, 1440 and 1920 px plus captured analytics payloads. Use when you need proof that a change to the web UI, report, exports, Champions pages, Explore or cookie consent works in the running app.
 ---
 
 # Verify VGC Team Report
@@ -72,7 +72,7 @@ For clean screenshots of any routes:
 MSYS_NO_PATHCONV=1 node .cursor/skills/verify-vgc-team-report/scripts/verify.mjs shots / /champions
 ```
 
-`MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `/` to a Windows path. `shots` rejects the cookie banner, checks that the What's new dialog is closed, and then captures each route at 1280x800 and 390x844.
+`MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `/` to a Windows path. `shots` rejects the cookie banner, checks that the What's new dialog is closed, and then captures each route at 390, 768, 1024, 1280, 1440 and 1920 px (`SCREENSHOT_SIZES` in `scripts/browser.mjs`).
 
 What every browser visit does:
 
@@ -95,7 +95,7 @@ Each `drive` or `shots` run creates one folder and prints its path and file size
 | `doctor.txt` | The doctor lines for the server that was driven. |
 | `result.json` | Commit, build id, and every check with its result or error. |
 | `analytics.json` | Every intercepted analytics request: journey phase, time, path, decoded events. |
-| `<name>-1280.png`, `<name>-390.png` | Screenshots. |
+| `<name>-<width>.png` | Screenshots, one per size. |
 | `ots.pdf`, `ots.png`, `tournament-sp.png`, `tournament-stats.png`, `tournament-evs.png` | Files downloaded by `report-export`. |
 
 `commit` is the checked-out commit, not proof of a clean tree. Run `git status` as well when you cite evidence.

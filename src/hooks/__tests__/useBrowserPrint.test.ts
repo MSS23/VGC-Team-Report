@@ -3,7 +3,7 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderHook } from "./render-hook";
 import { analyzeTeam, parseShowdownPaste } from "@/lib/analysis/analyze-team";
-import { PICTURE_WAIT_MS, useBrowserPrint } from "../useBrowserPrint";
+import { PRINT_WAIT_MS, useBrowserPrint } from "../useBrowserPrint";
 import { loadPrintModule } from "@/lib/utils/print-module";
 
 const PLAN = { id: "p", opponentLabel: "Mirror", opponentPaste: "Pikachu @ Assault Vest\n- Protect", gamePlans: [], showSlide: true };
@@ -51,7 +51,7 @@ it("is ready to print when every picture has loaded or has no source left", asyn
 
 it("does not wait longer than the limit for a slow picture", () => {
   const hook = report("Incineroar @ Sitrus Berry\n- Fake Out");
-  act(() => { vi.advanceTimersByTime(PICTURE_WAIT_MS - 1); });
+  act(() => { vi.advanceTimersByTime(PRINT_WAIT_MS - 1); });
   expect(hook.current.printReady).toBe(false);
   act(() => { vi.advanceTimersByTime(1); });
   expect(hook.current.printReady).toBe(true);

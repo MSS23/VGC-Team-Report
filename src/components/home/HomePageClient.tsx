@@ -75,6 +75,7 @@ const CommentSection = dynamic(() => import("@/components/social/CommentSection"
 });
 import type { ExportMode } from "@/components/ui/PdfExport";
 import { useBrowserPrint } from "@/hooks/useBrowserPrint";
+import { loadPrintModule, printModule } from "@/lib/utils/print-module";
 const OTSSheetModal = dynamic(() => import("@/components/ui/OTSSheetModal").then(m => ({ default: m.OTSSheetModal })), { ssr: false });
 
 export default function HomePageClient({ preview, steps, about }: { preview: ReactNode; steps: ReactNode; about: ReactNode }) {
@@ -580,6 +581,8 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
       }
     };
     requestAnimationFrame(waitForContent);
+    // The download failed again: stop, so that the next click can try once more.
+    void loadPrintModule().then(() => { if (!cancelled && !printModule()) setIsPdfPrinting(false); });
     return () => { cancelled = true; };
   }, [isPdfPrinting, exportMode, tournamentName, teamName, posthog]);
 
@@ -850,7 +853,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
     );
   }
 
-  // Loading / error state for shared view. The report appears when it can also be printed.
+  // Loading / error state for shared view. The report appears when it can also be printed, or at the deadline of `useBrowserPrint`.
   if ((!analysis || !printReady) && (sharedState || isSharePending || decodeFailed)) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">

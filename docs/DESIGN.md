@@ -5,7 +5,7 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 ## Principles
 - Restyle with existing tokens. List gaps for Manraj instead of inventing tokens (`CLAUDE.md`).
 - Fix a look in the token or the shared component, not on one page.
-- The report is read on phones and desktops, and in print or export. Check 390 and 1280 wide (`scripts/smoke.mjs`), plus print when a report slide changes.
+- The report is read on phones and desktops, and in print or export. Check every changed screen at 390, 768, 1024, 1280, 1440 and 1920 px (`takeScreenshots` in `scripts/browser.mjs`), at 3840 px when a layout changes, plus print when a report slide changes.
 - Light and dark are both first class. Dark mode keys off `data-dark-mode`, not the OS query (`src/app/globals.css`).
 
 ## Tokens
@@ -53,7 +53,7 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 ## Print
 - Slides follow each other on paper. Do not force a page per slide, and do not keep a large block whole: both leave near-empty pages. Every `.grid` and its cells stay whole. Add `print-split` to a grid that can be long (team grid, calcs, game plan), and `print-keep-together` to a small block that is not a grid. Text can break inside a card. On paper a Pokémon slide has its stats beside the moves, its notes and calcs below, and no empty calcs box.
 - Anything hidden behind a tab or below a width on screen needs `print:block` (game plans). `presenting:` styles are for the screen only.
-- The browser's own print (Ctrl+P) gives the same pages as Export All Slides (`src/hooks/useBrowserPrint.ts`). Nothing can load after `beforeprint`, so a shared report appears only when the printable report (`src/lib/utils/print-module.ts`) and its pictures are loaded. It waits at most one second for the pictures. Add a new kind of picture to `preloadPrintImages`. A page without a report prints itself.
+- The browser's own print (Ctrl+P) gives the same pages as Export All Slides (`src/hooks/useBrowserPrint.ts`). Nothing can load after `beforeprint`, so a shared report appears only when the printable report (`src/lib/utils/print-module.ts`) and its pictures are loaded. It waits at most 1.5 seconds for both together. If the printable report is not there, the browser prints the slide on screen. Add a new kind of picture to `preloadPrintImages`. A page without a report prints itself.
 - Item icons come from Showdown's one icon sheet (`ItemIcon`, `src/lib/data/item-icons.ts`), because most items have no icon file of their own.
 - Do not add padding below a slide. On a full page it made a blank page.
 - The page count depends on the content. The reference report (six Pokémon, one note, one matchup plan) prints on 7 pages, and on 5 without the plan. Each extra matchup plan with full spreads and two long game plans adds about three pages. Render the PDF again when a report slide changes.
