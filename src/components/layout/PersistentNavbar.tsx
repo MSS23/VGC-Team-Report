@@ -76,9 +76,10 @@ export function PersistentNavbar() {
   // the empty fallback. Prerendering the navbar there too would paint a
   // global header over every incoming share link until hydration removed it
   // again (SEO-NAVBAR-SSR) — the double header that this share-context check
-  // exists to prevent.
+  // exists to prevent. Its height is held instead (.site-nav-space, off for
+  // share links), so the homepage does not jump when the navbar arrives.
   return (
-    <Suspense fallback={pathname === "/" ? null : navbar}>
+    <Suspense fallback={pathname === "/" ? <div aria-hidden="true" className="site-nav-space" /> : navbar}>
       <HideWhenShareParam>{navbar}</HideWhenShareParam>
     </Suspense>
   );

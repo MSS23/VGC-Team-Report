@@ -63,8 +63,8 @@ export function DiffNavigator({ changes, onNavigate, onDismiss, version, editorN
   const current = changes[index];
 
   return (
-    <div className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 animate-fade-in">
-      <div className="flex items-center gap-1 bg-blue-600 text-white rounded-2xl shadow-2xl shadow-blue-900/40 px-1.5 py-1.5 sm:px-2 sm:py-1.5">
+    <div className="fixed bottom-[calc(var(--slide-bar-height)+1rem)] left-1/2 -translate-x-1/2 z-50 animate-fade-in">
+      <div className="flex items-center gap-1 bg-blue-600 text-white rounded-2xl shadow-2xl shadow-blue-900/40 px-2 py-2">
         {/* Prev */}
         <button
           onClick={handlePrev}
@@ -77,8 +77,8 @@ export function DiffNavigator({ changes, onNavigate, onDismiss, version, editorN
         </button>
 
         {/* Counter + label */}
-        <div className="flex items-center gap-2.5 px-2 sm:px-3 min-w-0">
-          <span className="text-xs font-bold tabular-nums whitespace-nowrap opacity-80">
+        <div className="flex items-center gap-3 px-2 sm:px-3 min-w-0">
+          <span className="text-xs font-bold tabular-nums whitespace-nowrap">
             {index + 1}/{count}
           </span>
           <span className="text-xs font-semibold truncate max-w-[160px] sm:max-w-[240px]">
@@ -98,10 +98,10 @@ export function DiffNavigator({ changes, onNavigate, onDismiss, version, editorN
         </button>
 
         {/* Divider */}
-        <span className="w-px h-5 bg-white/25 mx-0.5" />
+        <span className="w-px h-5 bg-white/25 mx-1" />
 
         {/* Version + editor badge */}
-        <span className="text-[10px] font-bold opacity-60 whitespace-nowrap px-1 hidden sm:inline">
+        <span className="text-xs font-bold whitespace-nowrap px-1 hidden sm:inline">
           v{version}{editorName ? ` by ${editorName}` : ""}
         </span>
 

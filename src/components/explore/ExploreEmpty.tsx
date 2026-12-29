@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
@@ -28,7 +29,7 @@ export function ExploreEmpty({
 
   return (
     <motion.div
-      className="flex flex-col items-center justify-center py-20 text-center"
+      className="flex flex-col items-center justify-center py-16 text-center"
       {...motionSafe({
         initial: { opacity: 0, y: 12 },
         animate: { opacity: 1, y: 0 },
@@ -59,14 +60,14 @@ export function ExploreEmpty({
             <button
               type="button"
               onClick={onClearFilters}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl border-2 border-border bg-surface text-sm font-bold text-text-primary hover:border-accent/40 hover:bg-accent-surface active:scale-[0.97] transition-all cursor-pointer"
+              className="min-h-[44px] px-4 py-3 rounded-xl border-2 border-border bg-surface text-sm font-bold text-text-primary hover:border-accent/40 hover:bg-accent-surface active:scale-[0.97] transition-all cursor-pointer"
             >
               Clear filters
             </button>
           )}
           {onSearch && (
             <div className="flex flex-col items-center gap-2">
-              <p className="text-xs text-text-tertiary font-medium">Try a popular search:</p>
+              <p className="text-sm text-text-tertiary font-medium">Try a popular search:</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {POPULAR_PILLS.map((pill) => (
                   <button
@@ -89,7 +90,7 @@ export function ExploreEmpty({
         <div className="mt-6 flex flex-col items-center gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide min-h-[44px]"
+            className={buttonClass()}
           >
             {t.buildYourOwn}
           </Link>

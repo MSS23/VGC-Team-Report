@@ -1,18 +1,10 @@
 "use client";
-import { SpreadUnits, useReportSpread } from "../ReportUnits";
+import { SpreadTotal, useReportSpread } from "../ReportUnits";
 import { useTranslation } from "@/lib/i18n";
 import { isChampionsFormat } from "@/lib/data/tags";
 import { CHAMPIONS_MAX_SP_PER_STAT } from "@/lib/analysis/stat-calculator";
-import { StatColorNote } from "../StatColorNote";
+import { StatBars, STATS } from "../StatBars";
 import type { PokemonDetailModel } from "./usePokemonDetailModel";
-export const STAT_COLORS: Record<string, string> = {
-  hp: "var(--stat-hp)",
-  atk: "var(--stat-atk)",
-  def: "var(--stat-def)",
-  spa: "var(--stat-spa)",
-  spd: "var(--stat-spd)",
-  spe: "var(--stat-spe)",
-};
 
 export function StatsPanel({ model, regulation }: { model: PokemonDetailModel; regulation?: string }) {
 const { t } = useTranslation();
@@ -23,128 +15,71 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
     const isChampions = isChampionsFormat(regulation);
     return (
     <div>
-      <div className="flex items-center gap-2 sm:gap-3 mb-2.5 sm:mb-3 flex-wrap">
-        <h3 className="text-xs font-extrabold uppercase tracking-widest text-text-tertiary">
-          {t.stats} {!parsed.natureOmitted && <span className="normal-case tracking-normal font-medium text-text-tertiary/70">({parsed.nature})</span>}
+      <div className="flex items-center gap-2 sm:gap-3 mb-3 flex-wrap">
+        <h3 className="text-base font-semibold text-text-primary">
+          {t.stats} {!parsed.natureOmitted && <span className="font-normal text-text-secondary">({parsed.nature})</span>}
         </h3>
 
-        <SpreadUnits spread={spread} />
+        <SpreadTotal spread={spread} className="ml-auto" />
       </div>
 
-      <div className="space-y-1 sm:space-y-1.5 stagger-stats">
-        {(["hp", "atk", "def", "spa", "spd", "spe"] as const).filter((stat) => relevantStats.has(stat)).map(
-          (stat) => {
-            const value = displayStats[stat];
-
-            const sp = spread.values[stat];
-            const iv = parsed.ivs[stat];
-            const isBoosted = itemBoost?.stat === stat;
-            // Recompute from displayStats so Champions SP recalcs and Mega
-            // form swaps feed the multiplier the correct base — itemBoost
-            // carries the multiplier (and picks the boosted stat for
-            // Booster Energy) but its baked-in boostedValue was computed
-            // against the standard-EV calculatedStats and goes stale.
-            const displayValue = isBoosted && itemBoost
-              ? Math.floor(value * itemBoost.multiplier)
-              : value;
-            const maxStat = stat === "hp" ? 300 : 250;
-            const percentage = Math.min((displayValue / maxStat) * 100, 100);
-            const hasNonDefaultIv = !isChampions && iv !== 31;
-            const showSp = spread.unit === "SP";
-            const investLabel = spread.values[stat];
-            const investUnit = showSp ? "SP" : "";
-            const isOverMax = showSp && sp > CHAMPIONS_MAX_SP_PER_STAT;
-
-            const natureUp = natureData?.plus === stat;
-            const natureDown = natureData?.minus === stat;
-            const hasBuff = natureUp || isBoosted;
-            const hasNerf = natureDown;
-
-            return (
-              <div key={stat} className="flex items-center gap-2" aria-label={`${statLabels[stat]}: ${displayValue}${natureUp ? ", boosted by nature" : ""}${natureDown ? ", reduced by nature" : ""}${isBoosted ? ", boosted by item" : ""}`}>
-                <span className="text-xs font-bold w-11 text-right uppercase text-text-tertiary flex items-center justify-end gap-0.5 flex-shrink-0">
-                  {natureUp && <span className="text-[12px] text-emerald-500 dark:text-emerald-400 leading-none" aria-label="boosted by nature">{"\u25B2"}</span>}
-                  {natureDown && <span className="text-[12px] text-rose-500 dark:text-rose-400 leading-none" aria-label="reduced by nature">{"\u25BC"}</span>}
-                  {statLabels[stat]}
-                </span>
-                <div className="flex-1 h-3 sm:h-3.5 bg-surface-alt rounded-full overflow-hidden shadow-inner">
-                  <div
-                    className="h-full rounded-full animate-bar-fill"
-                    style={{
-                      width: `${percentage}%`,
-                      backgroundColor: isBoosted ? "#f59e0b" : STAT_COLORS[stat],
-                    }}
-                  />
-                </div>
-                {/* Number value — color coded for nature/item modifiers.
-                    The up/down arrows live exclusively on the left next
-                    to the stat label so each affected stat shows exactly
-                    one arrow (not two). */}
-                <span className={`text-xs sm:text-sm font-[family-name:var(--font-mono)] font-bold w-8 text-right tabular-nums ${
-                  isBoosted ? "text-amber-500" : hasBuff ? "text-emerald-600 dark:text-emerald-400" : hasNerf ? "text-rose-600 dark:text-rose-400" : "text-text-secondary"
-                }`}>
-                  {displayValue}
-                </span>
-                <div className="flex items-center gap-1 w-16">
-                  {investLabel > 0 ? (
-                    <span className={`text-xs font-bold ${isOverMax && showSp ? "text-amber-500" : "text-accent"}`}>
-                      +{investLabel}{investUnit && <span className="text-[10px] ml-px">{investUnit}</span>}
-                    </span>
-                  ) : null}
-                  {hasNonDefaultIv && (
-                    <span className="text-xs text-text-tertiary font-semibold" title={`${iv} IV`}>
-                      {iv}iv
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          }
-        )}
-      </div>
-      {/* Clarify that bar colors are a fixed per-stat palette (which stat),
-          not a percentile/quality ranking — a common point of confusion.
-          Dismissible; hides everywhere once the user gets it. */}
-      <StatColorNote />
+      <StatBars
+        label={`${model.displaySpecies} stats`}
+        bars={STATS.filter((stat) => relevantStats.has(stat)).map((stat) => {
+          const itemBoosted = itemBoost?.stat === stat;
+          return {
+            stat,
+            label: statLabels[stat],
+            // From displayStats: itemBoost.boostedValue uses the EV formula and goes stale for Champions and Mega forms.
+            value: itemBoosted && itemBoost ? Math.floor(displayStats[stat] * itemBoost.multiplier) : displayStats[stat],
+            invested: spread.values[stat],
+            unit: spread.unit === "SP" ? "SP" : "",
+            natureUp: natureData?.plus === stat,
+            natureDown: natureData?.minus === stat,
+            itemBoosted,
+            overLimit: spread.unit === "SP" && spread.values[stat] > CHAMPIONS_MAX_SP_PER_STAT,
+            iv: !isChampions && parsed.ivs[stat] !== 31 ? parsed.ivs[stat] : undefined,
+          };
+        })}
+      />
 
       {/* Compare a form preview against the original form.
           Compare at the same level and investment as the stat bars. */}
       {baseStatsForComparison && (() => {
-        const STAT_ORDER = ["hp", "atk", "def", "spa", "spd", "spe"] as const;
-        const changed = STAT_ORDER.filter(
+        const changed = STATS.filter(
           (stat) => displayStats[stat] !== baseStatsForComparison[stat]
         );
         if (changed.length === 0) return null;
         return (
           <div className="mt-3 pt-3 border-t border-border-subtle" aria-label="Form stat changes">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-text-secondary mb-2 presenting:text-xs">
+            <p className="text-sm font-semibold text-text-secondary mb-2">
               {showMega ? "Mega stat changes" : `Changes from ${parsed.species}`}
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {changed.map((stat) => {
                 const delta = displayStats[stat] - baseStatsForComparison[stat];
                 const positive = delta > 0;
                 return (
                   <span
                     key={stat}
-                    className={`inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold px-2 py-1 rounded-md presenting:text-sm ${
+                    className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg presenting:text-sm ${
                       positive
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                        ? "bg-emerald-500/10 text-success"
+                        : "bg-rose-500/10 text-danger"
                     }`}
                     aria-label={`${statLabels[stat as keyof typeof statLabels]}: ${baseStatsForComparison[stat]} to ${displayStats[stat]}, ${positive ? "+" : ""}${delta}`}
                   >
-                    <span className="uppercase text-text-tertiary font-extrabold tracking-widest text-[10px]">
+                    <span className="text-text-tertiary font-semibold text-xs">
                       {statLabels[stat as keyof typeof statLabels]}
                     </span>
                     <span className="font-[family-name:var(--font-mono)] tabular-nums">
                       {baseStatsForComparison[stat]}
                     </span>
-                    <span className="text-text-tertiary opacity-60">{"→"}</span>
+                    <span className="text-text-tertiary">{"→"}</span>
                     <span className="font-[family-name:var(--font-mono)] tabular-nums">
                       {displayStats[stat]}
                     </span>
-                    <span className="opacity-80">({positive ? "+" : ""}{delta})</span>
+                    <span>({positive ? "+" : ""}{delta})</span>
                   </span>
                 );
               })}

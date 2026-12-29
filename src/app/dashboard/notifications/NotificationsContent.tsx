@@ -69,8 +69,8 @@ function NotificationsInner({ userId }: { userId: string | null | undefined }) {
   }
 
   return <div className="min-h-screen bg-background text-text-primary">
-    <main className="mx-auto max-w-5xl px-4 py-8 pb-24 sm:px-6 sm:py-12">
-      <Show when="signed-out"><div className="py-20 text-center"><h1 className="mb-4 text-2xl font-bold">Sign in to manage notifications</h1><SignInButton mode="modal"><button className="min-h-11 cursor-pointer rounded-xl bg-text-primary px-6 font-bold text-background focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">Sign In</button></SignInButton></div></Show>
+    <main className="page-container py-8 pb-8 sm:px-6 sm:py-12">
+      <Show when="signed-out"><div className="py-16 text-center"><h1 className="mb-4 text-2xl font-bold">Sign in to manage notifications</h1><SignInButton mode="modal"><button className="min-h-11 cursor-pointer rounded-xl bg-text-primary px-6 font-bold text-background focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">Sign In</button></SignInButton></div></Show>
       <Show when="signed-in">
         <a href="/dashboard" className="mb-4 inline-flex min-h-11 items-center text-sm text-text-secondary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent">Back to Dashboard</a>
         <h1 className="text-2xl font-bold sm:text-3xl">Notification Preferences</h1>

@@ -152,6 +152,8 @@ function applyTheme(themeId: GenTheme) {
   const isDark = root.hasAttribute("data-dark-mode");
   root.style.setProperty("--accent", isDark ? preset.accentDark : preset.accent);
   root.style.setProperty("--accent-light", preset.accentLight);
+  // Same expression as the bootstrap script in layout.tsx.
+  root.style.setProperty("--accent-text", isDark ? "var(--accent)" : effective === "gen9" ? "#BE123C" : "color-mix(in srgb,var(--accent) 85%,black)");
   root.style.setProperty("--accent-surface", isDark ? preset.accentSurfaceDark : preset.accentSurface);
 }
 

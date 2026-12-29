@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, type ReactNode } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { parseTeamLink, fetchTeamLink } from "@/lib/utils/team-links";
@@ -167,12 +168,12 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
 
   return (
     <>
-      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-14 pb-8">
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12">
+      <div className="page-container pt-8 sm:pt-16 pb-8">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12">
       <div className="min-w-0">
         {/* Hero — mirrors LandingShell so the server HTML and the hydrated page agree */}
         <HeroEyebrow />
-        <h1 className="mt-5 text-[2.5rem] sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
+        <h1 className="mt-6 text-5xl sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
           {t.appTitle}
           <span className="text-accent"> {t.appTitleAccent}</span>
         </h1>
@@ -186,10 +187,10 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
             isFocused ? "border-accent/60 shadow-[0_0_0_4px_var(--accent-surface)]" : "border-border shadow-sm"
           }`}
         >
-          <div className="flex min-h-11 items-center justify-between gap-3 px-4 sm:px-5 pt-4">
+          <div className="flex min-h-11 items-center justify-between gap-3 px-4 sm:px-6 pt-4">
             <label htmlFor="team-paste" className="text-sm font-bold text-text-primary">Your team</label>
             {sourceLabel ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-surface px-2.5 py-1 text-[11px] font-bold text-accent">
+              <span className="inline-flex items-center gap-2 rounded-full bg-accent-surface px-3 py-1 text-xs font-bold text-accent">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" /></svg>
                 <span>{sourceLabel}</span> link
               </span>
@@ -226,12 +227,12 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
             aria-label="Paste your Showdown team export, PokéPaste or PokeBin URL, or replay URL"
             aria-describedby="team-paste-help"
             aria-invalid={!!(fetchError || validationError) || undefined}
-            className="block w-full h-[10.25rem] sm:h-[12.25rem] px-4 sm:px-5 pt-3 bg-transparent text-[13px] sm:text-sm leading-relaxed font-[family-name:var(--font-mono)] text-text-primary placeholder:text-text-tertiary resize-none focus:outline-none"
+            className="block w-full h-[10.25rem] sm:h-[12.25rem] px-4 sm:px-6 pt-3 bg-transparent text-sm leading-relaxed font-[family-name:var(--font-mono)] text-text-primary placeholder:text-text-tertiary resize-none focus:outline-none"
             spellCheck={false}
           />
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-border/70 px-4 sm:px-5 py-3">
-            <p id="team-paste-help" className="min-w-0 text-xs text-text-tertiary">
+          <div className="flex items-center justify-between gap-3 border-t border-border/70 px-4 sm:px-6 py-3">
+            <p id="team-paste-help" className="min-w-0 text-sm text-text-tertiary">
               {showPasteHint ? "Paste all six Pokémon, or a PokéPaste or PokeBin link." : ""}
             </p>
             {isUrl ? (
@@ -239,7 +240,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
                 type="button"
                 onClick={handleFetchPaste}
                 disabled={isFetching}
-                className="inline-flex flex-none whitespace-nowrap min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-foreground shadow-sm shadow-accent/25 transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className={buttonClass()}
               >
                 {isFetching ? (
                   <>
@@ -249,7 +250,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
                 ) : (
                   <>
                     {t.fetchAndAnalyze}
-                    <kbd className="hidden sm:inline text-[10px] opacity-70 font-[family-name:var(--font-mono)]">Ctrl+Enter</kbd>
+                    <kbd className="hidden sm:inline text-xs font-[family-name:var(--font-mono)]">Ctrl+Enter</kbd>
                   </>
                 )}
               </button>
@@ -259,10 +260,10 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
                 onClick={handleAnalyze}
                 disabled={!hasContent}
                 title={hasContent ? undefined : "Paste a team first"}
-                className="inline-flex flex-none whitespace-nowrap min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-foreground shadow-sm shadow-accent/25 transition-[filter,transform,opacity] duration-150 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100 cursor-pointer"
+                className={buttonClass()}
               >
                 {t.analyzeTeam}
-                <kbd className="hidden sm:inline text-[10px] opacity-70 font-[family-name:var(--font-mono)]">Ctrl+Enter</kbd>
+                <kbd className="hidden sm:inline text-xs font-[family-name:var(--font-mono)]">Ctrl+Enter</kbd>
               </button>
             )}
           </div>
@@ -271,7 +272,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
         {/* Error, next to its source */}
         {(fetchError || validationError) && (
           <p role="alert" className="mt-3 flex items-start gap-2 text-sm font-semibold text-danger">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 flex-none"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-1 flex-none"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
             {fetchError || validationError}
           </p>
         )}
@@ -284,7 +285,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
       {!hasContent && (
         <section aria-labelledby="sample-teams" className="mt-12 sm:mt-16">
           <div className="flex items-end justify-between gap-4">
-            <h2 id="sample-teams" className="text-xs font-bold uppercase tracking-wider text-text-tertiary">Sample teams</h2>
+            <h2 id="sample-teams" className="text-base font-semibold text-text-primary">Sample teams</h2>
           </div>
           <div className="mt-4 -mx-4 px-4 scroll-pl-4 flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-none sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:overflow-visible">
             {CHAMPIONS_SAMPLE_TEAMS.map((team) => (
@@ -306,7 +307,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
                   <span className="text-sm font-bold text-text-primary">{team.name}</span>
                   <span aria-hidden="true" className="text-text-tertiary transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent">&rarr;</span>
                 </div>
-                <span className="mt-0.5 block text-xs text-text-tertiary">Pokémon {team.regulation}</span>
+                <span className="mt-1 block text-xs text-text-tertiary">Pokémon {team.regulation}</span>
               </button>
             ))}
           </div>
@@ -315,7 +316,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
 
       {/* Other ways in, grouped instead of scattered */}
       <section aria-labelledby="other-ways" className="mt-12 sm:mt-16">
-        <h2 id="other-ways" className="text-xs font-bold uppercase tracking-wider text-text-tertiary">Other ways to start</h2>
+        <h2 id="other-ways" className="text-base font-semibold text-text-primary">Other ways to start</h2>
         <div className="mt-4 grid items-start gap-6 sm:grid-cols-2 sm:gap-8">
           <QuickShare paste={paste} />
           {extraImports}
@@ -325,7 +326,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
       {/* Spotlight report */}
       {spotlight && (
         <section aria-labelledby="featured-report" className="mt-12 sm:mt-16">
-          <h2 id="featured-report" className="mb-4 text-xs font-bold uppercase tracking-wider text-text-tertiary">Featured report</h2>
+          <h2 id="featured-report" className="mb-4 text-base font-semibold text-text-primary">Featured report</h2>
           <SpotlightCard report={spotlight} />
         </section>
       )}
@@ -334,7 +335,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
       {latestReports.length > 0 && (
         <section aria-labelledby="latest-reports" className="mt-12 sm:mt-16">
           <div className="mb-4 flex items-center justify-between">
-            <h2 id="latest-reports" className="text-xs font-bold uppercase tracking-wider text-text-tertiary">Latest public reports</h2>
+            <h2 id="latest-reports" className="text-base font-semibold text-text-primary">Latest public reports</h2>
             <Link href="/explore?sort=newest" className="inline-flex min-h-11 items-center text-sm font-semibold text-text-secondary hover:text-text-primary transition-colors">
               View all &rarr;
             </Link>
@@ -346,7 +347,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
                   href={`/s/${report.id}`}
                   className="group flex min-h-14 items-center gap-3 sm:gap-4 py-3 transition-colors hover:bg-surface-alt/50 sm:-mx-3 sm:px-3 sm:rounded-lg"
                 >
-                  <span className="flex flex-none items-center gap-0.5">
+                  <span className="flex flex-none items-center gap-1">
                     {report.species.slice(0, 6).map((sp) => (
                       <PopularCardSprite key={sp} species={sp} />
                     ))}

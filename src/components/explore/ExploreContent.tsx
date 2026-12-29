@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { motion } from "motion/react";
 import { useAuth } from "@clerk/nextjs";
 import { usePostHog } from "@/components/providers/PostHogProvider";
@@ -169,7 +170,7 @@ function ExploreInner() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary" style={{ scrollPaddingTop: "8rem" }}>
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-24 sm:pb-12">
+      <main className="page-container pt-4 sm:pt-8 pb-8 sm:pb-12">
         <ExploreHero />
 
         <div className="hidden sm:block">
@@ -204,7 +205,7 @@ function ExploreInner() {
         />
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="bg-surface rounded-xl border border-border overflow-hidden animate-pulse min-h-[260px]">
                 <div className="px-4 pt-4 pb-2 flex justify-center gap-1">
@@ -213,9 +214,9 @@ function ExploreInner() {
                   ))}
                 </div>
                 <div className="px-4 pb-4 space-y-2">
-                  <div className="h-4 bg-surface-alt rounded w-3/4" />
-                  <div className="h-3 bg-surface-alt rounded w-1/2" />
-                  <div className="h-3 bg-surface-alt rounded w-1/3" />
+                  <div className="h-4 bg-surface-alt rounded-lg w-3/4" />
+                  <div className="h-3 bg-surface-alt rounded-lg w-1/2" />
+                  <div className="h-3 bg-surface-alt rounded-lg w-1/3" />
                 </div>
               </div>
             ))}
@@ -223,7 +224,7 @@ function ExploreInner() {
         ) : loadError ? (
           <div className="flex flex-col items-center gap-4 py-16 text-center animate-fade-in">
             <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-400" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-danger" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -235,7 +236,7 @@ function ExploreInner() {
             </div>
             <button
               onClick={() => setRetryKey((k) => k + 1)}
-              className="min-h-[44px] px-6 py-2.5 bg-accent text-accent-foreground rounded-xl font-semibold text-sm hover:brightness-110 active:scale-[0.97] transition-all cursor-pointer"
+              className={buttonClass()}
             >
               Retry
             </button>
@@ -261,7 +262,7 @@ function ExploreInner() {
         ) : (
           <>
             <motion.div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
               {...motionSafe({
                 initial: "hidden",
                 animate: "visible",
@@ -282,11 +283,11 @@ function ExploreInner() {
             </motion.div>
 
             {nextCursor && (
-              <div className="flex justify-center mt-10">
+              <div className="flex justify-center mt-8">
                 <button
                   onClick={loadMore}
                   disabled={loadingMore}
-                  className="px-6 py-2.5 rounded-lg text-sm font-bold bg-surface border-2 border-border text-text-primary hover:border-accent/40 hover:bg-accent-surface active:scale-[0.97] transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide"
+                  className="px-6 py-3 rounded-lg text-sm font-bold bg-surface border-2 border-border text-text-primary hover:border-accent/40 hover:bg-accent-surface active:scale-[0.97] transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide"
                 >
                   {loadingMore ? t.loading : t.loadMore}
                 </button>

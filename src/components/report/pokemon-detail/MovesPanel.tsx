@@ -7,7 +7,7 @@ export function MovesPanel({ parsed }: { parsed: ParsedPokemon }) {
 const { t, language } = useTranslation();
   return (
     <div>
-      <h3 className="text-xs font-extrabold uppercase tracking-widest text-text-tertiary mb-2 sm:mb-3" data-walkthrough="pokemon-moves">
+      <h3 className="text-base font-semibold text-text-primary mb-2 sm:mb-3" data-walkthrough="pokemon-moves">
         {t.moves}
       </h3>
       <div className="grid grid-cols-2 gap-2 stagger-moves">
@@ -16,8 +16,8 @@ const { t, language } = useTranslation();
           return (
             <div
               key={move}
-              className={`px-3.5 sm:px-5 py-3 sm:py-3.5 border rounded-xl text-xs sm:text-sm font-bold text-center transition-all hover:scale-[1.02] hover:shadow-sm ${
-                typeStyle ? "shadow-sm" : "text-text-primary bg-surface border-border"
+              className={`flex items-center justify-center px-3 py-3 border rounded-lg text-base font-semibold text-center ${
+                typeStyle ? "" : "text-text-primary bg-surface border-border"
               }`}
               style={typeStyle ?? undefined}
             >
@@ -28,6 +28,4 @@ const { t, language } = useTranslation();
       </div>
     </div>
   );
-
-
 }

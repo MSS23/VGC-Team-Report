@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { I18nProvider } from "@/lib/i18n";
 
@@ -110,13 +111,13 @@ function DashboardInner() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         <Show when="signed-out">
-          <div className="text-center py-20">
+          <div className="text-center py-16">
             <h1 className="text-2xl font-extrabold mb-3">Sign in to access your dashboard</h1>
             <p className="text-sm text-text-secondary mb-6">Manage your team reports, save favorites, and track your analytics.</p>
             <SignInButton mode="modal">
-              <button className="px-6 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide cursor-pointer">
+              <button className={buttonClass()}>
                 Sign In
               </button>
             </SignInButton>
@@ -126,26 +127,26 @@ function DashboardInner() {
         <Show when="signed-in">
           <div className="animate-fade-in">
             {/* Header */}
-            <div className="mb-4 sm:mb-8 flex items-center justify-between gap-3">
-              <div>
+            <div className="mb-4 sm:mb-8 flex flex-wrap items-center gap-2 sm:gap-3">
+              <div className="w-full sm:mr-auto sm:w-auto">
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                   {isLoaded && user ? `${user.firstName || user.username || "Trainer"}'s Dashboard` : "Dashboard"}
                 </h1>
-                <p className="text-xs sm:text-sm text-text-secondary mt-0.5">
+                <p className="text-sm text-text-secondary mt-1">
                   Manage your reports and favorites.
                 </p>
               </div>
-              <a href="/dashboard/profile" aria-label="Edit Profile" className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-accent bg-accent-surface/50 rounded-lg hover:bg-accent-surface transition-all">
+              <a href="/dashboard/profile" aria-label="Edit Profile" className="flex-shrink-0 inline-flex items-center gap-2 min-h-11 sm:min-h-9 px-3 py-2 text-sm font-bold text-accent bg-accent-surface/50 rounded-lg hover:bg-accent-surface transition-all">
                 <UserIcon width="12" height="12" />
                 <span className="hidden sm:inline">Edit Profile</span>
                 <span className="sm:hidden">Profile</span>
               </a>
-              <a href="/dashboard/privacy" aria-label="Privacy" className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-text-tertiary bg-surface-alt/50 rounded-lg hover:bg-surface-alt transition-all">
+              <a href="/dashboard/privacy" aria-label="Privacy" className="flex-shrink-0 inline-flex items-center gap-2 min-h-11 sm:min-h-9 px-3 py-2 text-sm font-bold text-text-tertiary bg-surface-alt/50 rounded-lg hover:bg-surface-alt transition-all">
                 <ShieldIcon width="12" height="12" />
                 <span className="hidden sm:inline">Privacy</span>
                 <span className="sm:hidden">Data</span>
               </a>
-              <a href="/dashboard/notifications" aria-label="Notifications" className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-text-tertiary bg-surface-alt/50 rounded-lg hover:bg-surface-alt transition-all">
+              <a href="/dashboard/notifications" aria-label="Notifications" className="flex-shrink-0 inline-flex items-center gap-2 min-h-11 sm:min-h-9 px-3 py-2 text-sm font-bold text-text-tertiary bg-surface-alt/50 rounded-lg hover:bg-surface-alt transition-all">
                 <BellIcon width="12" height="12" />
                 <span className="hidden sm:inline">Notifications</span>
                 <span className="sm:hidden">Alerts</span>
@@ -153,8 +154,8 @@ function DashboardInner() {
             </div>
 
             {/* Tabs */}
-            <div className="mb-3 sm:mb-6 -mx-3 sm:mx-0">
-              <div className="flex items-center gap-1 px-3 sm:px-1 py-1 bg-surface-alt/50 sm:rounded-xl overflow-x-auto scrollbar-none snap-x snap-mandatory">
+            <div className="mb-3 sm:mb-6">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-surface-alt/50 rounded-xl">
                 {(["drafts", "my", "saved", "feed", "collab", "collections", "analytics", "trash"] as const).map((t) => {
                   const label = t === "drafts" ? "Drafts" : t === "my" ? "Reports" : t === "feed" ? "Feed" : t === "collab" ? "Shared" : t === "collections" ? "Collections" : t === "analytics" ? "Analytics" : t === "trash" ? "Trash" : "Saved";
                   return (
@@ -162,7 +163,7 @@ function DashboardInner() {
                       key={t}
                       type="button"
                       onClick={() => setTab(t)}
-                      className={`px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex-shrink-0 snap-start ${
+                      className={`min-h-11 sm:min-h-9 px-2 sm:px-4 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                         tab === t
                           ? "bg-surface text-text-primary shadow-sm"
                           : "text-text-tertiary hover:text-text-primary active:scale-[0.97]"
@@ -170,14 +171,14 @@ function DashboardInner() {
                     >
                       {label}
                       {t === "drafts" && draftReports.length > 0 && (
-                        <span className="ml-1 inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[10px] font-bold bg-accent text-accent-foreground rounded-full">
+                        <span className="ml-1 inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-xs font-bold bg-accent text-accent-foreground rounded-full">
                           {draftReports.length}
                         </span>
                       )}
                       {t === "collab" && (() => {
                         const pendingCount = collabReports.filter(r => r.collabStatus === "pending").length;
                         return pendingCount > 0 ? (
-                          <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-accent text-accent-foreground rounded-full">
+                          <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-xs font-bold bg-accent text-accent-foreground rounded-full">
                             {pendingCount}
                           </span>
                         ) : null;
@@ -191,11 +192,11 @@ function DashboardInner() {
             {/* Sort (separate row on mobile) */}
             {tab === "my" && myReports.length > 1 && (
               <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
-                <span className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider">{myReports.length} reports</span>
+                <span className="text-xs font-semibold text-text-tertiary">{myReports.length} reports</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as "newest" | "oldest" | "views" | "name")}
-                  className="px-2.5 py-1.5 bg-surface border border-border rounded-lg text-[11px] sm:text-xs font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                  className="px-3 py-2 bg-surface border border-border rounded-lg text-sm font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
                 >
                   <option value="newest">Newest</option>
                   <option value="oldest">Oldest</option>
@@ -207,8 +208,8 @@ function DashboardInner() {
 
             {/* Bulk actions */}
             {tab === "my" && myReports.length > 1 && (
-              <div className="flex items-center gap-1.5 mb-3">
-                <span className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider">Bulk:</span>
+              <div className="flex items-center gap-2 mb-3">
+                <span className="text-xs font-semibold text-text-tertiary">Bulk:</span>
                 <button
                   type="button"
                   onClick={async () => {
@@ -217,7 +218,7 @@ function DashboardInner() {
                     }
                     setMyReports((prev) => prev.map((r) => r.isCollab ? r : { ...r, isPublic: true, isUnlisted: false }));
                   }}
-                  className="px-2 py-1 text-[10px] font-bold rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-all"
+                  className="px-2 py-1 text-sm font-bold rounded-lg bg-emerald-500/10 text-success border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-all"
                 >
                   All Public
                 </button>
@@ -231,7 +232,7 @@ function DashboardInner() {
                     }
                     setMyReports((prev) => prev.map((r) => r.isCollab ? r : { ...r, isPublic: false, isUnlisted: false }));
                   }}
-                  className="px-2 py-1 text-[10px] font-bold rounded-md bg-surface-alt text-text-tertiary border border-border cursor-pointer hover:bg-surface transition-all"
+                  className="px-2 py-1 text-sm font-bold rounded-lg bg-surface-alt text-text-tertiary border border-border cursor-pointer hover:bg-surface transition-all"
                 >
                   All Private
                 </button>
@@ -250,66 +251,66 @@ function DashboardInner() {
             ) : (
               <>
                 {tab === "drafts" && draftReports.length === 0 && (
-                  <div className="text-center py-10 sm:py-16">
+                  <div className="text-center py-8 sm:py-16">
                     <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/10 flex items-center justify-center">
-                      <PencilIcon width="24" height="24" className="text-amber-500" />
+                      <PencilIcon width="24" height="24" className="text-warning" />
                     </div>
                     <p className="text-sm text-text-secondary mb-1">No drafts yet.</p>
-                    <p className="text-xs text-text-tertiary mb-4">Start building a team report and it will auto-save here.</p>
-                    <Link href="/" className="inline-flex min-h-11 items-center px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide">
+                    <p className="text-sm text-text-tertiary mb-4">Start building a team report and it will auto-save here.</p>
+                    <Link href="/" className={buttonClass()}>
                       Create Report
                     </Link>
                   </div>
                 )}
                 {tab === "drafts" && draftReports.length > 0 && (
                   <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl px-4 py-3 mb-4">
-                    <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold">
+                    <p className="text-sm text-warning font-semibold">
                       Drafts are auto-saved while you build. Resume editing or share when ready.
                     </p>
                   </div>
                 )}
                 {tab === "my" && myReports.length === 0 && (
-                  <div className="text-center py-10 sm:py-16">
+                  <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-4">No reports yet. Create a team report to get started.</p>
-                    <Link href="/" className="inline-flex min-h-11 items-center px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide">
+                    <Link href="/" className={buttonClass()}>
                       Create Report
                     </Link>
                   </div>
                 )}
                 {tab === "saved" && savedReports.length === 0 && (
-                  <div className="text-center py-10 sm:py-16">
+                  <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-4">No saved reports yet. Browse the Explore page and save teams you like.</p>
-                    <a href="/explore" className="px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide">
+                    <a href="/explore" className={buttonClass()}>
                       Explore Teams
                     </a>
                   </div>
                 )}
                 {tab === "feed" && feedReports.length === 0 && (
-                  <div className="text-center py-10 sm:py-16">
+                  <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-2">Your feed is empty.</p>
-                    <p className="text-xs text-text-tertiary mb-4 max-w-sm mx-auto">Follow creators from the Explore page to see their new reports here.</p>
-                    <a href="/explore" className="px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide">
+                    <p className="text-sm text-text-tertiary mb-4 max-w-sm mx-auto">Follow creators from the Explore page to see their new reports here.</p>
+                    <a href="/explore" className={buttonClass()}>
                       Find Creators
                     </a>
                   </div>
                 )}
                 {tab === "collab" && collabReports.length === 0 && (
-                  <div className="text-center py-10 sm:py-16">
+                  <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-2">No collaboration invites yet.</p>
-                    <p className="text-xs text-text-tertiary max-w-sm mx-auto">When someone invites you to collaborate on a team report, it will appear here for you to accept or decline.</p>
+                    <p className="text-sm text-text-tertiary max-w-sm mx-auto">When someone invites you to collaborate on a team report, it will appear here for you to accept or decline.</p>
                   </div>
                 )}
                 {tab === "collab" && collabReports.some((r) => r.collabStatus === "pending") && (
-                  <div className="bg-accent-surface/60 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 mb-4">
-                    <p className="text-xs font-bold text-text-primary">
+                  <div className="bg-accent-surface/60 rounded-xl px-3 sm:px-4 py-3 mb-4">
+                    <p className="text-sm font-bold text-text-primary">
                       You have pending collaboration invites. Accept to get co-creator credit and edit access.
                     </p>
                   </div>
                 )}
                 {tab === "trash" && trashReports.length === 0 && (
-                  <div className="text-center py-10 sm:py-16">
+                  <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-2">Trash is empty.</p>
-                    <p className="text-xs text-text-tertiary">Deleted reports appear here for 30 days before being permanently removed.</p>
+                    <p className="text-sm text-text-tertiary">Deleted reports appear here for 30 days before being permanently removed.</p>
                   </div>
                 )}
                 {tab === "collections" && (
@@ -324,18 +325,18 @@ function DashboardInner() {
                   <AnalyticsPanel data={analytics} />
                 )}
                 {tab === "analytics" && !analytics && !loading && (
-                  <div className="text-center py-10 sm:py-16">
+                  <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary">No analytics data available yet. Create some reports first!</p>
                   </div>
                 )}
                 {tab === "trash" && trashReports.length > 0 && (
                   <div className="bg-red-500/5 border border-red-500/20 rounded-xl px-4 py-3 mb-4">
-                    <p className="text-xs text-red-500 dark:text-red-400 font-semibold">
+                    <p className="text-sm text-danger font-semibold">
                       Deleted reports are automatically permanently removed after 30 days.
                     </p>
                   </div>
                 )}
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   {tab === "drafts"
                     ? draftReports.map((draft) => (
                         <DraftReportCard

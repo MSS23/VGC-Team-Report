@@ -326,7 +326,7 @@ export function DoubleTapLikeOverlay({
         return (
           <span
             key={h.id}
-            className="text-red-500"
+            className="text-danger"
             style={{
               position: "fixed",
               left: h.x,

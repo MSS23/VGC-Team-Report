@@ -1,9 +1,9 @@
 /** Pokémon card skeleton grid for the shared-report loading state, moved verbatim out of HomePageClient.tsx. */
 export function SharedReportSkeletonCards() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="rounded-2xl border border-border p-5 flex flex-col gap-4">
+        <div key={i} className="rounded-xl border bg-surface border-border p-4 flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="skeleton w-[76px] h-[76px] rounded-full" />
             <div className="flex-1 space-y-2">

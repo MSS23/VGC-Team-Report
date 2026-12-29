@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buttonClass } from "@/components/ui/Button";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { BreadcrumbListJsonLd, FAQPageJsonLd, JsonLd } from "@/components/seo/JsonLd";
@@ -150,9 +151,9 @@ export default function EvToSpPage() {
         }}
       />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+      <main className="page-container pt-4 sm:pt-8 pb-8 sm:pb-12">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-text-tertiary mb-8" aria-label="Breadcrumb">
+        <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-2" aria-label="Breadcrumb">
           <Link href="/" className="inline-flex min-h-11 items-center hover:text-text-secondary transition-colors">
             Home
           </Link>
@@ -163,16 +164,14 @@ export default function EvToSpPage() {
         </nav>
 
         {/* Header */}
-        <header className="mb-10">
+        <header className="mb-6">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-3">
             EV to SP Converter for Pok&eacute;mon Champions
           </h1>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-2xl">
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose">
             Pok&eacute;mon Champions replaces EVs with <strong className="text-text-primary font-semibold">Stat Points (SP)</strong>:{" "}
             {CHAMPIONS_TOTAL_SP} to spend across the six stats, and no more than{" "}
-            {CHAMPIONS_MAX_SP_PER_STAT} in any one of them. Convert an EV spread
-            you already know into Stat Points below &mdash; or go the other way and
-            work out what an SP spread would have cost in EVs.
+            {CHAMPIONS_MAX_SP_PER_STAT} in any one of them.
           </p>
         </header>
 
@@ -184,7 +183,7 @@ export default function EvToSpPage() {
         {/* Explanation */}
         <section className="mb-12" aria-labelledby="how-it-works">
           <SectionHeading id="how-it-works">How the EV to SP conversion works</SectionHeading>
-          <div className="space-y-4 text-sm sm:text-base text-text-secondary leading-relaxed max-w-3xl">
+          <div className="space-y-4 text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose">
             <p>
               The rule is short: <strong className="text-text-primary font-semibold">any
               investment at all costs at least 1 SP, and every further 8 EVs buys 1
@@ -238,7 +237,7 @@ export default function EvToSpPage() {
         {/* EV → SP table */}
         <section className="mb-12" aria-labelledby="ev-to-sp-table">
           <SectionHeading id="ev-to-sp-table">EV to SP conversion table</SectionHeading>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-3xl mb-5">
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose mb-6">
             Common EV values and what each one costs in Stat Points.
           </p>
           <div className="overflow-x-auto rounded-2xl border border-border">
@@ -256,13 +255,13 @@ export default function EvToSpPage() {
               <tbody className="bg-surface">
                 {EV_TO_SP_ROWS.map((row) => (
                   <tr key={row.ev} className="border-t border-border">
-                    <th scope="row" className="text-left font-semibold text-text-primary px-4 py-2.5 tabular-nums whitespace-nowrap">
+                    <th scope="row" className="text-left font-semibold text-text-primary px-4 py-3 tabular-nums whitespace-nowrap">
                       {row.ev} EVs
                     </th>
-                    <td className="px-4 py-2.5 tabular-nums font-semibold text-text-primary whitespace-nowrap">
+                    <td className="px-4 py-3 tabular-nums font-semibold text-text-primary whitespace-nowrap">
                       {row.sp} SP
                     </td>
-                    <td className="px-4 py-2.5 text-text-secondary">
+                    <td className="px-4 py-3 text-text-secondary">
                       {row.ev === 0
                         ? "Uninvested"
                         : row.ev === 4
@@ -281,7 +280,7 @@ export default function EvToSpPage() {
         {/* SP → EV table */}
         <section className="mb-12" aria-labelledby="sp-to-ev-table">
           <SectionHeading id="sp-to-ev-table">SP to EV: what each Stat Point costs</SectionHeading>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-3xl mb-5">
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose mb-6">
             The full ladder from 1 to {CHAMPIONS_MAX_SP_PER_STAT} SP, showing the
             smallest EV investment that reaches each Stat Point and the EV cost of
             that step. Notice the first step is 4 EVs and every step after it is 8.
@@ -324,7 +323,7 @@ export default function EvToSpPage() {
           <SectionHeading id="faq">EV to SP questions</SectionHeading>
           <div className="divide-y divide-border/50">
             {FAQ_ITEMS.map((item) => (
-              <div key={item.question} className="py-5 first:pt-0">
+              <div key={item.question} className="py-4 first:pt-0">
                 <h3 className="text-base font-semibold text-text-primary mb-2 leading-snug">
                   {item.question}
                 </h3>
@@ -337,7 +336,7 @@ export default function EvToSpPage() {
         </section>
 
         {/* CTA */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-surface border border-border">
+        <div className="p-4 sm:p-6 rounded-2xl bg-surface border border-border">
           <p className="text-sm font-semibold text-text-primary mb-1">
             Converting a whole team, not one stat?
           </p>
@@ -349,13 +348,13 @@ export default function EvToSpPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-xl bg-accent text-accent-foreground text-sm font-bold hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-accent/40 active:scale-[0.97] transition-all"
+              className={buttonClass()}
             >
               Build a Report
             </Link>
             <Link
               href="/champions"
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-xl bg-surface-alt border border-border text-sm font-semibold text-text-primary hover:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/40 active:scale-[0.97] transition-all"
+              className={buttonClass({ variant: "secondary" })}
             >
               Champions Format Guide
             </Link>

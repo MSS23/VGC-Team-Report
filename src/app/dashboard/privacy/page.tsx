@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { I18nProvider } from "@/lib/i18n";
 
 import { useClerk, Show, SignInButton } from "@clerk/nextjs";
@@ -75,25 +76,25 @@ function PrivacyDashboardInner() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         <Show when="signed-out">
-          <div className="text-center py-20">
+          <div className="text-center py-16">
             <h1 className="text-2xl font-extrabold mb-3">Sign in to manage your data</h1>
             <SignInButton mode="modal">
-              <button className="px-6 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-md shadow-accent/30 transition-all cursor-pointer">Sign In</button>
+              <button className={buttonClass()}>Sign In</button>
             </SignInButton>
           </div>
         </Show>
 
         <Show when="signed-in">
           {/* Back link */}
-          <a href="/dashboard" className="inline-flex items-center gap-1 text-xs text-text-tertiary hover:text-text-primary mb-6 transition-colors">
+          <a href="/dashboard" className="inline-flex min-h-11 items-center gap-1 text-sm text-text-tertiary hover:text-text-primary mb-4 transition-colors">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5" /><polyline points="12 19 5 12 12 5" /></svg>
             Back to Dashboard
           </a>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Data & Privacy</h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-0.5 mb-8">
+          <p className="text-sm text-text-secondary mt-1 mb-8">
             Manage your personal data stored by VGC Team Report.
           </p>
 
@@ -106,11 +107,11 @@ function PrivacyDashboardInner() {
             <button
               onClick={handleDownload}
               disabled={downloading}
-              className="px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className={buttonClass()}
             >
               {downloading ? "Exporting..." : "Download My Data"}
             </button>
-            {exportError && <p className="text-sm text-red-500 mt-2">{exportError}</p>}
+            {exportError && <p className="text-sm text-danger mt-2">{exportError}</p>}
           </section>
 
           <hr className="border-border my-8" />
@@ -123,7 +124,7 @@ function PrivacyDashboardInner() {
             </p>
             <button
               onClick={() => setModalOpen(true)}
-              className="px-5 py-2.5 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 active:scale-[0.97] transition-all cursor-pointer"
+              className="px-4 py-3 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 active:scale-[0.97] transition-all cursor-pointer"
             >
               Delete My Account
             </button>
@@ -154,12 +155,12 @@ function PrivacyDashboardInner() {
                   <button
                     onClick={handleDelete}
                     disabled={deleteInput !== "DELETE" || deleting}
-                    className="px-5 py-2.5 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 active:scale-[0.97] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-4 py-3 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 active:scale-[0.97] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {deleting ? "Deleting..." : "Delete My Account"}
                   </button>
                 </div>
-                {deleteError && <p className="text-sm text-red-500 mt-3">{deleteError}</p>}
+                {deleteError && <p className="text-sm text-danger mt-3">{deleteError}</p>}
               </div>
             </div>
           )}

@@ -39,7 +39,8 @@ node node_modules/next/dist/bin/next build        # prod build
 | `src/lib/validation/champions-legality.ts` | Reg M-A/M-B/M-C/M-D legality (`getChampionsDex(reg)`): dex, per-reg Mega Stones, restricted (max 2), item/species clauses, SP/EV budgets. |
 | `src/lib/data/` | Champions dexes, mega list, natures, base stats. |
 | `src/components/report/` | Report UI — `PokemonCard`, `PokemonDetailSlide` (via `pokemon-detail/`), `SpeedTierChart` all derive SP via `convertToChampionsSp`. |
-| `src/components/report/ReportUnits.tsx` | The report-wide EV/SP switch. `StatView` (`evs`, `sp`, `stats`) picks both the label and the values of a tournament sheet, on screen and exported. Never write the unit by hand. |
+| `src/components/report/ReportUnits.tsx` | The report-wide EV/SP switch, shown once per report (`ReportUnitsBar`, above the team). `StatView` (`evs`, `sp`, `stats`) picks both the label and the values of a tournament sheet, on screen and exported. Never write the unit by hand. |
+| `src/components/ui/Button.tsx`, `Card.tsx`, `src/components/layout/PageContainer.tsx`, `src/lib/utils/cn.ts` | The shared look: `Button`/`buttonClass` for every action, `Card` for surfaces, `PageContainer` (or the `page-container` class) for the 1024 px column, `cn` to join classes (the last one wins). Text sizes, radii and colours are tokens in `src/app/globals.css`; ESLint rejects `text-[Npx]`. Scale and rules: `docs/DESIGN.md`. |
 | `src/components/report/PokemonSprite.tsx`, `FallbackSprite.tsx` | `PokemonSprite` follows the gen theme and print mode; `FallbackSprite` (own file, so it never loads `useTheme`) is the theme-independent sprite with the URL fallback chain (`proxied` for canvas capture). Use one of these, not a local `<img>` fallback copy. |
 | `src/lib/sharing/og-sprite.ts` | Server-side sprites for `next/og` renders (team graphic, Mega og:image): `resolveOgSprite` fetches the static HOME → dex → gen5 PNGs (resvg draws nothing for GIFs), checks PNG bytes, returns a data URL or null (draw no sprite). Never pass a raw Showdown URL to `ImageResponse` — a 404 body fails the whole image. |
 | `src/app/s/[id]/opengraph-image/route.ts` | Link-preview card for a report with no stored Blob card that matches its current data (`src/lib/sharing/og-image.ts`; a stale card is never advertised). Cached 30 s for every report, so hiding a field or going private takes effect. Always 200 PNG: private, missing and failed all return the same branded image. `/s/[id]` has no `loading.tsx` on purpose: it would send 200 before `notFound()` can set 404. |
@@ -104,7 +105,7 @@ On the push signal: `git push origin main` (once), then hand the recorded `VGC-X
 
 ## UI standards
 
-All UI work follows `.claude/skills/ui-ux-pro-max/SKILL.md`: contrast 4.5:1, focus rings, aria-labels, keyboard nav, 44×44px touch targets, SVG icons only, semantic color tokens, one primary CTA per screen, `max-w-5xl`, 4/8px spacing rhythm, 150–300ms transform/opacity animations, reduced-motion respected. Run `ui-checklist-reviewer` before shipping UI changes.
+All UI work follows `.claude/skills/ui-ux-pro-max/SKILL.md`: contrast 4.5:1, focus rings, aria-labels, keyboard nav, 44×44px touch targets, SVG icons only, semantic color tokens, one primary CTA per screen, `PageContainer` (1024 px), the text/spacing/radius scale in `docs/DESIGN.md`, 150–300ms transform/opacity animations, reduced-motion respected. Run `ui-checklist-reviewer` before shipping UI changes.
 
 ## Design skills
 

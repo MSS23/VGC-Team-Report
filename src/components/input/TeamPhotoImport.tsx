@@ -152,7 +152,7 @@ export function TeamPhotoImport({ onImport }: { onImport: (paste: string) => voi
             <p id="gemini-key-note" className="text-sm text-text-secondary">
               Google Gemini reads the photo, using your own key. Your key and photo go straight from this browser to Google, never to our server. Google&apos;s own terms and limits apply.
             </p>
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center rounded text-sm font-semibold text-accent underline ${RING}`}>Get a free key from Google AI Studio (opens in a new tab)</a>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-accent underline ${RING}`}>Get a free key from Google AI Studio (opens in a new tab)</a>
             <label htmlFor="gemini-key" className="block text-sm text-text-secondary">Gemini API key</label>
             <div className="flex gap-2">
               {/* No value prop: React would copy the key into an HTML attribute. No name: a form can never put it in a URL. */}

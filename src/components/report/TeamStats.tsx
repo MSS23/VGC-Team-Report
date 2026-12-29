@@ -38,35 +38,35 @@ export function TeamStats({ pokemon, regulation }: TeamStatsProps) {
     : pokemon.filter((p) => p.parsed.teraType).length;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] sm:text-xs text-text-tertiary">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-text-secondary">
       <span className="inline-flex items-center gap-1">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary/60">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary">
           <circle cx="12" cy="12" r="10" />
           <path d="M8 12h8" />
         </svg>
-        <span className="font-semibold text-text-secondary">{allTypes.size}</span> types
+        <span className="font-semibold text-text-primary">{allTypes.size}</span> types
       </span>
       <span className="inline-flex items-center gap-1">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary/60">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary">
           <polyline points="13 17 18 12 13 7" />
           <polyline points="6 17 11 12 6 7" />
         </svg>
-        <span className="font-semibold text-text-secondary">{minSpeed}–{maxSpeed}</span> speed
+        <span className="font-semibold text-text-primary">{minSpeed}–{maxSpeed}</span> speed
       </span>
       {avgBst > 0 && (
         <span className="inline-flex items-center gap-1">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary/60">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary">
             <path d="M12 20V10" />
             <path d="M18 20V4" />
             <path d="M6 20v-4" />
           </svg>
-          <span className="font-semibold text-text-secondary">{avgBst}</span> avg BST
+          <span className="font-semibold text-text-primary">{avgBst}</span> avg BST
         </span>
       )}
       {teraCount > 0 && (
         <span className="inline-flex items-center gap-1">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" className="text-text-tertiary/60" aria-hidden="true"><path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"/></svg>
-          <span className="font-semibold text-text-secondary">{teraCount}</span> tera
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" className="text-text-tertiary" aria-hidden="true"><path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"/></svg>
+          <span className="font-semibold text-text-primary">{teraCount}</span> tera
         </span>
       )}
     </div>

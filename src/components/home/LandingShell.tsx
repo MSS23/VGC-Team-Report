@@ -41,7 +41,7 @@ export function HeroEyebrow() {
   return (
     <Link
       href="/champions"
-      className="group inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-xs font-semibold text-text-secondary hover:text-text-primary hover:border-text-tertiary/40 transition-colors"
+      className="group inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-text-secondary hover:text-text-primary hover:border-text-tertiary/40 transition-colors"
     >
       Pok&eacute;mon Champions Reg M-D supported
       <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
@@ -50,11 +50,11 @@ export function HeroEyebrow() {
 }
 
 export function LandingSteps() { return (
-  <section aria-labelledby="how-it-works" className="mt-14 sm:mt-20">
-    <h2 id="how-it-works" className="text-xs font-bold uppercase tracking-wider text-text-tertiary">How it works</h2>
+  <section aria-labelledby="how-it-works" className="mt-16 sm:mt-16">
+    <h2 id="how-it-works" className="text-base font-semibold text-text-primary">How it works</h2>
     <ol className="mt-4 grid gap-6 sm:grid-cols-3 sm:gap-8">
       {LANDING_STEPS.map((item) => (
-        <li key={item.step} className="flex gap-3.5 border-t border-border pt-4">
+        <li key={item.step} className="flex gap-4 border-t border-border pt-4">
           <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-text-primary font-[family-name:var(--font-mono)] text-xs font-bold text-background">
             {item.step}
           </span>
@@ -73,7 +73,7 @@ function LandingHero() {
   return (
     <div>
       <HeroEyebrow />
-      <h1 className="mt-5 text-[2.5rem] sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
+      <h1 className="mt-6 text-4xl sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
         {en.appTitle}
         <span className="text-accent"> {en.appTitleAccent}</span>
       </h1>
@@ -90,7 +90,7 @@ function LandingHero() {
  */
 export function LandingAbout() {
   return (
-    <section aria-labelledby="what-is-a-vgc-team-report" className="mt-14 sm:mt-20 grid gap-8 sm:grid-cols-3 sm:gap-10">
+    <section aria-labelledby="what-is-a-vgc-team-report" className="mt-16 sm:mt-16 grid gap-8 sm:grid-cols-3 sm:gap-12">
       <div>
         <h2 id="what-is-a-vgc-team-report" className="text-base sm:text-lg font-extrabold text-text-primary tracking-tight">
           What is a VGC team report?
@@ -154,9 +154,9 @@ export function LandingAbout() {
  */
 export function LandingShell() {
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-14 pb-8">
+    <div className="page-container pt-8 sm:pt-16 pb-8">
       <p role="status" className="sr-only">Loading team builder...</p>
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12">
         <div className="min-w-0">
           <LandingHero />
           <div aria-hidden className="mt-8 h-[291px] sm:h-[323px] rounded-2xl border border-border bg-surface" />

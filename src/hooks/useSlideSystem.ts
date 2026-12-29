@@ -55,7 +55,7 @@ export function useSlideSystem(opts: SlideSystemOptions) {
     ];
     const labels: string[] = [
       t.overview,
-      (t as unknown as Record<string, string | undefined>).commonModesTitle ?? "Common Modes",
+      (t as unknown as Record<string, string | undefined>).commonModesTitle ?? "Common modes",
       ...analysis.pokemon.map((mon) => mon.parsed.species),
       t.teamAnalysisLabel,
       "Offensive",

@@ -117,7 +117,7 @@ export function FieldDiffHighlight({ field, children, label }: { field: string |
     <div className="version-diff-highlight relative" data-diff-field={matchedField}>
       <div className="version-diff-border absolute -inset-1.5 sm:-inset-2 rounded-xl pointer-events-none" />
       <div className="version-diff-label absolute -top-1.5 sm:-top-2 left-2 sm:left-3 z-10 pointer-events-none">
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-500 text-white text-[10px] font-bold rounded-md shadow-sm shadow-blue-500/30 uppercase tracking-wider">
+        <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-600 text-white text-xs font-semibold rounded-lg shadow-sm shadow-blue-500/30">
           <span className="w-1 h-1 rounded-full bg-white animate-pulse" />
           {label ?? "Changed"}
         </span>
@@ -217,13 +217,13 @@ export function TeamReport({
   );
 
   const redactedNotice = (redactedFields && redactedFields.length > 0) ? (
-    <div className="max-w-5xl mx-auto px-2 sm:px-4 mb-3">
-      <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
+    <div className="mb-3">
+      <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-warning">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-1">
           <rect x="3" y="11" width="18" height="11" rx="2" />
           <path d="M7 11V7a5 5 0 0110 0v4" />
         </svg>
-        <p className="text-xs leading-relaxed">
+        <p className="text-sm leading-relaxed">
           <span className="font-bold">Some fields hidden by the creator.</span>{" "}
           {redactedFields.includes("evs") && "EV/SP spreads, "}
           {redactedFields.includes("ivs") && "IVs, "}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { SignInButton } from "@clerk/nextjs";
 import { QuickShare } from "@/components/input/QuickShare";
 import { CloseIcon } from "@/components/ui/icons";
@@ -27,7 +28,7 @@ export function GuestShareDialog({ paste, privateFields, onClose }: { paste: str
       onKeyDown={(e) => e.stopPropagation()}
       className="m-auto w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-black/50"
     >
-      <div className="space-y-4 p-5">
+      <div className="space-y-4 p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="guest-share-title" className="text-lg font-extrabold tracking-tight">Share without an account</h2>
@@ -44,7 +45,7 @@ export function GuestShareDialog({ paste, privateFields, onClose }: { paste: str
           <p className="text-sm text-text-secondary">Want to keep the full report with its notes?</p>
           <SignInButton mode="modal">
             {/* A modal <dialog> sits above everything, so close it before Clerk opens. */}
-            <button type="button" onClick={close} className="mt-2 inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-border px-4 text-sm font-semibold hover:bg-surface-alt transition-colors focus-visible:outline-2 focus-visible:outline-accent">
+            <button type="button" onClick={close} className={buttonClass({ variant: "secondary", className: "mt-2 w-full" })}>
               Sign in to save permanently
             </button>
           </SignInButton>

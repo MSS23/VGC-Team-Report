@@ -20,6 +20,8 @@
      iOS gesture-bar safe area. Consumers read it via
      var(--bottom-nav-height, 3.5rem). */
   --bottom-nav-height: 3.5rem;
+  /* The real height of the slide bar, for the space below a slide. */
+  --slide-bar-height: calc(6.875rem + env(safe-area-inset-bottom, 0px));
   --background: #FAF9F6;
   --foreground: #1A1A2E;
   --surface: #FFFFFF;
@@ -43,9 +45,14 @@
      BOTH white-on-accent and accent-as-text-on-#FAF9F6 clear 4.5 : 1.
      (VGC-315) */
   --accent-foreground: #FFFFFF;
-  --success: #16A34A;
-  --warning: #D97706;
-  --danger: #DC2626;
+  /* Ink for accent-coloured TEXT (`text-accent`). #DF1D47 is 4.34 : 1 on
+     --accent-surface; this is 5.72 : 1. Fills, borders and rings keep
+     --accent. The other gen themes derive theirs (useTheme.ts). */
+  --accent-text: #BE123C;
+  /* Status TEXT. All clear 4.5 : 1 on their own 10-15% tints. */
+  --success: #047857;
+  --warning: #92400E;
+  --danger: #B91C1C;
 
   /* Type coverage heatmap cells — high contrast in both modes */
   --cell-immune: #E4E4E7;
@@ -85,8 +92,56 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  /* `text-accent` only: Tailwind reads --text-color-* before --color-*. */
+  --text-color-accent: var(--accent-text);
   --font-sans: var(--font-sora);
   --font-mono: var(--font-mono);
+}
+
+/* The design scale (docs/DESIGN.md). Sizes are changed here, never with
+   text-[Npx]: ESLint rejects those. 12 px is the minimum, for badges only.
+   Spacing utilities stay on 1, 2, 3, 4, 6, 8, 12 and 16. */
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 3rem;
+
+  /* 8 controls and badges, 12 cards, 16 dialogs. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1rem;
+
+  /* Long-form text: max-w-prose. */
+  --container-prose: 68ch;
+}
+
+/* The one content column (PageContainer). */
+@utility page-container {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @variant sm {
+    padding-inline: 1.5rem;
+  }
 }
 
 * {
@@ -126,6 +181,22 @@ body {
   min-height: 100dvh;
 }
 
+/* The homepage prerenders without the navbar (PersistentNavbar.tsx): hold its height. */
+.site-nav-space {
+  height: calc(3.5rem + 1px);
+}
+@media (min-width: 640px) {
+  :root {
+    --slide-bar-height: calc(3.875rem + env(safe-area-inset-bottom, 0px));
+  }
+  .site-nav-space {
+    height: calc(4rem + 1px);
+  }
+}
+html[data-share-link] .site-nav-space {
+  display: none;
+}
+
 /* ====================================================================
    COOKIE CONSENT (vanilla-cookieconsent)
    The notice sits in the page flow at the top (#cookie-banner in layout.tsx)
@@ -138,7 +209,7 @@ body {
   --cc-font-family: var(--font-sora), system-ui, sans-serif;
 }
 html[data-consent-pending] #cookie-banner {
-  min-height: 9.5625rem;
+  min-height: 11.3125rem;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -194,8 +265,8 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
   max-height: none;
 }
 #cookie-banner #cc-main .cm__desc {
-  font-size: 0.75rem;
-  line-height: 1.5;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 #cookie-banner #cc-main .cm__btns {
   flex-direction: row !important;
@@ -216,12 +287,12 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
 }
 @media (max-width: 389px) {
   html[data-consent-pending] #cookie-banner {
-    min-height: 10.6875rem;
+    min-height: 12.5625rem;
   }
 }
 @media (max-width: 329px) {
   html[data-consent-pending] #cookie-banner {
-    min-height: 11.8125rem;
+    min-height: 13.8125rem;
   }
 }
 @media (min-width: 700px) {
@@ -231,7 +302,7 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
 }
 @media (min-width: 1024px) {
   html[data-consent-pending] #cookie-banner {
-    min-height: 4.9375rem;
+    min-height: 5.3125rem;
   }
   #cookie-banner #cc-main .cm__body {
     flex-direction: row !important;
@@ -407,12 +478,10 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
   --accent-light: #FDA4AF;
   --accent-surface: #3B1525;
   --accent-foreground: #0B0B1A;
-  /* Dark-appropriate semantic status colors. The light values (#DC2626 /
-     #16A34A / #D97706) only reach 4.04 / 5.92 / 6.12 : 1 on the #0B0B1A
-     background and 3.75 / 5.49 / 5.68 : 1 on #141428, so `text-danger` —
-     the validation-error color in the EV→SP converter and on the Pokémon
-     cards — fell under the 4.5:1 bar. These are the same hue families one
-     step lighter: danger 7.05 : 1 on the background, 6.54 : 1 on surface,
+  --accent-text: var(--accent);
+  /* Dark-appropriate semantic status colors. The light values are far too
+     dark for the #0B0B1A background. These are the same hue families, much
+     lighter: danger 7.05 : 1 on the background, 6.54 : 1 on surface,
      5.97 : 1 on surface-alt; success 11.19 / 10.39 / 9.47; warning
      11.68 / 10.84 / 9.89. */
   --success: #4ADE80;
@@ -434,12 +503,14 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
   --accent: var(--random-accent-light);
   --accent-light: var(--random-accent-light-tint);
   --accent-surface: var(--random-accent-light-surface);
+  --accent-text: color-mix(in srgb, var(--accent) 85%, black);
 }
 
 :root[data-dark-mode][data-random-accent] {
   --accent: var(--random-accent-dark);
   --accent-light: var(--random-accent-dark-tint);
   --accent-surface: var(--random-accent-dark-surface);
+  --accent-text: var(--accent);
 }
 
 [data-dark-mode] body::before {
@@ -465,6 +536,10 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
   --accent-light: #FDA4AF !important;
   --accent-surface: #FFF1F2 !important;
   --accent-foreground: #FFFFFF !important;
+  --accent-text: #BE123C !important;
+  --success: #047857 !important;
+  --warning: #92400E !important;
+  --danger: #B91C1C !important;
   --color-background: #FAF9F6 !important;
   --color-foreground: #1A1A2E !important;
   --color-surface: #FFFFFF !important;
@@ -495,6 +570,10 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
   --accent-light: #FDA4AF !important;
   --accent-surface: #3B1525 !important;
   --accent-foreground: #0B0B1A !important;
+  --accent-text: #FB7185 !important;
+  --success: #4ADE80 !important;
+  --warning: #FBBF24 !important;
+  --danger: #F87171 !important;
   --color-background: #0B0B1A !important;
   --color-foreground: #F0EDE6 !important;
   --color-surface: #141428 !important;
@@ -741,7 +820,7 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
   }
 
   /* Reduce Pokemon card padding */
-  [data-presentation-mode] .card-hover {
+  [data-presentation-mode] [data-walkthrough="pokemon-grid"] .pokemon-card {
     padding: 0.5rem !important;
   }
 }
@@ -786,7 +865,6 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
   [role="navigation"],
   [role="dialog"],
   #cookie-banner,
-  [data-walkthrough],
   .fixed, .sticky,
   .animate-spin {
     display: none !important;
@@ -841,8 +919,9 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
     page-break-inside: avoid;
   }
 
-  /* Sections that contain grids should not break mid-grid */
-  .grid {
+  /* Sections that contain grids should not break mid-grid. The team grid is
+     longer than a page, so it breaks between its rows. */
+  .grid:not([data-walkthrough="pokemon-grid"]) {
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -885,9 +964,10 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
     --accent-light: #FDA4AF;
     --accent-surface: #FFF1F2;
     --accent-foreground: #FFFFFF;
-    --success: #16A34A;
-    --warning: #D97706;
-    --danger: #DC2626;
+    --accent-text: #BE123C;
+    --success: #047857;
+    --warning: #92400E;
+    --danger: #B91C1C;
     --cell-immune: #E4E4E7;
     --cell-immune-text: #71717A;
     --cell-nve: #FEE2E2;
@@ -935,7 +1015,7 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
      colour there would paint accent-on-accent and make every CTA label
      vanish in a PDF. Exclude it. (VGC-315) */
   .text-accent, [class*="text-accent"]:not([class*="text-accent-foreground"]) {
-    color: #DF1D47 !important;
+    color: #BE123C !important;
   }
 
   /* Stat bar backgrounds — force light mode */
@@ -1022,17 +1102,6 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
     rgba(255, 255, 255, 0.12) 4px,
     rgba(255, 255, 255, 0.12) 6px
   );
-}
-
-/* Smooth hover for interactive cards */
-.card-hover {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.card-hover:hover {
-  transform: translateY(-2px);
-}
-.card-hover:active {
-  transform: translateY(0) scale(0.98);
 }
 
 /* ── Version diff highlighting ─────────────────────────────────── */

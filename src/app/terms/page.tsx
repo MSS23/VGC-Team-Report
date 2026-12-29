@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">Terms of Service</h1>
-        <p className="text-sm text-text-tertiary mb-10">Last updated: April 2026</p>
+        <p className="text-sm text-text-tertiary mb-8">Last updated: April 2026</p>
 
         <div className="space-y-8 text-sm text-text-secondary leading-relaxed">
           <section>
@@ -27,13 +27,13 @@ export default function TermsPage() {
           <section>
             <h2 className="text-lg font-semibold text-text-primary mb-3">What can you use this site for?</h2>
             <p className="mb-3">You are welcome to use VGC Team Report for its intended purpose:</p>
-            <ul className="list-disc pl-5 space-y-1.5">
+            <ul className="list-disc pl-4 space-y-2">
               <li>Sharing competitive Pok&eacute;mon teams and team reports</li>
               <li>Viewing and learning from other players&apos; reports</li>
               <li>Using the explore, filter, and analysis tools</li>
             </ul>
             <p className="mt-3 mb-3">The following uses are not permitted:</p>
-            <ul className="list-disc pl-5 space-y-1.5">
+            <ul className="list-disc pl-4 space-y-2">
               <li>Scraping or automated bulk access without prior written permission</li>
               <li>Submitting content that is abusive, defamatory, or illegal</li>
               <li>Attempting to access other users&apos; private data or accounts</li>
@@ -46,7 +46,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-lg font-semibold text-text-primary mb-3">Who owns your content?</h2>
-            <ul className="list-disc pl-5 space-y-1.5">
+            <ul className="list-disc pl-4 space-y-2">
               <li>
                 <strong>You retain full ownership</strong> of the team reports and notes you create.
                 We do not claim any ownership of your competitive team builds.
@@ -77,7 +77,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-lg font-semibold text-text-primary mb-3">What is our liability?</h2>
-            <ul className="list-disc pl-5 space-y-1.5">
+            <ul className="list-disc pl-4 space-y-2">
               <li>
                 The site is provided <strong>&ldquo;as-is&rdquo;</strong> with no warranties of any
                 kind, whether express or implied.
@@ -99,7 +99,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-lg font-semibold text-text-primary mb-3">Can accounts be terminated?</h2>
-            <ul className="list-disc pl-5 space-y-1.5">
+            <ul className="list-disc pl-4 space-y-2">
               <li>
                 We may suspend or terminate accounts that violate these terms, with reasonable
                 notice where practical.

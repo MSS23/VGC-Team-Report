@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/Button";
 import { motion } from "motion/react";
 
 import { useMotionSafe } from "@/hooks/useMotionSafe";
@@ -8,7 +9,8 @@ import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { PageFooter } from "@/components/layout/PageFooter";
 import { ReportCard, type ExploreReport } from "@/components/explore/ReportCard";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
-import { championsTypeStyle } from "@/components/champions/type-colors";
+import { TypeBadge } from "@/components/report/TypeBadge";
+import type { TeraType } from "@/lib/types/pokemon";
 import type { MegaPokemonEntry } from "@/lib/data/mega-pokemon";
 import type { StatSpread } from "@/lib/types/pokemon";
 
@@ -73,12 +75,12 @@ export function MegaLandingContent({
 
   return (
     <>
-      <main className="min-h-screen bg-background pb-24 sm:pb-0">
+      <main className="min-h-screen bg-background pb-8 sm:pb-0">
         {/* Hero */}
-        <section className="relative overflow-hidden py-12 sm:py-20 px-4">
-          <div className="relative max-w-5xl mx-auto">
+        <section className="py-8 sm:py-12">
+          <div className="page-container">
             {/* Breadcrumb */}
-            <nav className="flex items-center gap-1.5 text-xs text-text-tertiary mb-6">
+            <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-6">
               <Link href="/champions" className="hover:text-accent transition-colors">Champions</Link>
               <span>/</span>
               <span className="text-text-secondary font-medium">{mega.displayName}</span>
@@ -102,26 +104,20 @@ export function MegaLandingContent({
               <div className="text-center sm:text-left">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2">
                   {mega.types.map((t) => (
-                    <span
-                      key={t}
-                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                      style={championsTypeStyle(t)}
-                    >
-                      {t}
-                    </span>
+                    <TypeBadge key={t} type={t as TeraType} />
                   ))}
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
                   {mega.displayName}
                 </h1>
                 <p className="mt-1 text-sm text-accent font-bold">{mega.ability}</p>
-                <p className="mt-2 text-sm text-text-secondary max-w-lg leading-relaxed">
+                <p className="mt-2 text-sm text-text-secondary max-w-prose leading-relaxed">
                   {mega.description}
                 </p>
-                <p className="mt-2 text-xs text-text-tertiary">
+                <p className="mt-2 text-sm text-text-tertiary">
                   Mega Stone: <span className="font-medium text-text-secondary">{mega.megaStone}</span>
                 </p>
-                <p className="mt-1 text-xs text-text-tertiary">
+                <p className="mt-1 text-sm text-text-tertiary">
                   Legal in: <span className="font-medium text-text-secondary">{regulationLabel}</span>
                 </p>
               </div>
@@ -130,12 +126,12 @@ export function MegaLandingContent({
         </section>
 
         {/* Base Stats */}
-        <section className="max-w-5xl mx-auto px-4 py-8">
+        <section className="page-container py-8">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-extrabold text-text-primary">Base Stats</h2>
             <span className="text-xs font-bold text-text-tertiary">BST: {bst}</span>
           </div>
-          <div className="bg-surface rounded-xl border border-border p-4 sm:p-6 space-y-2.5">
+          <div className="bg-surface rounded-xl border border-border p-4 sm:p-6 space-y-3">
             {STAT_LABELS.map(({ key, label, color }) => (
               <StatBar key={key} label={label} value={baseStats[key]} color={color} />
             ))}
@@ -143,14 +139,14 @@ export function MegaLandingContent({
         </section>
 
         {/* Teams Using This Pokemon */}
-        <section className="max-w-5xl mx-auto px-4 py-8">
+        <section className="page-container py-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-extrabold text-text-primary">
               {mega.displayName} SP Spreads & Competitive Teams
             </h2>
             <Link
               href={`/explore?species=${encodeURIComponent(mega.baseName)}&regulation=${encodeURIComponent(exploreRegulation)}`}
-              className="text-xs font-bold text-accent hover:brightness-110 transition-all"
+              className="text-sm font-bold text-accent hover:brightness-110 transition-all"
             >
               View all &rarr;
             </Link>
@@ -176,7 +172,7 @@ export function MegaLandingContent({
               </p>
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
+                className={buttonClass()}
               >
                 Be the first to build one
               </Link>
@@ -198,7 +194,7 @@ export function MegaLandingContent({
 
         {/* Related Megas */}
         {relatedMegas.length > 0 && (
-          <section className="max-w-5xl mx-auto px-4 py-8">
+          <section className="page-container py-8">
             <h2 className="text-xl font-extrabold text-text-primary mb-4">
               Other Mega Evolutions
             </h2>
@@ -212,15 +208,9 @@ export function MegaLandingContent({
                   <h3 className="text-xs font-bold text-text-primary group-hover:text-accent transition-colors">
                     {m.displayName}
                   </h3>
-                  <div className="flex gap-1 mt-1.5">
+                  <div className="flex gap-1 mt-2">
                     {m.types.map((t) => (
-                      <span
-                        key={t}
-                        className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
-                        style={championsTypeStyle(t)}
-                      >
-                        {t}
-                      </span>
+                      <TypeBadge key={t} type={t as TeraType} />
                     ))}
                   </div>
                 </Link>
@@ -230,7 +220,7 @@ export function MegaLandingContent({
         )}
 
         {/* CTA */}
-        <section className="max-w-5xl mx-auto px-4 py-12 text-center">
+        <section className="page-container py-12 text-center">
           <h2 className="text-xl font-extrabold text-text-primary mb-3">
             Build a {mega.displayName} Team Report
           </h2>
@@ -241,7 +231,7 @@ export function MegaLandingContent({
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
+              className={buttonClass()}
             >
               Start Building
             </Link>

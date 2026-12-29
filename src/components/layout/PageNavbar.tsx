@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { buttonClass } from "@/components/ui/Button";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
+import { cn } from "@/lib/utils/cn";
 
 type PageKey = "home" | "changelog" | "feedback" | "explore" | "dashboard" | "compare" | "privacy" | "terms" | "creator" | "champions";
 
@@ -12,6 +15,8 @@ interface PageNavbarProps {
   onToggleDarkMode: () => void;
   activePage?: PageKey;
 }
+
+const SIGN_IN = buttonClass({ variant: "secondary", className: "px-3 sm:px-4" });
 
 const ICONS = {
   create: "M12 5v14M5 12h14",
@@ -47,13 +52,13 @@ function NavIcon({ d, size = 16, strokeWidth = 2 }: { d: string; size?: number; 
 /** Wordmark plus a six-slot mark: a team is six Pokémon, a report lays them out. */
 function Wordmark() {
   return (
-    <Link href="/" aria-label="VGC Team Report home" className="group flex min-h-11 items-center gap-2.5 rounded-lg -mx-1 px-1">
+    <Link href="/" aria-label="VGC Team Report home" className="group flex min-h-11 flex-shrink-0 items-center gap-2 rounded-lg">
       <span aria-hidden="true" className="grid grid-cols-3 gap-[3px] rounded-lg bg-text-primary p-[5px] transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <span key={i} className={`h-[5px] w-[5px] rounded-[1.5px] ${i === 0 ? "bg-accent" : "bg-background"}`} />
         ))}
       </span>
-      <span className="text-[15px] font-extrabold tracking-tight leading-none">
+      <span data-nav-label className="text-sm min-[420px]:text-base font-extrabold tracking-tight leading-none whitespace-nowrap">
         <span className="text-text-primary">VGC Team</span>
         <span className="text-accent"> Report</span>
       </span>
@@ -88,7 +93,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
   }, [moreOpen]);
 
   const linkClass = (active: boolean) =>
-    `relative inline-flex min-h-11 items-center px-3 text-[13px] font-semibold rounded-lg transition-colors duration-150 ${
+    `relative inline-flex min-h-11 items-center px-3 text-sm font-semibold rounded-lg transition-colors duration-150 ${
       active ? "text-text-primary" : "text-text-secondary hover:text-text-primary hover:bg-surface-alt"
     }`;
   const activeBar = <span aria-hidden="true" className="absolute inset-x-3 -bottom-[9px] sm:-bottom-[11px] h-[2px] rounded-full bg-accent" />;
@@ -96,11 +101,11 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
   return (
     <>
       <header className="sticky top-0 z-40 backdrop-blur-xl backdrop-saturate-150 bg-surface/85 border-b border-border/70 sticky-header-standalone">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
+        <PageContainer className="h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           <Wordmark />
 
           {/* Desktop: the four jobs, then More */}
-          <nav className="hidden sm:flex items-center gap-0.5" aria-label="Primary navigation">
+          <nav className="hidden sm:flex items-center gap-1" aria-label="Primary navigation">
             {PRIMARY_LINKS.map((link) => {
               const active = activePage === link.key;
               return (
@@ -133,12 +138,12 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
                 id="nav-more-menu"
                 aria-label="More navigation"
                 hidden={!moreOpen}
-                className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/5 animate-fade-in"
+                className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-2 shadow-xl shadow-black/5 animate-fade-in"
               >
                 <Link
                   href="/compare"
                   onClick={() => setMoreOpen(false)}
-                  className={`lg:hidden flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                  className={`lg:hidden flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors ${
                     activePage === "compare" ? "bg-accent-surface text-accent" : "text-text-secondary hover:bg-surface-alt hover:text-text-primary"
                   }`}
                 >
@@ -150,7 +155,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
                     key={link.key}
                     href={link.href}
                     onClick={() => setMoreOpen(false)}
-                    className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                    className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors ${
                       activePage === link.key ? "bg-accent-surface text-accent" : "text-text-secondary hover:bg-surface-alt hover:text-text-primary"
                     }`}
                   >
@@ -163,7 +168,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
           </nav>
 
           {/* Right: preferences (quiet), then account */}
-          <div className="flex items-center gap-1">
+          <div className="flex flex-shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={onToggleDarkMode}
@@ -177,11 +182,11 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
               )}
             </button>
             <LanguageSelector />
+            {/* Holds the button's place until Clerk answers, so the links do not move. */}
+            {!isLoaded && <span aria-hidden="true" className={cn(SIGN_IN, "invisible")}>Sign in</span>}
             {showSignIn && (
               <SignInButton mode="modal">
-                <button className="ml-1 min-h-11 px-3.5 text-[13px] font-bold text-text-primary bg-surface border border-border rounded-lg hover:bg-surface-alt active:scale-[0.97] transition-all cursor-pointer">
-                  Sign in
-                </button>
+                <button type="button" data-nav-label className={SIGN_IN}>Sign in</button>
               </SignInButton>
             )}
             {showUser && (
@@ -197,12 +202,12 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
               </>
             )}
           </div>
-        </div>
+        </PageContainer>
       </header>
 
       {/* Mobile bottom tab bar — always render all 5 tabs to prevent layout shift */}
       <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-xl backdrop-saturate-150 border-t border-border/70 safe-bottom safe-x" aria-label="Mobile navigation">
-        <div className="flex items-stretch justify-around px-1 pt-1 pb-0.5">
+        <div className="flex items-stretch justify-around px-1 pt-1 pb-1">
           {[...PRIMARY_LINKS, { href: "/dashboard", label: "You", key: "dashboard" as const, icon: ICONS.dashboard }].map((link) => {
             const isActive = activePage === link.key;
             return (
@@ -210,13 +215,13 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
                 key={link.key}
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors duration-150 active:bg-surface-alt ${
+                className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors duration-150 active:bg-surface-alt ${
                   isActive ? "text-accent" : "text-text-secondary"
                 }`}
               >
                 {isActive && <span aria-hidden="true" className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-[2px] rounded-full bg-accent" />}
                 <NavIcon d={link.icon} size={20} strokeWidth={isActive ? 2.4 : 1.8} />
-                <span className="text-[11px] leading-none font-semibold">{link.label}</span>
+                <span className="text-xs leading-none font-semibold">{link.label}</span>
               </Link>
             );
           })}

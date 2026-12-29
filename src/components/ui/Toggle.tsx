@@ -22,7 +22,7 @@ export function Toggle({ checked, onChange, label }: ToggleProps) {
           }`}
         />
       </button>
-      <span className="text-xs font-semibold text-text-secondary group-hover:text-text-primary transition-colors hidden sm:inline uppercase tracking-wider">{label}</span>
+      <span className="text-xs font-semibold text-text-secondary group-hover:text-text-primary transition-colors hidden sm:inline">{label}</span>
     </div>
   );
 }

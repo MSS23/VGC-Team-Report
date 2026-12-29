@@ -70,6 +70,7 @@ const zh: TranslationKeys = {
   noNotesYet: "暂无笔记。",
   notesPlaceholder: "说明{species}的定位、关键对局、使用方法...",
   notableCalcs: "重要伤害计算",
+  calcsTab: "计算",
   noNotableCalcs: "暂无伤害计算。",
   addDamageCalcsHint: "添加伤害计算、速度基准和其他关键数据。",
   offensive: "进攻",

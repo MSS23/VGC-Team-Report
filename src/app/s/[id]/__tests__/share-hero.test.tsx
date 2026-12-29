@@ -176,8 +176,8 @@ describe("/s/[id] — public reports render real content on the server", () => {
 
     // Global focus styling is applied via globals.css :focus-visible; the
     // touch target is the part that has to live on the element.
-    expect(html).toContain("min-h-[44px]");
-    expect(html).toContain("max-w-5xl");
+    expect(html).toContain("min-h-11");
+    expect(html).toContain("page-container");
   });
 
   it("truncates a long creator summary rather than dumping it into the page", async () => {

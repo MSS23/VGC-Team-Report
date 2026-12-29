@@ -1,15 +1,16 @@
-interface CardProps {
-  children: React.ReactNode;
-  className?: string;
-  glow?: boolean;
+import { cn } from "@/lib/utils/cn";
+
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** 12 px padding instead of 16 px on a phone and 24 px from 640 px. */
+  compact?: boolean;
 }
 
-export function Card({ children, className = "", glow = false }: CardProps) {
+/** A static surface. It has no hover or press effect, because it is not a control. */
+export function Card({ compact = false, className, ...props }: CardProps) {
   return (
-    <div className={`bg-surface rounded-xl border border-border shadow-sm hover:shadow-md active:scale-[0.98] transition-all duration-300 ${
-      glow ? "border-accent/20 hover:border-accent/40 shadow-accent/5" : "hover:border-border"
-    } ${className}`}>
-      {children}
-    </div>
+    <div
+      className={cn("bg-surface rounded-xl border border-border", compact ? "p-3" : "p-4 sm:p-6", className)}
+      {...props}
+    />
   );
 }

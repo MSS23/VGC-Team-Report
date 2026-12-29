@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACCENT_THEMES } from "@/lib/accent-themes";
+import { TYPE_COLORS } from "@/lib/utils/type-colors";
 
 /**
  * Contrast guard for the accent system (VGC-315 / VGC-316).
@@ -335,5 +336,42 @@ describe("no `bg-accent` is inked with white (VGC-363)", () => {
       offenders,
       `white ink on an accent background (use text-accent-foreground): ${offenders.join(", ")}`
     ).toHaveLength(0);
+  });
+});
+
+// ── text tokens on the surfaces they sit on ─────────────────────────
+
+describe("semantic text tokens", () => {
+  const blocks = { light: GLOBALS_CSS.slice(0, GLOBALS_CSS.indexOf("--background: #0B0B1A")), dark: GLOBALS_CSS.slice(GLOBALS_CSS.indexOf("--background: #0B0B1A")) };
+  const token = (mode: keyof typeof blocks, name: string) => {
+    const value = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6}|var\\(--accent\\))`).exec(blocks[mode])?.[1] ?? "";
+    return value.startsWith("var") ? new RegExp("--accent:\\s*(#[0-9a-fA-F]{6})").exec(blocks[mode])![1] : value;
+  };
+  const surfaces = ["background", "surface", "surface-alt", "accent-surface"];
+
+  it("keeps the values of docs/DESIGN.md", () => {
+    expect(["accent-text", "success", "warning"].map((name) => token("light", name))).toEqual(["#BE123C", "#047857", "#92400E"]);
+    expect(token("dark", "text-tertiary")).toBe("#9898B8");
+  });
+
+  it.each(["light", "dark"] as const)("passes 4.5 : 1 on every surface in %s mode", (mode) => {
+    for (const name of ["text-primary", "text-secondary", "text-tertiary", "accent-text", "success", "warning", "danger"]) {
+      for (const surface of surfaces) {
+        expect(contrast(token(mode, name), token(mode, surface)), `${name} on ${surface}`).toBeGreaterThanOrEqual(AA_NORMAL);
+      }
+    }
+  });
+
+  it("keeps the type badge name readable on every tint", () => {
+    const mix = (top: string, under: string, alpha: number) =>
+      "#" + [1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * alpha + parseInt(under.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, "0")).join("");
+    for (const mode of ["light", "dark"] as const) {
+      for (const [type, { bg }] of Object.entries(TYPE_COLORS)) {
+        for (const surface of surfaces) {
+          // 0x26 is the tint alpha in TypeBadge.
+          expect(contrast(token(mode, "text-primary"), mix(bg, token(mode, surface), 0x26 / 255)), `${type} on ${mode} ${surface}`).toBeGreaterThanOrEqual(AA_NORMAL);
+        }
+      }
+    }
   });
 });

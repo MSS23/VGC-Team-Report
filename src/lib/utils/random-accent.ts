@@ -52,6 +52,7 @@ const THEME_PROPS = [
   // 1.67-2.72 : 1, the exact VGC-315 defect. Stripping it lets the
   // [data-dark-mode] value (#0B0B1A) apply again.
   "--accent-foreground",
+  "--accent-text",
 ] as const;
 
 let inlineAccentGuard: MutationObserver | null = null;

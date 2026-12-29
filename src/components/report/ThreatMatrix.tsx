@@ -101,7 +101,7 @@ export default function ThreatMatrix({ team, regulation }: { team: ParsedPokemon
     } catch (error) { setExportError(error instanceof Error ? error.message : "Image export failed."); }
   }
 
-  return <section aria-label="Six versus six threat matrix" className="mx-auto mt-6 max-w-5xl space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6">
+  return <section aria-label="Six versus six threat matrix" className="mx-auto mt-6 space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6">
     <h3 className="text-lg font-bold">Six versus six threat analysis</h3>
     <p className="text-sm text-text-secondary">Compare your team against these example threats or paste an opponent team. Each cell uses the strongest move by maximum damage. Green marks your attacks reaching 50% HP; red marks theirs. Percentages and move names also identify the threat.</p>
     <details><summary className="min-h-11 cursor-pointer py-2 font-semibold focus-visible:ring-2 focus-visible:ring-accent">Opponent sets and spreads</summary>
@@ -121,7 +121,7 @@ export default function ThreatMatrix({ team, regulation }: { team: ParsedPokemon
       </div>
       <p role="status" className="min-h-6 text-sm">{selected || "Select a cell to see its calculation. * Some moves could not be calculated."}</p>
       <div className="grid gap-4 sm:grid-cols-2"><div><h4 className="font-semibold">Coverage gaps</h4>{gaps.length ? <ul className="mt-2 space-y-2 text-sm">{gaps.map((gap, i) => <li key={i}>{gap.species}: every calculated hit is below 50%. {gap.types.length ? `Consider ${gap.types.join(" / ")} coverage, then test its damage.` : "Consider stronger neutral damage or support."}</li>)}</ul> : <p className="mt-2 text-sm text-text-secondary">No confirmed gaps below 50% among the calculated targets. Unsupported moves are excluded from gap conclusions.</p>}</div>
-        <div><h4 className="font-semibold">Shared type weaknesses</h4>{weaknesses.length ? <ul className="mt-2 space-y-2 text-sm">{weaknesses.map((w) => <li key={w.type}>{w.type}: {w.members.join(", ")}. Consider a resistance or immunity when choosing your fourth Pokémon.</li>)}</ul> : <p className="mt-2 text-sm text-text-secondary">No attacking type is super-effective against two team members.</p>}<p className="mt-2 text-xs text-text-secondary">Base typing and ability immunities; damage-modifying abilities and Tera can change the result.</p></div></div>
+        <div><h4 className="font-semibold">Shared type weaknesses</h4>{weaknesses.length ? <ul className="mt-2 space-y-2 text-sm">{weaknesses.map((w) => <li key={w.type}>{w.type}: {w.members.join(", ")}. Consider a resistance or immunity when choosing your fourth Pokémon.</li>)}</ul> : <p className="mt-2 text-sm text-text-secondary">No attacking type is super-effective against two team members.</p>}<p className="mt-2 text-sm text-text-secondary">Base typing and ability immunities; damage-modifying abilities and Tera can change the result.</p></div></div>
     </>}
   </section>;
 }

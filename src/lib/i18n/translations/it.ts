@@ -70,6 +70,7 @@ const it: TranslationKeys = {
   noNotesYet: "Nessuna nota.",
   notesPlaceholder: "Spiega il ruolo di {species}, matchup chiave, come usarlo...",
   notableCalcs: "Calcoli importanti",
+  calcsTab: "Calcoli",
   noNotableCalcs: "Nessun calcolo aggiunto.",
   addDamageCalcsHint: "Aggiungi calcoli danni, riferimenti velocita e altri numeri chiave.",
   offensive: "Offensivo",

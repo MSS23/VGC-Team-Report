@@ -83,11 +83,11 @@ export default function BlogIndexPage() {
       />
 
       <div className="min-h-screen bg-background">
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+        <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">
             Blog
           </h1>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-2xl mb-10">
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose mb-8">
             Guides and write-ups for VGC and Pok&eacute;mon Champions players — formats,
             spreads, and how to get the most out of a team report.
           </p>
@@ -102,7 +102,7 @@ export default function BlogIndexPage() {
                 <li key={post.slug}>
                   <Link
                     href={`/blog/${post.slug}`}
-                    className="block rounded-xl border border-border bg-surface px-4 py-4 sm:px-6 sm:py-5 transition-colors hover:border-accent/40 hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="block rounded-xl border border-border bg-surface px-4 py-4 sm:px-6 sm:py-6 transition-colors hover:border-accent/40 hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     <div className="flex flex-wrap items-center gap-2 mb-2">
                       <time
@@ -118,7 +118,7 @@ export default function BlogIndexPage() {
                         {blogReadingMinutes(post)} min read
                       </span>
                       {post.isStarterPost && (
-                        <span className="rounded-full bg-surface-alt px-2 py-0.5 text-[11px] font-semibold text-text-primary ring-1 ring-accent/40">
+                        <span className="rounded-full bg-surface-alt px-2 py-1 text-xs font-semibold text-text-primary ring-1 ring-accent/40">
                           Starter post
                         </span>
                       )}
@@ -126,7 +126,7 @@ export default function BlogIndexPage() {
                     <h2 className="text-base sm:text-lg font-bold text-text-primary">
                       {post.title}
                     </h2>
-                    <p className="mt-1.5 text-sm text-text-secondary leading-relaxed">
+                    <p className="mt-2 text-sm text-text-secondary leading-relaxed">
                       {post.description}
                     </p>
                     {post.tags.length > 0 && (
@@ -134,7 +134,7 @@ export default function BlogIndexPage() {
                         {post.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="rounded-md bg-surface-alt px-2 py-0.5 text-[11px] font-semibold text-text-secondary ring-1 ring-border"
+                            className="rounded-lg bg-surface-alt px-2 py-1 text-xs font-semibold text-text-secondary ring-1 ring-border"
                           >
                             {tag}
                           </span>

@@ -185,7 +185,7 @@ export function SlideNavControls({
     <div
       role="tablist"
       aria-label="Report sections"
-      className={`flex ${compact ? "" : "w-full min-w-0 overflow-hidden"} gap-0.5 rounded-full bg-surface-alt p-0.5`}
+      className={`flex ${compact ? "" : "w-full min-w-0 overflow-hidden"} gap-1 rounded-full bg-surface-alt p-1`}
     >
       {tabs.map((tab) => {
         const active = activeSection === tab.key;
@@ -198,7 +198,7 @@ export function SlideNavControls({
             aria-disabled={!tab.avail}
             disabled={!tab.avail}
             onClick={() => jumpToPhysical(tab.target)}
-            className={`${compact ? "px-4 text-xs" : "flex-auto min-w-0 px-1.5 text-[11px]"} min-h-[44px] sm:pointer-fine:min-h-0 sm:py-1.5 rounded-full font-bold transition-colors active:scale-[0.97] ${
+            className={`${compact ? "px-4 text-sm" : "flex-auto min-w-0 px-2 text-sm"} min-h-[44px] sm:pointer-fine:min-h-0 sm:py-2 rounded-full font-bold transition-colors active:scale-[0.97] ${
               active
                 ? "bg-accent text-accent-foreground shadow-sm shadow-accent/30"
                 : "text-text-secondary hover:text-text-primary"
@@ -266,7 +266,7 @@ export function SlideNavControls({
         <circle cx="19" cy="12" r="1.7" />
       </svg>
       {hiddenCount > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] flex items-center justify-center px-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold leading-none">
+        <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] flex items-center justify-center px-1 rounded-full bg-amber-500 text-[#0B0B1A] text-xs font-extrabold leading-none">
           {hiddenCount}
         </span>
       )}
@@ -278,7 +278,7 @@ export function SlideNavControls({
     <div className="p-3 space-y-3">
       {/* Mobile sheet header */}
       <div className="flex items-center justify-between sm:hidden">
-        <span className="text-[11px] font-extrabold uppercase tracking-widest text-text-tertiary">
+        <span className="text-xs font-semibold text-text-tertiary">
           Slide options
         </span>
         <button
@@ -294,20 +294,20 @@ export function SlideNavControls({
       {/* Display: Base / Mega */}
       {displayToggle?.hasMega && (
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-text-tertiary mb-1.5">
+          <div className="text-sm font-semibold text-text-tertiary mb-2">
             Form
           </div>
           <div
             role="radiogroup"
             aria-label="Mega Evolution form"
-            className="inline-flex w-full h-11 items-center rounded-lg bg-surface-alt border border-border p-0.5 gap-0.5"
+            className="inline-flex w-full h-11 items-center rounded-lg bg-surface-alt border border-border p-1 gap-1"
           >
             <button
               type="button"
               role="radio"
               aria-checked={displayToggle.mode === "base"}
               onClick={() => displayToggle.onChange("base")}
-              className={`flex-1 h-full rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              className={`flex-1 h-full rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                 displayToggle.mode === "base"
                   ? "bg-accent text-accent-foreground shadow-sm"
                   : "text-text-secondary hover:text-text-primary"
@@ -320,7 +320,7 @@ export function SlideNavControls({
               role="radio"
               aria-checked={displayToggle.mode === "mega"}
               onClick={() => displayToggle.onChange("mega")}
-              className={`flex-1 h-full rounded-md text-xs font-extrabold transition-colors cursor-pointer ${
+              className={`flex-1 h-full rounded-lg text-sm font-extrabold transition-colors cursor-pointer ${
                 displayToggle.mode === "mega"
                   ? "bg-accent text-accent-foreground shadow-sm"
                   : "text-text-secondary hover:text-text-primary"
@@ -335,21 +335,21 @@ export function SlideNavControls({
       {/* Creator tools */}
       {onToggleHide && (
         <div className="space-y-1">
-          <div className="text-[11px] font-bold uppercase tracking-widest text-text-tertiary mb-1">
+          <div className="text-sm font-semibold text-text-tertiary mb-1">
             Slide tools
           </div>
           <button
             type="button"
             onClick={onToggleHide}
-            className="w-full flex items-center gap-2.5 min-h-[44px] px-2.5 rounded-lg text-sm font-semibold text-text-secondary hover:bg-surface-alt transition-colors"
+            className="w-full flex items-center gap-3 min-h-[44px] px-3 rounded-lg text-sm font-semibold text-text-secondary hover:bg-surface-alt transition-colors"
           >
             {isCurrentHidden ? (
-              <EyeOffIcon width="16" height="16" className="text-amber-500" />
+              <EyeOffIcon width="16" height="16" className="text-warning" />
             ) : (
               <EyeIcon width="16" height="16" />
             )}
             <span>{isCurrentHidden ? "Hidden from viewers" : "Visible to viewers"}</span>
-            <span className="ml-auto text-[11px] font-extrabold text-accent">
+            <span className="ml-auto text-xs font-extrabold text-accent">
               {isCurrentHidden ? "Show" : "Hide"}
             </span>
           </button>
@@ -360,7 +360,7 @@ export function SlideNavControls({
                 type="button"
                 onClick={onMoveUp}
                 disabled={!canMoveUp}
-                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg text-xs font-bold text-text-secondary hover:bg-surface-alt disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 min-h-[44px] rounded-lg text-sm font-bold text-text-secondary hover:bg-surface-alt disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
                 <ChevronUpIcon width="12" height="12" strokeWidth="2.5" />
                 Move earlier
@@ -369,7 +369,7 @@ export function SlideNavControls({
                 type="button"
                 onClick={onMoveDown}
                 disabled={!canMoveDown}
-                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg text-xs font-bold text-text-secondary hover:bg-surface-alt disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 min-h-[44px] rounded-lg text-sm font-bold text-text-secondary hover:bg-surface-alt disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
                 <ChevronDownIcon width="12" height="12" strokeWidth="2.5" />
                 Move later
@@ -378,7 +378,7 @@ export function SlideNavControls({
           )}
 
           {hiddenCount > 0 && (
-            <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 px-1">
+            <p className="text-sm font-semibold text-warning px-1">
               {hiddenCount} {hiddenCount === 1 ? "slide" : "slides"} hidden from viewers
             </p>
           )}
@@ -393,7 +393,7 @@ export function SlideNavControls({
             onShowShortcuts();
             setSheetOpen(false);
           }}
-          className="hidden sm:flex w-full items-center gap-2.5 min-h-[40px] px-2.5 rounded-lg text-sm font-semibold text-text-secondary hover:bg-surface-alt transition-colors"
+          className="hidden sm:flex w-full items-center gap-3 min-h-[40px] px-3 rounded-lg text-sm font-semibold text-text-secondary hover:bg-surface-alt transition-colors"
         >
           <KeyboardIcon width="16" height="16" />
           Keyboard shortcuts
@@ -453,8 +453,8 @@ export function SlideNavControls({
             : "bg-surface/95 backdrop-blur-2xl border-t border-border/60"
         }`}
       >
-        <div className="max-w-5xl mx-auto px-3 sm:px-6">
-          {/* ── MOBILE (< sm): two-row segmented bar ── */}
+        <div className="page-container">
+          {/* ── MOBILE (< sm): two rows ── */}
           <div className="sm:hidden">
             {/* Row 0 — within-section progress */}
             <div className="h-1 w-full mt-1 rounded-full bg-text-tertiary/15 overflow-hidden">
@@ -463,16 +463,17 @@ export function SlideNavControls({
                 style={{ width: `${sectionProgress * 100}%` }}
               />
             </div>
-            {/* Row 1 — tabs + next + overflow. No prev chevron on phone:
-                swipe covers it, and the space keeps tab labels untruncated. */}
-            <div className="flex items-center gap-1.5 py-1">
-              <div className="flex-1 min-w-0 flex flex-col items-center gap-0.5">
-                {renderTabs()}
+            {/* Row 1: the section tabs get the full width, so no label is cut. */}
+            <div className="pt-1">{renderTabs()}</div>
+            {/* Row 2: where you are, and the step buttons. */}
+            <div className="flex items-center gap-1">
+              {prevButton}
+              <div className="flex min-w-0 flex-1 justify-center">
                 <SwipeHint>
-                  <span className="max-w-full truncate text-[10px] leading-none font-semibold text-text-tertiary">
+                  <span className="max-w-full truncate text-xs font-semibold text-text-tertiary">
                     <span className="text-text-secondary font-bold">{currentLabel}</span>
                     {/* Same absolute count as the toolbar above, so the two never disagree. */}
-                    <span className="ml-1.5 tabular-nums opacity-70">
+                    <span className="ml-2 tabular-nums">
                       {currentSlide + 1}/{totalSlides}
                     </span>
                   </span>
@@ -484,7 +485,7 @@ export function SlideNavControls({
           </div>
 
           {/* ── DESKTOP (≥ sm): tabs + dots + counter ── */}
-          <div className="hidden sm:flex items-center gap-3 py-1.5">
+          <div className="hidden sm:flex items-center gap-3 py-2">
             {prevButton}
             {renderTabs(true)}
 
@@ -516,7 +517,7 @@ export function SlideNavControls({
                       className={`block rounded-full transition-all duration-200 ${
                         isCurrent
                           ? isHidden
-                            ? "w-5 h-2 rounded bg-amber-400/70 shadow-sm shadow-amber-400/30"
+                            ? "w-5 h-2 rounded-lg bg-amber-400/70 shadow-sm shadow-amber-400/30"
                             : hasChanges
                               ? "w-5 h-2 bg-blue-500 shadow-sm shadow-blue-500/40"
                               : "w-5 h-2 bg-accent shadow-sm shadow-accent/30"
@@ -533,9 +534,9 @@ export function SlideNavControls({
             </div>
 
             {/* Current label + counter */}
-            <span className="text-[11px] text-text-tertiary font-semibold tabular-nums flex-shrink-0 max-w-[180px] truncate">
+            <span className="text-xs text-text-tertiary font-semibold tabular-nums flex-shrink-0 max-w-[180px] truncate">
               <span className="font-bold text-text-secondary">{currentLabel}</span>
-              <span className="ml-1.5 text-text-tertiary/70">
+              <span className="ml-2 text-text-tertiary">
                 {currentSlide + 1}/{totalSlides}
               </span>
             </span>

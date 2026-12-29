@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { I18nProvider } from "@/lib/i18n";
@@ -12,10 +13,10 @@ import { PageFooter } from "@/components/layout/PageFooter";
 import { SignInButton, useAuth } from "@clerk/nextjs";
 
 const TYPES = [
-  { value: "feature", label: "Feature Request", icon: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20", activeColor: "border-emerald-500/50 bg-emerald-500/15 shadow-emerald-500/10" },
-  { value: "bug", label: "Bug Report", icon: "M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01", color: "text-red-500 bg-red-500/10 border-red-500/20", activeColor: "border-red-500/50 bg-red-500/15 shadow-red-500/10" },
-  { value: "improvement", label: "Improvement", icon: "M13 2L3 14h9l-1 8 10-12h-9l1-8", color: "text-amber-500 bg-amber-500/10 border-amber-500/20", activeColor: "border-amber-500/50 bg-amber-500/15 shadow-amber-500/10" },
-  { value: "other", label: "Other", icon: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z", color: "text-blue-500 bg-blue-500/10 border-blue-500/20", activeColor: "border-blue-500/50 bg-blue-500/15 shadow-blue-500/10" },
+  { value: "feature", label: "Feature Request", icon: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5", color: "text-success bg-emerald-500/10 border-emerald-500/20", activeColor: "border-emerald-500/50 bg-emerald-500/15 shadow-emerald-500/10" },
+  { value: "bug", label: "Bug Report", icon: "M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01", color: "text-danger bg-red-500/10 border-red-500/20", activeColor: "border-red-500/50 bg-red-500/15 shadow-red-500/10" },
+  { value: "improvement", label: "Improvement", icon: "M13 2L3 14h9l-1 8 10-12h-9l1-8", color: "text-warning bg-amber-500/10 border-amber-500/20", activeColor: "border-amber-500/50 bg-amber-500/15 shadow-amber-500/10" },
+  { value: "other", label: "Other", icon: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z", color: "text-blue-700 dark:text-blue-300 bg-blue-500/10 border-blue-500/20", activeColor: "border-blue-500/50 bg-blue-500/15 shadow-blue-500/10" },
 ] as const;
 
 function detectDevice(): string {
@@ -112,20 +113,20 @@ function FeedbackInner() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         {/* Loading state while auth initializes */}
         {!isLoaded ? (
           <div className="text-center py-16 animate-pulse">
-            <div className="w-16 h-16 rounded-2xl bg-surface-alt mx-auto mb-5" />
+            <div className="w-16 h-16 rounded-2xl bg-surface-alt mx-auto mb-6" />
             <div className="h-7 w-48 bg-surface-alt rounded-lg mx-auto mb-3" />
-            <div className="h-4 w-64 bg-surface-alt rounded mx-auto" />
+            <div className="h-4 w-64 bg-surface-alt rounded-lg mx-auto" />
           </div>
         ) : !isSignedIn ? (
           <motion.div
             className="text-center py-16"
             {...motionSafe({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } })}
           >
-            <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-5">
+            <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-6">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
                 <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
               </svg>
@@ -135,7 +136,7 @@ function FeedbackInner() {
               We require sign-in so we can follow up on your feedback and keep submissions high quality.
             </p>
             <SignInButton mode="modal">
-              <button className="min-h-11 px-6 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all cursor-pointer tracking-wide">
+              <button className={buttonClass()}>
                 Sign in
               </button>
             </SignInButton>
@@ -157,7 +158,7 @@ function FeedbackInner() {
                 transition: { type: "spring", stiffness: 200, damping: 15, delay: 0.1 },
               })}
             >
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-success">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </motion.div>
@@ -166,12 +167,12 @@ function FeedbackInner() {
               Your feedback has been submitted. We review every submission and use it to improve VGC Team Report.
             </p>
             <div className="flex items-center justify-center gap-3">
-              <Link href="/" className="inline-flex min-h-11 items-center px-6 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide">
+              <Link href="/" className={buttonClass()}>
                 Back to Home
               </Link>
               <button
                 onClick={() => { setSubmitted(false); setTitle(""); setDescription(""); setContact(""); }}
-                className="min-h-11 px-6 py-2.5 text-sm font-bold text-text-secondary bg-surface border-2 border-border hover:border-accent/30 rounded-xl transition-all cursor-pointer"
+                className="min-h-11 px-6 py-3 text-sm font-bold text-text-secondary bg-surface border-2 border-border hover:border-accent/30 rounded-xl transition-all cursor-pointer"
               >
                 Submit Another
               </button>
@@ -231,7 +232,7 @@ function FeedbackInner() {
 
             {/* Form */}
             <motion.form
-              className="space-y-5"
+              className="space-y-6"
               onSubmit={(event) => {
                 event.preventDefault();
                 void handleSubmit();
@@ -244,7 +245,7 @@ function FeedbackInner() {
             >
               {/* Title */}
               <div>
-                <label htmlFor="feedback-title" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
+                <label htmlFor="feedback-title" className="block text-sm font-semibold text-text-secondary mb-2">
                   Title <span className="text-accent">*</span>
                 </label>
                 <input
@@ -260,7 +261,7 @@ function FeedbackInner() {
 
               {/* Description */}
               <div>
-                <label htmlFor="feedback-description" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
+                <label htmlFor="feedback-description" className="block text-sm font-semibold text-text-secondary mb-2">
                   Description <span className="text-accent">*</span>
                 </label>
                 <div className="relative">
@@ -279,8 +280,8 @@ function FeedbackInner() {
                     maxLength={2000}
                     className="w-full px-4 py-3 bg-surface border-2 border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all resize-none"
                   />
-                  <span className={`absolute bottom-3 right-4 text-[10px] font-bold transition-colors ${
-                    description.length > 1800 ? "text-amber-500" : "text-text-tertiary"
+                  <span className={`absolute bottom-3 right-4 text-xs font-bold transition-colors ${
+                    description.length > 1800 ? "text-warning" : "text-text-tertiary"
                   }`}>
                     {2000 - description.length}
                   </span>
@@ -289,7 +290,7 @@ function FeedbackInner() {
 
               {/* Auto-detected info */}
               <div className="bg-surface-alt/50 border border-border rounded-xl px-4 py-3">
-                <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2">
+                <p className="text-sm font-semibold text-text-tertiary mb-2">
                   Auto-detected (sent with your submission)
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -298,7 +299,7 @@ function FeedbackInner() {
                     { icon: "M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z", label: deviceInfo.browser },
                     { icon: "M2 3h20a2 2 0 012 2v14a2 2 0 01-2 2H2a2 2 0 01-2-2V5a2 2 0 012-2zM8 21h8M12 17v4", label: deviceInfo.screen },
                   ].map((info, idx) => (
-                    <span key={idx} className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold rounded-lg bg-surface border border-border text-text-secondary">
+                    <span key={idx} className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg bg-surface border border-border text-text-secondary">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={info.icon} /></svg>
                       {info.label}
                     </span>
@@ -308,7 +309,7 @@ function FeedbackInner() {
 
               {/* Contact (optional) */}
               <div>
-                <label htmlFor="feedback-contact" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
+                <label htmlFor="feedback-contact" className="block text-sm font-semibold text-text-secondary mb-2">
                   Contact <span className="text-text-tertiary font-medium normal-case">(optional — for follow-up)</span>
                 </label>
                 <input
@@ -342,13 +343,13 @@ function FeedbackInner() {
                 // 1.40-2.72 : 1 in dark mode, where the accents are pastels
                 // (VGC-363). --accent-foreground is the token that tracks the
                 // live accent in both modes.
-                className={`w-full px-5 py-3.5 text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.98] shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide flex items-center justify-center gap-2 ${
+                className={`w-full px-4 py-4 text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.98] shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide flex items-center justify-center gap-2 ${
                   selectedType.value === "bug"
-                    ? "bg-red-500 text-white shadow-red-500/30"
+                    ? "bg-red-600 text-white shadow-red-500/30"
                     : selectedType.value === "improvement"
-                      ? "bg-amber-500 text-white shadow-amber-500/30"
+                      ? "bg-amber-500 text-[#0B0B1A] shadow-amber-500/30"
                       : selectedType.value === "other"
-                        ? "bg-blue-500 text-white shadow-blue-500/30"
+                        ? "bg-blue-600 text-white shadow-blue-500/30"
                         : "bg-accent text-accent-foreground shadow-accent/30"
                 }`}
               >
@@ -369,7 +370,7 @@ function FeedbackInner() {
               </button>
 
               {/* Links to changelog */}
-              <p className="text-center text-xs text-text-tertiary pt-2">
+              <p className="text-center text-sm text-text-tertiary pt-2">
                 Want to see what we&apos;ve already shipped?{" "}
                 <Link href="/changelog" className="inline-flex min-h-11 items-center font-bold text-accent hover:underline">
                   View the changelog

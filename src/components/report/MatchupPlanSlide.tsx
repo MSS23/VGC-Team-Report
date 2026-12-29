@@ -8,6 +8,7 @@ import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import { lookupPokemon } from "@/lib/data/pokemon";
 import { displayStats } from "@/lib/analysis/spread-builder";
 import { PokemonSprite } from "./PokemonSprite";
+import { StatBars, STATS } from "./StatBars";
 import { TypeBadge } from "./TypeBadge";
 import { ItemIcon } from "./ItemIcon";
 import { PokemonDropdown } from "./PokemonDropdown";
@@ -87,11 +88,11 @@ function SpeedComparison({
 
   return (
     <div>
-      <h3 className="text-sm font-semibold uppercase tracking-widest text-text-tertiary mb-3">
-        Speed Tiers
+      <h3 className="text-base font-semibold text-text-primary mb-3">
+        Speed tiers
       </h3>
       <div className="bg-surface border border-border rounded-2xl p-3 sm:p-4">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {entries.map((entry, i) => {
             const pct = Math.max((entry.speed / maxSpeed) * 100, 8);
             return (
@@ -99,7 +100,7 @@ function SpeedComparison({
                 <div className="w-5 flex-shrink-0">
                   <PokemonSprite species={entry.species} size={20} />
                 </div>
-                <span className={`text-xs font-semibold w-20 sm:w-24 truncate ${
+                <span className={`text-sm font-semibold w-28 sm:w-40 ${
                   entry.isYours ? "text-accent" : "text-text-secondary"
                 }`}>
                   {entry.species}
@@ -113,7 +114,7 @@ function SpeedComparison({
                     }}
                   />
                 </div>
-                <span className={`text-xs font-mono font-bold w-8 text-right tabular-nums ${
+                <span className={`text-sm font-mono font-semibold w-8 text-right tabular-nums ${
                   entry.isYours ? "text-accent" : "text-text-secondary"
                 }`}>
                   {entry.speed}
@@ -123,11 +124,11 @@ function SpeedComparison({
           })}
         </div>
         <div className="flex items-center gap-4 mt-3 pt-2 border-t border-border-subtle">
-          <span className="flex items-center gap-1.5 text-[10px] font-semibold text-text-tertiary">
+          <span className="flex items-center gap-2 text-xs font-semibold text-text-tertiary">
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: "var(--accent)" }} />
             Your team
           </span>
-          <span className="flex items-center gap-1.5 text-[10px] font-semibold text-text-tertiary">
+          <span className="flex items-center gap-2 text-xs font-semibold text-text-tertiary">
             <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
             Opponent
           </span>
@@ -207,7 +208,7 @@ export function MatchupPlanSlide({
             variant="ghost"
             size="sm"
             onClick={() => onRemove(plan.id)}
-            className="text-red-400 hover:text-red-300 hover:bg-red-400/10"
+            className="text-danger hover:text-danger hover:bg-red-400/10"
           >
             {t.remove}
           </Button>
@@ -217,11 +218,11 @@ export function MatchupPlanSlide({
       {/* Opponent Team Overview */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold uppercase tracking-widest text-text-tertiary">
+          <h3 className="text-base font-semibold text-text-primary">
             {t.opponentTeam}
           </h3>
           {anyHasEvs && (
-            <span className="text-xs text-accent font-medium px-2.5 py-0.5 bg-accent-surface rounded-full">
+            <span className="text-xs text-accent font-medium px-3 py-1 bg-accent-surface rounded-full">
               {t.fullSpreads}
             </span>
           )}
@@ -229,7 +230,7 @@ export function MatchupPlanSlide({
 
         <div className="bg-surface border border-border rounded-2xl p-3 sm:p-6">
           <div
-            className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none sm:grid sm:grid-cols-6 gap-3 sm:gap-5 pb-2 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0"
+            className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none sm:grid sm:grid-cols-6 gap-3 sm:gap-6 pb-2 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0"
             style={{ touchAction: "pan-x" }}
           >
             {opponentPokemon.map((mon, i) => (
@@ -240,27 +241,27 @@ export function MatchupPlanSlide({
                   <PokemonSprite species={mon.parsed.species} size={72} className="hidden sm:block" />
                 </div>
                 {/* Name */}
-                <span className="text-sm sm:text-base font-bold text-text-primary truncate w-full leading-tight">
+                <span className="text-sm sm:text-base font-semibold text-text-primary w-full" data-species-name>
                   {mon.parsed.species}
                 </span>
                 {/* Types */}
-                <div className="flex items-center gap-0.5 flex-wrap justify-center mt-1.5">
+                <div className="flex items-center gap-1 flex-wrap justify-center mt-2">
                   {(mon.data?.types ?? []).map((type) => (
                     <TypeBadge key={type} type={type} />
                   ))}
                 </div>
                 {/* Item with icon */}
                 {mon.parsed.item && (
-                  <div className="flex items-center gap-1 justify-center mt-1.5 w-full">
+                  <div className="flex items-center gap-1 justify-center mt-2 w-full">
                     <ItemIcon item={mon.parsed.item} size={20} />
-                    <span className="text-xs font-medium text-text-primary truncate">
+                    <span className="text-sm text-text-primary">
                       {mon.parsed.item}
                     </span>
                   </div>
                 )}
                 {/* Ability */}
                 {mon.parsed.ability && (
-                  <span className="text-xs text-text-secondary mt-0.5 truncate w-full">
+                  <span className="text-sm text-text-secondary mt-1 w-full">
                     {mon.parsed.ability}
                   </span>
                 )}
@@ -270,8 +271,8 @@ export function MatchupPlanSlide({
 
           {/* Calculated stats when EVs are present */}
           {anyHasEvs && (
-            <div className="mt-5 pt-5 border-t border-border-subtle">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            <div className="mt-6 pt-4 border-t border-border-subtle">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {opponentPokemon.map((mon, i) => (
                   <div key={i} role="group" aria-label={`${mon.parsed.species} stats`}>
                     {mon.hasEvs && mon.calculatedStats ? (
@@ -281,38 +282,10 @@ export function MatchupPlanSlide({
                           <span className="text-sm font-bold text-text-primary">{mon.parsed.species}</span>
                           {!mon.parsed.natureOmitted && <span className="text-xs font-medium text-text-secondary">({mon.parsed.nature})</span>}
                         </div>
-                        <div className="space-y-1.5" role="list" aria-label="Stat values">
-                          {(["hp", "atk", "def", "spa", "spd", "spe"] as const).map((stat) => {
-                            const value = mon.calculatedStats![stat];
-                            const ev = mon.parsed.evs[stat];
-                            const maxStat = stat === "hp" ? 300 : 250;
-                            const percentage = Math.min((value / maxStat) * 100, 100);
-                            return (
-                              <div key={stat} className="flex items-center gap-2" role="listitem" aria-label={`${STAT_LABELS[stat]}: ${value}${ev > 0 ? `, ${ev} EVs invested` : ""}`}>
-                                <span className="text-xs font-semibold w-8 text-right uppercase text-text-tertiary">
-                                  {STAT_LABELS[stat]}
-                                </span>
-                                <div className="flex-1 h-2 bg-surface-alt rounded-full overflow-hidden" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={maxStat} aria-label={`${STAT_LABELS[stat]} stat bar`}>
-                                  <div
-                                    className="h-full rounded-full transition-all"
-                                    style={{
-                                      width: `${percentage}%`,
-                                      backgroundColor: ev > 0 ? "var(--accent)" : "#94a3b8",
-                                    }}
-                                  />
-                                </div>
-                                <span className={`text-sm font-mono w-8 text-right tabular-nums ${ev > 0 ? "text-accent font-bold" : "text-text-primary"}`}>
-                                  {value}
-                                </span>
-                                {ev > 0 ? (
-                                  <span className="text-xs text-accent font-semibold w-10 text-left">+{ev}</span>
-                                ) : (
-                                  <span className="w-10" />
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
+                        <StatBars
+                          label="Stat values"
+                          bars={STATS.map((stat) => ({ stat, label: STAT_LABELS[stat], value: mon.calculatedStats![stat], invested: mon.parsed.evs[stat] }))}
+                        />
                       </div>
                     ) : (
                       <div className="flex items-center gap-2 text-text-tertiary">
@@ -337,7 +310,7 @@ export function MatchupPlanSlide({
       {/* Game Plans */}
       <div ref={gamePlansRef} className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold uppercase tracking-widest text-text-tertiary">
+          <h3 className="text-base font-semibold text-text-primary">
             {t.gamePlans} ({plan.gamePlans.length}/3)
           </h3>
           {!isReadOnly && plan.gamePlans.length < 3 && (
@@ -354,7 +327,7 @@ export function MatchupPlanSlide({
 
         {/* Mobile: tab bar for game plans */}
         {plan.gamePlans.length > 1 && (
-          <div className={`flex gap-1.5 ${plan.gamePlans.length === 2 ? "lg:hidden" : "sm:hidden"}`} role="tablist" aria-label="Game plan tabs">
+          <div className={`flex gap-2 ${plan.gamePlans.length === 2 ? "lg:hidden" : "sm:hidden"}`} role="tablist" aria-label="Game plan tabs">
             {plan.gamePlans.map((gp, gpIndex) => {
               const color = GAME_COLORS[gpIndex] ?? GAME_COLORS[0];
               const isActive = activeGameTab === gpIndex;
@@ -368,13 +341,13 @@ export function MatchupPlanSlide({
                     setActiveGameTab(gpIndex);
                     hapticLight();
                   }}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                  className={`min-h-11 flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
                     isActive
                       ? "bg-surface border border-border shadow-sm"
                       : "text-text-tertiary hover:bg-surface-alt/50"
                   }`}
                 >
-                  <span className={`inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold border ${color.badge}`}>
+                  <span className={`inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border ${color.badge}`}>
                     {gpIndex + 1}
                   </span>
                   G{gpIndex + 1}
@@ -516,7 +489,7 @@ function GamePlanSection({
           type="button"
           onClick={onToggle}
           aria-expanded={!isCollapsed}
-          className="flex-1 min-w-0 flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-surface-alt/30 transition-colors rounded-tl-2xl"
+          className="flex-1 min-w-0 flex items-center gap-3 px-4 sm:px-6 py-4 text-left hover:bg-surface-alt/30 transition-colors rounded-tl-2xl"
         >
         <div className="flex items-center gap-3">
           <svg
@@ -524,7 +497,7 @@ function GamePlanSection({
             height="10"
             viewBox="0 0 10 10"
             fill="currentColor"
-            className="text-text-tertiary/60 transition-transform flex-shrink-0"
+            className="text-text-tertiary transition-transform flex-shrink-0"
             style={{ transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)" }}
           >
             <polygon points="0,0 10,5 0,10" />
@@ -540,8 +513,8 @@ function GamePlanSection({
             <div className="flex items-center gap-2 ml-1">
               {/* Lead indicators */}
               {gamePlan.bring.slice(0, 2).some((idx) => idx !== null) && (
-                <div className="flex items-center gap-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400/70">L</span>
+                <div className="flex items-center gap-1">
+                  <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">L</span>
                   {([0, 1] as const).map((i) => {
                     const idx = gamePlan.bring[i];
                     return idx !== null && yourPokemon[idx] ? (
@@ -552,8 +525,8 @@ function GamePlanSection({
               )}
               {/* Back indicators */}
               {gamePlan.bring.slice(2, 4).some((idx) => idx !== null) && (
-                <div className="flex items-center gap-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400/70">B</span>
+                <div className="flex items-center gap-1">
+                  <span className="text-xs font-semibold text-warning">B</span>
                   {([2, 3] as const).map((i) => {
                     const idx = gamePlan.bring[i];
                     return idx !== null && yourPokemon[idx] ? (
@@ -571,7 +544,7 @@ function GamePlanSection({
             type="button"
             onClick={onDelete}
             aria-label={`${t.delete} ${t.gameN} ${index + 1}`}
-            className="flex-shrink-0 min-h-11 min-w-11 mr-2 sm:mr-3 inline-flex items-center justify-center text-text-tertiary hover:text-danger text-xs px-2 rounded-md hover:bg-danger/10 transition-colors"
+            className="flex-shrink-0 min-h-11 min-w-11 mr-2 sm:mr-3 inline-flex items-center justify-center text-text-tertiary hover:text-danger text-sm px-2 rounded-lg hover:bg-danger/10 transition-colors"
           >
             {t.delete}
           </button>
@@ -580,17 +553,17 @@ function GamePlanSection({
 
       {/* Content — collapsible */}
       {!isCollapsed && (
-        <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-1">
-          <div className="grid grid-cols-1 gap-4 sm:gap-5">
+        <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-1">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6">
             {/* Bring Four — Lead / Back split */}
             <div className="flex flex-col sm:flex-row gap-4">
               {/* Lead */}
               <div className="flex-1 bg-surface-alt/50 rounded-xl p-3 sm:p-4 border border-border-subtle">
-                <div className="flex items-center gap-2 mb-2.5">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-blue-500/20 text-blue-400">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-blue-500/20 text-blue-700 dark:text-blue-300">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /></svg>
                   </span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-blue-400">{t.lead}</span>
+                  <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">{t.lead}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {([0, 1] as const).map((bringIdx) => {
@@ -630,8 +603,9 @@ function GamePlanSection({
                     onReorderBring(0 as 0 | 1 | 2 | 3, 2 as 0 | 1 | 2 | 3);
                     onReorderBring(1 as 0 | 1 | 2 | 3, 3 as 0 | 1 | 2 | 3);
                   }}
-                  className="self-center p-1.5 rounded-lg text-text-tertiary hover:text-accent hover:bg-accent-surface/50 transition-all cursor-pointer lg:hidden"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center self-center p-2 rounded-lg text-text-tertiary hover:text-accent hover:bg-accent-surface/50 transition-all cursor-pointer lg:hidden"
                   title="Swap lead and back"
+                  aria-label="Swap lead and back"
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="17 1 21 5 17 9" />
@@ -644,11 +618,11 @@ function GamePlanSection({
 
               {/* Back */}
               <div className="flex-1 bg-surface-alt/50 rounded-xl p-3 sm:p-4 border border-border-subtle">
-                <div className="flex items-center gap-2 mb-2.5">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-amber-500/20 text-amber-400">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-amber-500/20 text-warning">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
                   </span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-amber-400">{t.back}</span>
+                  <span className="text-xs font-semibold text-warning">{t.back}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {([2, 3] as const).map((bringIdx) => {
@@ -683,7 +657,7 @@ function GamePlanSection({
             {/* Notes */}
             <div className="flex flex-col gap-4">
               <div>
-                <span className="text-sm font-semibold uppercase tracking-wider text-text-tertiary block mb-3 presenting:text-base presenting:mb-4">
+                <span className="text-sm font-semibold text-text-tertiary block mb-3 presenting:text-base presenting:mb-4">
                   {t.notesLabel}
                 </span>
                 {isReadOnly ? (

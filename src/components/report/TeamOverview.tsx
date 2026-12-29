@@ -6,7 +6,10 @@ import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import type { SpriteConfig } from "@/lib/types/sprites";
 import { CopyShowdownButton } from "./CopyShowdownButton";
 import { PokemonCard } from "./PokemonCard";
+import { ReportUnitsBar } from "./ReportUnits";
 import { TeamStats } from "./TeamStats";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { cn } from "@/lib/utils/cn";
 import { useTranslation } from "@/lib/i18n";
 import { ARCHETYPES, REGULATIONS, EVENT_TYPES, isChampionsFormat } from "@/lib/data/tags";
 import type { ReportTags } from "@/lib/data/tags";
@@ -172,14 +175,14 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs font-bold text-text-tertiary hover:text-accent border border-border-subtle hover:border-accent/30 rounded-lg transition-all cursor-pointer"
+        className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm font-bold text-text-tertiary hover:text-accent border border-border-subtle hover:border-accent/30 rounded-lg transition-all cursor-pointer"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="16 16 12 12 8 16" />
           <line x1="12" y1="12" x2="12" y2="21" />
           <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3" />
         </svg>
-        Update Team
+        Update team
       </button>
     );
   }
@@ -187,7 +190,7 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
   return (
     <div className="bg-surface border border-border rounded-xl p-3 sm:p-4 flex flex-col gap-2 animate-fade-in">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold uppercase tracking-widest text-text-tertiary">Update Team</span>
+        <span className="text-xs font-semibold text-text-tertiary">Update team</span>
         <button type="button" aria-label="Close team update" onClick={() => { setOpen(false); setError(""); }} className="min-h-11 min-w-11 rounded-lg text-text-tertiary hover:bg-surface-alt hover:text-text-primary text-sm cursor-pointer">&#10005;</button>
       </div>
       <textarea
@@ -195,21 +198,21 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
         onChange={(e) => setInput(e.target.value)}
         aria-label="Updated team paste, or PokePaste or PokeBin URL"
         placeholder={"Paste a PokePaste or PokeBin URL, or a Showdown export...\n\npokepast.es/abc123\n\nOr paste the full Showdown text"}
-        className="w-full min-h-[4rem] sm:min-h-[5rem] p-2.5 bg-surface-alt border border-border-subtle rounded-lg text-xs sm:text-sm text-text-primary placeholder:text-text-tertiary/50 resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 leading-relaxed"
+        className="w-full min-h-[4rem] sm:min-h-[5rem] p-3 bg-surface-alt border border-border-subtle rounded-lg text-sm text-text-primary placeholder:text-text-tertiary resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 leading-relaxed"
         spellCheck={false}
         autoFocus
       />
-      {error && <p className="text-xs text-red-400 font-medium">{error}</p>}
+      {error && <p className="text-sm text-danger font-medium">{error}</p>}
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={handleSubmit}
           disabled={!input.trim() || loading}
-          className="min-h-11 px-3 py-2 text-xs font-bold bg-accent text-accent-foreground rounded-lg hover:bg-accent/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+          className={buttonClass()}
         >
           {loading ? "Fetching..." : "Apply"}
         </button>
-        <span className="text-[10px] text-text-tertiary">This will replace all Pokemon and reset calcs/notes</span>
+        <span className="text-xs text-text-tertiary">This will replace all Pokemon and reset calcs/notes</span>
       </div>
     </div>
   );
@@ -241,15 +244,15 @@ function LegalityBadge({ result }: { result: LegalityResult }) {
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-colors"
+          className="relative text-xs font-semibold px-2 py-1 rounded-lg after:absolute after:-inset-x-2 after:-inset-y-3 bg-emerald-500/10 text-success border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-colors"
         >
           &#10003; Legal
         </button>
         {open && infos.length > 0 && (
-          <div className="absolute top-full left-0 mt-1.5 z-50 w-72 rounded-lg border border-border bg-surface shadow-lg p-3 space-y-2">
+          <div className="absolute top-full left-0 mt-2 z-50 w-72 rounded-lg border border-border bg-surface shadow-lg p-3 space-y-2">
             {infos.map((issue, i) => (
-              <div key={i} className="text-xs flex items-start gap-1.5">
-                <span className="text-blue-500 shrink-0 mt-px">&#9432;</span>
+              <div key={i} className="text-xs flex items-start gap-2">
+                <span className="text-blue-700 dark:text-blue-300 shrink-0 mt-px">&#9432;</span>
                 <span className="text-text-secondary">{issue.message}</span>
               </div>
             ))}
@@ -267,16 +270,16 @@ function LegalityBadge({ result }: { result: LegalityResult }) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`text-[11px] font-bold px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+        className={`relative text-xs font-semibold px-2 py-1 rounded-lg after:absolute after:-inset-x-2 after:-inset-y-3 cursor-pointer transition-colors ${
           errors.length > 0
-            ? "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 hover:bg-red-500/20"
-            : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20"
+            ? "bg-red-500/10 text-danger border border-red-500/20 hover:bg-red-500/20"
+            : "bg-amber-500/10 text-warning border border-amber-500/20 hover:bg-amber-500/20"
         }`}
       >
         {errors.length > 0 ? "\u2716" : "\u26A0"} {issueCount} {issueCount === 1 ? "issue" : "issues"}
       </button>
       {open && (
-        <div className="absolute top-full left-0 mt-1.5 z-50 w-80 rounded-lg border border-border bg-surface shadow-lg p-3 space-y-2 max-h-64 overflow-y-auto">
+        <div className="absolute top-full left-0 mt-2 z-50 w-80 rounded-lg border border-border bg-surface shadow-lg p-3 space-y-2 max-h-64 overflow-y-auto">
           {errors.map((issue, i) => (
             <LegalityIssueRow key={`e${i}`} issue={issue} />
           ))}
@@ -294,14 +297,16 @@ function LegalityBadge({ result }: { result: LegalityResult }) {
 
 function LegalityIssueRow({ issue }: { issue: LegalityIssue }) {
   const icon = issue.severity === "error" ? "\u2716" : issue.severity === "warning" ? "\u26A0" : "\u2139";
-  const color = issue.severity === "error" ? "text-red-500" : issue.severity === "warning" ? "text-amber-500" : "text-blue-500";
+  const color = issue.severity === "error" ? "text-danger" : issue.severity === "warning" ? "text-warning" : "text-blue-700 dark:text-blue-300";
   return (
-    <div className="text-xs flex items-start gap-1.5">
+    <div className="text-xs flex items-start gap-2">
       <span className={`${color} shrink-0 mt-px`}>{icon}</span>
       <span className="text-text-secondary">{issue.message}</span>
     </div>
   );
 }
+
+const TAG = "rounded-lg border border-border bg-surface px-2 py-1 text-xs font-semibold text-text-secondary";
 
 interface TeamOverviewProps {
   pokemon: AnalyzedPokemon[];
@@ -397,6 +402,7 @@ function TeamOverviewBase({
   }, [tags?.regulation, pokemon]);
   const [rentalCopied, setRentalCopied] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const isLongSummary = summary.length > 200;
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const dragCounter = useRef(0);
@@ -422,11 +428,9 @@ function TeamOverviewBase({
   // Pokemon grid and stats, rendered at the top while editing (the team is the
   // "aha", the form comes after) and in their usual place when reading.
   const teamGrid = (
-      <div data-walkthrough="pokemon-grid" className={`stagger-children grid gap-2.5 sm:gap-5 creator:gap-6 ${
-        creatorMode
-          ? "grid-cols-1 sm:grid-cols-2"
-          : "grid-cols-2 sm:grid-cols-2 lg:grid-cols-3"
-      }`}>
+    <div className="flex flex-col gap-3">
+      <ReportUnitsBar champions={isChampionsFormat(tags?.regulation)} />
+      <div data-walkthrough="pokemon-grid" className="stagger-children grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
         {pokemon.map((mon, i) => {
           const sc = getSpriteConfig?.(speciesKeys[i]);
           const isDragging = dragIndex === i;
@@ -474,7 +478,7 @@ function TeamOverviewBase({
                 setDragOverIndex(null);
                 dragCounter.current = 0;
               }}
-              className={`transition-all duration-200 rounded-2xl ${
+              className={`transition-all duration-200 rounded-xl ${
                 canDrag ? "cursor-grab active:cursor-grabbing" : onPokemonLongPress ? "cursor-pointer" : ""
               } ${isDragging ? "opacity-40 scale-95" : ""} ${
                 isDragOver ? "ring-2 ring-accent ring-offset-2 ring-offset-background scale-[1.02]" : ""
@@ -508,15 +512,12 @@ function TeamOverviewBase({
           );
         })}
       </div>
+    </div>
   );
-  const teamStats = (
-      <div className={isReadOnly ? "mb-1 sm:mb-4" : ""}>
-        <TeamStats pokemon={pokemon} regulation={tags?.regulation} />
-      </div>
-  );
+  const teamStats = <TeamStats pokemon={pokemon} regulation={tags?.regulation} />;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-6 animate-fade-in">
+    <div className="flex flex-col gap-4 sm:gap-6 animate-fade-in">
       {isReadOnly && !teamName && (
         <h1 className="sr-only">
           {tournamentName || pokemon.map((entry) => entry.parsed.species).join(" / ") || "VGC Team Report"}
@@ -526,8 +527,7 @@ function TeamOverviewBase({
         <>
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-text-tertiary">Your team</p>
-              <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-text-primary">{teamName || "Untitled team report"}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-text-primary">{teamName || "Untitled team report"}</h1>
             </div>
             {teamStats}
           </div>
@@ -538,75 +538,35 @@ function TeamOverviewBase({
       {isReadOnly ? (
         (hasTournamentInfo || rentalCode || hasCreatorInfo) && (
           <FieldDiffHighlight field={["teamName", "tournamentName", "placement", "record", "rentalCode", "creatorName", "tags"]} label="Info changed">
-          <div className="flex flex-col gap-2 px-1">
+          <div className="flex flex-col gap-2">
             {/* The TEAM is the subject. teamName leads as H1; if it's missing
                 the team is still the page identity (the Pokemon grid below) —
                 we never promote a tournament name into the headline slot. */}
             {teamName && (
-              <h1 className="text-2xl sm:text-4xl font-black text-text-primary tracking-tight leading-tight presenting:text-5xl">
+              <h1 className="text-3xl sm:text-4xl font-bold text-text-primary tracking-tight text-balance presenting:text-5xl">
                 {teamName}
               </h1>
             )}
-            {/* Tournament result — attached metadata ABOUT the team, not the
-                report's headline. Framed per-result so the same team could
-                carry multiple results over time. Styled as muted chips. */}
-            {(tournamentName || placement || record) && (
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-text-secondary">
+            {/* The result and the author describe the team. They share one line. */}
+            {(tournamentName || placement || record || creatorName) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-secondary">
                 {placement && (
-                  <span className="text-xs font-extrabold text-accent bg-accent-surface px-2.5 py-1 rounded-md border border-accent/20 tracking-wide">
-                    {placement}
-                  </span>
+                  <span className="rounded-lg bg-accent-surface px-2 py-1 text-xs font-semibold text-accent">{placement}</span>
                 )}
                 {tournamentName && (
-                  <span className="inline-flex items-baseline gap-1 text-xs sm:text-sm font-medium text-text-secondary">
-                    <span className="text-text-tertiary">Used at</span>
-                    <span className="font-bold text-text-primary">{tournamentName}</span>
-                  </span>
+                  <span>Used at <span className="font-semibold text-text-primary">{tournamentName}</span></span>
                 )}
-                {record && (
-                  <span className="text-xs text-text-tertiary font-semibold">({record})</span>
+                {record && <span>({record})</span>}
+                {creatorName && (
+                  <span>{t.by} <span className="font-semibold text-text-primary">{creatorName}</span></span>
                 )}
               </div>
-            )}
-            {rentalCode && (
-              <div className="flex items-center gap-3 self-start">
-                <button
-                  onClick={copyRentalCode}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-surface border-2 border-border rounded-lg hover:bg-surface-alt hover:border-accent/30 transition-all"
-                  title={t.copyRentalCode}
-                >
-                  <span className="text-sm font-[family-name:var(--font-mono)] font-extrabold text-text-primary tracking-widest">
-                    {rentalCode}
-                  </span>
-                  <span className={`text-xs font-semibold transition-colors duration-200 ${rentalCopied ? "text-emerald-500" : "text-text-tertiary"}`}>
-                    {rentalCopied ? "\u2713 " + t.copied : t.copy}
-                  </span>
-                </button>
-                {qrDataUrl && (
-                  <img
-                    src={qrDataUrl}
-                    alt={`QR code for rental code ${rentalCode}`}
-                    width={64}
-                    height={64}
-                    className="rounded-lg border border-border shadow-sm"
-                  />
-                )}
-              </div>
-            )}
-            {creatorName && (
-              <p className="text-sm text-text-secondary font-medium">
-                {t.by} <span className="text-text-primary font-bold">{creatorName}</span>
-              </p>
             )}
             {(tags && (tags.archetype?.length || tags.regulation || tags.eventType)) || legality ? (
-              <div className="flex flex-wrap items-center gap-1.5 mt-1">
+              <div className="flex flex-wrap items-center gap-2">
                 {tags?.regulation && (
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border inline-flex items-center gap-1 ${
-                      tags.regulationAutoDetected
-                        ? "border-blue-500/20 border-dashed"
-                        : "border-blue-500/20"
-                    }`}
+                    className={`${TAG} inline-flex items-center gap-1 ${tags.regulationAutoDetected ? "border-dashed" : ""}`}
                     title={tags.regulationAutoDetected
                       ? "Auto-detected from team composition — not confirmed by the creator"
                       : undefined}
@@ -619,18 +579,18 @@ function TeamOverviewBase({
                     )}
                     {tags.regulation}
                     {tags.regulationAutoDetected && (
-                      <span className="text-[10px] font-semibold opacity-70 uppercase tracking-wide">auto</span>
+                      <span>(auto)</span>
                     )}
                   </span>
                 )}
                 {legality && <LegalityBadge result={legality} />}
                 {tags?.eventType && (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                  <span className={TAG}>
                     {tags.eventType}
                   </span>
                 )}
                 {tags?.archetype?.map((a) => (
-                  <span key={a} className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-accent/10 text-accent border border-accent/20">
+                  <span key={a} className={TAG}>
                     {a}
                   </span>
                 ))}
@@ -641,8 +601,8 @@ function TeamOverviewBase({
         )
       ) : (
         <FieldDiffHighlight field={["teamName", "tournamentName", "placement", "record", "rentalCode", "creatorName", "tags"]} label="Info changed">
-        <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
-          <h2 className="text-sm font-bold text-text-primary mb-4" data-walkthrough="tournament-info">
+        <div className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+          <h2 className="text-lg font-semibold text-text-primary mb-3" data-walkthrough="tournament-info">
             Team details
           </h2>
           <div className="mb-2">
@@ -653,17 +613,17 @@ function TeamOverviewBase({
               placeholder={t.teamNamePlaceholder}
               aria-label={t.teamNamePlaceholder}
               maxLength={80}
-              className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-surface border-2 border-border rounded-lg text-base sm:text-lg font-extrabold text-text-primary placeholder:text-text-tertiary placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow tracking-tight"
+              className="w-full px-3 sm:px-4 py-3 bg-surface border border-border rounded-lg text-base sm:text-lg font-extrabold text-text-primary placeholder:text-text-tertiary placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow tracking-tight"
             />
           </div>
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
             <input
               type="text"
               value={tournamentName ?? ""}
               onChange={(e) => onTournamentNameChange?.(e.target.value)}
               placeholder={t.eventNamePlaceholder}
               aria-label={t.eventNamePlaceholder}
-              className="w-full sm:flex-1 sm:min-w-[180px] px-3 sm:px-4 py-2 sm:py-2.5 bg-surface border-2 border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+              className="w-full sm:flex-1 sm:min-w-[180px] min-h-11 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
             />
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:flex sm:gap-3 sm:w-auto">
               <input
@@ -672,7 +632,7 @@ function TeamOverviewBase({
                 onChange={(e) => onPlacementChange?.(e.target.value)}
                 placeholder={t.placementPlaceholder}
                 aria-label={t.placementPlaceholder}
-                className="w-full sm:w-[140px] px-3 sm:px-4 py-2 sm:py-2.5 bg-surface border-2 border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+                className="w-full sm:w-[140px] min-h-11 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
               />
               <input
                 type="text"
@@ -680,7 +640,7 @@ function TeamOverviewBase({
                 onChange={(e) => onRecordChange?.(e.target.value)}
                 placeholder={t.recordPlaceholder}
                 aria-label={t.recordPlaceholder}
-                className="w-full sm:w-[120px] px-3 sm:px-4 py-2 sm:py-2.5 bg-surface border-2 border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+                className="w-full sm:w-[120px] min-h-11 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
               />
               <input
                 type="text"
@@ -689,7 +649,7 @@ function TeamOverviewBase({
                 placeholder={t.rentalPlaceholder}
                 aria-label={t.rentalPlaceholder}
                 maxLength={20}
-                className="w-full sm:flex-none sm:w-[160px] px-3 sm:px-4 py-2 sm:py-2.5 bg-surface border-2 border-border rounded-lg text-sm font-[family-name:var(--font-mono)] font-bold text-text-primary placeholder:text-text-tertiary placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow tracking-widest"
+                className="w-full sm:flex-none sm:w-[160px] min-h-11 px-3 py-2 bg-surface border border-border rounded-lg text-sm font-[family-name:var(--font-mono)] font-bold text-text-primary placeholder:text-text-tertiary placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow tracking-widest"
               />
             </div>
             <input
@@ -698,13 +658,13 @@ function TeamOverviewBase({
               onChange={(e) => onCreatorNameChange?.(e.target.value)}
               placeholder={t.creatorNamePlaceholder}
               aria-label={t.creatorNamePlaceholder}
-              className="w-full sm:flex-1 sm:min-w-[200px] px-3 sm:px-4 py-2 sm:py-2.5 bg-surface border-2 border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+              className="w-full sm:flex-1 sm:min-w-[200px] min-h-11 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
             />
           </div>
 
           {/* Tags */}
           <div className="mt-3 flex flex-col gap-2">
-            <h4 className="text-[10px] font-extrabold uppercase tracking-widest text-text-tertiary">Tags</h4>
+            <h3 className="text-sm font-semibold text-text-primary">Tags</h3>
             <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
               <select
                 aria-label="Tournament regulation"
@@ -716,7 +676,7 @@ function TeamOverviewBase({
                   // so the UI stops calling this a machine guess.
                   regulationAutoDetected: false,
                 })}
-                className="w-full sm:w-[140px] px-3 py-2 bg-surface border-2 border-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+                className="w-full sm:w-[140px] min-h-11 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
               >
                 <option value="">Regulation</option>
                 {REGULATIONS.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -725,28 +685,29 @@ function TeamOverviewBase({
                 aria-label="Event type"
                 value={tags?.eventType ?? ""}
                 onChange={(e) => onTagsChange?.({ ...(tags ?? {}), eventType: e.target.value || undefined })}
-                className="w-full sm:w-[160px] px-3 py-2 bg-surface border-2 border-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+                className="w-full sm:w-[160px] min-h-11 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
               >
                 <option value="">Event Type</option>
                 {EVENT_TYPES.map((e) => <option key={e} value={e}>{e}</option>)}
               </select>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {ARCHETYPES.map((a) => {
                 const active = tags?.archetype?.includes(a);
                 return (
                   <button
                     key={a}
                     type="button"
+                    aria-pressed={!!active}
                     onClick={() => {
                       const current = tags?.archetype ?? [];
                       const next = active ? current.filter((x) => x !== a) : [...current, a];
                       onTagsChange?.({ ...(tags ?? {}), archetype: next.length > 0 ? next : undefined });
                     }}
-                    className={`max-sm:min-h-11 text-xs font-semibold px-2.5 py-1 rounded-md border transition-all ${
+                    className={`min-h-11 sm:min-h-9 text-sm font-semibold px-3 py-1 rounded-lg border transition-colors cursor-pointer ${
                       active
-                        ? "bg-accent text-accent-foreground border-accent shadow-sm shadow-accent/20"
-                        : "bg-surface-alt/50 text-text-secondary border-border hover:border-accent/30 hover:text-accent"
+                        ? "bg-text-primary text-background border-text-primary"
+                        : "bg-surface text-text-secondary border-border hover:bg-surface-alt hover:text-text-primary"
                     }`}
                   >
                     {a}
@@ -759,7 +720,29 @@ function TeamOverviewBase({
         </FieldDiffHighlight>
       )}
 
-      <CopyShowdownButton pokemon={pokemon.map((p) => p.parsed)} redactedFields={redactedFields} />
+      <div className="flex flex-wrap items-center gap-3">
+        <CopyShowdownButton pokemon={pokemon.map((p) => p.parsed)} redactedFields={redactedFields} />
+        {isReadOnly && rentalCode && (
+          <>
+            <Button variant="secondary" onClick={copyRentalCode} title={t.copyRentalCode}>
+              <span className="font-[family-name:var(--font-mono)] tracking-widest">{rentalCode}</span>
+              <span className={rentalCopied ? "text-success" : "text-text-secondary"}>
+                {rentalCopied ? "\u2713 " + t.copied : t.copy}
+              </span>
+            </Button>
+            {/* A phone cannot scan its own screen. */}
+            {qrDataUrl && (
+              <img
+                src={qrDataUrl}
+                alt={`QR code for rental code ${rentalCode}`}
+                width={64}
+                height={64}
+                className="hidden rounded-lg border border-border sm:block"
+              />
+            )}
+          </>
+        )}
+      </div>
 
       {/* Team Summary */}
       {tags?.tournamentUrl && /^https:\/\/limitlessvgc\.com\/tournaments\/\d+$/.test(tags.tournamentUrl) && (
@@ -768,51 +751,37 @@ function TeamOverviewBase({
           <p>{[tags.tournamentDate, tags.tournamentRegion, tags.tournamentPlayers ? `${tags.tournamentPlayers} players` : ""].filter(Boolean).join(" · ")}</p>
         </aside>
       )}
+      {(!isReadOnly || summary) && (
       <FieldDiffHighlight field="teamSummary" label="Summary changed">
       <div>
-        <h3 className="text-[10px] sm:text-sm font-extrabold uppercase tracking-widest text-text-tertiary mb-1 sm:mb-3 presenting:text-base presenting:mb-4" data-walkthrough="team-summary">
+        <h3 className="mb-3 text-base font-semibold text-text-primary" data-walkthrough="team-summary">
           {t.teamSummary}
         </h3>
         {isReadOnly ? (
-          summary ? (
-            <div className="relative">
-              <div
-                className={`w-full p-3 sm:p-6 bg-surface border border-border rounded-xl text-sm sm:text-lg text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-xl presenting:leading-9 presenting:p-8 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide ${
-                  !summaryExpanded && summary.length > 200 ? "sm:min-h-[8rem] max-h-24 sm:max-h-none overflow-hidden" : "sm:min-h-[8rem]"
-                }`}
-              >
-                {summary}
-              </div>
-              {/* Show more/less toggle — mobile only, for long summaries */}
-              {summary.length > 200 && (
-                <button
-                  type="button"
-                  onClick={() => setSummaryExpanded(!summaryExpanded)}
-                  className={`sm:hidden w-full text-center py-2 text-xs font-bold text-accent active:scale-[0.97] transition-all ${
-                    !summaryExpanded ? "-mt-8 relative z-10 bg-gradient-to-t from-surface via-surface/95 to-transparent pt-6 rounded-b-xl border-x border-b border-border" : "mt-1"
-                  }`}
-                >
-                  {summaryExpanded ? "Show less" : "Show more"}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="w-full p-5 sm:p-6 bg-surface-alt/50 border border-border-subtle rounded-xl text-base text-text-tertiary italic font-medium presenting:text-lg presenting:p-8">
-              {t.noTeamSummary}
-            </div>
-          )
+          <div className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+            {/* The phone preview is cut after a whole line. */}
+            <p className={cn("max-w-prose whitespace-pre-wrap text-base text-text-primary presenting:text-xl", isLongSummary && !summaryExpanded && "max-sm:line-clamp-4")}>
+              {summary}
+            </p>
+            {isLongSummary && (
+              <Button variant="ghost" size="sm" onClick={() => setSummaryExpanded(!summaryExpanded)} aria-expanded={summaryExpanded} className="-mb-3 -ml-3 text-accent sm:hidden">
+                {summaryExpanded ? "Show less" : "Show more"}
+              </Button>
+            )}
+          </div>
         ) : (
           <textarea
             value={summary}
             onChange={(e) => onSummaryChange(e.target.value)}
             aria-label="Team summary"
             placeholder={t.teamSummaryPlaceholder}
-            className="w-full min-h-[4rem] sm:min-h-[8rem] p-3 sm:p-6 bg-surface border-2 border-border rounded-xl text-sm sm:text-lg text-text-primary placeholder:text-text-tertiary resize-y focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent leading-relaxed transition-shadow"
+            className="w-full min-h-32 p-4 bg-surface border border-border rounded-xl text-base text-text-primary placeholder:text-text-tertiary resize-y focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent leading-relaxed transition-shadow"
             spellCheck={false}
           />
         )}
       </div>
       </FieldDiffHighlight>
+      )}
 
       {isReadOnly && teamStats}
 
@@ -834,14 +803,14 @@ function TeamOverviewBase({
       {isReadOnly && teamGrid}
 
       {/* App trademark */}
-      <div className="text-center pt-4 sm:pt-6 mt-2 border-t border-border-subtle">
-        <p className="text-xs text-text-tertiary/60 font-medium">
+      <div className="text-center pt-4 sm:pt-6 border-t border-border-subtle">
+        <p className="text-sm text-text-tertiary font-medium">
           {t.builtWith}{" "}
           <a
             href="https://x.com/Manny64Official"
             target="_blank"
             rel="noopener noreferrer"
-            className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center text-text-tertiary/80 hover:text-accent transition-colors font-bold"
+            className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center text-text-tertiary hover:text-accent transition-colors font-bold"
           >
             @Manny64Official
           </a>
@@ -885,13 +854,13 @@ function PrivateFieldsPanel({
         </svg>
         <span>Hide fields from public viewers</span>
         {anyOn && (
-          <span className="ml-auto text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">
+          <span className="ml-auto text-xs font-semibold px-2 py-1 rounded-lg bg-amber-500/15 text-warning">
             {value.length} hidden
           </span>
         )}
       </summary>
       <div className="mt-3 space-y-2">
-        <p className="text-xs text-text-secondary leading-relaxed">
+        <p className="text-sm text-text-secondary leading-relaxed">
           Anyone you haven&apos;t added as a collaborator will see the public shell — your 6 Pokemon and their moves. Selected fields are stripped server-side before the report is sent.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -903,10 +872,10 @@ function PrivateFieldsPanel({
                 type="button"
                 onClick={() => toggle(opt.value)}
                 aria-pressed={on}
-                className={`inline-flex items-center gap-1.5 max-sm:min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-[0.97] ${
+                className={`inline-flex items-center gap-2 max-sm:min-h-11 px-3 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer active:scale-[0.97] ${
                   on
-                    ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/30"
-                    : "bg-surface-alt/50 text-text-secondary hover:text-text-primary"
+                    ? "bg-amber-500/15 text-warning ring-1 ring-amber-500/30"
+                    : "bg-surface-alt text-text-secondary hover:text-text-primary"
                 }`}
               >
                 {on && (

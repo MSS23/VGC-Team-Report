@@ -54,7 +54,7 @@ export function EditChangelog({ shareId }: { shareId: string }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold rounded-xl border-2 transition-all cursor-pointer ${
+        className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold rounded-xl border-2 transition-all cursor-pointer ${
           open
             ? "bg-accent/10 border-accent/30 text-accent"
             : "bg-surface border-border text-text-primary hover:border-accent/30 hover:text-accent"
@@ -65,7 +65,7 @@ export function EditChangelog({ shareId }: { shareId: string }) {
         </svg>
         Version History
         {entries.length > 0 && (
-          <span className="px-2 py-0.5 text-[10px] font-extrabold bg-accent-surface text-accent rounded-full">
+          <span className="px-2 py-1 text-xs font-extrabold bg-accent-surface text-accent rounded-full">
             {entries.length}
           </span>
         )}
@@ -83,7 +83,7 @@ export function EditChangelog({ shareId }: { shareId: string }) {
           <div className="px-4 py-3 bg-surface-alt/50 border-b border-border flex items-center justify-between">
             <span className="text-xs font-bold text-text-primary">All Versions</span>
             {publishedCount > 0 && (
-              <span className="text-[10px] font-bold text-emerald-500">
+              <span className="text-xs font-bold text-success">
                 {publishedCount} published
               </span>
             )}
@@ -92,15 +92,15 @@ export function EditChangelog({ shareId }: { shareId: string }) {
           {loading ? (
             <div className="px-4 py-8 text-center">
               <span className="inline-block w-5 h-5 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
-              <p className="text-xs text-text-tertiary mt-2">Loading history...</p>
+              <p className="text-sm text-text-tertiary mt-2">Loading history...</p>
             </div>
           ) : entries.length === 0 ? (
             <div className="px-4 py-8 text-center">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary mx-auto mb-2">
                 <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <p className="text-xs text-text-tertiary">No version history yet.</p>
-              <p className="text-[10px] text-text-tertiary mt-0.5">Changes are tracked when signed-in users edit this report.</p>
+              <p className="text-sm text-text-tertiary">No version history yet.</p>
+              <p className="text-sm text-text-tertiary mt-1">Changes are tracked when signed-in users edit this report.</p>
             </div>
           ) : (
             <div className="max-h-96 overflow-y-auto">
@@ -134,14 +134,14 @@ export function EditChangelog({ shareId }: { shareId: string }) {
                         <div className="flex items-center gap-2 flex-wrap">
                           {/* Published / WIP badge */}
                           {entry.isPublished ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-extrabold rounded-lg bg-emerald-500/15 text-success border border-emerald-500/25">
                               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M22 11.08V12a10 10 0 11-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
                               </svg>
                               Published
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-md bg-surface-alt text-text-tertiary border border-border">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold rounded-lg bg-surface-alt text-text-tertiary border border-border">
                               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
                                 <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -156,18 +156,18 @@ export function EditChangelog({ shareId }: { shareId: string }) {
                           </span>
 
                           {isLatest && (
-                            <span className="text-[10px] font-extrabold text-accent bg-accent-surface px-1.5 py-0.5 rounded uppercase tracking-wider">
+                            <span className="text-xs font-semibold text-accent bg-accent-surface px-2 py-1 rounded-lg">
                               Latest
                             </span>
                           )}
                         </div>
 
                         {/* Timestamp + version */}
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] text-text-tertiary">
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-xs text-text-tertiary">
                             {formatTime(entry.createdAt)}
                           </span>
-                          <span className="text-[10px] text-text-tertiary font-mono">
+                          <span className="text-xs text-text-tertiary font-mono">
                             v{entry.version}
                           </span>
                         </div>
@@ -184,11 +184,11 @@ export function EditChangelog({ shareId }: { shareId: string }) {
 
                     {/* Expanded detail — changed sections */}
                     {isExpanded && (
-                      <div className="px-4 pb-4 pl-10 animate-fade-in">
-                        <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2">
+                      <div className="px-4 pb-4 pl-12 animate-fade-in">
+                        <p className="text-sm font-semibold text-text-tertiary mb-2">
                           Changes in this version
                         </p>
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
                           {entry.sections.map((section) => (
                             <div
                               key={section}

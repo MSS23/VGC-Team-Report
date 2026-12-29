@@ -1,5 +1,6 @@
 "use client";
 import { matchupSectionKey } from "@/lib/sharing/collaboration";
+import { buttonClass } from "@/components/ui/Button";
 import { LimitlessImport } from "@/components/input/LimitlessImport";
 import { PageFooter } from "@/components/layout/PageFooter";
 
@@ -14,7 +15,7 @@ import { PasteInput } from "@/components/input/PasteInput";
 // Report-view components never render on the initial paste screen — lazy-load
 // them so first paint doesn't pay for the full report bundle.
 const TeamReport = dynamic(() => import("@/components/report/TeamReport").then(m => ({ default: m.TeamReport })), {
-  loading: () => <div className="animate-pulse bg-surface-alt rounded-xl h-64 max-w-5xl mx-auto" />,
+  loading: () => <div className="animate-pulse bg-surface-alt rounded-xl h-64 page-container" />,
 });
 const TeamPhotoImport = dynamic(() => import("@/components/input/TeamPhotoImport").then(m => ({ default: m.TeamPhotoImport })));
 const TeamCardCTA = dynamic(() => import("@/components/report/TeamCardCTA").then(m => ({ default: m.TeamCardCTA })));
@@ -31,12 +32,11 @@ import { Navbar } from "@/components/layout/Navbar";
 import { UsersIcon } from "@/components/ui/icons";
 import {
   WelcomeBackBanner,
-  SignedOutDraftBanner,
+  EditorNotice,
   UrlWarningBanner,
   NoVersionDiffToast,
   ForkAttributionBanner,
   HiddenSlideBanner,
-  TourOfferPrompt,
   ErrorToast,
 } from "@/components/home/ReportNotices";
 import { GuestShareDialog } from "@/components/home/GuestShareDialog";
@@ -61,6 +61,7 @@ import { SignInButton, SignUpButton, useAuth } from "@clerk/nextjs";
 import { FormPreview } from "@/components/report/FormPreview";
 import type { AnalyzedPokemon as PreviewPokemon } from "@/lib/types/analysis";
 import { ReportUnits } from "@/components/report/ReportUnits";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { VersionDiffProvider } from "@/lib/contexts/VersionDiffContext";
 import { computeVersionDiff, getNavigableChanges, type VersionDiff, type DiffChange } from "@/lib/utils/version-diff";
 const DiffNavigator = dynamic(() => import("@/components/ui/DiffNavigator").then(m => ({ default: m.DiffNavigator })));
@@ -818,18 +819,18 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
   if (!analysis && isSharePending && editKeyFromUrl && authLoaded && !isSignedIn) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-5 animate-fade-in text-center max-w-sm">
+        <div className="flex flex-col items-center gap-6 animate-fade-in text-center max-w-sm">
           <div className="w-14 h-14 rounded-full bg-accent/10 flex items-center justify-center">
             <UsersIcon width="28" height="28" className="text-accent" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-text-primary">Sign in to continue</h2>
-            <p className="text-sm text-text-secondary mt-1.5 leading-relaxed">
+            <p className="text-sm text-text-secondary mt-2 leading-relaxed">
               Use the account that owns this report or has accepted a collaborator invitation. A link alone never grants edit access.
             </p>
           </div>
           <SignUpButton mode="modal">
-            <button className="w-full px-6 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 transition-all cursor-pointer shadow-md shadow-accent/25">
+            <button className={buttonClass({ className: "w-full" })}>
               Sign up to collaborate
             </button>
           </SignUpButton>
@@ -839,7 +840,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
             </button>
           </SignInButton>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state */}
-          <a href="/" className="inline-flex min-h-11 items-center text-xs font-medium text-text-tertiary hover:text-text-primary transition-colors mt-1">
+          <a href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-text-tertiary hover:text-text-primary transition-colors mt-1">
             or go to home page
           </a>
         </div>
@@ -854,7 +855,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         {decodeFailed ? (
           <div className="flex flex-col items-center gap-4 animate-fade-in text-center">
             <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-400">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-danger">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="15" y1="9" x2="9" y2="15" />
                 <line x1="9" y1="9" x2="15" y2="15" />
@@ -864,13 +865,13 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
             <p className="text-text-secondary text-sm max-w-xs">{t.sharedLinkCorrupt}</p>
             <button
               onClick={handleDecodeFailed}
-              className="mt-2 px-5 py-2 bg-accent text-accent-foreground rounded-xl font-semibold text-sm hover:bg-accent/90 transition-colors"
+              className={buttonClass({ className: "mt-2" })}
             >
               {t.buildYourOwn}
             </button>
           </div>
         ) : (
-          <div className="w-full max-w-5xl animate-fade-in px-4">
+          <div className="page-container animate-fade-in">
             {/* Skeleton: Tournament info */}
             <div className="flex items-center gap-3 mb-6">
               <div className="skeleton h-7 w-48" />
@@ -905,9 +906,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         isSharedView={isSharedView}
         isEditingUnlocked={isEditingUnlocked}
         creatorMode={creatorMode}
-        currentSlide={currentSlide}
-        totalSlides={totalSlides}
-        slideLabels={slideLabels}
         tournamentName={tournamentName}
         placement={placement}
         record={record}
@@ -977,18 +975,12 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         <WelcomeBackBanner onShare={handleShareClick} onDismiss={dismissRestoreBanner} />
       )}
 
-      {/* Logged-out banner — draft is local-only; Share makes a guest link, signing in publishes.
-          Shown whenever there's an analysis but no authenticated user. Distinct
-          from the restore banner so the messaging is explicit about the local
-          nature of the draft and what sign-in unlocks. */}
-      {authLoaded && !isSignedIn && analysis && !isSharedView && (
-        <SignedOutDraftBanner />
-      )}
-
-      {/* First-visit tour offer. Waits for the cookie choice: one prompt at a time. */}
-      {walkthroughIsFirstTime && consentDecided && (
-        <TourOfferPrompt onStart={startWalkthrough} onDismiss={dismissWalkthroughPrompt} />
-      )}
+      {/* One strip for the guest's draft notice and the first-visit tour offer.
+          The offer waits for the cookie choice: one prompt at a time. */}
+      <EditorNotice
+        signedOut={authLoaded && !isSignedIn && !!analysis && !isSharedView}
+        tour={walkthroughIsFirstTime && consentDecided ? { onStart: startWalkthrough, onDismiss: dismissWalkthroughPrompt } : undefined}
+      />
 
       {/* URL length warning */}
       {urlWarning && (
@@ -1012,17 +1004,13 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
       {/* Report content */}
       <FormPreview.Provider value={formPreview}>
       <VersionDiffProvider value={versionDiffContextValue}>
-      <div
+      <PageContainer
         ref={swipeRef}
         role="region"
         aria-roledescription="report slide"
         aria-label={`${slideLabels[currentSlide] ?? "Team report"}, slide ${currentSlide + 1} of ${totalSlides}`}
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
-        className={`max-w-5xl mx-auto slide-content overflow-x-hidden min-h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:overflow-y-auto sm:scrollbar-thin pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:pb-16 ${
-          isPresentationStyle
-            ? "px-3 sm:px-8 py-2 sm:py-4"
-            : "px-2 sm:px-6 lg:px-8 py-2 sm:py-6 creator:px-8 creator:py-6"
-        }`}
+        className="slide-content overflow-x-hidden min-h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:overflow-y-auto sm:scrollbar-thin pt-4 sm:pt-6 pb-[calc(var(--slide-bar-height)+1rem)]"
         key={tournamentMode ? "tournament" : physicalSlide}
         style={tournamentMode ? undefined : { viewTransitionName: "slide" }}
       >
@@ -1128,7 +1116,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
       {/* Social engagement section for public shared reports — inside scroll container so desktop users can reach it */}
       {isSharedView && !isEditingUnlocked && !isPresentationStyle && activeShareId && (
-        <div className="relative z-40 max-w-5xl mx-auto px-2 sm:px-4 py-6 mb-24 sm:mb-16 space-y-4">
+        <div className="relative z-40 py-6 mb-16 sm:mb-16 space-y-4">
           {/* Creator info + secondary actions */}
           <SharedReportActions
             creatorName={creatorName}
@@ -1163,7 +1151,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         </div>
       )}
 
-      </div>
+      </PageContainer>
       </VersionDiffProvider>
       </FormPreview.Provider>
 
@@ -1232,7 +1220,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
       {/* Collaborator management (owner only) + Edit changelog (all editors) */}
       {isSharedView && isEditingUnlocked && activeShareId && (
-        <div className="max-w-5xl mx-auto px-2 sm:px-4">
+        <div className="page-container">
           {isOwner && <CollaboratorPanel shareId={activeShareId} />}
           <EditChangelog shareId={activeShareId} />
         </div>

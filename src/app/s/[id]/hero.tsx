@@ -20,6 +20,7 @@
  * own summary — the same fields `generateMetadata` already publishes in <head>.
  */
 
+import { buttonClass } from "@/components/ui/Button";
 import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { resolveSlug } from "@/lib/utils/sprite-slug";
 
@@ -125,7 +126,7 @@ export function ShareHero({
 
   return (
     <main className="min-h-screen bg-background text-text-primary">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 animate-fade-in">
+      <div className="page-container py-8 sm:py-12 animate-fade-in">
         <header className="mb-6 sm:mb-8">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-2">
@@ -137,7 +138,7 @@ export function ShareHero({
               )}
             </div>
             {regulation && (
-              <span className="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-md bg-surface-alt border border-border text-xs font-bold tracking-wide text-text-primary">
+              <span className="flex-shrink-0 inline-flex items-center px-2 py-1 rounded-lg bg-surface-alt border border-border text-xs font-bold tracking-wide text-text-primary">
                 {regulation}
               </span>
             )}
@@ -165,7 +166,7 @@ export function ShareHero({
                     loading="eager"
                     className="w-14 h-14 sm:w-20 sm:h-20 object-contain"
                   />
-                  <span className="text-[11px] sm:text-xs font-bold text-text-secondary text-center break-words">
+                  <span className="text-xs font-bold text-text-secondary text-center break-words">
                     {name}
                   </span>
                 </li>
@@ -176,7 +177,7 @@ export function ShareHero({
 
         {summary && (
           <div className="mb-6 sm:mb-8 bg-surface border border-border rounded-xl px-4 py-4">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-text-tertiary mb-2">
+            <h2 className="text-base font-semibold text-text-primary mb-2">
               Team summary
             </h2>
             <p className="text-sm leading-relaxed text-text-secondary">{summary}</p>
@@ -189,7 +190,7 @@ export function ShareHero({
               same place, and the only call to action on the page. */}
           <a
             href={`/?s=${encodeURIComponent(shareId)}`}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg text-sm font-bold tracking-wide bg-surface text-text-primary border-2 border-border hover:border-accent/40 hover:bg-accent-surface transition-colors duration-200"
+            className={buttonClass({ variant: "secondary" })}
           >
             Open the full report
             <svg

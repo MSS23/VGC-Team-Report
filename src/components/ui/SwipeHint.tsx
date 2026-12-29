@@ -39,7 +39,7 @@ export function SwipeHint({ children }: { children: ReactNode }) {
   if (!visible) return children;
 
   return (
-    <span role="status" className="flex max-w-full items-center justify-center gap-1.5 text-[11px] leading-[10px] font-bold text-text-primary animate-fade-in">
+    <span role="status" className="flex max-w-full items-center justify-center gap-2 text-xs leading-[10px] font-bold text-text-primary animate-fade-in">
       <ChevronLeftIcon width="10" height="10" strokeWidth="3" className="shrink-0 text-accent animate-[swipe-arrow_1.5s_ease-in-out_infinite]" />
       <span className="truncate">Swipe or double-tap to advance</span>
       <ChevronRightIcon width="10" height="10" strokeWidth="3" className="shrink-0 text-accent animate-[swipe-arrow_1.5s_ease-in-out_infinite_reverse]" />

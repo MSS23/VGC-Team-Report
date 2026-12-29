@@ -4,10 +4,9 @@ import { useCallback, useSyncExternalStore } from "react";
 import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 /**
- * "Bar color = stat type, not quality" caption under stat bars, with a
- * dismiss button. Dismissal is a per-browser display preference persisted
- * in localStorage; a custom event keeps every rendered instance (each
- * PokemonCard + the detail slide) in sync within the tab.
+ * "Bar color shows the stat, not its quality" caption, once per report (next
+ * to the EV/SP switch), with a dismiss button. Dismissal is a per-browser
+ * display preference persisted in localStorage.
  */
 
 const EVENT = "vgc:stat-color-note-dismissed";
@@ -35,15 +34,15 @@ export function StatColorNote() {
   return (
     <p
       role="note"
-      className="mt-1.5 flex items-center text-xs font-semibold uppercase tracking-wide text-text-tertiary"
+      className="flex items-center text-sm text-text-secondary"
     >
-      Bar color = stat type, not quality
+      Bar color shows the stat, not its quality
       <button
         type="button"
         onClick={dismiss}
         aria-label="Hide this note permanently"
         title="Hide this note"
-        className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -my-4 -ml-2 text-text-tertiary hover:text-text-primary transition-colors duration-150 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-text-secondary hover:text-text-primary transition-colors duration-150 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <line x1="18" y1="6" x2="6" y2="18" />

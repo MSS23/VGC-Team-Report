@@ -31,6 +31,23 @@ export const ENTRIES: ChangelogEntry[] = [
   },
   {
     date: "December 2026",
+    version: "5.42",
+    title: "A Calmer, Clearer Report",
+    emoji: "\u{2728}",
+    items: [
+      { type: "improved", text: "Text is larger across the site. Moves, items and stats are now at least 14 px, and nothing is smaller than 12 px." },
+      { type: "improved", text: "On a phone, Pokémon cards are in one column, so long names such as Tauros-Paldea-Blaze are no longer cut off." },
+      { type: "improved", text: "The EV and SP switch is now in one place, above the team, and sets the whole report." },
+      { type: "improved", text: "On a phone, the report's bottom bar shows the full tab names and has a back button. A Pokémon opens on its moves." },
+      { type: "improved", text: "The draft notice and the tour offer are now one small strip, and pages jump less while they load." },
+      { type: "improved", text: "The tournament sheet and the Open Team Sheet show full type, item and move names, on screen and in the image." },
+      { type: "fixed", text: "The PDF of all slides left out the team cards and the speed tiers. It now prints them." },
+      { type: "fixed", text: "The Escape key now always closes the Open Team Sheet." },
+      { type: "fixed", text: "On a phone, your dashboard shows its reports in one column and all its tabs, and the Draft label no longer covers the Pokémon." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.41",
     title: "Mega Kangaskhan Teams Save Again",
     emoji: "\u{1F4BE}",

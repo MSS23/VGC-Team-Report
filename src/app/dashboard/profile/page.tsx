@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { motion, AnimatePresence } from "motion/react";
 import { I18nProvider } from "@/lib/i18n";
 
@@ -46,18 +47,18 @@ function SectionCard({
 }) {
   return (
     <div className="bg-surface border border-border rounded-2xl overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-alt/40">
+      <div className="flex items-center gap-3 px-4 py-4 border-b border-border bg-surface-alt/40">
         <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-accent-surface text-accent">
           {icon}
         </span>
         <div>
           <h2 className="text-sm font-bold text-text-primary leading-tight">{title}</h2>
           {description && (
-            <p className="text-[11px] text-text-tertiary mt-0.5">{description}</p>
+            <p className="text-sm text-text-tertiary mt-1">{description}</p>
           )}
         </div>
       </div>
-      <div className="px-5 py-5 space-y-4">{children}</div>
+      <div className="px-4 py-4 space-y-4">{children}</div>
     </div>
   );
 }
@@ -81,7 +82,7 @@ function ProfilePreview({
       {/* Header banner */}
       <div className="h-20 bg-accent-surface" />
 
-      <div className="px-5 pb-5 -mt-8">
+      <div className="px-4 pb-4 -mt-8">
         {/* Avatar */}
         <div className="mb-3">
           {displayAvatar ? (
@@ -104,34 +105,34 @@ function ProfilePreview({
         <div className="flex items-center gap-2 mb-1">
           <h3 className="text-base font-extrabold text-text-primary leading-tight">{creatorName || "Your Name"}</h3>
           {profile.isPublic && (
-            <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-accent-surface text-accent uppercase tracking-wide">Public</span>
+            <span className="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-lg bg-accent-surface text-accent">Public</span>
           )}
         </div>
 
         {/* Bio */}
         {profile.bio ? (
-          <p className="text-xs text-text-secondary leading-relaxed mt-1 line-clamp-3">{profile.bio}</p>
+          <p className="text-sm text-text-secondary leading-relaxed mt-1 line-clamp-3">{profile.bio}</p>
         ) : (
-          <p className="text-xs text-text-tertiary italic mt-1">No bio yet</p>
+          <p className="text-sm text-text-tertiary italic mt-1">No bio yet</p>
         )}
 
         {/* Social links */}
         {(profile.twitter || profile.discord || profile.youtube) && (
           <div className="flex flex-wrap items-center gap-2 mt-3">
             {profile.twitter && (
-              <span className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-lg bg-surface-alt text-text-secondary">
+              <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold rounded-lg bg-surface-alt text-text-secondary">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
                 @{profile.twitter}
               </span>
             )}
             {profile.discord && (
-              <span className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-lg bg-surface-alt text-text-secondary">
+              <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold rounded-lg bg-surface-alt text-text-secondary">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z" /></svg>
                 {profile.discord}
               </span>
             )}
             {profile.youtube && (
-              <span className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-lg bg-surface-alt text-text-secondary">
+              <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold rounded-lg bg-surface-alt text-text-secondary">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" /></svg>
                 @{profile.youtube}
               </span>
@@ -141,8 +142,8 @@ function ProfilePreview({
       </div>
 
       {/* Footer */}
-      <div className="px-5 py-3 border-t border-border bg-surface-alt/30">
-        <p className="text-[10px] text-text-tertiary text-center">
+      <div className="px-4 py-3 border-t border-border bg-surface-alt/30">
+        <p className="text-sm text-text-tertiary text-center">
           Preview of{" "}
           <a href={`/creator/${encodeURIComponent(creatorName)}`} className="text-accent hover:underline">
             /creator/{creatorName}
@@ -217,16 +218,16 @@ function ProfileInner() {
   };
 
   /* shared input classes */
-  const inputCls = "w-full px-4 py-2.5 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all";
+  const inputCls = "w-full px-4 py-3 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all";
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-28">
+      <main className="page-container py-8 sm:py-12 pb-16">
         <Show when="signed-out">
-          <div className="text-center py-20">
+          <div className="text-center py-16">
             <h1 className="text-2xl font-extrabold mb-3">Sign in to edit your profile</h1>
             <SignInButton mode="modal">
-              <button className="px-6 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-md shadow-accent/30 transition-all cursor-pointer">Sign In</button>
+              <button className={buttonClass()}>Sign In</button>
             </SignInButton>
           </div>
         </Show>
@@ -265,16 +266,16 @@ function ProfileInner() {
                   >
                     {/* Creator name (read-only) */}
                     <div>
-                      <label className="block text-xs font-semibold text-text-secondary mb-1.5">Creator Name</label>
-                      <div className="px-4 py-2.5 bg-surface-alt border border-border rounded-xl text-sm text-text-primary flex items-center justify-between">
+                      <label className="block text-sm font-semibold text-text-secondary mb-2">Creator Name</label>
+                      <div className="px-4 py-3 bg-surface-alt border border-border rounded-xl text-sm text-text-primary flex items-center justify-between">
                         <span>{creatorName}</span>
-                        <span className="text-[10px] text-text-tertiary">Synced from account</span>
+                        <span className="text-xs text-text-tertiary">Synced from account</span>
                       </div>
                     </div>
 
                     {/* Profile picture */}
                     <div>
-                      <label className="block text-xs font-semibold text-text-secondary mb-1.5">Profile Picture</label>
+                      <label className="block text-sm font-semibold text-text-secondary mb-2">Profile Picture</label>
                       <div className="flex items-center gap-4">
                         {/* Avatar preview */}
                         <div className="flex-shrink-0">
@@ -305,7 +306,7 @@ function ProfileInner() {
                               <button
                                 type="button"
                                 onClick={() => setProfile({ ...profile, avatarUrl: clerkImageUrl })}
-                                className="text-[11px] font-bold text-accent hover:underline cursor-pointer"
+                                className="text-sm font-bold text-accent hover:underline cursor-pointer"
                               >
                                 Use account photo
                               </button>
@@ -314,7 +315,7 @@ function ProfileInner() {
                               <button
                                 type="button"
                                 onClick={() => setProfile({ ...profile, avatarUrl: "" })}
-                                className="text-[11px] font-bold text-text-tertiary hover:text-red-500 cursor-pointer"
+                                className="text-sm font-bold text-text-tertiary hover:text-danger cursor-pointer"
                               >
                                 Remove
                               </button>
@@ -322,12 +323,12 @@ function ProfileInner() {
                           </div>
                         </div>
                       </div>
-                      <p className="text-[10px] text-text-tertiary mt-2">Paste a link to your profile picture (must be HTTPS), or use your account photo.</p>
+                      <p className="text-sm text-text-tertiary mt-2">Paste a link to your profile picture (must be HTTPS), or use your account photo.</p>
                     </div>
 
                     {/* Bio */}
                     <div>
-                      <label htmlFor="profile-bio" className="block text-xs font-semibold text-text-secondary mb-1.5">Bio</label>
+                      <label htmlFor="profile-bio" className="block text-sm font-semibold text-text-secondary mb-2">Bio</label>
                       <textarea
                         id="profile-bio"
                         value={profile.bio}
@@ -338,8 +339,8 @@ function ProfileInner() {
                         className={`${inputCls} resize-none`}
                       />
                       <div className="flex items-center justify-between mt-1">
-                        <span className="text-[10px] text-text-tertiary">Displayed on your creator page</span>
-                        <span className={`text-[10px] font-medium ${profile.bio.length > 450 ? "text-amber-500" : "text-text-tertiary"}`}>
+                        <span className="text-xs text-text-tertiary">Displayed on your creator page</span>
+                        <span className={`text-xs font-medium ${profile.bio.length > 450 ? "text-warning" : "text-text-tertiary"}`}>
                           {500 - profile.bio.length} left
                         </span>
                       </div>
@@ -357,7 +358,7 @@ function ProfileInner() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {/* Twitter */}
                       <div>
-                        <label htmlFor="profile-twitter" className="block text-xs font-semibold text-text-secondary mb-1.5">Twitter / X</label>
+                        <label htmlFor="profile-twitter" className="block text-sm font-semibold text-text-secondary mb-2">Twitter / X</label>
                         <div className="relative">
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary text-sm">@</span>
                           <input
@@ -373,7 +374,7 @@ function ProfileInner() {
 
                       {/* Discord */}
                       <div>
-                        <label htmlFor="profile-discord" className="block text-xs font-semibold text-text-secondary mb-1.5">Discord</label>
+                        <label htmlFor="profile-discord" className="block text-sm font-semibold text-text-secondary mb-2">Discord</label>
                         <input
                           id="profile-discord"
                           type="text"
@@ -386,7 +387,7 @@ function ProfileInner() {
 
                       {/* YouTube */}
                       <div>
-                        <label htmlFor="profile-youtube" className="block text-xs font-semibold text-text-secondary mb-1.5">YouTube</label>
+                        <label htmlFor="profile-youtube" className="block text-sm font-semibold text-text-secondary mb-2">YouTube</label>
                         <div className="relative">
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary text-sm">@</span>
                           <input
@@ -432,7 +433,7 @@ function ProfileInner() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm font-bold text-text-primary">Public profile</p>
-                        <p className="text-xs text-text-secondary mt-0.5">When enabled, your creator page is discoverable by anyone</p>
+                        <p className="text-sm text-text-secondary mt-1">When enabled, your creator page is discoverable by anyone</p>
                       </div>
                       <button
                         type="button"
@@ -450,7 +451,7 @@ function ProfileInner() {
                 {/* RIGHT: Live preview (sticky on desktop) */}
                 <div className="w-full lg:w-80 lg:sticky lg:top-24 order-first lg:order-last flex-shrink-0">
                   <div className="space-y-3">
-                    <p className="text-[11px] font-bold text-text-tertiary uppercase tracking-wider px-1">Live Preview</p>
+                    <p className="text-sm font-semibold text-text-tertiary px-1">Live Preview</p>
                     <ProfilePreview
                       creatorName={creatorName}
                       profile={profile}
@@ -476,9 +477,9 @@ function ProfileInner() {
             })}
             className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-surface/95 backdrop-blur-md shadow-[0_-4px_20px_rgb(0_0_0/0.08)]"
           >
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-              <p className="text-xs text-text-secondary">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5 align-middle" />
+            <div className="page-container py-3 flex items-center justify-between gap-4">
+              <p className="text-sm text-text-secondary">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 mr-2 align-middle" />
                 You have unsaved changes
               </p>
               <div className="flex items-center gap-3">
@@ -487,7 +488,7 @@ function ProfileInner() {
                   onClick={() => {
                     if (initialProfileRef.current) setProfile({ ...initialProfileRef.current });
                   }}
-                  className="px-4 py-2 text-xs font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                  className="px-4 py-2 text-sm font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                 >
                   Discard
                 </button>
@@ -495,12 +496,12 @@ function ProfileInner() {
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="px-5 py-2 bg-accent text-accent-foreground text-xs font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all disabled:opacity-40 tracking-wide focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 cursor-pointer"
+                  className={buttonClass()}
                 >
                   {saving ? "Saving..." : "Save Profile"}
                 </button>
                 {saved && (
-                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 animate-fade-in">
+                  <span className="text-xs font-bold text-success animate-fade-in">
                     Saved!
                   </span>
                 )}

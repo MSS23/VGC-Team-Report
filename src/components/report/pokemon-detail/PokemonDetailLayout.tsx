@@ -4,12 +4,12 @@ import { useTranslation } from "@/lib/i18n";
 import { hapticLight } from "@/lib/utils/haptics";
 import { FieldDiffHighlight } from "../TeamReport";
 import { encodeSectionKey } from "@/lib/utils/version-diff";
-export function PokemonDetailLayout({ header, moves, stats, notes, calcs, pokemonIndex, initialMobileTab = "set" }: { header: ReactNode; moves: ReactNode; stats: ReactNode; notes: ReactNode; calcs: ReactNode; pokemonIndex?: number; initialMobileTab?: "set" | "notes" }) {
+export function PokemonDetailLayout({ header, moves, stats, notes, calcs, pokemonIndex }: { header: ReactNode; moves: ReactNode; stats: ReactNode; notes: ReactNode; calcs: ReactNode; pokemonIndex?: number }) {
 const { t } = useTranslation();
   // ── Mobile card tabs ──────────────────────────────────────────────
   const MOBILE_TABS = ["set", "stats", "notes", "calcs"] as const;
   type MobileTab = typeof MOBILE_TABS[number];
-  const [mobileTab, setMobileTab] = useState<MobileTab>(initialMobileTab);
+  const [mobileTab, setMobileTab] = useState<MobileTab>("set");
 
   const handleTabChange = useCallback((tab: MobileTab) => {
     setMobileTab(tab);
@@ -30,7 +30,8 @@ const { t } = useTranslation();
     set: t.moves ?? "Set",
     stats: t.stats ?? "Stats",
     notes: t.notes ?? "Notes",
-    calcs: t.notableCalcs ?? "Calcs",
+    // The panel has the full heading. Four tabs fit on one line only with a short name.
+    calcs: t.calcsTab,
   };
 
   const mobileTabIcons: Record<MobileTab, React.ReactNode> = {
@@ -57,10 +58,10 @@ const { t } = useTranslation();
               type="button"
               onClick={() => handleTabChange(tab)}
               aria-pressed={mobileTab === tab}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2 min-h-11 rounded-lg text-xs font-bold uppercase tracking-wide transition-all ${
+              className={`flex-1 flex items-center justify-center gap-1 px-1 min-h-11 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                 mobileTab === tab
-                  ? "bg-surface text-accent shadow-sm"
-                  : "text-text-tertiary hover:text-text-secondary"
+                  ? "bg-surface text-text-primary shadow-sm"
+                  : "text-text-secondary hover:text-text-primary"
               }`}
             >
               {mobileTabIcons[tab]}
@@ -78,7 +79,7 @@ const { t } = useTranslation();
       </div>
 
       {/* ── Desktop: two-column layout (>= 640px) ── */}
-      <div className="hidden sm:grid sm:grid-cols-[9fr_11fr] gap-6 lg:gap-10 items-start">
+      <div className="hidden sm:grid sm:grid-cols-[9fr_11fr] gap-6 lg:gap-12 items-start">
         <FieldDiffHighlight field={pokemonIndex !== undefined ? [encodeSectionKey({ kind: "pokemon", index: pokemonIndex })] : []} label="Set changed">
         <div className="flex flex-col gap-6 min-w-0">
           {header}
@@ -95,5 +96,3 @@ const { t } = useTranslation();
     </div>
   );
 }
-
-

@@ -57,7 +57,7 @@ export function FormSelector({ form, name }: { form: FormSwitch | null; name: st
           key={species}
           type="button"
           aria-pressed={species === form.selected}
-          className="min-h-11 min-w-11 grow px-3 text-xs font-bold text-text-secondary cursor-pointer active:brightness-90 rounded-xl hover:text-text-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="min-h-11 min-w-11 grow px-3 text-sm font-semibold text-text-secondary cursor-pointer active:brightness-90 rounded-xl hover:text-text-primary aria-pressed:bg-text-primary aria-pressed:text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={event => {
             event.stopPropagation();
             if (form.selected !== species) form.select(species);

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/Button";
 import { useEffect } from "react";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { PageFooter } from "@/components/layout/PageFooter";
@@ -74,8 +75,8 @@ const TOURNAMENTS: Tournament[] = [
 ];
 
 const EVENT_TYPE_STYLES: Record<Tournament["eventType"], string> = {
-  Worlds: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20",
-  International: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20",
+  Worlds: "bg-amber-500/10 text-warning border border-amber-500/20",
+  International: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20",
   Regional: "bg-accent/10 text-accent border border-accent/20",
   Online: "bg-surface-alt text-text-tertiary border border-border",
 };
@@ -91,22 +92,22 @@ function formatDate(dateStr: string): string {
 
 function TournamentCard({ tournament }: { tournament: Tournament }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-5 flex flex-col gap-4 hover:border-accent/30 transition-colors">
+    <div className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-4 hover:border-accent/30 transition-colors">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <h2 className="text-sm font-extrabold text-text-primary leading-snug">
             {tournament.name}
           </h2>
-          <p className="text-xs text-text-tertiary mt-1">{formatDate(tournament.date)}</p>
+          <p className="text-sm text-text-tertiary mt-1">{formatDate(tournament.date)}</p>
         </div>
         <span
-          className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0 ${EVENT_TYPE_STYLES[tournament.eventType]}`}
+          className={`text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${EVENT_TYPE_STYLES[tournament.eventType]}`}
         >
           {tournament.eventType}
         </span>
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2 text-xs text-text-secondary">
           <svg
             width="12"
@@ -148,14 +149,14 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
       </div>
 
       <div>
-        <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2">
+        <p className="text-sm font-semibold text-text-tertiary mb-2">
           Top Pokémon
         </p>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {tournament.topPokemon.map((mon) => (
             <span
               key={mon}
-              className="text-[11px] font-semibold text-text-secondary bg-surface-alt border border-border px-2 py-0.5 rounded-full"
+              className="text-xs font-semibold text-text-secondary bg-surface-alt border border-border px-2 py-1 rounded-full"
             >
               {mon}
             </span>
@@ -171,7 +172,7 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
       <div className="flex items-center justify-end mt-auto pt-2 border-t border-border/50">
         <Link
           href={`/explore?q=${encodeURIComponent(tournament.name)}&searchType=tournament`}
-          className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs font-bold text-accent bg-accent-surface rounded-lg hover:brightness-105 active:scale-[0.97] transition-all"
+          className="inline-flex min-h-11 items-center gap-2 px-3 py-2 text-sm font-bold text-accent bg-accent-surface rounded-lg hover:brightness-105 active:scale-[0.97] transition-all"
           aria-label={`View top teams from ${tournament.name}`}
         >
           View top teams
@@ -234,35 +235,13 @@ export function TournamentsContent() {
         }))}
       />
 
-      <main className="min-h-screen bg-background pb-24 sm:pb-0">
-        <section className="relative overflow-hidden py-16 sm:py-20 px-4">
-          <div className="relative max-w-5xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-accent-surface rounded-full mb-6">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-accent"
-                aria-hidden="true"
-              >
-                <polyline points="22 8 12 2 2 8" />
-                <polyline points="2 8 12 14 22 8" />
-                <polyline points="2 14 12 20 22 14" />
-                <polyline points="2 20 12 26 22 20" />
-              </svg>
-              <span className="text-xs font-extrabold text-accent uppercase tracking-widest">
-                Tournament Archive
-              </span>
-            </div>
+      <main className="min-h-screen bg-background pb-8 sm:pb-0">
+        <section className="py-8 sm:py-12">
+          <div className="page-container">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight leading-tight mb-4">
               VGC Tournament Results
             </h1>
-            <p className="text-sm sm:text-base text-text-secondary max-w-2xl leading-relaxed">
+            <p className="text-sm sm:text-base text-text-secondary max-w-prose leading-relaxed">
               Browse team reports from top finishers at VGC Regionals, Internationals, and World
               Championships. Discover the strongest teams, trending Pokémon, and winning strategies
               from every major competitive event.
@@ -270,15 +249,15 @@ export function TournamentsContent() {
           </div>
         </section>
 
-        <section className="max-w-5xl mx-auto px-4 py-8">
+        <section className="page-container py-8">
           {TOURNAMENTS.length === 0 ? (
-            <div className="text-center py-20 text-text-secondary">
+            <div className="text-center py-16 text-text-secondary">
               <p className="text-sm">
                 No tournament reports yet. Check back after the next Regional event.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
               {TOURNAMENTS.map((tournament) => (
                 <TournamentCard key={tournament.id} tournament={tournament} />
               ))}
@@ -286,13 +265,13 @@ export function TournamentsContent() {
           )}
         </section>
 
-        <section className="max-w-5xl mx-auto px-4 py-12 text-center">
+        <section className="page-container py-12 text-center">
           <p className="text-sm text-text-secondary mb-4">
             Just finished a tournament? Share your team report with the community.
           </p>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
+            className={buttonClass()}
           >
             <svg
               width="16"

@@ -200,27 +200,27 @@ function PokemonCard({ mon, language }: { mon: ParsedPokemon; language: Language
         <SpriteImg species={mon.species} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 mb-1">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mb-1">
           <span className="text-sm font-bold text-text-primary leading-tight truncate">{displayName}</span>
           {mon.item && (
             <span className="text-xs text-text-tertiary font-medium">@ {mon.item}</span>
           )}
         </div>
-        <div className="flex flex-wrap gap-x-3 gap-y-0.5 mb-1.5">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 mb-2">
           {mon.ability && (
-            <span className="text-[11px] text-text-secondary">
+            <span className="text-xs text-text-secondary">
               <span className="text-text-tertiary">Ability: </span>{mon.ability}
             </span>
           )}
           {mon.teraType && (
-            <span className="text-[11px] text-text-secondary">
+            <span className="text-xs text-text-secondary">
               <span className="text-text-tertiary">Tera: </span>{mon.teraType}
             </span>
           )}
         </div>
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-0">
+        <ul>
           {mon.moves.map((move, i) => (
-            <li key={i} className="text-[11px] text-text-secondary truncate">
+            <li key={i} className="text-sm text-text-secondary">
               <span className="text-text-tertiary">— </span>{translateMove(move, language)}
             </li>
           ))}
@@ -354,7 +354,7 @@ export function OTSSheetModal({
       // Restore focus to the element that triggered the modal
       previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, [onClose, mounted]);
 
   if (!mounted) return null;
 
@@ -371,11 +371,11 @@ export function OTSSheetModal({
         className="relative w-full max-w-2xl max-h-[95vh] sm:max-h-[90vh] flex flex-col bg-background rounded-2xl shadow-2xl overflow-hidden border border-border"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-4 border-b border-border flex-shrink-0">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-border flex-shrink-0">
           <div className="min-w-0">
             <h2 id={titleId} className="text-base font-bold text-text-primary">Open Team Sheet</h2>
             {(tournamentName || teamName) && (
-              <p className="text-xs text-text-tertiary mt-0.5 truncate">{teamName || tournamentName}</p>
+              <p className="text-sm text-text-tertiary mt-1 truncate">{teamName || tournamentName}</p>
             )}
           </div>
           <button
@@ -392,16 +392,16 @@ export function OTSSheetModal({
 
         {/* Sheet (captured by html2canvas for PNG export) */}
         <div className="overflow-y-auto overflow-x-hidden flex-1">
-          <div ref={sheetRef} className="p-4 sm:p-5 bg-background">
+          <div ref={sheetRef} className="p-4 sm:p-6 bg-background">
             <div className="flex items-start justify-between gap-3 sm:gap-4 mb-4">
               <div className="min-w-0 flex-1">
                 <div data-image-title className="hidden">
-                  <p className="text-[10px] font-extrabold text-text-tertiary uppercase tracking-widest mb-0.5">Open Team Sheet</p>
+                  <p className="text-sm font-semibold text-text-tertiary mb-1">Open Team Sheet</p>
                   {(teamName || tournamentName) && (
                     <p className="text-sm font-bold text-text-primary break-words">{teamName || tournamentName}</p>
                   )}
                 </div>
-                <p className="text-[11px] text-text-tertiary mt-0.5">Species · Item · Ability · Tera · Moves</p>
+                <p className="text-sm text-text-tertiary mt-1">Species · Item · Ability · Tera · Moves</p>
               </div>
               {qrDataUrl && shareUrl && (
                 <div className="flex-shrink-0 flex flex-col items-center gap-1">
@@ -413,30 +413,30 @@ export function OTSSheetModal({
                     className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg border border-border"
                     crossOrigin="anonymous"
                   />
-                  <p className="text-[10px] text-text-tertiary text-center max-w-[96px] leading-tight">Scan for full report</p>
+                  <p className="text-sm text-text-tertiary text-center max-w-[96px] leading-tight">Scan for full report</p>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {pokemon.map((mon, i) => (
                 <PokemonCard key={i} mon={mon} language={language} />
               ))}
             </div>
 
             {shareUrl && (
-              <p className="text-[10px] text-text-tertiary text-center mt-3 font-mono break-all">{shareUrl}</p>
+              <p className="text-sm text-text-tertiary text-center mt-3 font-mono break-all">{shareUrl}</p>
             )}
           </div>
         </div>
 
         {/* Action bar */}
-        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 px-4 sm:px-5 py-3 border-t border-border flex-shrink-0 bg-surface safe-bottom">
+        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border flex-shrink-0 bg-surface">
           <button
             type="button"
             onClick={handleDownloadPdf}
             disabled={!!downloading}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] rounded-xl bg-accent text-accent-foreground text-sm font-bold hover:brightness-110 transition-all disabled:opacity-60 disabled:cursor-wait"
+            className="flex items-center justify-center gap-2 px-4 py-3 sm:py-2 min-h-[44px] rounded-xl bg-accent text-accent-foreground text-sm font-bold hover:brightness-110 transition-all disabled:opacity-60 disabled:cursor-wait"
           >
             {downloading === "pdf" ? (
               <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -451,7 +451,7 @@ export function OTSSheetModal({
             type="button"
             onClick={handleDownloadPng}
             disabled={!!downloading}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] rounded-xl border border-border bg-surface-alt text-sm font-semibold text-text-secondary hover:text-accent hover:border-accent/40 transition-all disabled:opacity-60 disabled:cursor-wait"
+            className="flex items-center justify-center gap-2 px-4 py-3 sm:py-2 min-h-[44px] rounded-xl border border-border bg-surface-alt text-sm font-semibold text-text-secondary hover:text-accent hover:border-accent/40 transition-all disabled:opacity-60 disabled:cursor-wait"
           >
             {downloading === "png" ? (
               <span className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
@@ -466,7 +466,7 @@ export function OTSSheetModal({
             type="button"
             onClick={handleCopyText}
             disabled={!!downloading}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] rounded-xl border border-border bg-surface-alt text-sm font-semibold text-text-secondary hover:text-accent hover:border-accent/40 transition-all disabled:opacity-60"
+            className="flex items-center justify-center gap-2 px-4 py-3 sm:py-2 min-h-[44px] rounded-xl border border-border bg-surface-alt text-sm font-semibold text-text-secondary hover:text-accent hover:border-accent/40 transition-all disabled:opacity-60"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/Button";
 import { usePathname } from "next/navigation";
 
 interface PageFooterProps {
@@ -48,10 +49,10 @@ export function PageFooter({ hideFeedback = false }: PageFooterProps) {
   const pathname = usePathname();
 
   return (
-    <footer className="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-28 sm:pb-10 border-t border-border/70 mt-16">
+    <footer className="page-container pt-8 pb-[calc(var(--bottom-nav-height)+1rem+env(safe-area-inset-bottom,0px))] sm:pb-12 border-t border-border/70 mt-12 sm:mt-16">
       <div className="grid gap-8 sm:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="min-w-0">
-          <Link href="/" className="inline-flex min-h-11 items-center text-[15px] font-extrabold tracking-tight">
+          <Link href="/" className="inline-flex min-h-11 items-center text-base font-extrabold tracking-tight">
             <span className="text-text-primary">VGC Team</span>
             <span className="text-accent">&nbsp;Report</span>
           </Link>
@@ -61,7 +62,7 @@ export function PageFooter({ hideFeedback = false }: PageFooterProps) {
           {!hideFeedback && (
             <Link
               href="/feedback"
-              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-semibold text-text-primary hover:bg-surface-alt transition-colors"
+              className={buttonClass({ variant: "secondary", className: "mt-4" })}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-accent">
                 <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
@@ -72,7 +73,7 @@ export function PageFooter({ hideFeedback = false }: PageFooterProps) {
         </div>
         {LINK_GROUPS.map((group) => (
           <nav key={group.title} aria-label={group.title} className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-text-tertiary">{group.title}</p>
+            <p className="text-sm font-semibold text-text-tertiary">{group.title}</p>
             <ul className="mt-2 grid grid-cols-2 gap-x-4 sm:grid-cols-1">
               {group.links.map((link) => (
                 <li key={link.href}>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -149,7 +150,7 @@ function ExampleLink({ example }: { example: CommonSpread["examples"][number] })
   return (
     <Link
       href={`/s/${example.id}`}
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-semibold text-text-primary transition-colors duration-200 hover:border-accent hover:text-accent"
+      className={buttonClass({ variant: "secondary", className: "max-w-full whitespace-normal" })}
     >
       <svg
         aria-hidden="true"
@@ -180,13 +181,13 @@ function SpreadRow({
   return (
     <li className="rounded-xl border border-border bg-surface p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-xs font-bold uppercase tracking-wider text-text-tertiary">
+        <span className="text-xs font-semibold text-text-tertiary">
           #{rank}
         </span>
         <h3 className="font-mono text-base font-bold text-text-primary sm:text-lg">
           {spread.label}
         </h3>
-        <span className="rounded-md bg-surface-alt px-2 py-0.5 text-xs font-bold text-text-secondary">
+        <span className="rounded-lg bg-surface-alt px-2 py-1 text-xs font-bold text-text-secondary">
           {unitLabel(spread.unit)}
         </span>
       </div>
@@ -205,7 +206,7 @@ function SpreadRow({
 
       {spread.examples.length > 0 && (
         <div className="mt-4">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-text-tertiary">
+          <h4 className="text-base font-semibold text-text-primary">
             Example {spread.examples.length === 1 ? "report" : "reports"}
           </h4>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -239,7 +240,7 @@ function EmptyState({ data }: { data: SpeciesSpreadAggregate }) {
       )}
       <Link
         href="/"
-        className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-foreground transition-opacity duration-200 hover:opacity-90"
+        className={buttonClass({ className: "mt-4" })}
       >
         Paste your team to add the first {data.species} spread
       </Link>
@@ -313,15 +314,15 @@ export default async function SpeciesSpreadsPage({
         />
       )}
 
-      <main className="mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 sm:pb-12 sm:pt-12">
+      <main className="page-container pb-8 pt-8 sm:px-6 sm:pb-12 sm:pt-12">
         <nav aria-label="Breadcrumb" className="mb-4 text-sm text-text-tertiary">
-          <Link href="/explore" className="inline-flex min-h-11 items-center rounded font-semibold hover:text-accent">
+          <Link href="/explore" className="inline-flex min-h-11 items-center rounded-lg font-semibold hover:text-accent">
             Explore
           </Link>
           <span className="mx-2" aria-hidden="true">
             /
           </span>
-          <Link href="/explore/spreads" className="inline-flex min-h-11 items-center rounded font-semibold hover:text-accent">
+          <Link href="/explore/spreads" className="inline-flex min-h-11 items-center rounded-lg font-semibold hover:text-accent">
             See all Pokémon
           </Link>
           <span className="mx-2" aria-hidden="true">
@@ -333,7 +334,7 @@ export default async function SpeciesSpreadsPage({
         <h1 className="text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
           {data.species} EV Spreads
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-text-secondary">
           The most common {data.species} stat spreads across public VGC team
           reports on VGC Team Report. Every number below is counted from real
           published reports — open any of them to see the full build and the

@@ -92,11 +92,11 @@ export default async function UsageHubPage() {
         />
       )}
 
-      <main className="mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 sm:pb-12 sm:pt-12">
+      <main className="page-container pb-8 pt-4 sm:pb-12 sm:pt-8">
         <nav aria-label="Breadcrumb" className="mb-4 text-sm text-text-tertiary">
           <Link
             href="/explore"
-            className="inline-flex min-h-11 items-center rounded font-semibold hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-11 items-center rounded-lg font-semibold hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             Explore
           </Link>
@@ -107,26 +107,22 @@ export default async function UsageHubPage() {
         </nav>
 
         <h1 className="text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
-          Most-Used Pokémon
+          Most-used Pokémon
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-text-secondary">
           The Pokémon fielded most often across public VGC and Pokémon Champions
           team reports on VGC Team Report. Pick one to see its most common EV
           and Stat Point spreads and the reports behind them.
         </p>
         {rows.length > 0 && (
-          <p className="mt-4 text-sm font-semibold text-text-tertiary">
+          <p className="mt-2 text-sm text-text-tertiary">
             Counted from the {usage.sampledReports} most recent public report
             {usage.sampledReports === 1 ? "" : "s"}. Pokémon in fewer than{" "}
             {MIN_INDEXABLE_REPORTS} reports are not listed.
           </p>
         )}
 
-        <div className="mt-6">
-          <UsageHubCTA />
-        </div>
-
-        <section className="mt-10" aria-labelledby="usage-ranking">
+        <section className="mt-6" aria-labelledby="usage-ranking">
           <h2 id="usage-ranking" className="text-lg font-bold text-text-primary sm:text-xl">
             Ranked by report count
           </h2>
@@ -149,7 +145,7 @@ export default async function UsageHubPage() {
                       loading={i < 9 ? "eager" : "lazy"}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold text-text-primary">
+                      <span className="block break-words font-bold text-text-primary">
                         {row.species}
                       </span>
                       <span className="block text-xs text-text-secondary">
@@ -177,6 +173,10 @@ export default async function UsageHubPage() {
             </div>
           )}
         </section>
+
+        <div className="mt-8">
+          <UsageHubCTA />
+        </div>
       </main>
       <PageFooter />
     </div>

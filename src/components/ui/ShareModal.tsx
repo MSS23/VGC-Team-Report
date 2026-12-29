@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { createPortal } from "react-dom";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { TeamCardExport } from "@/components/ui/TeamCardExport";
@@ -362,21 +363,21 @@ export function ShareModal({
           <div className="mx-6 mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 animate-fade-in">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600 dark:text-emerald-400">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-success">
                   <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
                 </svg>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-extrabold text-text-primary mb-0.5">
+                <p className="text-sm font-extrabold text-text-primary mb-1">
                   {t.shareModalThankYouTitle}
                 </p>
-                <p className="text-xs text-text-secondary leading-relaxed">
+                <p className="text-sm text-text-secondary leading-relaxed">
                   {t.shareModalThankYouBody}
                 </p>
                 <button
                   type="button"
                   onClick={() => setJustPublished(false)}
-                  className="mt-2 text-[11px] font-bold text-accent hover:underline cursor-pointer"
+                  className="mt-2 text-sm font-bold text-accent hover:underline cursor-pointer"
                 >
                   {t.shareModalGotIt}
                 </button>
@@ -384,7 +385,7 @@ export function ShareModal({
               <button
                 type="button"
                 onClick={() => setJustPublished(false)}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-alt transition-colors cursor-pointer flex-shrink-0"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-alt transition-colors cursor-pointer flex-shrink-0"
                 aria-label="Dismiss thank you message"
               >
                 <CloseIcon width="14" height="14" />
@@ -411,7 +412,7 @@ export function ShareModal({
         {/* URL display */}
         <div className="px-6 pb-4">
           <div
-            className="flex min-h-11 items-center gap-2 bg-surface-alt border border-border rounded-xl px-4 py-2.5 cursor-pointer hover:border-accent/40 transition-colors"
+            className="flex min-h-11 items-center gap-2 bg-surface-alt border border-border rounded-xl px-4 py-3 cursor-pointer hover:border-accent/40 transition-colors"
             onClick={handleCopyLink}
             role="button"
             tabIndex={0}
@@ -425,7 +426,7 @@ export function ShareModal({
               {linkCopied ? t.copied : t.copy}
             </span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-text-secondary" aria-live="polite">
+          <p className="mt-2 text-sm leading-relaxed text-text-secondary" aria-live="polite">
             {isPublic
               ? t.shareModalVisibilityPublicActive
               : isUnlisted
@@ -433,7 +434,7 @@ export function ShareModal({
                 : t.shareModalVisibilityPrivateActive}
           </p>
           {!isShortUrl && (
-            <p className="text-xs text-amber-500 mt-1.5 flex items-center gap-1.5">
+            <p className="text-sm text-warning mt-2 flex items-center gap-2">
               <WarningTriangleIcon width="12" height="12" className="flex-shrink-0" />
               {t.shareModalLongLinkWarning}
             </p>
@@ -445,13 +446,13 @@ export function ShareModal({
             Play! Pokémon use). Shown above all social/share actions. */}
         {hasRentalCode && (
           <div className="px-6 pb-4">
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
-                  <LockIcon width="18" height="18" className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  <LockIcon width="18" height="18" className="text-warning" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[11px] font-extrabold uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-0.5">
+                  <p className="text-sm font-semibold text-warning mb-1">
                     Rental code
                   </p>
                   <p className="text-base font-mono font-bold text-text-primary tracking-wide break-all">
@@ -461,7 +462,7 @@ export function ShareModal({
                 <button
                   type="button"
                   onClick={handleCopyRental}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 active:scale-95 transition-all cursor-pointer flex-shrink-0 px-3"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-amber-500 text-[#0B0B1A] text-sm font-bold hover:bg-amber-600 active:scale-95 transition-all cursor-pointer flex-shrink-0 px-3"
                   aria-label={rentalCopied ? "Rental code copied" : "Copy rental code"}
                 >
                   {rentalCopied ? (
@@ -481,12 +482,12 @@ export function ShareModal({
             <button
               type="button"
               onClick={handleNativeShare}
-              className="flex items-center justify-center gap-3 w-full px-4 py-3.5 bg-accent text-accent-foreground rounded-xl font-bold text-sm hover:bg-accent/90 active:scale-[0.98] transition-all cursor-pointer shadow-md shadow-accent/25"
+              className={buttonClass({ className: "w-full" })}
             >
               <ShareIcon width="18" height="18" />
               {t.shareModalNativeShare}
             </button>
-            <p className="text-xs text-text-tertiary text-center mt-2">{t.shareModalNativeShareSubtitle}</p>
+            <p className="text-sm text-text-tertiary text-center mt-2">{t.shareModalNativeShareSubtitle}</p>
           </div>
         )}
 
@@ -494,7 +495,7 @@ export function ShareModal({
         <div className={`px-6 pb-6 grid grid-cols-1 gap-2 ${!isShortUrl ? "opacity-40 pointer-events-none" : ""}`}>
           {/* "Or share to:" section label — shown on mobile when native share is available */}
           {canNativeShare && (
-            <p className="sm:hidden text-xs font-bold text-text-tertiary uppercase tracking-widest mb-1">Or share to:</p>
+            <p className="sm:hidden text-sm font-semibold text-text-tertiary mb-1">Or share to:</p>
           )}
           {/* Twitter/X */}
           <a
@@ -640,7 +641,7 @@ export function ShareModal({
         {/* Embed snippet — only shown when a short /s/ URL is available */}
         {embedSnippet && (
           <div className="px-6 pb-6 border-t border-border pt-4">
-            <p className="text-xs font-bold text-text-secondary uppercase tracking-widest mb-2">
+            <p className="text-sm font-semibold text-text-secondary mb-2">
               {t.shareModalEmbedLabel}
             </p>
             <div
@@ -651,14 +652,14 @@ export function ShareModal({
               aria-label="Copy embed code"
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleCopyEmbed(); } }}
             >
-              <code className="text-[11px] text-text-secondary font-[family-name:var(--font-mono)] break-all flex-1 leading-relaxed select-all">
+              <code className="text-xs text-text-secondary font-[family-name:var(--font-mono)] break-all flex-1 leading-relaxed select-all">
                 {embedSnippet}
               </code>
-              <span className="text-xs font-bold text-accent flex-shrink-0 group-hover:text-accent/80 transition-colors mt-0.5">
+              <span className="text-xs font-bold text-accent flex-shrink-0 group-hover:text-accent transition-colors mt-1">
                 {embedCopied ? t.copied : t.copy}
               </span>
             </div>
-            <p className="text-[11px] text-text-tertiary mt-2 leading-relaxed">
+            <p className="text-sm text-text-tertiary mt-2 leading-relaxed">
               {t.shareModalEmbedNote}
             </p>
           </div>
@@ -672,7 +673,7 @@ export function ShareModal({
                 <p className="text-sm font-semibold text-text-primary mb-1">
                   {t.shareModalFixWarningsTitle}
                 </p>
-                <p className="text-xs text-text-secondary mb-1">
+                <p className="text-sm text-text-secondary mb-1">
                   Your report has {warnings.length} warning{warnings.length > 1 ? "s" : ""}. Resolve them to publish on Explore. You can still share privately and collaborate.
                 </p>
               </>
@@ -681,7 +682,7 @@ export function ShareModal({
                 <p className="text-sm font-semibold text-text-primary mb-1">
                   {t.shareModalAlmostReadyTitle}
                 </p>
-                <p className="text-xs text-text-secondary mb-1">
+                <p className="text-sm text-text-secondary mb-1">
                   Public reports need {!hasCreator && !hasTags ? "an author name and at least one tag" : !hasCreator ? "an author name in the \"By\" field" : "at least one tag (regulation, event type, or archetype)"}. Add {!hasCreator && !hasTags ? "them" : "it"} and your team will appear on Explore.
                 </p>
               </>
@@ -690,14 +691,14 @@ export function ShareModal({
                 <p className="text-sm font-semibold text-text-primary mb-1">
                   {t.shareModalPublicConfirmTitle}
                 </p>
-                <p className="text-xs text-text-secondary mb-3">
+                <p className="text-sm text-text-secondary mb-3">
                   {t.shareModalPublicConfirmBody}
                 </p>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setPublicConfirmDismissed(true)}
-                    className="px-3.5 py-2.5 text-xs font-bold rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors cursor-pointer"
+                    className={buttonClass()}
                   >
                     {t.shareModalYesPublish}
                   </button>
@@ -707,7 +708,7 @@ export function ShareModal({
                       handleTogglePublic(false);
                       setPublicConfirmDismissed(true);
                     }}
-                    className="px-3.5 py-2.5 text-xs font-bold rounded-lg text-text-tertiary hover:text-text-secondary hover:bg-surface-alt transition-colors cursor-pointer"
+                    className="px-4 py-3 text-sm font-bold rounded-lg text-text-tertiary hover:text-text-secondary hover:bg-surface-alt transition-colors cursor-pointer"
                   >
                     {t.shareModalKeepPrivate}
                   </button>
@@ -722,7 +723,7 @@ export function ShareModal({
             who's just sharing someone else's report. */}
         {!viewerMode && (
         <div className="px-6 py-4 border-t border-border">
-          <p id="share-visibility-label" className="text-xs font-bold text-text-tertiary uppercase tracking-widest mb-3">{t.shareModalVisibilityLabel}</p>
+          <p id="share-visibility-label" className="text-sm font-semibold text-text-tertiary mb-3">{t.shareModalVisibilityLabel}</p>
           {/* 3-state picker: Private | Unlisted | Public */}
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="share-visibility-label">
             {/* Private */}
@@ -736,7 +737,7 @@ export function ShareModal({
                 if (onSetVisibility) onSetVisibility(false, false);
                 else handleTogglePublic(false);
               }}
-              className={`flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border transition-all ${
+              className={`flex flex-col items-center gap-2 px-3 py-3 rounded-xl border transition-all ${
                 !isPublic && !isUnlisted
                   ? "bg-surface border-accent/50 shadow-sm shadow-accent/10"
                   : isOwner ? "bg-surface-alt border-border hover:border-accent/30 cursor-pointer" : "bg-surface-alt border-border cursor-not-allowed opacity-50"
@@ -744,7 +745,7 @@ export function ShareModal({
             >
               <LockIcon width="18" height="18" className={!isPublic && !isUnlisted ? "text-accent" : "text-text-tertiary"} />
               <span className={`text-xs font-bold leading-none ${!isPublic && !isUnlisted ? "text-accent" : "text-text-tertiary"}`}>{t.shareModalPrivate}</span>
-              <span className="text-[10px] text-text-tertiary leading-tight text-center">{t.shareModalPrivateDesc}</span>
+              <span className="text-xs text-text-tertiary leading-tight text-center">{t.shareModalPrivateDesc}</span>
             </button>
             {/* Unlisted */}
             <button
@@ -757,15 +758,15 @@ export function ShareModal({
                 if (onSetVisibility) onSetVisibility(false, true);
                 else handleTogglePublic(false);
               }}
-              className={`flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border transition-all ${
+              className={`flex flex-col items-center gap-2 px-3 py-3 rounded-xl border transition-all ${
                 isUnlisted && !isPublic
                   ? "bg-surface border-amber-500/50 shadow-sm shadow-amber-500/10"
                   : isOwner ? "bg-surface-alt border-border hover:border-amber-500/30 cursor-pointer" : "bg-surface-alt border-border cursor-not-allowed opacity-50"
               }`}
             >
-              <LinkIcon width="18" height="18" className={isUnlisted && !isPublic ? "text-amber-500" : "text-text-tertiary"} />
-              <span className={`text-xs font-bold leading-none ${isUnlisted && !isPublic ? "text-amber-500" : "text-text-tertiary"}`}>{t.shareModalUnlisted}</span>
-              <span className="text-[10px] text-text-tertiary leading-tight text-center">{t.shareModalUnlistedDesc}</span>
+              <LinkIcon width="18" height="18" className={isUnlisted && !isPublic ? "text-warning" : "text-text-tertiary"} />
+              <span className={`text-xs font-bold leading-none ${isUnlisted && !isPublic ? "text-warning" : "text-text-tertiary"}`}>{t.shareModalUnlisted}</span>
+              <span className="text-xs text-text-tertiary leading-tight text-center">{t.shareModalUnlistedDesc}</span>
             </button>
             {/* Public */}
             <button
@@ -783,19 +784,19 @@ export function ShareModal({
                 if (onSetVisibility) onSetVisibility(true, false);
                 else handleTogglePublic(true);
               }}
-              className={`flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border transition-all ${
+              className={`flex flex-col items-center gap-2 px-3 py-3 rounded-xl border transition-all ${
                 isPublic
                   ? "bg-surface border-emerald-500/50 shadow-sm shadow-emerald-500/10"
                   : isOwner && !hasWarnings ? "bg-surface-alt border-border hover:border-emerald-500/30 cursor-pointer" : "bg-surface-alt border-border cursor-not-allowed opacity-50"
               }`}
             >
-              <GlobeIcon width="18" height="18" className={isPublic ? "text-emerald-500" : "text-text-tertiary"} />
-              <span className={`text-xs font-bold leading-none ${isPublic ? "text-emerald-500" : "text-text-tertiary"}`}>{t.shareModalPublicOption}</span>
-              <span className="text-[10px] text-text-tertiary leading-tight text-center">{t.shareModalPublicOptionDesc}</span>
+              <GlobeIcon width="18" height="18" className={isPublic ? "text-success" : "text-text-tertiary"} />
+              <span className={`text-xs font-bold leading-none ${isPublic ? "text-success" : "text-text-tertiary"}`}>{t.shareModalPublicOption}</span>
+              <span className="text-xs text-text-tertiary leading-tight text-center">{t.shareModalPublicOptionDesc}</span>
             </button>
           </div>
           {/* Description line */}
-          <p className="text-xs text-text-tertiary mt-2.5 leading-relaxed">
+          <p className="text-sm text-text-tertiary mt-3 leading-relaxed">
             {!isOwner
               ? t.shareModalVisibilityOwnerOnly
               : hasWarnings && !isPublic
@@ -809,11 +810,11 @@ export function ShareModal({
 
           {isOwner && reportId && !isPublic && !isUnlisted && (
             <div className="mt-4 rounded-xl border border-accent/20 bg-accent-surface/20 p-3">
-              <div className="flex items-start gap-2.5">
-                <LockIcon width="16" height="16" className="mt-0.5 flex-shrink-0 text-accent" />
+              <div className="flex items-start gap-3">
+                <LockIcon width="16" height="16" className="mt-1 flex-shrink-0 text-accent" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-text-primary">Private account access</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">
+                  <p className="mt-1 text-sm leading-relaxed text-text-secondary">
                     Only you and accepted collaborators can open this report. Invite trusted people by account; the bare link stays inaccessible to everyone else.
                   </p>
                   <CollaboratorPanel shareId={reportId} panelId="manage-access-modal" />
@@ -824,9 +825,9 @@ export function ShareModal({
 
           {/* Creator name error message */}
           {showCreatorError && (
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5">
-              <WarningTriangleIcon width="14" height="14" className="text-red-500 flex-shrink-0 mt-0.5" />
-              <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+            <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-3">
+              <WarningTriangleIcon width="14" height="14" className="text-danger flex-shrink-0 mt-1" />
+              <p className="text-sm font-semibold text-danger">
                 {t.shareModalCreatorError}
               </p>
             </div>
@@ -834,9 +835,9 @@ export function ShareModal({
 
           {/* Tag error message */}
           {showTagError && (
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5">
-              <WarningTriangleIcon width="14" height="14" className="text-red-500 flex-shrink-0 mt-0.5" />
-              <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+            <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-3">
+              <WarningTriangleIcon width="14" height="14" className="text-danger flex-shrink-0 mt-1" />
+              <p className="text-sm font-semibold text-danger">
                 {t.shareModalTagError}
               </p>
             </div>
@@ -844,17 +845,17 @@ export function ShareModal({
 
           {/* Server-side publish error (e.g. 403 owner mismatch, 500, network) */}
           {publishError && (
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5">
-              <WarningTriangleIcon width="14" height="14" className="text-red-500 flex-shrink-0 mt-0.5" />
+            <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-3">
+              <WarningTriangleIcon width="14" height="14" className="text-danger flex-shrink-0 mt-1" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+                <p className="text-sm font-semibold text-danger">
                   {publishError}
                 </p>
                 {onClearPublishError && (
                   <button
                     type="button"
                     onClick={onClearPublishError}
-                    className="mt-1 text-[10px] font-semibold text-red-600/80 dark:text-red-400/80 hover:underline"
+                    className="mt-1 text-sm font-semibold text-danger hover:underline"
                   >
                     {t.shareModalDismiss}
                   </button>
@@ -898,21 +899,21 @@ export function ShareModal({
         )}
 
         {/* Footer CTA */}
-        <div className="px-6 py-4 bg-surface-alt/50 border-t border-border space-y-2.5">
+        <div className="px-6 py-4 bg-surface-alt/50 border-t border-border space-y-3">
           {/* Reinforce that report editing is tied to account access, not a
               browser-stored or copied secret link. */}
           {!viewerMode && (
             <div className="flex items-start gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-2">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-success flex-shrink-0 mt-1" aria-hidden="true">
                 <rect x="3" y="11" width="18" height="10" rx="2" />
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
-              <p className="text-[11px] text-text-secondary leading-relaxed">
+              <p className="text-sm text-text-secondary leading-relaxed">
                 <span className="font-bold text-text-primary">{t.shareModalBookmarkBold}</span> {t.shareModalBookmarkDesc}
               </p>
             </div>
           )}
-          <p className="text-xs text-text-tertiary text-center">
+          <p className="text-sm text-text-tertiary text-center">
             {t.shareModalGrowthNote}
             <br />
             <span className="font-semibold text-text-secondary">pokemonvgcteamreport.com</span>

@@ -15,10 +15,10 @@ export function ThemePicker({ totalViews, selectedTheme, onSelect }: ThemePicker
   return (
     <div className="space-y-3">
       <div>
-        <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
+        <label className="block text-sm font-semibold text-text-secondary mb-2">
           Accent Theme
         </label>
-        <p className="text-xs text-text-tertiary mb-3">
+        <p className="text-sm text-text-tertiary mb-3">
           Unlock themes by getting views on your public reports.
           {nextTier && (
             <span className="text-text-secondary font-medium">
@@ -48,7 +48,7 @@ export function ThemePicker({ totalViews, selectedTheme, onSelect }: ThemePicker
               disabled={!isUnlocked}
               title={isUnlocked ? theme.name : `Unlock at ${VIEW_TIERS.find((t) => t.unlocks > i)?.views.toLocaleString() ?? "?"} views`}
               className={`
-                relative flex flex-col items-center gap-1.5 p-2 rounded-xl border-2 transition-all
+                relative flex flex-col items-center gap-2 p-2 rounded-xl border-2 transition-all
                 ${isSelected ? "border-accent ring-2 ring-accent/30 bg-accent-surface" : "border-border hover:border-text-tertiary"}
                 ${!isUnlocked ? "opacity-40 cursor-not-allowed grayscale" : "cursor-pointer"}
               `}
@@ -58,7 +58,7 @@ export function ThemePicker({ totalViews, selectedTheme, onSelect }: ThemePicker
                 className="w-8 h-8 rounded-lg shadow-sm"
                 style={{ backgroundColor: theme.accent }}
               />
-              <span className="text-[10px] font-bold text-text-secondary leading-none">{theme.name}</span>
+              <span className="text-xs font-bold text-text-secondary leading-none">{theme.name}</span>
 
               {/* Lock icon for locked themes */}
               {!isUnlocked && (

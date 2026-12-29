@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { createPortal } from "react-dom";
 import type { WalkthroughStep } from "@/hooks/useWalkthrough";
 import { PokemonSprite } from "@/components/report/PokemonSprite";
@@ -283,7 +284,7 @@ export function WalkthroughOverlay({
         </button>
 
         {/* Content */}
-        <div className="p-5 pr-10">
+        <div className="p-4 pr-12">
           <div className="flex items-start gap-3">
             {guidePokemon && guidePokemon !== "your Pokemon" && (
               <div className="flex-shrink-0 -mt-1">
@@ -291,7 +292,7 @@ export function WalkthroughOverlay({
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <h3 className="text-base font-bold text-text-primary mb-1.5 leading-snug">
+              <h3 className="text-base font-bold text-text-primary mb-2 leading-snug">
                 {step.title}
               </h3>
               <p className="text-sm text-text-secondary leading-relaxed">
@@ -302,7 +303,7 @@ export function WalkthroughOverlay({
         </div>
 
         {/* Progress bar */}
-        <div className="px-5 pb-3 flex items-center gap-1.5">
+        <div className="px-4 pb-3 flex items-center gap-2">
           {Array.from({ length: totalSteps }, (_, i) => (
             <div
               key={i}
@@ -314,12 +315,12 @@ export function WalkthroughOverlay({
         </div>
 
         {/* Navigation */}
-        <div className="flex items-center justify-between px-5 pb-4">
+        <div className="flex items-center justify-between px-4 pb-4">
           <div className="flex items-center gap-2">
             {stepIndex > 0 && onPrev ? (
               <button
                 onClick={onPrev}
-                className="text-xs font-medium text-text-tertiary hover:text-text-secondary px-3 py-2 rounded-lg active:scale-[0.95] transition-all cursor-pointer"
+                className="text-sm font-medium text-text-tertiary hover:text-text-secondary px-3 py-2 rounded-lg active:scale-[0.95] transition-all cursor-pointer"
               >
                 &larr; {t.prev}
               </button>
@@ -333,14 +334,14 @@ export function WalkthroughOverlay({
             {!isLastStep && (
               <button
                 onClick={onSkip}
-                className="text-xs font-medium text-text-tertiary hover:text-text-secondary px-3 py-2 rounded-lg active:scale-[0.95] transition-all cursor-pointer"
+                className="text-sm font-medium text-text-tertiary hover:text-text-secondary px-3 py-2 rounded-lg active:scale-[0.95] transition-all cursor-pointer"
               >
                 {t.skipAll}
               </button>
             )}
             <button
               onClick={onNext}
-              className="text-xs font-bold text-accent-foreground bg-accent hover:brightness-110 px-5 py-2 rounded-lg active:scale-[0.95] transition-all cursor-pointer shadow-sm shadow-accent/25"
+              className={buttonClass()}
             >
               {isLastStep ? t.done : t.next}
             </button>

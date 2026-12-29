@@ -67,13 +67,13 @@ export function ShortcutHintOverlay({ visible, onDismiss, isPresentationMode = f
         aria-modal="true"
         aria-labelledby="keyboard-shortcuts-title"
       >
-        <h3 id="keyboard-shortcuts-title" className="text-sm font-bold text-text-primary mb-4 uppercase tracking-wider">
+        <h3 id="keyboard-shortcuts-title" className="text-base font-semibold text-text-primary mb-4">
           {t.keyboardShortcuts}
         </h3>
         <div className="space-y-3">
           {shortcuts.map(({ key, label }) => (
             <div key={key} className="flex items-center justify-between gap-4">
-              <kbd className="px-2.5 py-1 bg-surface-alt border border-border rounded-lg text-xs font-mono font-semibold text-text-primary min-w-[3rem] text-center">
+              <kbd className="px-3 py-1 bg-surface-alt border border-border rounded-lg text-xs font-mono font-semibold text-text-primary min-w-[3rem] text-center">
                 {key}
               </kbd>
               <span className="text-sm text-text-secondary">{label}</span>
@@ -81,16 +81,16 @@ export function ShortcutHintOverlay({ visible, onDismiss, isPresentationMode = f
           ))}
         </div>
         <div className="mt-4 pt-3 border-t border-border-subtle">
-          <p className="text-[11px] text-text-tertiary text-center leading-relaxed">
+          <p className="text-sm text-text-tertiary text-center leading-relaxed">
             {t.swipeHint}
           </p>
         </div>
         <button
           type="button"
           onClick={onDismiss}
-          className="mt-4 min-h-11 w-full text-center text-xs text-text-tertiary hover:text-text-secondary transition-colors cursor-pointer"
+          className="mt-4 min-h-11 w-full text-center text-sm text-text-tertiary hover:text-text-secondary transition-colors cursor-pointer"
         >
-          {t.clickOrEsc} <kbd className="px-1.5 py-0.5 bg-surface-alt border border-border rounded text-[10px] font-mono font-semibold">Esc</kbd> {t.toClose}
+          {t.clickOrEsc} <kbd className="px-2 py-1 bg-surface-alt border border-border rounded-lg text-xs font-mono font-semibold">Esc</kbd> {t.toClose}
         </button>
       </div>
     </div>

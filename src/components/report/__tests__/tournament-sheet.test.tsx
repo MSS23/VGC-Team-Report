@@ -16,7 +16,7 @@ const SP_PASTE = "Garchomp @ Life Orb\nSPs: 2 HP / 32 Atk / 32 Spe\nJolly Nature
 /** The sheet's heading, then the six numbers in its stat bar. */
 function read(html: string) {
   const text = html.replace(/<[^>]+>/g, "|").split("|").filter(Boolean);
-  const label = text[text.indexOf("Tournament Mode") + 1];
+  const label = text[text.indexOf("Tournament mode") + 1];
   const stats = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"].map((name) =>
     Number(text[text.findIndex((part) => part.replace(/[\u2191\u2193]/, "") === name) + 1]),
   );

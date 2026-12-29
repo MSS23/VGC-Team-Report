@@ -21,7 +21,7 @@ async function render(props: Partial<ComponentProps<typeof Navbar>>) {
   await act(async () => root.render(
     <Navbar
       isPresentationStyle={false} isSharedView={false} isEditingUnlocked={false} creatorMode={false}
-      currentSlide={0} totalSlides={12} slideLabels={[]} darkMode={false} onDarkModeChange={noop}
+      darkMode={false} onDarkModeChange={noop}
       genTheme={"default" as never} onGenThemeChange={noop} warnings={[]} saveFlash={false}
       shareStatus="idle" shareButtonText="Share" onShareClick={noop} onGuestShareClick={noop} onReshare={noop}
       isOwner={false} onShowShortcuts={noop} onSetCreatorMode={noop} onSetPresentationMode={noop} onReset={noop}

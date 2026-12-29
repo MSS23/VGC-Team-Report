@@ -75,8 +75,8 @@ const BLOCKS: BlockDef[] = [
 /** Label color for the read-only panels, per block flavor. */
 const LABEL_COLOR: Record<Accent, string> = {
   accent: "text-text-tertiary",
-  emerald: "text-emerald-600 dark:text-emerald-400",
-  amber: "text-amber-600 dark:text-amber-400",
+  emerald: "text-success",
+  amber: "text-warning",
 };
 
 /** Convert a combination's leads/back arrays into a fixed 4-slot bring tuple. */
@@ -170,16 +170,16 @@ export function CommonModesSlide({
         }`}
       >
         {/* Section header */}
-        <div className="flex flex-col gap-2.5 sm:gap-4">
-          <h3
-            className="text-[10px] sm:text-sm font-extrabold uppercase tracking-widest text-text-tertiary mb-1 sm:mb-3 presenting:text-base presenting:mb-4"
+        <div className="flex flex-col gap-3 sm:gap-4">
+          <h2
+            className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary"
             data-walkthrough="common-modes"
           >
-            {tr("commonModesTitle", "How to Pilot This Team")}
-          </h3>
+            {tr("commonModesTitle", "How to pilot this team")}
+          </h2>
 
           {isReadOnly && !hasAny ? (
-            <div className="w-full p-5 sm:p-6 bg-surface-alt/50 border border-border-subtle rounded-xl text-base text-text-tertiary italic font-medium presenting:text-lg presenting:p-8">
+            <div className="w-full p-4 sm:p-6 bg-surface-alt/50 border border-border-subtle rounded-xl text-base text-text-tertiary italic font-medium presenting:text-lg presenting:p-8">
               {tr("commonModesEmpty", "No piloting notes yet.")}
             </div>
           ) : (
@@ -207,10 +207,10 @@ export function CommonModesSlide({
                 if (isReadOnly && !text.trim()) return null;
 
                 return (
-                  <div key={block.key} className="flex flex-col gap-1.5 sm:gap-2">
+                  <div key={block.key} className="flex flex-col gap-2">
                     <h4
-                      className={`text-[10px] sm:text-xs font-extrabold uppercase tracking-widest presenting:text-sm ${
-                        isReadOnly ? LABEL_COLOR[block.accent] : "text-text-tertiary"
+                      className={`text-base font-semibold ${
+                        isReadOnly ? LABEL_COLOR[block.accent] : "text-text-primary"
                       }`}
                     >
                       {label}
@@ -218,7 +218,7 @@ export function CommonModesSlide({
 
                     {isReadOnly ? (
                       <div
-                        className={`w-full p-3 sm:p-5 bg-surface border border-border rounded-xl text-sm sm:text-base text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-lg presenting:leading-8 presenting:p-7 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide`}
+                        className={`w-full p-3 sm:p-6 bg-surface border border-border rounded-xl text-sm sm:text-base text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-lg presenting:leading-8 presenting:p-8 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide`}
                       >
                         {text}
                       </div>
@@ -228,7 +228,7 @@ export function CommonModesSlide({
                         onChange={(e) => setKey(block.key, e.target.value)}
                         placeholder={tr(block.placeholderKey, "")}
                         aria-label={label}
-                        className="w-full min-h-[3.5rem] sm:min-h-[5rem] p-3 sm:p-4 bg-surface border-2 border-border rounded-xl text-sm sm:text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus:border-accent leading-relaxed transition-shadow"
+                        className="w-full min-h-[3.5rem] sm:min-h-[5rem] p-3 sm:p-4 bg-surface border border-border rounded-xl text-sm sm:text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus:border-accent leading-relaxed transition-shadow"
                         spellCheck={false}
                       />
                     )}
@@ -286,7 +286,7 @@ function CombinationsSection({
   return (
     <div className="flex flex-col gap-2 sm:gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest presenting:text-sm text-text-tertiary">
+        <h4 className="text-base font-semibold text-text-primary">
           {title}
         </h4>
         {!isReadOnly && (
@@ -307,7 +307,7 @@ function CombinationsSection({
       ) : (
         <div className="flex flex-col gap-3">
           {combinations.length === 0 && (
-            <div className="w-full p-4 sm:p-5 bg-surface-alt/50 border border-dashed border-border rounded-xl text-sm text-text-tertiary italic">
+            <div className="w-full p-4 sm:p-6 bg-surface-alt/50 border border-dashed border-border rounded-xl text-sm text-text-tertiary italic">
               {tr("commonCombinationsDesc", "Your go-to brings — pick two leads and two in the back from your six, then note when to bring it.")}
             </div>
           )}
@@ -356,11 +356,11 @@ function SpriteGroup({
     return <span className="text-xs text-text-tertiary italic">—</span>;
   }
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+    <div className="flex items-center gap-2 flex-wrap">
       {valid.map((idx, i) => (
-        <div key={i} className="flex flex-col items-center gap-0.5 w-[52px] sm:w-[60px]">
+        <div key={i} className="flex flex-col items-center gap-1 w-20 sm:w-[88px]">
           <PokemonSprite species={yourPokemon[idx].parsed.species} size={size} />
-          <span className="text-[10px] sm:text-xs text-text-secondary truncate w-full text-center leading-tight">
+          <span className="text-xs text-text-secondary break-words w-full text-center leading-tight">
             {speciesLabels[idx] ?? yourPokemon[idx].parsed.species}
           </span>
         </div>
@@ -389,15 +389,15 @@ function CombinationsTable({
       className="w-full overflow-x-auto rounded-xl border border-border bg-surface shadow-sm presenting:bg-surface-alt presenting:border-border-subtle"
     >
       {/* Header row — hidden on mobile, shown sm+ */}
-      <div className="hidden sm:grid sm:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)] gap-3 px-4 py-2.5 border-b border-border-subtle bg-surface-alt/60 presenting:text-sm">
-        <span className="text-[10px] font-extrabold uppercase tracking-widest text-text-tertiary">#</span>
-        <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-500 dark:text-blue-400">
+      <div className="hidden sm:grid sm:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)] gap-3 px-4 py-3 border-b border-border-subtle bg-surface-alt/60">
+        <span className="text-xs font-semibold text-text-tertiary">#</span>
+        <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
           {tr("combinationLeads", "Leads")}
         </span>
-        <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-500 dark:text-amber-400">
+        <span className="text-xs font-semibold text-warning">
           {tr("combinationBack", "Back")}
         </span>
-        <span className="text-[10px] font-extrabold uppercase tracking-widest text-text-tertiary">
+        <span className="text-xs font-semibold text-text-tertiary">
           {tr("combinationStrategy", "Strategy")}
         </span>
       </div>
@@ -406,7 +406,7 @@ function CombinationsTable({
         {combinations.map((combo, i) => (
           <div
             key={combo.id}
-            className="flex flex-col gap-2.5 p-3 sm:grid sm:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)] sm:gap-3 sm:items-center sm:px-4 sm:py-3.5"
+            className="flex flex-col gap-3 p-3 sm:grid sm:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)] sm:items-center sm:px-4 sm:py-4"
           >
             {/* Number */}
             <div className="flex items-center gap-2 sm:block">
@@ -417,7 +417,7 @@ function CombinationsTable({
 
             {/* Leads */}
             <div className="flex flex-col gap-1">
-              <span className="sm:hidden text-[10px] font-extrabold uppercase tracking-widest text-blue-500 dark:text-blue-400">
+              <span className="sm:hidden text-xs font-semibold text-blue-700 dark:text-blue-300">
                 {tr("combinationLeads", "Leads")}
               </span>
               <SpriteGroup
@@ -430,7 +430,7 @@ function CombinationsTable({
 
             {/* Back */}
             <div className="flex flex-col gap-1">
-              <span className="sm:hidden text-[10px] font-extrabold uppercase tracking-widest text-amber-500 dark:text-amber-400">
+              <span className="sm:hidden text-xs font-semibold text-warning">
                 {tr("combinationBack", "Back")}
               </span>
               <SpriteGroup
@@ -443,11 +443,11 @@ function CombinationsTable({
 
             {/* Strategy */}
             <div className="flex flex-col gap-1">
-              <span className="sm:hidden text-[10px] font-extrabold uppercase tracking-widest text-text-tertiary">
+              <span className="sm:hidden text-xs font-semibold text-text-tertiary">
                 {tr("combinationStrategy", "Strategy")}
               </span>
               {combo.strategy.trim() ? (
-                <p className="text-sm sm:text-[0.95rem] text-text-primary whitespace-pre-wrap leading-relaxed presenting:text-lg presenting:leading-8">
+                <p className="text-sm sm:text-base text-text-primary whitespace-pre-wrap leading-relaxed presenting:text-lg presenting:leading-8">
                   {combo.strategy}
                 </p>
               ) : (
@@ -489,8 +489,8 @@ function CombinationEditor({
   return (
     <div className="bg-surface border border-border rounded-2xl shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between px-4 sm:px-6 py-3">
+        <div className="flex items-center gap-3">
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-accent/10 text-accent text-xs font-bold border border-accent/20">
             {index + 1}
           </span>
@@ -502,22 +502,22 @@ function CombinationEditor({
           type="button"
           onClick={onRemove}
           aria-label={`${tr("removeCombination", "Remove combination")} ${index + 1}`}
-          className="text-text-tertiary hover:text-red-400 text-xs px-2 py-1 rounded-md hover:bg-red-400/10 transition-colors"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center text-text-tertiary hover:text-danger text-sm px-2 py-1 rounded-lg hover:bg-red-400/10 transition-colors"
         >
           {tr("removeCombination", "Remove")}
         </button>
       </div>
 
-      <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 flex flex-col gap-4">
+      <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-1 flex flex-col gap-4">
         {/* Lead / Back pickers */}
         <div className="flex flex-col sm:flex-row gap-4">
           {/* Lead */}
           <div className="flex-1 bg-surface-alt/50 rounded-xl p-3 sm:p-4 border border-border-subtle">
-            <div className="flex items-center gap-2 mb-2.5">
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-blue-500/20 text-blue-400">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-blue-500/20 text-blue-700 dark:text-blue-300">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /></svg>
               </span>
-              <span className="text-xs font-bold uppercase tracking-widest text-blue-400">
+              <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
                 {tr("combinationLeads", "Leads")}
               </span>
             </div>
@@ -538,11 +538,11 @@ function CombinationEditor({
 
           {/* Back */}
           <div className="flex-1 bg-surface-alt/50 rounded-xl p-3 sm:p-4 border border-border-subtle">
-            <div className="flex items-center gap-2 mb-2.5">
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-amber-500/20 text-amber-400">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-amber-500/20 text-warning">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
               </span>
-              <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+              <span className="text-xs font-semibold text-warning">
                 {tr("combinationBack", "Back")}
               </span>
             </div>
@@ -563,8 +563,8 @@ function CombinationEditor({
         </div>
 
         {/* Strategy */}
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-text-tertiary">
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-semibold text-text-tertiary">
             {tr("combinationStrategy", "Strategy")}
           </span>
           <textarea
@@ -572,7 +572,7 @@ function CombinationEditor({
             onChange={(e) => onStrategyChange(e.target.value)}
             placeholder={tr("combinationStrategyPlaceholder", "When to bring this combo and how to play it out.")}
             aria-label={`${tr("combinationLabel", "Combination")} ${index + 1} ${tr("combinationStrategy", "Strategy")}`}
-            className="w-full min-h-[3.5rem] sm:min-h-[4.5rem] p-3 sm:p-4 bg-surface border-2 border-border rounded-xl text-sm sm:text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus:border-accent leading-relaxed transition-shadow"
+            className="w-full min-h-[3.5rem] sm:min-h-[4.5rem] p-3 sm:p-4 bg-surface border border-border rounded-xl text-sm sm:text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus:border-accent leading-relaxed transition-shadow"
             spellCheck={false}
           />
         </div>
@@ -598,10 +598,10 @@ function LegacyNotes({ leads, modes, isReadOnly, tr }: LegacyNotesProps) {
   const title = tr("legacyNotesTitle", "Legacy notes");
 
   const rows = (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-3">
       {hasLeads && (
         <div className="flex flex-col gap-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-text-tertiary">
+          <span className="text-xs font-semibold text-text-tertiary">
             {tr("legacyLeadsLabel", "Common Leads (old)")}
           </span>
           <p className="text-sm text-text-secondary whitespace-pre-wrap leading-relaxed">{leads}</p>
@@ -609,7 +609,7 @@ function LegacyNotes({ leads, modes, isReadOnly, tr }: LegacyNotesProps) {
       )}
       {hasModes && (
         <div className="flex flex-col gap-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-text-tertiary">
+          <span className="text-xs font-semibold text-text-tertiary">
             {tr("legacyModesLabel", "Common Modes (old)")}
           </span>
           <p className="text-sm text-text-secondary whitespace-pre-wrap leading-relaxed">{modes}</p>
@@ -622,7 +622,7 @@ function LegacyNotes({ leads, modes, isReadOnly, tr }: LegacyNotesProps) {
   if (isReadOnly) {
     return (
       <div className="w-full p-3 sm:p-4 bg-surface-alt/40 border border-border-subtle rounded-xl">
-        <h4 className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-text-tertiary mb-2">
+        <h4 className="text-base font-semibold text-text-primary mb-2">
           {title}
         </h4>
         {rows}
@@ -634,7 +634,7 @@ function LegacyNotes({ leads, modes, isReadOnly, tr }: LegacyNotesProps) {
   // text into combinations, but we never auto-delete it.
   return (
     <details className="w-full bg-surface-alt/40 border border-border-subtle rounded-xl px-3 py-2 sm:px-4 sm:py-3">
-      <summary className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-text-tertiary cursor-pointer select-none">
+      <summary className="text-sm sm:text-xs font-semibold text-text-tertiary cursor-pointer select-none">
         {title}
       </summary>
       <div className="mt-3">{rows}</div>
