@@ -66,7 +66,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
   const visibleStats = useMemo(() => STATS.filter((stat) => relevantStats.has(stat)), [relevantStats]);
 
   return (
-    <Card className={cn("pokemon-card flex h-full flex-col gap-4", isMvp && "border-amber-400 ring-1 ring-amber-400")}>
+    <Card className={cn("pokemon-card flex h-full flex-col gap-4 print:gap-3 print:p-4", isMvp && "border-amber-400 ring-1 ring-amber-400")}>
       {isMvp && (
         <p className="flex items-center gap-1 -mb-2 text-xs font-semibold text-warning">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

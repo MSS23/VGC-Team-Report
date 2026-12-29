@@ -431,7 +431,7 @@ function TeamOverviewBase({
   const teamGrid = (
     <div className="flex flex-col gap-3">
       <ReportUnitsBar champions={isChampionsFormat(tags?.regulation)} />
-      <div data-walkthrough="pokemon-grid" className="stagger-children grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
+      <div data-walkthrough="pokemon-grid" className="print-split stagger-children grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 print:gap-4">
         {pokemon.map((mon, i) => {
           const sc = getSpriteConfig?.(speciesKeys[i]);
           const isDragging = dragIndex === i;

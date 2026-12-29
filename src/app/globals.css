@@ -1,7 +1,14 @@
 @import "tailwindcss";
 
 @custom-variant creator (&:where([data-creator-mode] *));
-@custom-variant presenting (&:where([data-presentation-mode] *));
+/* Screen only: a shared report opens in presentation mode, and paper must not get its large type. */
+@custom-variant presenting {
+  @media screen {
+    &:where([data-presentation-mode] *) {
+      @slot;
+    }
+  }
+}
 /* Tailwind v4's built-in `dark` variant falls back to
    `@media (prefers-color-scheme: dark)`, but this app themes off a
    `data-dark-mode` attribute on <html> (useDarkMode.ts) with localStorage
@@ -185,10 +192,12 @@ body {
 .site-nav-space {
   height: calc(3.5rem + 1px);
 }
-@media (min-width: 640px) {
+@media (min-width: 1024px) {
   :root {
     --slide-bar-height: calc(3.875rem + env(safe-area-inset-bottom, 0px));
   }
+}
+@media (min-width: 640px) {
   .site-nav-space {
     height: calc(4rem + 1px);
   }
@@ -890,7 +899,8 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
 
   /* ── Print container: takes over entire page ──────────────────── */
 
-  body > *:not(#print-container) {
+  /* Without the container (every other page) the browser prints the page itself. */
+  body:has(> #print-container) > *:not(#print-container) {
     display: none !important;
   }
 
@@ -899,35 +909,32 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
     position: static !important;
   }
 
-  /* A slide starts a page. No padding below it: on a full page that padding
-     alone made a blank page. */
-  .print-slide {
-    break-before: page;
-  }
-  .print-slide:first-child {
-    break-before: auto;
-  }
-  /* Short slides share a page. A slide that does not fit moves to the next one. */
-  .print-slide.print-flow {
-    break-before: auto;
-    break-inside: avoid;
+  /* Slides follow each other and pages break between small blocks. A forced
+     page per slide, or a large block that cannot break, leaves near-empty
+     pages. No padding below a slide: on a full page that made a blank page. */
+  .print-slide + .print-slide {
     padding-top: 0.6cm;
   }
 
-  /* Keep cards and sections together on a page */
-  .card, [class*="Card"],
+  /* A card that continues on the next page gets its border and padding there too. */
+  #print-container * {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Small blocks stay whole. `print-split` is for a grid or a cell that can
+     be long: the team grid, a list of calcs, a game plan. */
   .print-keep-together,
   [role="list"] > *,
-  .grid > * {
+  .grid:not(.print-split),
+  .grid > *:not(.print-split) {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  /* Sections that contain grids should not break mid-grid. The team grid is
-     longer than a page, so it breaks between its rows. */
-  .grid:not([data-walkthrough="pokemon-grid"]) {
-    break-inside: avoid;
-    page-break-inside: avoid;
+  #print-container p {
+    orphans: 3;
+    widows: 3;
   }
 
   /* Headings should not be orphaned at bottom of page */

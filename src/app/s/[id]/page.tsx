@@ -3,8 +3,8 @@ import { cache } from "react";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { publicSpecies } from "@/lib/sharing/redact-paste";
-import { ShareRedirectClient } from "./redirect";
-import { ShareHero, buildShareHeroProps, type ShareHeroProps } from "./hero";
+import { SharedReportClient } from "./shared-report";
+import { ShareHero, ShareLoading, buildShareHeroProps, type ShareHeroProps } from "./hero";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { STRICT_SHARE_ID_RE } from "@/lib/api/ids";
 import { getShareOgCard, ogCardFingerprint, scheduleOgImageBackfill, OG_IMAGE_SIZE } from "@/lib/sharing/og-image";
@@ -167,6 +167,7 @@ export async function generateMetadata({
         title,
         description,
         type: "website",
+        url: `https://pokemonvgcteamreport.com/s/${id}`,
         siteName: "VGC Team Report",
         images: ogImages,
       },
@@ -210,19 +211,16 @@ export default async function SharePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  // Never forward legacy edit tokens into the client URL. Report access is
-  // resolved from the authenticated account only.
-  const qs = `?s=${encodeURIComponent(id)}`;
 
   // Build JSON-LD from DB (best-effort). We also derive a heading string
-  // here that gets handed to the redirect client so its visually-hidden
+  // here that gets handed to the loading screen so its visually-hidden
   // <h1> can carry meaningful context for screen readers and crawlers,
   // instead of always falling back to the generic site name.
   let jsonLd: Record<string, unknown> | null = null;
   let heading = "VGC Team Report";
   // Server-rendered content for public reports (VGC-318). Stays null for
   // private/unlisted rows and when the database is unreachable, in which case
-  // the route degrades to exactly the redirect-only behaviour it had before.
+  // the page starts with the loading screen instead.
   let hero: ShareHeroProps | null = null;
   try {
     const found = await loadShare(id);
@@ -291,17 +289,18 @@ export default async function SharePage({
   }
 
   // Order matters: the hero is server markup, so it is in the first byte of
-  // HTML and paints before the bundle has even downloaded. ShareRedirectClient
-  // still runs the redirect to the interactive report as soon as it hydrates —
-  // it just renders no UI of its own once the hero has supplied the <h1> and
-  // the content, instead of replacing both with a contentless spinner.
+  // HTML and paints before the bundle has even downloaded. SharedReportClient
+  // puts the interactive report in its place as soon as it hydrates. The
+  // report stays on this route: a redirect to the homepage gave the page the
+  // homepage's canonical and social tags as well as its own.
   return (
     <>
       {jsonLd && (
         <JsonLd data={jsonLd} />
       )}
-      {hero && <ShareHero {...hero} />}
-      <ShareRedirectClient to={`/${qs}`} heading={heading} silent={hero !== null} />
+      <SharedReportClient>
+        {hero ? <ShareHero {...hero} /> : <ShareLoading heading={heading} />}
+      </SharedReportClient>
     </>
   );
 }

@@ -1,54 +1,18 @@
-"use client";
+import { ITEM_ICON_SHEET, ITEM_ICON_SIZE, itemIconPosition } from "@/lib/data/item-icons";
+import { sameOriginSprite } from "@/lib/utils/print-images";
 
-import { useState, useRef } from "react";
-
-const BASE = "https://play.pokemonshowdown.com/sprites/itemicons";
-
-// Showdown returns a default pokeball placeholder (~3800 bytes) for unknown items
-// instead of a 404. We detect this by checking file size via naturalWidth/Height.
-// The placeholder is 40x40 but real item icons are 24x24.
-const PLACEHOLDER_SIZE = 40;
-
-function toItemSlug(item: string): string {
-  return item
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, "")
-    .replace(/\s+/g, "-");
-}
-
-interface ItemIconProps {
-  item: string;
-  size?: number;
-  className?: string;
-}
-
-export function ItemIcon({ item, size = 24, className = "" }: ItemIconProps) {
-  const [showText, setShowText] = useState(false);
-  const imgRef = useRef<HTMLImageElement>(null);
-
-  if (showText) {
-    return null;
-  }
-
+/** The icon of an item, cut from one sheet for all items. Nothing for an unknown item: its name stands beside it. */
+export function ItemIcon({ item }: { item: string }) {
+  const at = itemIconPosition(item);
+  if (!at) return null;
   return (
     <img
-      ref={imgRef}
-      src={`${BASE}/${toItemSlug(item)}.png`}
-      alt={item}
-      title={item}
-      width={size}
-      height={size}
-      loading="lazy"
-      className={`object-contain inline-block ${className}`}
-      style={{ maxWidth: size, maxHeight: size }}
-      onLoad={() => {
-        // Detect the Showdown placeholder (40x40 pokeball)
-        const img = imgRef.current;
-        if (img && img.naturalWidth === PLACEHOLDER_SIZE && img.naturalHeight === PLACEHOLDER_SIZE) {
-          setShowText(true);
-        }
-      }}
-      onError={() => setShowText(true)}
+      src={sameOriginSprite(ITEM_ICON_SHEET)}
+      alt=""
+      width={ITEM_ICON_SIZE}
+      height={ITEM_ICON_SIZE}
+      className="inline-block h-6 w-6 flex-shrink-0 object-none"
+      style={{ objectPosition: `-${at.x}px -${at.y}px` }}
     />
   );
 }

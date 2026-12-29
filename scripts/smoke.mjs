@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Gate smoke: serve the existing production build on a free port and open the
-// main public screens in headless Chromium at two sizes. Read-only: the server
+// main public screens in headless Chromium at every size of SCREENSHOT_SIZES. Read-only: the server
 // has no secrets (gate-env.mjs) and the browser may only load this server and
 // Showdown sprite images.
 import { spawn, spawnSync } from "node:child_process";
@@ -10,11 +10,11 @@ import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { launchHeadless, SCREENSHOT_SIZES, shotPath, takeScreenshots, UA } from "./browser.mjs";
 import { gateEnv } from "./gate-env.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SHOTS = join(ROOT, "gate-artifacts", "screenshots");
-const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }];
 const SCREENS = [
   { name: "home", path: "/", heading: /VGC Team Report/i },
   { name: "champions", path: "/champions", heading: /Pokemon Champions/ },
@@ -25,9 +25,8 @@ const SCREENS = [
 // The editable matchup sheet, with everything a row can hold. jsdom has no layout, so only a browser can check it.
 const TEAM = ["Incineroar", "Sylveon", "Garchomp", "Kingambit", "Dragonite", "Pelipper"];
 const SHEET_WIDTHS = [390, 640, 660, 768, 1024, 1280];
+const NAVBAR_WIDTHS = [360, 390, 480, 640, 660, 768, 900, 1024, 1280];
 const OPPONENT = "Rillaboom, Urshifu-Rapid-Strike, Iron Hands and Tornadus-Therian balance";
-// src/proxy.ts answers 403 to HeadlessChrome.
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -59,10 +58,8 @@ async function stopServer(server) {
   await exited;
 }
 
-const shotPath = (screen, size) => join(SHOTS, `${screen.name}-${size.width}.png`);
-
 async function openContext(browser, base, viewport) {
-  const context = await browser.newContext({ viewport, userAgent: UA, serviceWorkers: "block", reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport, serviceWorkers: "block", reducedMotion: "reduce" });
   await context.route("**/*", (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -84,7 +81,7 @@ async function checkScreen(browser, base, screen, viewport) {
     await page.getByRole("heading", { level: 1, name: screen.heading }).waitFor({ timeout: 15_000 });
     // Sprites come from the network, so a slow one must not fail the gate.
     await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
-    await page.screenshot({ path: shotPath(screen, viewport), fullPage: true });
+    await takeScreenshots(page, join(SHOTS, screen.name), { sizes: [viewport], fullPage: true });
     if (errors.length) throw new Error(`uncaught page error: ${errors.join(" | ")}`);
   } finally {
     await context.close();
@@ -126,13 +123,38 @@ async function checkMatchupSheet(browser, base) {
   }
 }
 
+/** The site navbar fits on one line. Spanish, because the "Beta" badge makes the account group wider. At 640 px "Sign in" was once off-screen. */
+async function checkNavbar(browser, base) {
+  const context = await openContext(browser, base, { width: 1280, height: 800 });
+  try {
+    const page = await context.newPage();
+    await page.goto(base + "/faq");
+    await page.locator("header.sticky-header-standalone").waitFor();
+    for (const width of NAVBAR_WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(100);
+      // Without Clerk the "Sign in" button is an invisible placeholder of the same width, so it counts too.
+      const rects = await page.locator("header.sticky-header-standalone").evaluate((header) =>
+        [...header.querySelectorAll("a, button, span.invisible")].filter((el) => el.checkVisibility() && !el.closest("#nav-more-menu")).map((el) => {
+          const { left, right } = el.getBoundingClientRect();
+          return { name: el.textContent || el.getAttribute("aria-label"), left, right };
+        }).sort((a, b) => a.left - b.left));
+      const bad = rects.filter((r, i) => r.left < 0 || r.right > width || (i > 0 && r.left < rects[i - 1].right - 0.5));
+      if (rects.length < 4 || bad.length) throw new Error(`navbar-${width}: controls off-screen or on top of each other: ${JSON.stringify(bad)}`);
+      console.log(`[smoke] PASS navbar-${width} ${rects.length} controls`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 if (!existsSync(join(ROOT, ".next", "BUILD_ID"))) {
   console.error("[smoke] no production build: run the build step first");
   process.exit(1);
 }
 mkdirSync(SHOTS, { recursive: true });
 // Only this smoke's own files, so a failed screen cannot leave an old shot behind.
-for (const screen of SCREENS) for (const size of SIZES) rmSync(shotPath(screen, size), { force: true });
+for (const screen of SCREENS) for (const size of SCREENSHOT_SIZES) rmSync(shotPath(join(SHOTS, screen.name), size), { force: true });
 
 const port = await freePort();
 const base = `http://localhost:${port}`;
@@ -145,9 +167,10 @@ let browser;
 let failed = 0;
 try {
   await waitForServer(base, server);
-  browser = await chromium.launch();
+  browser = await launchHeadless(chromium);
   for (const screen of SCREENS) {
-    for (const size of SIZES) {
+    // Each size gets its own page load, because a screen can depend on the width that it starts with.
+    await Promise.all(SCREENSHOT_SIZES.map(async (size) => {
       const label = `${screen.name}-${size.width} ${screen.path}`;
       try {
         await checkScreen(browser, base, screen, size);
@@ -156,8 +179,9 @@ try {
         failed++;
         console.error(`[smoke] FAIL ${label}: ${e.message}`);
       }
-    }
+    }));
   }
+  await checkNavbar(browser, base);
   await checkMatchupSheet(browser, base);
 } catch (e) {
   failed++;

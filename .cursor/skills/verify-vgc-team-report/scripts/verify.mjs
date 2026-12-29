@@ -9,6 +9,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { launchHeadless, takeScreenshots, UA } from "../../../../scripts/browser.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const PORT = Number(process.env.VERIFY_PORT || 3217);
@@ -23,11 +24,9 @@ const NEXT_DIR = join(ROOT, ".next");
 const diskBuildId = () => (existsSync(join(NEXT_DIR, "BUILD_ID")) ? readFileSync(join(NEXT_DIR, "BUILD_ID"), "utf8").trim() : null);
 const NEXT_BIN = join(ROOT, "node_modules/next/dist/bin/next");
 
-// src/proxy.ts answers 403 to HeadlessChrome and to non-browser agents.
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 const TITLE = "VGC Team Report";
 const NO_DB_LINE = "[db] DATABASE_URL is not set";
-const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }];
+const DESKTOP = { width: 1280, height: 800 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
@@ -225,7 +224,7 @@ async function openBrowser() {
 
   const { chromium } = createRequire(import.meta.url)(core);
   try {
-    return await chromium.launch({ executablePath: exe, headless: true });
+    return await launchHeadless(chromium, { executablePath: exe });
   } catch (e) {
     throw new Error(`Chromium was found but did not start: ${exe} (playwright-core ${version(core)}). Set VERIFY_CHROMIUM to another chrome.exe. Cause: ${e.message.split("\n")[0]}`);
   }
@@ -269,7 +268,7 @@ async function withBrowser(name, run) {
     },
     /** Fresh visitor: new storage, analytics intercepted, nothing that writes elsewhere. */
     async visitor({ storage = {} } = {}) {
-      const context = await browser.newContext({ viewport: SIZES[0], userAgent: UA, serviceWorkers: "block", acceptDownloads: true, reducedMotion: "reduce" });
+      const context = await browser.newContext({ viewport: DESKTOP, serviceWorkers: "block", acceptDownloads: true, reducedMotion: "reduce" });
       await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
       await context.addInitScript((seed) => {
         Object.defineProperty(navigator, "webdriver", { get: () => false });
@@ -293,13 +292,8 @@ async function withBrowser(name, run) {
       return page;
     },
     async shoot(page, label, target) {
-      for (const size of SIZES) {
-        await page.setViewportSize(size);
-        if (target) await target.evaluate((el) => el.scrollIntoView({ block: "start" }));
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: join(dir, `${label}-${size.width}.png`) });
-      }
-      await page.setViewportSize(SIZES[0]);
+      await takeScreenshots(page, join(dir, label), { before: () => target?.evaluate((el) => el.scrollIntoView({ block: "start" })) });
+      await page.setViewportSize(DESKTOP);
     },
   };
   try {

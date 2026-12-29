@@ -128,7 +128,7 @@ function SideModifierToggle({
         <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
         <span className="text-xs font-semibold text-text-tertiary">{label}</span>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 print:hidden">
         {(Object.entries(MODIFIER_CONFIG) as [SpeedModifier, typeof MODIFIER_CONFIG[SpeedModifier]][])
           .filter(([key]) => side === "yours" || !YOURS_ONLY_MODIFIERS.has(key))
           .map(([key, cfg]) => {
@@ -461,7 +461,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
 
   return (
     <div className="flex flex-col gap-6 sm:gap-8 animate-fade-in">
-      <div>
+      <div className="print:break-after-avoid">
         <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-text-primary presenting:text-3xl tracking-tight">
           {t.teamAnalysis}
         </h2>
@@ -500,7 +500,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
           </div>
 
           {/* Overlay toggles — Mega tiers and Meta Threats */}
-          <div className="flex items-center gap-2 pt-1 border-t border-border-subtle flex-wrap">
+          <div className="flex items-center gap-2 pt-1 border-t border-border-subtle flex-wrap print:hidden">
             {/* Mega tiers toggle — only meaningful in the Champions format
                 (Reg M-A) since other regulations don't allow Mega Evolution.
                 Hidden entirely for any explicit non-M-A regulation. */}
@@ -576,7 +576,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
           {/* Mega toggle feedback \u2014 explain the empty state instead of silently
               rendering nothing, and clarify what the toggle actually does. */}
           {showMegaTiers && (
-            <p className="text-base text-text-tertiary leading-relaxed">
+            <p className="text-base text-text-tertiary leading-relaxed print:hidden">
               {teamMegaEntries.length === 0 ? (
                 Object.values(megaStates ?? {}).some(Boolean) ? (
                   "Your Mega is already shown in its Mega form above. Switch it back to its base form on its card to compare both speeds."
@@ -614,7 +614,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
             return (
               <div
                 key={entryKey}
-                className="flex items-center gap-2 sm:gap-3 transition-all duration-300"
+                className="print-keep-together flex items-center gap-2 sm:gap-3 transition-all duration-300"
               >
                 {/* Name column */}
                 <div className="flex items-center gap-2 w-32 sm:w-40 lg:w-48 flex-shrink-0 min-w-0">

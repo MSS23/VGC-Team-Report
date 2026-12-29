@@ -11,7 +11,7 @@ import { createRoot, type Root } from "react-dom/client";
  * that hooks, refs, state, and effects all behave exactly as they do in the
  * app. `current` always reflects the latest render's return value.
  */
-export function renderHook<T>(useHook: () => T): { current: T; unmount: () => void } {
+export function renderHook<T>(useHook: () => T): { current: T; rerender: () => void; unmount: () => void } {
   const container = document.createElement("div");
   const latest = {} as { value: T };
   let root!: Root;
@@ -27,6 +27,9 @@ export function renderHook<T>(useHook: () => T): { current: T; unmount: () => vo
   return {
     get current() {
       return latest.value;
+    },
+    rerender() {
+      act(() => root.render(createElement(Probe)));
     },
     unmount() {
       act(() => root.unmount());

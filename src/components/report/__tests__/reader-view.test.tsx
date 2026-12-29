@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyzeTeam, parseShowdownPaste } from "@/lib/analysis/analyze-team";
+import type { CalcEntry } from "@/hooks/useDamageCalcs";
 import type { MatchupPlan } from "@/hooks/useMatchupPlans";
 import { MatchupSheetRow } from "../MatchupSheetRow";
 import { PokemonDetailSlide } from "../PokemonDetailSlide";
@@ -24,8 +25,9 @@ function mount(node: React.ReactNode) {
   return { box, draw };
 }
 
-const slide = (note: string, isReadOnly = true) => (
-  <PokemonDetailSlide pokemon={team[0]} team={team.map((mon) => mon.parsed)} speciesKey="Garchomp" note={note} onNoteChange={vi.fn()} calcs={[]} onAddCalc={vi.fn()} onRemoveCalc={vi.fn()} isReadOnly={isReadOnly} />
+const CALC: CalcEntry = { text: "252 Atk Life Orb Garchomp Protect vs. 0 HP Pikachu: 100-118", category: "offensive" };
+const slide = (note: string, isReadOnly = true, calcs = [CALC]) => (
+  <PokemonDetailSlide pokemon={team[0]} team={team.map((mon) => mon.parsed)} speciesKey="Garchomp" note={note} onNoteChange={vi.fn()} calcs={calcs} onAddCalc={vi.fn()} onRemoveCalc={vi.fn()} isReadOnly={isReadOnly} />
 );
 const tabs = (box: HTMLElement) => [...box.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
 
@@ -45,6 +47,28 @@ describe("notes on a Pokémon slide", () => {
     const { box, draw } = mount(slide("Lead with this."));
     act(() => tabs(box).find((tab) => tab.textContent === "Notes")!.click());
     draw(slide(""));
+    expect(tabs(box).find((tab) => tab.getAttribute("aria-pressed") === "true")?.textContent).toBe("Moves");
+  });
+});
+
+describe("notable calcs on a Pokémon slide", () => {
+  it("are not shown to a reader when there are none: no heading, no message, no tab", () => {
+    const { box } = mount(slide("Lead with this.", true, []));
+    expect(box.textContent).not.toMatch(/notable calcs/i);
+    expect(tabs(box).map((tab) => tab.textContent)).toEqual(["Moves", "Stats", "Notes"]);
+  });
+
+  it("are shown to a reader when written, and stay editable for the author", () => {
+    expect(mount(slide("")).box.textContent).toContain(CALC.text);
+    const { box } = mount(slide("", false, []));
+    expect(box.textContent).toMatch(/Notable calcs/);
+    expect(tabs(box).map((tab) => tab.textContent)).toContain("Calcs");
+  });
+
+  it("fall back to the moves when the next Pokémon has none", () => {
+    const { box, draw } = mount(slide(""));
+    act(() => tabs(box).find((tab) => tab.textContent === "Calcs")!.click());
+    draw(slide("", true, []));
     expect(tabs(box).find((tab) => tab.getAttribute("aria-pressed") === "true")?.textContent).toBe("Moves");
   });
 });

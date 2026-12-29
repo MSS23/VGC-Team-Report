@@ -70,7 +70,6 @@ const fr: TranslationKeys = {
   notesPlaceholder: "Expliquez le role de {species}, matchups cles, comment l'utiliser...",
   notableCalcs: "Calculs notables",
   calcsTab: "Calculs",
-  noNotableCalcs: "Aucun calcul notable.",
   addDamageCalcsHint: "Ajoutez des calculs de degats, reperes de vitesse et autres chiffres cles.",
   offensive: "Offensif",
   defensive: "Defensif",
@@ -132,9 +131,12 @@ const fr: TranslationKeys = {
   language: "Langue",
   translationBeta: "Beta",
 
-  overview: "Vue d'ensemble",
+  overview: "Aperçu",
   teamAnalysisLabel: "Analyse de l'equipe",
   matchupsLabel: "Matchups",
+  modesTab: "Modes",
+  teamTab: "Équipe",
+  matchupsTab: "Matchups",
 
   statHp: "PV",
   statAtk: "Atq",

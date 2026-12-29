@@ -19,7 +19,7 @@
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderHook } from "./render-hook";
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("s=abcd1234") }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useSearchParams: () => new URLSearchParams("s=abcd1234") }));
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: true, userId: "owner" }) }));
 import { useShareUrl } from "../useShareUrl";
 

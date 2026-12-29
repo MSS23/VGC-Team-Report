@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { cn } from "@/lib/utils/cn";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { Toggle } from "@/components/ui/Toggle";
@@ -336,7 +337,7 @@ export function Navbar(props: NavbarProps) {
             : "bg-surface/80 border-border/60 shadow-[0_1px_12px_rgba(0,0,0,0.04)]"
       }`}
     >
-      <PageContainer className="py-1 sm:py-2 flex items-center justify-between gap-1 sm:gap-2">
+      <PageContainer className={cn("py-1 sm:py-2 flex items-center justify-between gap-1 sm:gap-2", isPresentationStyle && "max-md:flex-wrap")}>
 
         {/* ── Left ── */}
         <div className={`flex items-center gap-1 sm:gap-2 min-w-0 ${isPresentationStyle ? "" : "flex-shrink-0"}`}>
@@ -382,16 +383,16 @@ export function Navbar(props: NavbarProps) {
               )}
             </>
           ) : isSharedView && !isPresentationStyle ? (
-            // eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state
+            // eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load resets the report state
             <a href="/" className="flex min-h-11 items-center gap-1 font-bold text-sm hover:opacity-80 active:opacity-70 transition-opacity">
-              <span className="text-text-primary">VGC</span>
+              <span className="text-text-primary">VGC Team</span>
               <span className="text-accent">Report</span>
             </a>
           ) : isPresentationStyle ? (
             <div className="flex items-center gap-2 min-w-0 text-sm text-text-secondary">
               {/* Home — reports open straight into presentation, so this is the
                   only way back out to the rest of the app from the deck. */}
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load resets the report state */}
               <a
                 href="/"
                 aria-label="Home"
@@ -402,17 +403,19 @@ export function Navbar(props: NavbarProps) {
                   <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
                 </svg>
               </a>
-              {tournamentName && (
-                <>
-                  <span className="font-extrabold text-text-primary truncate tracking-tight">{tournamentName}</span>
-                  {placement && (
-                    <span className="text-xs font-extrabold text-accent bg-accent-surface px-3 py-1 rounded-lg flex-shrink-0 hidden sm:inline">{placement}</span>
-                  )}
-                </>
-              )}
             </div>
           ) : null}
         </div>
+
+        {/* The title is never cut. On a phone or a small tablet it has its own row below the buttons. */}
+        {isPresentationStyle && tournamentName && (
+          <div className="flex min-w-0 items-center gap-2 text-sm max-md:order-last max-md:basis-full max-md:pb-1 md:flex-1">
+            <span className="min-w-0 break-words font-extrabold leading-tight tracking-tight text-text-primary">{tournamentName}</span>
+            {placement && (
+              <span className="text-xs font-extrabold text-accent bg-accent-surface px-3 py-1 rounded-lg flex-shrink-0">{placement}</span>
+            )}
+          </div>
+        )}
 
         {/* ── Center: slide info (not presentation) ── */}
         {!isPresentationStyle && (
@@ -439,7 +442,7 @@ export function Navbar(props: NavbarProps) {
             <div className="hidden md:flex items-center gap-2 text-sm text-text-secondary min-w-0">
               {tournamentName && (
                 <>
-                  <span className="font-extrabold text-text-primary truncate tracking-tight">{tournamentName}</span>
+                  <span className="min-w-0 break-words font-extrabold leading-tight tracking-tight text-text-primary">{tournamentName}</span>
                   {placement && (
                     <span className="text-xs font-extrabold text-accent bg-accent-surface px-3 py-1 rounded-lg flex-shrink-0">{placement}</span>
                   )}
@@ -597,7 +600,7 @@ export function Navbar(props: NavbarProps) {
                 /* Plain viewer of someone else's shared report — can't edit.
                    Surface the one action that matters (and the way back to the
                    builder) instead of a meaningless "Exit". */
-                // eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state
+                // eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load resets the report state
                 <a
                   href="/"
                   aria-label={t.buildYourOwn}
@@ -623,7 +626,7 @@ export function Navbar(props: NavbarProps) {
 
           {/* Build Your Own (shared read-only views) — hidden on mobile, ShareViewCTA handles it */}
           {isSharedView && !isPresentationStyle && !isEditingUnlocked && (
-            // eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state
+            // eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load resets the report state
             <a href="/" className={buttonClass({ className: "hidden sm:inline-flex" })}>
               <EditIcon width="12" height="12" strokeWidth="2.5" />
               {t.buildYourOwn}

@@ -49,7 +49,7 @@ export function PageFooter({ hideFeedback = false }: PageFooterProps) {
   const pathname = usePathname();
 
   return (
-    <footer className="page-container pt-8 pb-[calc(var(--bottom-nav-height)+1rem+env(safe-area-inset-bottom,0px))] sm:pb-12 border-t border-border/70 mt-12 sm:mt-16">
+    <footer className="page-container pt-8 pb-[calc(var(--bottom-nav-height)+1rem+env(safe-area-inset-bottom,0px))] lg:pb-12 border-t border-border/70 mt-12 sm:mt-16">
       <div className="grid gap-8 sm:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="min-w-0">
           <Link href="/" className="inline-flex min-h-11 items-center text-base font-extrabold tracking-tight">

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { editorFingerprint } from "@/lib/sharing/collaboration";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import {
   decodeShareState,
@@ -38,17 +38,15 @@ function detectHashId(): string | null {
 /**
  * Detect share ID from the URL pathname (e.g. /s/abcd1234).
  *
- * This is the fallback that keeps the share alive after we clean the URL
- * with `history.replaceState(null, "", "/s/{id}")` further down. Next.js
- * 16's App Router syncs `useSearchParams` with window history changes, so
- * once the `?s=` query param is gone, `searchParams.get("s")` returns
- * null — without this fallback, the clearing effect would wipe sharedState
- * and bounce the viewer back to the home/landing page. Guests and owners
- * both rely on this to actually see a clicked team report.
+ * It also keeps the share alive after we clean the URL with
+ * `history.replaceState(null, "", "/s/{id}")` further down. The App Router syncs
+ * `useSearchParams` with window history changes, so once the `?s=` query param
+ * is gone, `searchParams.get("s")` returns null. Without the pathname, the
+ * clearing effect would wipe sharedState and send the viewer back to the
+ * homepage.
  */
-function detectPathnameShareId(): string | null {
-  if (typeof window === "undefined") return null;
-  const match = window.location.pathname.match(/^\/s\/([A-Za-z0-9]{8})(?:\/|$)/);
+function shareIdFromPath(pathname: string | null): string | null {
+  const match = pathname?.match(/^\/s\/([A-Za-z0-9]{8})(?:\/|$)/);
   return match ? match[1] : null;
 }
 
@@ -120,16 +118,24 @@ export function useShareUrl() {
   const { isLoaded: isAuthLoaded, userId } = useAuth();
   // Use Next.js searchParams (works correctly across SSR and hydration)
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   // shareId resolves in priority order:
-  //   1. ?s= query param (initial load via /s/[id]/page.tsx redirect)
-  //   2. /s/{id} pathname (after we clean the URL via history.replaceState)
-  //   3. #id= hash fragment (legacy short-link format)
-  // (2) is the load-bearing one: in Next.js 16, useSearchParams stays in
-  // sync with history.replaceState, so the query-param read drops to null
-  // the moment we rewrite the URL — without the pathname fallback, the
-  // clearing effect below would tear down the in-progress shared view.
+  //   1. /s/{id} pathname: the server made the head tags for this report, so
+  //      a stray ?s= must not open another one
+  //   2. ?s= query param (older links to the homepage)
+  //   3. the pathname in the address bar (after we clean the URL via
+  //      history.replaceState)
+  //   4. #id= hash fragment (legacy short-link format)
+  // (1) and (2) come from the router, so they always belong to the same page.
+  // In Next.js 16, useSearchParams stays in sync with history.replaceState, so
+  // the query-param read drops to null the moment we rewrite the URL. Without
+  // the pathname, the clearing effect below would tear down the in-progress
+  // shared view.
   const shareId =
-    searchParams.get("s") || detectPathnameShareId() || detectHashId();
+    shareIdFromPath(pathname) ||
+    searchParams.get("s") ||
+    (typeof window === "undefined" ? null : shareIdFromPath(window.location.pathname)) ||
+    detectHashId();
   const editKeyFromUrl = searchParams.get("key") || null;
   const [inlineData] = useState(detectInlineData);
   const isSharePending = !!(shareId || inlineData);

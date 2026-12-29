@@ -92,7 +92,7 @@ export function MatchupSheet({
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, index)}
               onDragEnd={handleDragEnd}
-              className={`transition-all ${
+              className={`print-keep-together transition-all ${
                 !isReadOnly ? "cursor-grab active:cursor-grabbing" : ""
               } ${
                 dragOverIndex === index ? "ring-2 ring-accent/50 rounded-2xl" : ""
