@@ -132,7 +132,7 @@ function FeedbackInner() {
               </svg>
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight mb-2">Sign in to give feedback</h1>
-            <p className="text-sm text-text-secondary mb-6 max-w-sm mx-auto leading-relaxed">
+            <p className="text-base text-text-secondary mb-6 max-w-sm mx-auto leading-relaxed">
               We require sign-in so we can follow up on your feedback and keep submissions high quality.
             </p>
             <SignInButton mode="modal">
@@ -163,7 +163,7 @@ function FeedbackInner() {
               </svg>
             </motion.div>
             <h1 className="text-2xl font-extrabold tracking-tight mb-2">Thank you!</h1>
-            <p className="text-sm text-text-secondary mb-8 max-w-sm mx-auto leading-relaxed">
+            <p className="text-base text-text-secondary mb-8 max-w-sm mx-auto leading-relaxed">
               Your feedback has been submitted. We review every submission and use it to improve VGC Team Report.
             </p>
             <div className="flex items-center justify-center gap-3">
@@ -172,7 +172,7 @@ function FeedbackInner() {
               </Link>
               <button
                 onClick={() => { setSubmitted(false); setTitle(""); setDescription(""); setContact(""); }}
-                className="min-h-11 px-6 py-3 text-sm font-bold text-text-secondary bg-surface border-2 border-border hover:border-accent/30 rounded-xl transition-all cursor-pointer"
+                className="min-h-11 px-6 py-3 text-sm font-bold text-text-secondary bg-surface border border-border hover:border-accent/30 rounded-xl transition-all cursor-pointer"
               >
                 Submit Another
               </button>
@@ -191,7 +191,7 @@ function FeedbackInner() {
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                   Send Feedback
                 </h1>
-                <p className="text-sm text-text-secondary">
+                <p className="text-base text-text-secondary">
                   Help us make VGC Team Report better
                 </p>
               </div>
@@ -370,7 +370,7 @@ function FeedbackInner() {
               </button>
 
               {/* Links to changelog */}
-              <p className="text-center text-sm text-text-tertiary pt-2">
+              <p className="text-center text-base text-text-tertiary pt-2">
                 Want to see what we&apos;ve already shipped?{" "}
                 <Link href="/changelog" className="inline-flex min-h-11 items-center font-bold text-accent hover:underline">
                   View the changelog

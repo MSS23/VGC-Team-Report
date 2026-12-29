@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useEffect, useState } from "react";
 
 interface MetaEntry {
@@ -59,7 +60,7 @@ export function MetaSnapshot() {
             Champions meta snapshot
           </h2>
           {!loading && data && (
-            <p className="text-sm text-text-tertiary mt-1">
+            <p className="text-base text-text-tertiary mt-1">
               Based on{" "}
               <span className="font-bold text-text-secondary">{data.totalReports}</span>{" "}
               public Champions team report{data.totalReports !== 1 ? "s" : ""}
@@ -68,7 +69,7 @@ export function MetaSnapshot() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <Card>
         {/* Loading skeleton */}
         {loading && (
           <div className="space-y-2" aria-busy="true" aria-label="Loading Champions meta data">
@@ -80,7 +81,7 @@ export function MetaSnapshot() {
 
         {/* Error state */}
         {!loading && error && (
-          <p className="text-sm text-text-tertiary text-center py-6">
+          <p className="text-base text-text-tertiary text-center py-6">
             Could not load meta data. Please try again later.
           </p>
         )}
@@ -107,7 +108,7 @@ export function MetaSnapshot() {
               </svg>
             </div>
             <p className="text-sm font-bold text-text-primary mb-1">Not enough data yet</p>
-            <p className="text-sm text-text-secondary max-w-xs mx-auto">
+            <p className="text-base text-text-secondary max-w-xs mx-auto">
               Be the first to publish your Champions team! Once there are enough public reports,
               the meta snapshot will appear here.
             </p>
@@ -174,12 +175,12 @@ export function MetaSnapshot() {
             </div>
 
             {/* Footer note */}
-            <p className="mt-4 text-sm text-text-tertiary text-right">
+            <p className="mt-4 text-base text-text-tertiary text-right">
               Showing top 10 of {data.entries.length} Pokémon · updates every 5 min
             </p>
           </div>
         )}
-      </div>
+      </Card>
     </section>
   );
 }

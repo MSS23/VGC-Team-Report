@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/Button";
 import { motion } from "motion/react";
@@ -131,11 +132,11 @@ export function MegaLandingContent({
             <h2 className="text-xl font-extrabold text-text-primary">Base Stats</h2>
             <span className="text-xs font-bold text-text-tertiary">BST: {bst}</span>
           </div>
-          <div className="bg-surface rounded-xl border border-border p-4 sm:p-6 space-y-3">
+          <Card className="space-y-3">
             {STAT_LABELS.map(({ key, label, color }) => (
               <StatBar key={key} label={label} value={baseStats[key]} color={color} />
             ))}
-          </div>
+          </Card>
         </section>
 
         {/* Teams Using This Pokemon */}
@@ -166,8 +167,8 @@ export function MegaLandingContent({
               ))}
             </motion.div>
           ) : (
-            <div className="text-center py-12 bg-surface rounded-xl border border-border">
-              <p className="text-sm text-text-secondary mb-3">
+            <Card className="text-center py-12 sm:py-12">
+              <p className="text-base text-text-secondary mb-3">
                 No public team reports featuring {mega.displayName} yet.
               </p>
               <Link
@@ -176,7 +177,7 @@ export function MegaLandingContent({
               >
                 Be the first to build one
               </Link>
-            </div>
+            </Card>
           )}
         </section>
 
@@ -224,7 +225,7 @@ export function MegaLandingContent({
           <h2 className="text-xl font-extrabold text-text-primary mb-3">
             Build a {mega.displayName} Team Report
           </h2>
-          <p className="text-sm text-text-secondary mb-6 max-w-md mx-auto">
+          <p className="text-base text-text-secondary mb-6 max-w-md mx-auto">
             Create a detailed team report featuring {mega.displayName} with matchup plans,
             damage calcs, and one-click sharing.
           </p>
@@ -237,7 +238,7 @@ export function MegaLandingContent({
             </Link>
             <Link
               href="/champions"
-              className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold text-text-secondary hover:text-text-primary bg-surface border-2 border-border hover:border-accent/30 rounded-xl transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold text-text-secondary hover:text-text-primary bg-surface border border-border hover:border-accent/30 rounded-xl transition-all"
             >
               All Mega Evolutions
             </Link>

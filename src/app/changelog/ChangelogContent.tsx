@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useMemo, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { motion } from "motion/react";
@@ -138,7 +139,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
             </div>
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Changelog</h1>
-              <p className="text-sm text-text-secondary">Every shipped change, version by version</p>
+              <p className="text-base text-text-secondary">Every shipped change, version by version</p>
             </div>
           </div>
 
@@ -240,11 +241,11 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
           />
 
           {filteredEntries.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-              <p className="text-sm text-text-secondary">
+            <Card className="text-center">
+              <p className="text-base text-text-secondary">
                 No changes match your search. Try clearing the filter or query.
               </p>
-            </div>
+            </Card>
           ) : (
             <div className="space-y-6">
               {filteredEntries.map((entry, i) => {
@@ -303,7 +304,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                           v{entry.version}
                         </span>
                         <div className="flex-1 min-w-0">
-                          <h2 className="text-sm sm:text-base font-bold text-text-primary group-hover:text-accent transition-colors">
+                          <h2 className="text-base font-bold text-text-primary group-hover:text-accent transition-colors">
                             {entry.title}
                           </h2>
                           <span className="text-xs text-text-tertiary font-medium">{entry.date}</span>
@@ -372,7 +373,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
           })}
           className="text-center mt-16"
         >
-          <p className="text-sm text-text-tertiary mb-4">Have an idea for the next update?</p>
+          <p className="text-base text-text-tertiary mb-4">Have an idea for the next update?</p>
           <a
             href="/feedback"
             className={buttonClass()}

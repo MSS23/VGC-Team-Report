@@ -87,13 +87,13 @@ export default function BlogIndexPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">
             Blog
           </h1>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose mb-8">
+          <p className="text-base text-text-secondary leading-relaxed max-w-prose mb-8">
             Guides and write-ups for VGC and Pok&eacute;mon Champions players — formats,
             spreads, and how to get the most out of a team report.
           </p>
 
           {PUBLISHED_BLOG_POSTS.length === 0 ? (
-            <p className="text-sm text-text-tertiary">
+            <p className="text-base text-text-tertiary">
               No posts yet. Check back soon.
             </p>
           ) : (

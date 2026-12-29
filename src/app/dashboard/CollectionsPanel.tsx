@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import type { ExploreReport } from "@/components/explore/ReportCard";
@@ -72,7 +73,7 @@ export function CollectionsPanel({ collections, onUpdate }: { collections: Colle
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* Create new collection */}
-      <div className="bg-surface border border-border rounded-xl px-3 sm:px-4 py-3 sm:py-4">
+      <Card className="px-3 sm:px-4 py-3 sm:py-4">
         <p className="text-sm font-semibold text-text-tertiary mb-2 sm:mb-3">New Collection</p>
         <div className="flex flex-col sm:flex-row gap-2">
           <input
@@ -111,13 +112,13 @@ export function CollectionsPanel({ collections, onUpdate }: { collections: Colle
             {creating ? "Creating..." : "Create"}
           </button>
         </div>
-      </div>
+      </Card>
 
       {/* Existing collections */}
       {collections.length === 0 && (
         <div className="text-center py-12">
           <p className="text-sm text-text-secondary mb-2">No collections yet.</p>
-          <p className="text-sm text-text-tertiary">Create a collection to organize your team reports — like playlists for teams.</p>
+          <p className="text-base text-text-tertiary">Create a collection to organize your team reports — like playlists for teams.</p>
         </div>
       )}
 
@@ -157,7 +158,7 @@ export function CollectionsPanel({ collections, onUpdate }: { collections: Colle
                   <SpinnerIcon className="animate-spin h-4 w-4 text-text-tertiary" />
                 </div>
               ) : expandedItems.length === 0 ? (
-                <p className="text-sm text-text-tertiary text-center py-4">
+                <p className="text-base text-text-tertiary text-center py-4">
                   No teams in this collection yet. Add teams from your reports using the menu on each report card.
                 </p>
               ) : (

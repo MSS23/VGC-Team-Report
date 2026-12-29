@@ -41,7 +41,7 @@ const LINK_GROUPS = [
   },
 ] as const;
 
-const linkClass = "inline-flex min-h-11 sm:min-h-9 items-center text-sm text-text-secondary hover:text-text-primary transition-colors";
+const linkClass = "inline-flex min-h-11 min-w-11 items-center text-sm text-text-secondary hover:text-text-primary transition-colors";
 
 export function PageFooter({ hideFeedback = false }: PageFooterProps) {
   // `aria-current="page"` exposes the current page to assistive tech. Exact
@@ -56,7 +56,7 @@ export function PageFooter({ hideFeedback = false }: PageFooterProps) {
             <span className="text-text-primary">VGC Team</span>
             <span className="text-accent">&nbsp;Report</span>
           </Link>
-          <p className="mt-1 max-w-xs text-sm leading-relaxed text-text-secondary">
+          <p className="mt-1 max-w-xs text-base leading-relaxed text-text-secondary">
             Paste a Showdown team, get a report you can share. Free, and reading needs no account.
           </p>
           {!hideFeedback && (
@@ -87,7 +87,7 @@ export function PageFooter({ hideFeedback = false }: PageFooterProps) {
         ))}
       </div>
       <div className="mt-8 flex flex-col-reverse items-start gap-2 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-text-secondary">
+        <p className="text-base text-text-secondary">
           Built by{" "}
           <a
             href="https://x.com/Manny64Official"

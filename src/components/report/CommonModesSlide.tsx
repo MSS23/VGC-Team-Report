@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useMemo } from "react";
 import { useTranslation } from "@/lib/i18n";
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
@@ -218,7 +219,7 @@ export function CommonModesSlide({
 
                     {isReadOnly ? (
                       <div
-                        className={`w-full p-3 sm:p-6 bg-surface border border-border rounded-xl text-sm sm:text-base text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-lg presenting:leading-8 presenting:p-8 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide`}
+                        className={`w-full p-3 sm:p-6 bg-surface border border-border rounded-xl text-base text-text-primary whitespace-pre-wrap leading-relaxed shadow-sm presenting:text-lg presenting:leading-8 presenting:p-8 presenting:bg-surface-alt presenting:border-border-subtle presenting:tracking-wide`}
                       >
                         {text}
                       </div>
@@ -228,7 +229,7 @@ export function CommonModesSlide({
                         onChange={(e) => setKey(block.key, e.target.value)}
                         placeholder={tr(block.placeholderKey, "")}
                         aria-label={label}
-                        className="w-full min-h-[3.5rem] sm:min-h-[5rem] p-3 sm:p-4 bg-surface border border-border rounded-xl text-sm sm:text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus:border-accent leading-relaxed transition-shadow"
+                        className="w-full min-h-[3.5rem] sm:min-h-[5rem] p-3 sm:p-4 bg-surface border border-border rounded-xl text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus:border-accent leading-relaxed transition-shadow"
                         spellCheck={false}
                       />
                     )}
@@ -307,7 +308,7 @@ function CombinationsSection({
       ) : (
         <div className="flex flex-col gap-3">
           {combinations.length === 0 && (
-            <div className="w-full p-4 sm:p-6 bg-surface-alt/50 border border-dashed border-border rounded-xl text-sm text-text-tertiary italic">
+            <div className="w-full p-4 sm:p-6 bg-surface-alt/50 border border-dashed border-border rounded-xl text-base text-text-tertiary italic">
               {tr("commonCombinationsDesc", "Your go-to brings — pick two leads and two in the back from your six, then note when to bring it.")}
             </div>
           )}
@@ -447,7 +448,7 @@ function CombinationsTable({
                 {tr("combinationStrategy", "Strategy")}
               </span>
               {combo.strategy.trim() ? (
-                <p className="text-sm sm:text-base text-text-primary whitespace-pre-wrap leading-relaxed presenting:text-lg presenting:leading-8">
+                <p className="text-base text-text-primary whitespace-pre-wrap leading-relaxed presenting:text-lg presenting:leading-8">
                   {combo.strategy}
                 </p>
               ) : (
@@ -487,7 +488,7 @@ function CombinationEditor({
   const bring = bringOf(combo);
 
   return (
-    <div className="bg-surface border border-border rounded-2xl shadow-sm">
+    <Card className="p-0 sm:p-0">
       {/* Header */}
       <div className="flex items-center justify-between px-4 sm:px-6 py-3">
         <div className="flex items-center gap-3">
@@ -572,12 +573,12 @@ function CombinationEditor({
             onChange={(e) => onStrategyChange(e.target.value)}
             placeholder={tr("combinationStrategyPlaceholder", "When to bring this combo and how to play it out.")}
             aria-label={`${tr("combinationLabel", "Combination")} ${index + 1} ${tr("combinationStrategy", "Strategy")}`}
-            className="w-full min-h-[3.5rem] sm:min-h-[4.5rem] p-3 sm:p-4 bg-surface border border-border rounded-xl text-sm sm:text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus:border-accent leading-relaxed transition-shadow"
+            className="w-full min-h-[3.5rem] sm:min-h-[4.5rem] p-3 sm:p-4 bg-surface border border-border rounded-xl text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus:border-accent leading-relaxed transition-shadow"
             spellCheck={false}
           />
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -604,7 +605,7 @@ function LegacyNotes({ leads, modes, isReadOnly, tr }: LegacyNotesProps) {
           <span className="text-xs font-semibold text-text-tertiary">
             {tr("legacyLeadsLabel", "Common Leads (old)")}
           </span>
-          <p className="text-sm text-text-secondary whitespace-pre-wrap leading-relaxed">{leads}</p>
+          <p className="text-base text-text-secondary whitespace-pre-wrap leading-relaxed">{leads}</p>
         </div>
       )}
       {hasModes && (
@@ -612,7 +613,7 @@ function LegacyNotes({ leads, modes, isReadOnly, tr }: LegacyNotesProps) {
           <span className="text-xs font-semibold text-text-tertiary">
             {tr("legacyModesLabel", "Common Modes (old)")}
           </span>
-          <p className="text-sm text-text-secondary whitespace-pre-wrap leading-relaxed">{modes}</p>
+          <p className="text-base text-text-secondary whitespace-pre-wrap leading-relaxed">{modes}</p>
         </div>
       )}
     </div>

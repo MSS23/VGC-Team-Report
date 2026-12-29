@@ -17,6 +17,21 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.44",
+    title: "Shared Reports Read Better on Phones",
+    emoji: "\u{1F4F1}",
+    items: [
+      { type: "fixed", text: "The \"Like this team?\" banner on a shared report no longer covers the Pokémon. It now stands below the slide." },
+      { type: "fixed", text: "The PDF of all slides has no blank page and uses fewer pages. Pokémon slides share a page when they fit." },
+      { type: "improved", text: "Notes, plans, moves, items and abilities are now 16 px on every screen. Only stats, tables, badges and buttons are smaller." },
+      { type: "fixed", text: "Your dashboard and Explore no longer jump while they load." },
+      { type: "fixed", text: "On a phone, the tabs of a Pokémon fit in Spanish and French." },
+      { type: "fixed", text: "The matchup sheet shows the full name of every opponent." },
+      { type: "improved", text: "A reader no longer sees an empty notes box, and footer links are easier to tap." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.43",
     title: "Drafts Save to Your Account Again",
     emoji: "\u{1F4DD}",

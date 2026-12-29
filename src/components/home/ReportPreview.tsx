@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/Card";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
 
 /**
@@ -53,7 +54,7 @@ export function ReportPreview() {
           </div>
 
           {/* Author note — the reason reports exist */}
-          <div className="mt-4 rounded-xl border border-border bg-surface p-4">
+          <Card className="mt-4">
             <div className="flex items-center gap-2">
               <span className="h-5 w-5 rounded-full bg-accent/80" />
               <Bar w="72px" tone="bg-text-tertiary/40" />
@@ -61,7 +62,7 @@ export function ReportPreview() {
             <p className="mt-2 text-sm leading-snug text-text-primary">
               Lead Kangaskhan + Incineroar. Double Fake Out buys a free Tailwind turn.
             </p>
-          </div>
+          </Card>
 
           {/* Speed tiers */}
           <div className="mt-4">

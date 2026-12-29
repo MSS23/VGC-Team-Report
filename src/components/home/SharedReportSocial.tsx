@@ -164,7 +164,7 @@ export function EndOfReportCta({ isSignedIn, onDismiss }: { isSignedIn: boolean 
         </div>
         <div className="min-w-0">
           <p className="text-sm font-bold text-text-primary">You&apos;ve reached the end!</p>
-          <p className="text-sm text-text-secondary mt-1 hidden sm:block">
+          <p className="text-base text-text-secondary mt-1 hidden sm:block">
             Build your own team report — add notes, calcs, matchup plans, and share it with the community.
           </p>
         </div>

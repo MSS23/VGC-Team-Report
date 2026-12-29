@@ -54,7 +54,7 @@ export function EditChangelog({ shareId }: { shareId: string }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold rounded-xl border-2 transition-all cursor-pointer ${
+        className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold rounded-xl border transition-all cursor-pointer ${
           open
             ? "bg-accent/10 border-accent/30 text-accent"
             : "bg-surface border-border text-text-primary hover:border-accent/30 hover:text-accent"
@@ -100,7 +100,7 @@ export function EditChangelog({ shareId }: { shareId: string }) {
                 <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <p className="text-sm text-text-tertiary">No version history yet.</p>
-              <p className="text-sm text-text-tertiary mt-1">Changes are tracked when signed-in users edit this report.</p>
+              <p className="text-base text-text-tertiary mt-1">Changes are tracked when signed-in users edit this report.</p>
             </div>
           ) : (
             <div className="max-h-96 overflow-y-auto">

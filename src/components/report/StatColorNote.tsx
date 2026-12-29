@@ -34,7 +34,7 @@ export function StatColorNote() {
   return (
     <p
       role="note"
-      className="flex items-center text-sm text-text-secondary"
+      className="flex items-center text-base text-text-secondary"
     >
       Bar color shows the stat, not its quality
       <button

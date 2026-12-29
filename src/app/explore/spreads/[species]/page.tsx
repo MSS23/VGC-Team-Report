@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/Card";
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
@@ -179,7 +180,7 @@ function SpreadRow({
   totalReports: number;
 }) {
   return (
-    <li className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+    <Card as="li">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-xs font-semibold text-text-tertiary">
           #{rank}
@@ -216,7 +217,7 @@ function SpreadRow({
           </div>
         </div>
       )}
-    </li>
+    </Card>
   );
 }
 
@@ -224,7 +225,7 @@ function EmptyState({ data }: { data: SpeciesSpreadAggregate }) {
   // Two genuinely different situations, told apart honestly. Neither invents a
   // spread to fill the space.
   return (
-    <div className="rounded-xl border border-border bg-surface p-6 text-sm leading-relaxed text-text-secondary">
+    <Card className="text-base leading-relaxed text-text-secondary">
       {data.unavailable ? (
         <p>
           Spread stats for {data.species} are temporarily unavailable. The
@@ -244,7 +245,7 @@ function EmptyState({ data }: { data: SpeciesSpreadAggregate }) {
       >
         Paste your team to add the first {data.species} spread
       </Link>
-    </div>
+    </Card>
   );
 }
 
@@ -334,7 +335,7 @@ export default async function SpeciesSpreadsPage({
         <h1 className="text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
           {data.species} EV Spreads
         </h1>
-        <p className="mt-2 max-w-prose text-sm leading-relaxed text-text-secondary">
+        <p className="mt-2 max-w-prose text-base leading-relaxed text-text-secondary">
           The most common {data.species} stat spreads across public VGC team
           reports on VGC Team Report. Every number below is counted from real
           published reports — open any of them to see the full build and the
@@ -342,7 +343,7 @@ export default async function SpeciesSpreadsPage({
         </p>
 
         {hasData && (
-          <p className="mt-4 text-sm font-semibold text-text-tertiary">
+          <p className="mt-4 text-base font-semibold text-text-tertiary">
             Aggregated from {data.totalReports} public report
             {data.totalReports === 1 ? "" : "s"} fielding {data.species}.
           </p>

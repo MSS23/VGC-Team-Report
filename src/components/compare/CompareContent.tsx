@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { useAuth } from "@clerk/nextjs";
@@ -456,7 +457,7 @@ export function CompareContent() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Compare <span className="text-accent">Teams</span>
           </h1>
-          <p className="text-sm text-text-secondary mt-2">Paste two teams, PokePaste or PokeBin URLs, or share links to compare type coverage, speed tiers, and shared Pokemon.</p>
+          <p className="text-base text-text-secondary mt-2">Paste two teams, PokePaste or PokeBin URLs, or share links to compare type coverage, speed tiers, and shared Pokemon.</p>
         </div>
 
         {!compared || !teamA || !teamB ? (
@@ -521,7 +522,7 @@ export function CompareContent() {
                 )}
               </button>
             </div>
-            <p className="text-sm text-text-tertiary text-center">
+            <p className="text-base text-text-tertiary text-center">
               Supports Showdown pastes, pokepast.es and pokebin.com URLs, and VGC Team Report share links (/s/...)
             </p>
           </div>
@@ -577,7 +578,7 @@ export function CompareContent() {
             {/* Speed tiers */}
             <div>
               <h3 className="text-base font-semibold text-text-primary mb-4">Speed tiers</h3>
-              <div className="bg-surface border border-border rounded-xl p-4 sm:p-6">
+              <Card>
                 <div className="flex items-center gap-4 mb-4">
                   <span className="flex items-center gap-2 text-xs font-bold">
                     <span className="w-3 h-3 rounded-lg bg-blue-500/70" /> Team A
@@ -587,7 +588,7 @@ export function CompareContent() {
                   </span>
                 </div>
                 <SpeedComparison teamA={teamA} teamB={teamB} />
-              </div>
+              </Card>
             </div>
           </div>
         )}

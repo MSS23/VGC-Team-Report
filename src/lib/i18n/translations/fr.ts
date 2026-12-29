@@ -67,7 +67,6 @@ const fr: TranslationKeys = {
   notes: "Notes",
   aboutThisPokemon: "A propos de ce Pokemon",
   yourExplanation: "Votre explication",
-  noNotesYet: "Aucune note.",
   notesPlaceholder: "Expliquez le role de {species}, matchups cles, comment l'utiliser...",
   notableCalcs: "Calculs notables",
   calcsTab: "Calculs",

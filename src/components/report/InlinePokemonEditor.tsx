@@ -141,7 +141,7 @@ export function InlinePokemonEditor({
               </svg>
             </button>
           </div>
-          <p className="text-sm text-text-tertiary mb-3">
+          <p className="text-base text-text-tertiary mb-3">
             Currently <span className="font-bold text-text-secondary">{currentSpecies}</span> — search for a replacement. Item, ability, moves, EVs and IVs are preserved (you can fix any mismatches after).
           </p>
           <div className="relative">

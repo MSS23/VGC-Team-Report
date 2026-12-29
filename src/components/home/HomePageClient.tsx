@@ -231,9 +231,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
   const [showOTSSheet, setShowOTSSheet] = useState(false);
   const [tournamentMode, setTournamentMode] = useState(false);
   // Tracks whether the shared-view "Duplicate this team" CTA has been
-  // dismissed. Hoisted here (instead of inside ShareViewCTA) so the
-  // floating Display pill can react to it and drop its lift offset the
-  // moment the CTA disappears, rather than staying artificially raised.
+  // dismissed.
   //
   // Dismissal is persisted in localStorage per share-id under the
   // SHARE_CTA_DISMISSED_KEY namespace, so a viewer who dismisses the
@@ -825,7 +823,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           </div>
           <div>
             <h2 className="text-lg font-bold text-text-primary">Sign in to continue</h2>
-            <p className="text-sm text-text-secondary mt-2 leading-relaxed">
+            <p className="text-base text-text-secondary mt-2 leading-relaxed">
               Use the account that owns this report or has accepted a collaborator invitation. A link alone never grants edit access.
             </p>
           </div>
@@ -1114,9 +1112,33 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         </>
         )}
 
+      {/* CTA banner for shared views (read-only viewers) — Notion-style
+          "Duplicate this team" prompt. Anonymous viewers see a sign-in
+          modal; signed-in viewers fork directly. (VGC-140) */}
+      {isSharedView && !isEditingUnlocked && !isPresentationStyle && !shareCtaDismissed && !isOwner && (
+        <ShareViewCTA
+          isSignedIn={!!isSignedIn}
+          onDuplicate={handleForkReport}
+          onAnonymousIntent={() => {
+            if (activeShareId) {
+              posthog?.capture("share_view_duplicate_anonymous", { source_id: activeShareId });
+            }
+          }}
+          onDismiss={() => {
+            setShareCtaDismissed(true);
+            if (activeShareId) {
+              // Storage may be blocked (private browsing, full disk, etc.);
+              // dismissal still applies in-session via React state.
+              writeStorage(STORAGE_KEY_BUILDERS.shareCtaDismissed(activeShareId), "1");
+            }
+          }}
+          busy={forkStatus === "forking"}
+        />
+      )}
+
       {/* Social engagement section for public shared reports — inside scroll container so desktop users can reach it */}
       {isSharedView && !isEditingUnlocked && !isPresentationStyle && activeShareId && (
-        <div className="relative z-40 py-6 mb-16 sm:mb-16 space-y-4">
+        <div className="relative z-40 py-6 space-y-4">
           {/* Creator info + secondary actions */}
           <SharedReportActions
             creatorName={creatorName}
@@ -1302,30 +1324,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           shareId={activeShareId}
           isOwner={isOwner}
           enabled={!!analysis && !isPresentationStyle}
-        />
-      )}
-
-      {/* CTA banner for shared views (read-only viewers) — Notion-style
-          "Duplicate this team" prompt. Anonymous viewers see a sign-in
-          modal; signed-in viewers fork directly. (VGC-140) */}
-      {isSharedView && !isEditingUnlocked && !isPresentationStyle && !shareCtaDismissed && !isOwner && (
-        <ShareViewCTA
-          isSignedIn={!!isSignedIn}
-          onDuplicate={handleForkReport}
-          onAnonymousIntent={() => {
-            if (activeShareId) {
-              posthog?.capture("share_view_duplicate_anonymous", { source_id: activeShareId });
-            }
-          }}
-          onDismiss={() => {
-            setShareCtaDismissed(true);
-            if (activeShareId) {
-              // Storage may be blocked (private browsing, full disk, etc.);
-              // dismissal still applies in-session via React state.
-              writeStorage(STORAGE_KEY_BUILDERS.shareCtaDismissed(activeShareId), "1");
-            }
-          }}
-          busy={forkStatus === "forking"}
         />
       )}
 

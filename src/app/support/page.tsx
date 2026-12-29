@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/Card";
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default function SupportPage() {
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text-primary">
               Help keep VGC Team Report running
             </h1>
-            <p className="mt-4 text-sm sm:text-base leading-relaxed text-text-secondary">
+            <p className="mt-4 text-base leading-relaxed text-text-secondary">
               VGC Team Report is independently built and operated by Manraj Sidhu. An optional donation goes to the project owner to help cover the infrastructure and maintenance costs behind the service.
             </p>
 
@@ -90,7 +91,7 @@ export default function SupportPage() {
                   Donations opening soon
                 </span>
               )}
-              <p className="text-sm leading-relaxed text-text-tertiary">
+              <p className="text-base leading-relaxed text-text-tertiary">
                 Secure checkout is hosted by Stripe. Choose only an amount that is comfortable for you.
               </p>
             </div>
@@ -100,11 +101,11 @@ export default function SupportPage() {
         <section className="py-8 sm:py-12" aria-labelledby="support-funds-heading">
           <div className="max-w-2xl">
             <h2 id="support-funds-heading" className="text-xl sm:text-2xl font-bold text-text-primary">What your support funds</h2>
-            <p className="mt-2 text-sm text-text-secondary">Every contribution supports the application itself, not an individual team-report creator.</p>
+            <p className="mt-2 text-base text-text-secondary">Every contribution supports the application itself, not an individual team-report creator.</p>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {COSTS.map((cost) => (
-              <article key={cost.title} className="rounded-2xl border border-border bg-surface p-4">
+              <Card as="article" key={cost.title}>
                 <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d={cost.icon} />
@@ -112,14 +113,14 @@ export default function SupportPage() {
                 </div>
                 <h3 className="text-sm font-bold text-text-primary">{cost.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-text-secondary">{cost.description}</p>
-              </article>
+              </Card>
             ))}
           </div>
         </section>
 
         <aside className="rounded-2xl border border-border bg-surface-alt/50 p-4 sm:p-6" aria-labelledby="donation-note-heading">
           <h2 id="donation-note-heading" className="text-sm font-bold text-text-primary">A clear separation from paid reports</h2>
-          <p className="mt-2 text-sm leading-relaxed text-text-secondary">
+          <p className="mt-2 text-base leading-relaxed text-text-secondary">
             A donation supports VGC Team Report&apos;s operating costs. It does not buy a report, unlock product access, create a subscription, or pay a report creator. Future paid reports will use a separate checkout and creator-payout system with the price and recipient shown before purchase.
           </p>
         </aside>

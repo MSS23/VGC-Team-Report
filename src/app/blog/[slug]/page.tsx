@@ -184,7 +184,7 @@ export default async function BlogPostPage({
               <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
                 {post.title}
               </h1>
-              <p className="mt-3 text-sm sm:text-base text-text-secondary leading-relaxed">
+              <p className="mt-3 text-base text-text-secondary leading-relaxed">
                 {post.description}
               </p>
             </header>

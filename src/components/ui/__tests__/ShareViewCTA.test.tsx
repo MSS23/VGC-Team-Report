@@ -35,6 +35,12 @@ afterEach(() => {
   containers.splice(0).forEach((c) => c.remove());
 });
 
+describe("ShareViewCTA in the page", () => {
+  it("is in the page flow, so it never covers the team", () => {
+    expect(render(false).innerHTML).not.toMatch(/\b(fixed|sticky|absolute)\b/);
+  });
+});
+
 describe("ShareViewCTA — no-auth path for signed-out viewers", () => {
   it("offers a signed-out viewer a plain link to build their own report", async () => {
     const container = render(false);

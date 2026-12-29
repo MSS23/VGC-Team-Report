@@ -242,7 +242,7 @@ function ProfileInner() {
               {/* Page header */}
               <div className="mb-8">
                 <h1 className="text-2xl font-extrabold tracking-tight mb-1">Creator Profile</h1>
-                <p className="text-sm text-text-secondary">
+                <p className="text-base text-text-secondary">
                   Manage how you appear on{" "}
                   <a href={`/creator/${encodeURIComponent(creatorName)}`} className="text-accent hover:underline">
                     your public creator page
@@ -323,7 +323,7 @@ function ProfileInner() {
                           </div>
                         </div>
                       </div>
-                      <p className="text-sm text-text-tertiary mt-2">Paste a link to your profile picture (must be HTTPS), or use your account photo.</p>
+                      <p className="text-base text-text-tertiary mt-2">Paste a link to your profile picture (must be HTTPS), or use your account photo.</p>
                     </div>
 
                     {/* Bio */}
@@ -433,7 +433,7 @@ function ProfileInner() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm font-bold text-text-primary">Public profile</p>
-                        <p className="text-sm text-text-secondary mt-1">When enabled, your creator page is discoverable by anyone</p>
+                        <p className="text-base text-text-secondary mt-1">When enabled, your creator page is discoverable by anyone</p>
                       </div>
                       <button
                         type="button"

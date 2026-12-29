@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/Button";
 
@@ -208,7 +209,7 @@ export function ChampionsContent() {
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Every legal Mega Evolution
           </h2>
-          <p className="text-sm text-text-secondary mb-8 max-w-prose leading-relaxed">
+          <p className="text-base text-text-secondary mb-8 max-w-prose leading-relaxed">
             All {TOTAL_MEGAS} Mega Evolutions legal in Pokemon Champions, grouped by the regulation
             they can be played in. Pick one for its stats, ability, Mega Stone, SP spreads, and
             community team reports.
@@ -288,14 +289,13 @@ export function ChampionsContent() {
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Sample teams to get you started
           </h2>
-          <p className="text-sm text-text-secondary mb-6">
+          <p className="text-base text-text-secondary mb-6">
             New to Champions format? Try one of these classic archetypes and build your first report in seconds.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {CHAMPIONS_SAMPLE_TEAMS.map((team) => (
-              <div
-                key={team.id}
-                className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-3"
+              <Card
+                key={team.id} className="flex flex-col gap-3"
               >
                 <div>
                   <h3 className="text-sm font-extrabold text-text-primary">{team.name}</h3>
@@ -311,7 +311,7 @@ export function ChampionsContent() {
                   </svg>
                   Try this team
                 </Link>
-              </div>
+              </Card>
             ))}
           </div>
         </section>
@@ -329,10 +329,10 @@ export function ChampionsContent() {
               Sample — May 29-31, 2026
             </span>
           </div>
-          <p className="text-sm text-text-secondary mb-1">
+          <p className="text-base text-text-secondary mb-1">
             The inaugural Champions format Regional Championship. These are representative archetypes from the Regulation M-A meta.
           </p>
-          <p className="text-sm text-text-tertiary mb-6">
+          <p className="text-base text-text-tertiary mb-6">
             Real results will be published on{" "}
             <a
               href="https://play.limitlesstcg.com/tournaments"
@@ -427,7 +427,7 @@ export function ChampionsContent() {
               </tbody>
             </table>
           </div>
-          <p className="text-sm text-text-tertiary mt-3 text-center">
+          <p className="text-base text-text-tertiary mt-3 text-center">
             Full bracket and team lists:{" "}
             <a
               href="https://play.limitlesstcg.com/tournaments"
@@ -467,7 +467,7 @@ export function ChampionsContent() {
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Still thinking in EVs?
           </h2>
-          <p className="text-sm text-text-secondary mb-6 max-w-prose leading-relaxed">
+          <p className="text-base text-text-secondary mb-6 max-w-prose leading-relaxed">
             Champions swaps EVs for Stat Points — 66 in total, 32 max per stat.
             The first SP costs 4 EVs and every one after it costs 8, which is why
             the conversion trips people up. Our free converter does the math both ways.
@@ -496,9 +496,8 @@ export function ChampionsContent() {
               { date: "June 12-14", event: "NA International Championships", tag: "International" },
               { date: "August 28-30", event: "2026 World Championships", tag: "Worlds" },
             ].map((e) => (
-              <div
-                key={e.event}
-                className="flex items-center gap-4 p-3 rounded-xl border border-border bg-surface"
+              <Card compact
+                key={e.event} className="flex items-center gap-4"
               >
                 <span className="w-24 whitespace-nowrap text-sm font-semibold text-text-secondary">
                   {e.date}
@@ -507,7 +506,7 @@ export function ChampionsContent() {
                 <span className="text-sm text-text-tertiary">
                   {e.tag}
                 </span>
-              </div>
+              </Card>
             ))}
           </div>
         </section>
@@ -517,7 +516,7 @@ export function ChampionsContent() {
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
             Ready for Champions?
           </h2>
-          <p className="text-sm text-text-secondary mb-6 max-w-lg mx-auto">
+          <p className="text-base text-text-secondary mb-6 max-w-lg mx-auto">
             Create your first Pokemon Champions team report in under a minute.
             Free, no account required.
           </p>

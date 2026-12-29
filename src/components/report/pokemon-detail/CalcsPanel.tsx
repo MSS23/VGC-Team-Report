@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/lib/utils/cn";
 import type { Dispatch, SetStateAction } from "react";
 import dynamic from "next/dynamic";
 import { useTranslation } from "@/lib/i18n";
@@ -54,14 +55,14 @@ const { parsed, spriteSpecies, displayAbility } = model;
 
   return (
     <FieldDiffHighlight field={speciesKey ? [encodeSectionKey({ kind: "calcs", speciesKey })] : []} label="Calcs changed">
-    <div className="flex flex-col gap-4">
+    <div className={cn("flex flex-col gap-4", calcs.length === 0 && "print:hidden")}>
       <h3 className="text-base font-semibold text-text-primary" data-walkthrough="notable-calcs">
         {t.notableCalcs}
       </h3>
       {calcs.length > 0 ? (
         <div className="flex flex-col gap-6 sm:gap-4">
           {!isReadOnly && (
-            <p className="text-sm text-text-tertiary leading-snug flex items-start gap-2">
+            <p className="text-base text-text-tertiary leading-snug flex items-start gap-2">
               <span aria-hidden className="mt-px">&#9432;</span>
               <span>
                 Auto-detected as offensive / defensive / speed.
@@ -78,10 +79,10 @@ const { parsed, spriteSpecies, displayAbility } = model;
         </div>
       ) : isReadOnly ? (
         <div className="flex items-center justify-center py-6 sm:py-12 text-text-tertiary presenting:py-16 bg-surface-alt/50 rounded-xl border border-border-subtle">
-          <p className="text-sm presenting:text-base font-medium">{t.noNotableCalcs}</p>
+          <p className="text-base font-medium">{t.noNotableCalcs}</p>
         </div>
       ) : (
-        <p className="text-sm text-text-tertiary italic font-medium">
+        <p className="text-base text-text-tertiary italic font-medium">
           {t.addDamageCalcsHint}
         </p>
       )}

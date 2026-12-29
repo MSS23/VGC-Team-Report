@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useState, useMemo } from "react";
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import { PokemonSprite } from "./PokemonSprite";
@@ -464,7 +465,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
         <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-text-primary presenting:text-3xl tracking-tight">
           {t.teamAnalysis}
         </h2>
-        <p className="text-sm sm:text-base text-text-secondary mt-1 font-medium">
+        <p className="text-base text-text-secondary mt-1 font-medium">
           {t.speedTiersAndCoverage}
         </p>
       </div>
@@ -478,7 +479,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
         </div>
 
         {/* Per-side modifier controls */}
-        <div className="bg-surface border border-border rounded-xl p-3 sm:p-4 flex flex-col gap-3">
+        <Card compact className="flex flex-col gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <SideModifierToggle
               side="yours"
@@ -575,7 +576,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
           {/* Mega toggle feedback \u2014 explain the empty state instead of silently
               rendering nothing, and clarify what the toggle actually does. */}
           {showMegaTiers && (
-            <p className="text-sm text-text-tertiary leading-relaxed">
+            <p className="text-base text-text-tertiary leading-relaxed">
               {teamMegaEntries.length === 0 ? (
                 Object.values(megaStates ?? {}).some(Boolean) ? (
                   "Your Mega is already shown in its Mega form above. Switch it back to its base form on its card to compare both speeds."
@@ -590,7 +591,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
               )}
             </p>
           )}
-        </div>
+        </Card>
 
         {/* Speed bars */}
         <div className="flex flex-col gap-2">
@@ -768,7 +769,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
 
         {/* Meta source footnote — ties the asterisk above to the regulation. */}
         {showMetaThreats && (
-          <p className="text-sm text-text-tertiary leading-relaxed">
+          <p className="text-base text-text-tertiary leading-relaxed">
             * Max-speed benchmarks for your team&apos;s regulation — the meta list auto-follows the {regulation ?? "current"} tag.
           </p>
         )}

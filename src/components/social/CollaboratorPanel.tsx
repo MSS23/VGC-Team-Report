@@ -171,7 +171,7 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="inline-flex min-h-11 items-center gap-2 px-3 py-2 text-sm font-bold rounded-lg border-2 bg-surface border-border text-text-secondary hover:border-accent/30 hover:text-accent active:scale-[0.98] transition-all cursor-pointer"
+        className="inline-flex min-h-11 items-center gap-2 px-3 py-2 text-sm font-bold rounded-lg border bg-surface border-border text-text-secondary hover:border-accent/30 hover:text-accent active:scale-[0.98] transition-all cursor-pointer"
       >
         <svg
           width="14"

@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useState, useEffect } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { motion } from "motion/react";
@@ -83,7 +84,7 @@ function CreatorProfileInner({ name }: { name: string }) {
               </div>
               <div>
                 <h2 className="text-lg font-bold text-text-primary mb-1">Creator not found</h2>
-                <p className="text-sm text-text-secondary mb-4">
+                <p className="text-base text-text-secondary mb-4">
                   We couldn&apos;t find a creator with that name. They may not have published any reports yet.
                 </p>
               </div>
@@ -231,16 +232,16 @@ function CreatorProfileInner({ name }: { name: string }) {
               </div>
 
               {data.profile?.bio && (
-                <div className="relative mb-8 rounded-xl bg-surface border border-border p-4 sm:p-6">
+                <Card className="relative mb-8">
                   <div className="absolute top-4 left-5 text-accent" aria-hidden="true">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10H14.017zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10H0z" />
                     </svg>
                   </div>
-                  <p className="text-sm sm:text-base text-text-secondary leading-relaxed pl-0 sm:pl-8 italic">
+                  <p className="text-base text-text-secondary leading-relaxed pl-0 sm:pl-8 italic">
                     {data.profile.bio}
                   </p>
-                </div>
+                </Card>
               )}
 
               {data.profile && (data.profile.twitter || data.profile.discord || data.profile.youtube) && (
@@ -277,7 +278,7 @@ function CreatorProfileInner({ name }: { name: string }) {
               )}
 
               {data.reports.length === 0 ? (
-                <div className="text-center py-16 rounded-xl bg-surface border border-border">
+                <Card className="text-center py-16 sm:py-16">
                   <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-accent-surface/50 flex items-center justify-center">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -285,8 +286,8 @@ function CreatorProfileInner({ name }: { name: string }) {
                     </svg>
                   </div>
                   <p className="text-sm font-medium text-text-secondary mb-1">{t.noCreatorReports}</p>
-                  <p className="text-sm text-text-tertiary">Check back later for new team reports.</p>
-                </div>
+                  <p className="text-base text-text-tertiary">Check back later for new team reports.</p>
+                </Card>
               ) : (
                 <>
                   <div className="flex items-center justify-between mb-6">

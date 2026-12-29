@@ -111,7 +111,7 @@ export function PrintableReport({
       {analysis.pokemon.map((pokemon, i) => {
         const key = speciesKeys[i];
         return (
-          <div className="print-slide" key={`pokemon-${key}`}>
+          <div className="print-slide print-flow" key={`pokemon-${key}`}>
             <PokemonDetailSlide
               pokemon={pokemon}
               note={notes[key] ?? ""}
@@ -163,7 +163,7 @@ export function PrintableReport({
 
       {/* Matchup Sheet */}
       {plans.length > 0 && (
-        <div className="print-slide">
+        <div className="print-slide print-flow">
           <MatchupSheet
             plans={plans}
             yourPokemon={analysis.pokemon}

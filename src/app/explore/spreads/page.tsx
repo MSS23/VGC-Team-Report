@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/Card";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -109,13 +110,13 @@ export default async function UsageHubPage() {
         <h1 className="text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
           Most-used Pokémon
         </h1>
-        <p className="mt-2 max-w-prose text-sm leading-relaxed text-text-secondary">
+        <p className="mt-2 max-w-prose text-base leading-relaxed text-text-secondary">
           The Pokémon fielded most often across public VGC and Pokémon Champions
           team reports on VGC Team Report. Pick one to see its most common EV
           and Stat Point spreads and the reports behind them.
         </p>
         {rows.length > 0 && (
-          <p className="mt-2 text-sm text-text-tertiary">
+          <p className="mt-2 text-base text-text-tertiary">
             Counted from the {usage.sampledReports} most recent public report
             {usage.sampledReports === 1 ? "" : "s"}. Pokémon in fewer than{" "}
             {MIN_INDEXABLE_REPORTS} reports are not listed.
@@ -157,7 +158,7 @@ export default async function UsageHubPage() {
               ))}
             </ol>
           ) : (
-            <div className="mt-4 rounded-xl border border-border bg-surface p-6 text-sm leading-relaxed text-text-secondary">
+            <Card className="mt-4 text-base leading-relaxed text-text-secondary">
               {usage.unavailable ? (
                 <p>
                   Usage stats are temporarily unavailable. The ranking is rebuilt
@@ -170,7 +171,7 @@ export default async function UsageHubPage() {
                   here is estimated.
                 </p>
               )}
-            </div>
+            </Card>
           )}
         </section>
 

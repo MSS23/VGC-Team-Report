@@ -54,10 +54,10 @@ export function TeamCardCTA({
         </svg>
       </div>
       <div className="flex-1 min-w-0 text-center sm:text-left">
-        <p className="text-sm sm:text-base font-extrabold text-text-primary">
+        <p className="text-base font-extrabold text-text-primary">
           {hasTournament ? "Brag about it." : "Show off this team."}
         </p>
-        <p className="text-sm text-text-secondary mt-1 leading-relaxed">
+        <p className="text-base text-text-secondary mt-1 leading-relaxed">
           Download a poster-style team card built for Twitter, Instagram, and Discord. 1080 × 1920 PNG.
         </p>
       </div>

@@ -201,7 +201,7 @@ export function VersionHistoryPanel({
         {/* Compare mode hint */}
         {onCompare && !isComparing && !loading && versions.length > 0 && (
           <div className="px-4 py-3 bg-surface-alt/40 border-b border-border/40">
-            <p className="text-sm text-text-tertiary flex items-center gap-2">
+            <p className="text-base text-text-tertiary flex items-center gap-2">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-text-tertiary">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
               </svg>
@@ -246,7 +246,7 @@ export function VersionHistoryPanel({
               </div>
               <div>
                 <p className="text-sm font-semibold text-text-secondary">No versions yet</p>
-                <p className="text-sm text-text-tertiary mt-1 max-w-[200px]">
+                <p className="text-base text-text-tertiary mt-1 max-w-[200px]">
                   Versions are saved automatically when you edit and save your report.
                 </p>
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
 // QRCode loaded dynamically — only needed when rental code is present
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
@@ -188,7 +189,7 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
   }
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-3 sm:p-4 flex flex-col gap-2 animate-fade-in">
+    <Card compact className="flex flex-col gap-2 animate-fade-in">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-text-tertiary">Update team</span>
         <button type="button" aria-label="Close team update" onClick={() => { setOpen(false); setError(""); }} className="min-h-11 min-w-11 rounded-lg text-text-tertiary hover:bg-surface-alt hover:text-text-primary text-sm cursor-pointer">&#10005;</button>
@@ -214,7 +215,7 @@ function UpdateTeamPanel({ onUpdatePaste }: { onUpdatePaste: (paste: string) => 
         </button>
         <span className="text-xs text-text-tertiary">This will replace all Pokemon and reset calcs/notes</span>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -549,7 +550,7 @@ function TeamOverviewBase({
             )}
             {/* The result and the author describe the team. They share one line. */}
             {(tournamentName || placement || record || creatorName) && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-secondary">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-text-secondary">
                 {placement && (
                   <span className="rounded-lg bg-accent-surface px-2 py-1 text-xs font-semibold text-accent">{placement}</span>
                 )}
@@ -601,7 +602,7 @@ function TeamOverviewBase({
         )
       ) : (
         <FieldDiffHighlight field={["teamName", "tournamentName", "placement", "record", "rentalCode", "creatorName", "tags"]} label="Info changed">
-        <div className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+        <Card>
           <h2 className="text-lg font-semibold text-text-primary mb-3" data-walkthrough="tournament-info">
             Team details
           </h2>
@@ -716,7 +717,7 @@ function TeamOverviewBase({
               })}
             </div>
           </div>
-        </div>
+        </Card>
         </FieldDiffHighlight>
       )}
 
@@ -746,10 +747,10 @@ function TeamOverviewBase({
 
       {/* Team Summary */}
       {tags?.tournamentUrl && /^https:\/\/limitlessvgc\.com\/tournaments\/\d+$/.test(tags.tournamentUrl) && (
-        <aside className="rounded-xl border border-border bg-surface p-4 text-sm text-text-secondary">
+        <Card as="aside" className="text-base text-text-secondary">
           <a href={tags.tournamentUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{tournamentName || "Tournament result"} on Limitless</a>
           <p>{[tags.tournamentDate, tags.tournamentRegion, tags.tournamentPlayers ? `${tags.tournamentPlayers} players` : ""].filter(Boolean).join(" · ")}</p>
-        </aside>
+        </Card>
       )}
       {(!isReadOnly || summary) && (
       <FieldDiffHighlight field="teamSummary" label="Summary changed">
@@ -758,7 +759,7 @@ function TeamOverviewBase({
           {t.teamSummary}
         </h3>
         {isReadOnly ? (
-          <div className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+          <Card>
             {/* The phone preview is cut after a whole line. */}
             <p className={cn("max-w-prose whitespace-pre-wrap text-base text-text-primary presenting:text-xl", isLongSummary && !summaryExpanded && "max-sm:line-clamp-4")}>
               {summary}
@@ -768,7 +769,7 @@ function TeamOverviewBase({
                 {summaryExpanded ? "Show less" : "Show more"}
               </Button>
             )}
-          </div>
+          </Card>
         ) : (
           <textarea
             value={summary}
@@ -803,8 +804,8 @@ function TeamOverviewBase({
       {isReadOnly && teamGrid}
 
       {/* App trademark */}
-      <div className="text-center pt-4 sm:pt-6 border-t border-border-subtle">
-        <p className="text-sm text-text-tertiary font-medium">
+      <div className="text-center pt-4 sm:pt-6 print:pt-2 border-t border-border-subtle">
+        <p className="text-base print:text-sm text-text-tertiary font-medium">
           {t.builtWith}{" "}
           <a
             href="https://x.com/Manny64Official"
@@ -860,7 +861,7 @@ function PrivateFieldsPanel({
         )}
       </summary>
       <div className="mt-3 space-y-2">
-        <p className="text-sm text-text-secondary leading-relaxed">
+        <p className="text-base text-text-secondary leading-relaxed">
           Anyone you haven&apos;t added as a collaborator will see the public shell — your 6 Pokemon and their moves. Selected fields are stripped server-side before the report is sent.
         </p>
         <div className="flex flex-wrap gap-2">

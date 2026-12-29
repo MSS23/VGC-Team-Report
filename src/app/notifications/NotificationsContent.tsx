@@ -291,7 +291,7 @@ export function NotificationsContent() {
             <p className="text-base font-bold text-text-primary mb-1">
               No notifications yet
             </p>
-            <p className="text-sm text-text-secondary max-w-sm mx-auto">
+            <p className="text-base text-text-secondary max-w-sm mx-auto">
               Share a report to get started! You&apos;ll see comments, reactions, and collaboration invites here.
             </p>
             <Link

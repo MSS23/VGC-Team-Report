@@ -899,15 +899,19 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
     position: static !important;
   }
 
-  /* Page breaks between slides */
+  /* A slide starts a page. No padding below it: on a full page that padding
+     alone made a blank page. */
   .print-slide {
-    page-break-after: always;
-    break-after: page;
-    padding: 0.5cm 0;
+    break-before: page;
   }
-  .print-slide:last-child {
-    page-break-after: avoid;
-    break-after: avoid;
+  .print-slide:first-child {
+    break-before: auto;
+  }
+  /* Short slides share a page. A slide that does not fit moves to the next one. */
+  .print-slide.print-flow {
+    break-before: auto;
+    break-inside: avoid;
+    padding-top: 0.6cm;
   }
 
   /* Keep cards and sections together on a page */

@@ -60,7 +60,7 @@ export function ExploreEmpty({
             <button
               type="button"
               onClick={onClearFilters}
-              className="min-h-[44px] px-4 py-3 rounded-xl border-2 border-border bg-surface text-sm font-bold text-text-primary hover:border-accent/40 hover:bg-accent-surface active:scale-[0.97] transition-all cursor-pointer"
+              className="min-h-[44px] px-4 py-3 rounded-xl border border-border bg-surface text-sm font-bold text-text-primary hover:border-accent/40 hover:bg-accent-surface active:scale-[0.97] transition-all cursor-pointer"
             >
               Clear filters
             </button>

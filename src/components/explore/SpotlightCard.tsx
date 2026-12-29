@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import { buttonClass } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { relativeTime } from "@/lib/utils/relative-time";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
 import type { ExploreReport } from "./ReportCard";
@@ -139,7 +142,7 @@ export function SpotlightCard({ report }: { report: ExploreReport }) {
   );
 }
 
-/** Fetches and renders the spotlight card. Returns null if no spotlight available. */
+/** Fetches and renders the spotlight card. Without a spotlight, a card of the same height keeps the filters in place. */
 export function SpotlightSection() {
   // undefined while the request runs, null when there is no spotlight.
   const [report, setReport] = useState<ExploreReport | null | undefined>(undefined);
@@ -154,7 +157,15 @@ export function SpotlightSection() {
   }, []);
 
   if (report === undefined) return <div aria-hidden="true" className="skeleton mb-6 h-[134px] rounded-xl" />;
-  if (!report) return null;
+  if (!report) return (
+    <Card className="mb-6 flex min-h-[134px] items-center justify-between gap-6">
+      <div>
+        <h2 className="text-base font-semibold text-text-primary">No featured team right now</h2>
+        <p className="mt-1 text-base text-text-secondary">Publish your own report, or browse the teams below.</p>
+      </div>
+      <Link href="/" className={buttonClass({ variant: "secondary" })}>Create a report</Link>
+    </Card>
+  );
 
   return (
     <div className="mb-6">

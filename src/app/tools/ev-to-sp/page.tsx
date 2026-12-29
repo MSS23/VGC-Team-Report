@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/Card";
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/Button";
 import type { ReactNode } from "react";
@@ -168,7 +169,7 @@ export default function EvToSpPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-3">
             EV to SP Converter for Pok&eacute;mon Champions
           </h1>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose">
+          <p className="text-base text-text-secondary leading-relaxed max-w-prose">
             Pok&eacute;mon Champions replaces EVs with <strong className="text-text-primary font-semibold">Stat Points (SP)</strong>:{" "}
             {CHAMPIONS_TOTAL_SP} to spend across the six stats, and no more than{" "}
             {CHAMPIONS_MAX_SP_PER_STAT} in any one of them.
@@ -183,7 +184,7 @@ export default function EvToSpPage() {
         {/* Explanation */}
         <section className="mb-12" aria-labelledby="how-it-works">
           <SectionHeading id="how-it-works">How the EV to SP conversion works</SectionHeading>
-          <div className="space-y-4 text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose">
+          <div className="space-y-4 text-base text-text-secondary leading-relaxed max-w-prose">
             <p>
               The rule is short: <strong className="text-text-primary font-semibold">any
               investment at all costs at least 1 SP, and every further 8 EVs buys 1
@@ -226,10 +227,10 @@ export default function EvToSpPage() {
               { term: `${CHAMPIONS_MAX_SP_PER_STAT} SP`, def: "Hard cap on any single stat — the equivalent of 252 EVs." },
               { term: "4 EVs = 1 SP", def: "The cheapest investment; every SP after the first costs 8 EVs." },
             ].map((item) => (
-              <div key={item.term} className="p-4 rounded-2xl border border-border bg-surface">
+              <Card key={item.term}>
                 <dt className="text-lg font-extrabold text-accent tracking-tight">{item.term}</dt>
                 <dd className="text-sm text-text-secondary leading-relaxed mt-1">{item.def}</dd>
-              </div>
+              </Card>
             ))}
           </dl>
         </section>
@@ -237,7 +238,7 @@ export default function EvToSpPage() {
         {/* EV → SP table */}
         <section className="mb-12" aria-labelledby="ev-to-sp-table">
           <SectionHeading id="ev-to-sp-table">EV to SP conversion table</SectionHeading>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose mb-6">
+          <p className="text-base text-text-secondary leading-relaxed max-w-prose mb-6">
             Common EV values and what each one costs in Stat Points.
           </p>
           <div className="overflow-x-auto rounded-2xl border border-border">
@@ -280,7 +281,7 @@ export default function EvToSpPage() {
         {/* SP → EV table */}
         <section className="mb-12" aria-labelledby="sp-to-ev-table">
           <SectionHeading id="sp-to-ev-table">SP to EV: what each Stat Point costs</SectionHeading>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose mb-6">
+          <p className="text-base text-text-secondary leading-relaxed max-w-prose mb-6">
             The full ladder from 1 to {CHAMPIONS_MAX_SP_PER_STAT} SP, showing the
             smallest EV investment that reaches each Stat Point and the EV cost of
             that step. Notice the first step is 4 EVs and every step after it is 8.
@@ -327,7 +328,7 @@ export default function EvToSpPage() {
                 <h3 className="text-base font-semibold text-text-primary mb-2 leading-snug">
                   {item.question}
                 </h3>
-                <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+                <p className="text-base text-text-secondary leading-relaxed">
                   {item.answer}
                 </p>
               </div>
@@ -336,11 +337,11 @@ export default function EvToSpPage() {
         </section>
 
         {/* CTA */}
-        <div className="p-4 sm:p-6 rounded-2xl bg-surface border border-border">
-          <p className="text-sm font-semibold text-text-primary mb-1">
+        <Card>
+          <p className="text-base font-semibold text-text-primary mb-1">
             Converting a whole team, not one stat?
           </p>
-          <p className="text-sm text-text-secondary mb-4">
+          <p className="text-base text-text-secondary mb-4">
             Paste your Showdown export and VGC Team Report converts every spread to
             Champions Stat Points automatically, then checks the whole team against
             Champions Regulation M-D, M-C, M-B or M-A legality.
@@ -359,7 +360,7 @@ export default function EvToSpPage() {
               Champions Format Guide
             </Link>
           </div>
-        </div>
+        </Card>
       </main>
 
       <PageFooter hideFeedback />

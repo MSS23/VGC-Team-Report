@@ -232,7 +232,7 @@ function ExploreInner() {
             </div>
             <div>
               <p className="font-semibold text-text-primary">Couldn&apos;t load reports</p>
-              <p className="text-sm text-text-secondary mt-1">Check your connection and try again.</p>
+              <p className="text-base text-text-secondary mt-1">Check your connection and try again.</p>
             </div>
             <button
               onClick={() => setRetryKey((k) => k + 1)}
@@ -287,7 +287,7 @@ function ExploreInner() {
                 <button
                   onClick={loadMore}
                   disabled={loadingMore}
-                  className="px-6 py-3 rounded-lg text-sm font-bold bg-surface border-2 border-border text-text-primary hover:border-accent/40 hover:bg-accent-surface active:scale-[0.97] transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide"
+                  className={buttonClass({ variant: "secondary" })}
                 >
                   {loadingMore ? t.loading : t.loadMore}
                 </button>

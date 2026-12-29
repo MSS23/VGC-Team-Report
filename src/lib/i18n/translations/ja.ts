@@ -67,7 +67,6 @@ const ja: TranslationKeys = {
   notes: "メモ",
   aboutThisPokemon: "このポケモンについて",
   yourExplanation: "あなたの説明",
-  noNotesYet: "メモはまだありません。",
   notesPlaceholder: "{species}の役割、重要な対面、使い方を説明してください...",
   notableCalcs: "主要ダメージ計算",
   calcsTab: "計算",

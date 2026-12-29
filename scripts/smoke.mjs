@@ -22,6 +22,10 @@ const SCREENS = [
   { name: "ev-to-sp", path: "/tools/ev-to-sp", heading: /EV to SP Converter/ },
   { name: "faq", path: "/faq", heading: /Frequently Asked Questions/ },
 ];
+// The editable matchup sheet, with everything a row can hold. jsdom has no layout, so only a browser can check it.
+const TEAM = ["Incineroar", "Sylveon", "Garchomp", "Kingambit", "Dragonite", "Pelipper"];
+const SHEET_WIDTHS = [390, 640, 660, 768, 1024, 1280];
+const OPPONENT = "Rillaboom, Urshifu-Rapid-Strike, Iron Hands and Tornadus-Therian balance";
 // src/proxy.ts answers 403 to HeadlessChrome.
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
@@ -57,16 +61,21 @@ async function stopServer(server) {
 
 const shotPath = (screen, size) => join(SHOTS, `${screen.name}-${size.width}.png`);
 
-async function checkScreen(browser, base, screen, viewport) {
+async function openContext(browser, base, viewport) {
   const context = await browser.newContext({ viewport, userAgent: UA, serviceWorkers: "block", reducedMotion: "reduce" });
+  await context.route("**/*", (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const local = url.origin === base && !url.pathname.startsWith("/ingest") && (!url.pathname.startsWith("/api/") || url.pathname === "/api/sprite");
+    const sprite = url.hostname === "play.pokemonshowdown.com" && req.resourceType() === "image";
+    return req.method() === "GET" && (local || sprite) ? route.continue() : route.abort();
+  });
+  return context;
+}
+
+async function checkScreen(browser, base, screen, viewport) {
+  const context = await openContext(browser, base, viewport);
   try {
-    await context.route("**/*", (route) => {
-      const req = route.request();
-      const url = new URL(req.url());
-      const local = url.origin === base && !url.pathname.startsWith("/ingest") && (!url.pathname.startsWith("/api/") || url.pathname === "/api/sprite");
-      const sprite = url.hostname === "play.pokemonshowdown.com" && req.resourceType() === "image";
-      return req.method() === "GET" && (local || sprite) ? route.continue() : route.abort();
-    });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -77,6 +86,41 @@ async function checkScreen(browser, base, screen, viewport) {
     await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     await page.screenshot({ path: shotPath(screen, viewport), fullPage: true });
     if (errors.length) throw new Error(`uncaught page error: ${errors.join(" | ")}`);
+  } finally {
+    await context.close();
+  }
+}
+
+/** The opponent name keeps a readable column at every width: at 640 px it was once 17 px wide and 1,248 px high. */
+async function checkMatchupSheet(browser, base) {
+  const context = await openContext(browser, base, { width: 1280, height: 800 });
+  try {
+    const paste = TEAM.map((species) => `${species}\nAbility: Pressure\n- Protect`).join("\n\n");
+    await context.addInitScript(([key, plans]) => localStorage.setItem(key, plans), [
+      `vgc-matchup-plans-v2-${[...TEAM].sort().join(",")}`,
+      JSON.stringify([{ id: "smoke", opponentLabel: OPPONENT, opponentPaste: paste, showSlide: false, gamePlans: [{ id: "g", bring: [0, 1, 2, 3], notes: "", result: null }] }]),
+    ]);
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.locator("textarea").first().fill(paste);
+    await page.getByRole("button", { name: /Analyze Team/ }).click();
+    await page.locator("[data-walkthrough='pokemon-grid']").waitFor();
+    await page.keyboard.press("End");
+    const name = page.locator("[data-opponent-label]");
+    await name.waitFor();
+    for (const width of SHEET_WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(300); // the row animates to its new size
+      const row = await name.evaluate((el) => {
+        const card = el.closest("[draggable]");
+        const { width, height } = el.getBoundingClientRect();
+        return { width: Math.round(width), height: Math.round(height), images: [...card.querySelectorAll("img")].filter((img) => img.checkVisibility()).length, remove: !!card.querySelector("button[aria-label]") };
+      });
+      const label = `matchup-sheet-${width} ${JSON.stringify(row)}`;
+      if (row.images !== 10 || !row.remove) throw new Error(`${label}: expected 6 opponent sprites, 4 picks and the remove button`);
+      if (row.width < 160 || row.height > 150) throw new Error(`${label}: the opponent name needs a column of 160 px or more and at most 150 px of height`);
+      console.log(`[smoke] PASS ${label}`);
+    }
   } finally {
     await context.close();
   }
@@ -114,6 +158,7 @@ try {
       }
     }
   }
+  await checkMatchupSheet(browser, base);
 } catch (e) {
   failed++;
   console.error(`[smoke] FAIL ${e.message}`);

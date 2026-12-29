@@ -95,7 +95,7 @@ export function LandingAbout() {
         <h2 id="what-is-a-vgc-team-report" className="text-base sm:text-lg font-extrabold text-text-primary tracking-tight">
           What is a VGC team report?
         </h2>
-        <p className="text-sm text-text-secondary mt-2 leading-relaxed">
+        <p className="text-base text-text-secondary mt-2 leading-relaxed">
           A VGC team report is a shareable write-up of a Pokémon VGC team. It lists all six Pokémon with their held
           items, abilities, Tera types, natures, moves and stat spreads, then adds the context a bare paste leaves
           out: what each spread survives, where the team sits in the speed tiers, which leads to bring, and how you
@@ -107,7 +107,7 @@ export function LandingAbout() {
         <h2 className="text-base sm:text-lg font-extrabold text-text-primary tracking-tight">
           Which formats are supported?
         </h2>
-        <p className="text-sm text-text-secondary mt-2 leading-relaxed">
+        <p className="text-base text-text-secondary mt-2 leading-relaxed">
           Classic VGC regulations work out of the box, and so does Pokémon Champions — Regulation M-A, M-B, M-C and M-D.
           Champions teams are built with Stat Points (SP) instead of EVs, 66 points in total and no more than 32 in a
           single stat, so Champions reports convert and check every spread against the regulation you choose,
@@ -118,7 +118,7 @@ export function LandingAbout() {
         <h2 className="text-base sm:text-lg font-extrabold text-text-primary tracking-tight">
           Who is it for?
         </h2>
-        <p className="text-sm text-text-secondary mt-2 leading-relaxed">
+        <p className="text-base text-text-secondary mt-2 leading-relaxed">
           Players getting ready for a regional or a local, teammates passing a team around before an event, and
           creators who want a readable page to link next to a video or a tournament result. A finished report reads
           in any browser, runs in presentation mode for teaching, and exports to PDF for printing.

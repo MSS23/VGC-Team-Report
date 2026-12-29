@@ -36,14 +36,14 @@ function Block({ block }: { block: BlogBlock }) {
 
     case "paragraph":
       return (
-        <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+        <p className="text-base text-text-secondary leading-relaxed">
           {block.text}
         </p>
       );
 
     case "list":
       return (
-        <ul className="list-disc pl-4 space-y-2 text-sm sm:text-base text-text-secondary leading-relaxed">
+        <ul className="list-disc pl-4 space-y-2 text-base text-text-secondary leading-relaxed">
           {block.items.map((item, i) => (
             <li key={i}>{item}</li>
           ))}

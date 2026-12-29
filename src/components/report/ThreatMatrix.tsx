@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useId, useMemo, useState } from "react";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import { buildThreatMatrix, defensiveWeaknesses, findCoverageGaps } from "@/lib/analysis/threat-matrix";
@@ -101,14 +102,14 @@ export default function ThreatMatrix({ team, regulation }: { team: ParsedPokemon
     } catch (error) { setExportError(error instanceof Error ? error.message : "Image export failed."); }
   }
 
-  return <section aria-label="Six versus six threat matrix" className="mx-auto mt-6 space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6">
+  return <Card as="section" aria-label="Six versus six threat matrix" className="mx-auto mt-6 space-y-4">
     <h3 className="text-lg font-bold">Six versus six threat analysis</h3>
-    <p className="text-sm text-text-secondary">Compare your team against these example threats or paste an opponent team. Each cell uses the strongest move by maximum damage. Green marks your attacks reaching 50% HP; red marks theirs. Percentages and move names also identify the threat.</p>
+    <p className="text-base text-text-secondary">Compare your team against these example threats or paste an opponent team. Each cell uses the strongest move by maximum damage. Green marks your attacks reaching 50% HP; red marks theirs. Percentages and move names also identify the threat.</p>
     <details><summary className="min-h-11 cursor-pointer py-2 font-semibold focus-visible:ring-2 focus-visible:ring-accent">Opponent sets and spreads</summary>
       <label htmlFor={`${id}-paste`} className="block text-sm">Opponent Showdown paste (1–6 Pokémon)</label>
       <textarea id={`${id}-paste`} value={paste} onChange={(e) => { setPaste(e.target.value); setSelected(""); }} rows={8} className="mt-2 w-full rounded-lg border border-border bg-surface-alt p-3 text-base focus-visible:ring-2 focus-visible:ring-accent" />
     </details>
-    <p className="text-sm text-text-secondary">Level 50 doubles, full HP, no Tera, boosts, weather, terrain, or screens. Uses the forms in each paste. Missing spreads are uninvested. Examples are illustrative, not format legality recommendations.</p>
+    <p className="text-base text-text-secondary">Level 50 doubles, full HP, no Tera, boosts, weather, terrain, or screens. Uses the forms in each paste. Missing spreads are uninvested. Examples are illustrative, not format legality recommendations.</p>
     {opponents.warnings.length > 0 && <p role="status" className="text-sm">{opponents.warnings.join(" ")}</p>}
     {!valid ? <p role="alert">Paste between one and six Pokémon.</p> : <>
       <div className="flex flex-wrap items-end gap-4">
@@ -120,8 +121,8 @@ export default function ThreatMatrix({ team, regulation }: { team: ParsedPokemon
         <table className="w-full text-sm"><caption className="sr-only">Rows attack columns. Select a cell for its calculation. Asterisk means a move could not be calculated.</caption><thead><tr><th scope="col" className="p-3 text-left">Attacker / Defender</th>{defending.map((p, i) => <th scope="col" key={i} className="min-w-32 p-3">{p.species}</th>)}</tr></thead><tbody>{attacking.map((p, i) => <tr key={i}><th scope="row" className="p-3 text-left">{p.species}</th>{matrix[i].map((cell, j) => <td key={j} className={`border border-border ${cell.damage && cell.damage.maxPercent >= 50 ? direction === "offense" ? "bg-success/15" : "bg-danger/15" : "bg-surface-alt"}`}><button className="min-h-16 w-full cursor-pointer p-2 text-text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" onClick={() => setSelected([cell.damage?.description ?? "No direct damage calculated.", ...cell.errors].join(" "))} aria-label={`${p.species} attacking ${defending[j].species}: ${cell.damage ? `${cell.move}, ${cell.damage.minPercent} to ${cell.damage.maxPercent} percent` : "unavailable"}`}><span className="block font-bold">{cell.damage ? `${cell.damage.minPercent}–${cell.damage.maxPercent}%` : "N/A"}{cell.errors.length ? "*" : ""}</span><span className="text-xs">{cell.move || "No damage move"}</span></button></td>)}</tr>)}</tbody></table>
       </div>
       <p role="status" className="min-h-6 text-sm">{selected || "Select a cell to see its calculation. * Some moves could not be calculated."}</p>
-      <div className="grid gap-4 sm:grid-cols-2"><div><h4 className="font-semibold">Coverage gaps</h4>{gaps.length ? <ul className="mt-2 space-y-2 text-sm">{gaps.map((gap, i) => <li key={i}>{gap.species}: every calculated hit is below 50%. {gap.types.length ? `Consider ${gap.types.join(" / ")} coverage, then test its damage.` : "Consider stronger neutral damage or support."}</li>)}</ul> : <p className="mt-2 text-sm text-text-secondary">No confirmed gaps below 50% among the calculated targets. Unsupported moves are excluded from gap conclusions.</p>}</div>
-        <div><h4 className="font-semibold">Shared type weaknesses</h4>{weaknesses.length ? <ul className="mt-2 space-y-2 text-sm">{weaknesses.map((w) => <li key={w.type}>{w.type}: {w.members.join(", ")}. Consider a resistance or immunity when choosing your fourth Pokémon.</li>)}</ul> : <p className="mt-2 text-sm text-text-secondary">No attacking type is super-effective against two team members.</p>}<p className="mt-2 text-sm text-text-secondary">Base typing and ability immunities; damage-modifying abilities and Tera can change the result.</p></div></div>
+      <div className="grid gap-4 sm:grid-cols-2"><div><h4 className="font-semibold">Coverage gaps</h4>{gaps.length ? <ul className="mt-2 space-y-2 text-sm">{gaps.map((gap, i) => <li key={i}>{gap.species}: every calculated hit is below 50%. {gap.types.length ? `Consider ${gap.types.join(" / ")} coverage, then test its damage.` : "Consider stronger neutral damage or support."}</li>)}</ul> : <p className="mt-2 text-base text-text-secondary">No confirmed gaps below 50% among the calculated targets. Unsupported moves are excluded from gap conclusions.</p>}</div>
+        <div><h4 className="font-semibold">Shared type weaknesses</h4>{weaknesses.length ? <ul className="mt-2 space-y-2 text-sm">{weaknesses.map((w) => <li key={w.type}>{w.type}: {w.members.join(", ")}. Consider a resistance or immunity when choosing your fourth Pokémon.</li>)}</ul> : <p className="mt-2 text-base text-text-secondary">No attacking type is super-effective against two team members.</p>}<p className="mt-2 text-base text-text-secondary">Base typing and ability immunities; damage-modifying abilities and Tera can change the result.</p></div></div>
     </>}
-  </section>;
+  </Card>;
 }

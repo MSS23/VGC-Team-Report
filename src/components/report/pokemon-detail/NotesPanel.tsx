@@ -1,4 +1,5 @@
 "use client";
+import { Card } from "@/components/ui/Card";
 import { useId } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { FieldDiffHighlight } from "../TeamReport";
@@ -17,9 +18,9 @@ const { t } = useTranslation();
         {isPresentationMode ? t.notes : isReadOnly ? t.aboutThisPokemon : t.yourExplanation}
       </h3>
       {isReadOnly ? (
-        <div className="w-full bg-surface border border-border rounded-xl p-4 sm:p-6 text-base text-text-primary">
-          <p className="max-w-prose whitespace-pre-wrap">{note || t.noNotesYet}</p>
-        </div>
+        <Card className="w-full text-base text-text-primary">
+          <p className="max-w-prose whitespace-pre-wrap">{note}</p>
+        </Card>
       ) : (
         <textarea
           value={note}

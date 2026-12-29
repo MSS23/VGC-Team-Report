@@ -94,14 +94,14 @@ function PrivacyDashboardInner() {
           </a>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Data & Privacy</h1>
-          <p className="text-sm text-text-secondary mt-1 mb-8">
+          <p className="text-base text-text-secondary mt-1 mb-8">
             Manage your personal data stored by VGC Team Report.
           </p>
 
           {/* Section 1: Download My Data */}
           <section>
             <h2 className="text-lg font-bold mb-2">Download My Data</h2>
-            <p className="text-sm text-text-secondary mb-4">
+            <p className="text-base text-text-secondary mb-4">
               Export all your personal data — teams, notes, follows, reactions, and more — as a JSON file. You can request one export per 24 hours.
             </p>
             <button
@@ -119,7 +119,7 @@ function PrivacyDashboardInner() {
           {/* Section 2: Delete My Account */}
           <section>
             <h2 className="text-lg font-bold mb-2">Delete My Account</h2>
-            <p className="text-sm text-text-secondary mb-4">
+            <p className="text-base text-text-secondary mb-4">
               This permanently deletes all your teams, notes, follows, reactions, and your account. This action cannot be undone.
             </p>
             <button
@@ -135,7 +135,7 @@ function PrivacyDashboardInner() {
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
               <div className="bg-surface rounded-2xl p-6 w-full max-w-md shadow-2xl">
                 <h3 className="text-lg font-bold mb-3">Permanently delete your account?</h3>
-                <p className="text-sm text-text-secondary">
+                <p className="text-base text-text-secondary">
                   This will erase all your teams, notes, follows, reactions, and your account login. Type <strong>DELETE</strong> to confirm.
                 </p>
                 <input

@@ -111,11 +111,12 @@ function DashboardInner() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
+      {/* A full screen high, so the footer does not move when the session and the tab load. */}
+      <main className="page-container min-h-dvh py-8 sm:py-12 pb-8 sm:pb-12">
         <Show when="signed-out">
           <div className="text-center py-16">
             <h1 className="text-2xl font-extrabold mb-3">Sign in to access your dashboard</h1>
-            <p className="text-sm text-text-secondary mb-6">Manage your team reports, save favorites, and track your analytics.</p>
+            <p className="text-base text-text-secondary mb-6">Manage your team reports, save favorites, and track your analytics.</p>
             <SignInButton mode="modal">
               <button className={buttonClass()}>
                 Sign In
@@ -239,10 +240,11 @@ function DashboardInner() {
               </div>
             )}
 
-            {/* Content — reserve viewport height during loading so the
-                final content arriving doesn't reflow the page (CLS fix). */}
+            {/* The same minimum height while loading and after, so the match
+                tracker below does not jump when a short tab arrives. */}
+            <div className="min-h-[60vh]">
             {loading ? (
-              <div className="flex justify-center items-start pt-16 min-h-[60vh]">
+              <div className="flex justify-center items-start pt-16">
                 <div className="flex items-center gap-3 text-text-secondary">
                   <SpinnerIcon className="animate-spin h-5 w-5" />
                   <span className="text-sm font-medium">Loading...</span>
@@ -256,7 +258,7 @@ function DashboardInner() {
                       <PencilIcon width="24" height="24" className="text-warning" />
                     </div>
                     <p className="text-sm text-text-secondary mb-1">No drafts yet.</p>
-                    <p className="text-sm text-text-tertiary mb-4">Start building a team report and it will auto-save here.</p>
+                    <p className="text-base text-text-tertiary mb-4">Start building a team report and it will auto-save here.</p>
                     <Link href="/" className={buttonClass()}>
                       Create Report
                     </Link>
@@ -264,14 +266,14 @@ function DashboardInner() {
                 )}
                 {tab === "drafts" && draftReports.length > 0 && (
                   <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl px-4 py-3 mb-4">
-                    <p className="text-sm text-warning font-semibold">
+                    <p className="text-base text-warning font-semibold">
                       Drafts are auto-saved while you build. Resume editing or share when ready.
                     </p>
                   </div>
                 )}
                 {tab === "my" && myReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
-                    <p className="text-sm text-text-secondary mb-4">No reports yet. Create a team report to get started.</p>
+                    <p className="text-base text-text-secondary mb-4">No reports yet. Create a team report to get started.</p>
                     <Link href="/" className={buttonClass()}>
                       Create Report
                     </Link>
@@ -279,7 +281,7 @@ function DashboardInner() {
                 )}
                 {tab === "saved" && savedReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
-                    <p className="text-sm text-text-secondary mb-4">No saved reports yet. Browse the Explore page and save teams you like.</p>
+                    <p className="text-base text-text-secondary mb-4">No saved reports yet. Browse the Explore page and save teams you like.</p>
                     <a href="/explore" className={buttonClass()}>
                       Explore Teams
                     </a>
@@ -288,7 +290,7 @@ function DashboardInner() {
                 {tab === "feed" && feedReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-2">Your feed is empty.</p>
-                    <p className="text-sm text-text-tertiary mb-4 max-w-sm mx-auto">Follow creators from the Explore page to see their new reports here.</p>
+                    <p className="text-base text-text-tertiary mb-4 max-w-sm mx-auto">Follow creators from the Explore page to see their new reports here.</p>
                     <a href="/explore" className={buttonClass()}>
                       Find Creators
                     </a>
@@ -297,12 +299,12 @@ function DashboardInner() {
                 {tab === "collab" && collabReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-2">No collaboration invites yet.</p>
-                    <p className="text-sm text-text-tertiary max-w-sm mx-auto">When someone invites you to collaborate on a team report, it will appear here for you to accept or decline.</p>
+                    <p className="text-base text-text-tertiary max-w-sm mx-auto">When someone invites you to collaborate on a team report, it will appear here for you to accept or decline.</p>
                   </div>
                 )}
                 {tab === "collab" && collabReports.some((r) => r.collabStatus === "pending") && (
                   <div className="bg-accent-surface/60 rounded-xl px-3 sm:px-4 py-3 mb-4">
-                    <p className="text-sm font-bold text-text-primary">
+                    <p className="text-base font-bold text-text-primary">
                       You have pending collaboration invites. Accept to get co-creator credit and edit access.
                     </p>
                   </div>
@@ -310,7 +312,7 @@ function DashboardInner() {
                 {tab === "trash" && trashReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-2">Trash is empty.</p>
-                    <p className="text-sm text-text-tertiary">Deleted reports appear here for 30 days before being permanently removed.</p>
+                    <p className="text-base text-text-tertiary">Deleted reports appear here for 30 days before being permanently removed.</p>
                   </div>
                 )}
                 {tab === "collections" && (
@@ -326,12 +328,12 @@ function DashboardInner() {
                 )}
                 {tab === "analytics" && !analytics && !loading && (
                   <div className="text-center py-8 sm:py-16">
-                    <p className="text-sm text-text-secondary">No analytics data available yet. Create some reports first!</p>
+                    <p className="text-base text-text-secondary">No analytics data available yet. Create some reports first!</p>
                   </div>
                 )}
                 {tab === "trash" && trashReports.length > 0 && (
                   <div className="bg-red-500/5 border border-red-500/20 rounded-xl px-4 py-3 mb-4">
-                    <p className="text-sm text-danger font-semibold">
+                    <p className="text-base text-danger font-semibold">
                       Deleted reports are automatically permanently removed after 30 days.
                     </p>
                   </div>
@@ -402,6 +404,7 @@ function DashboardInner() {
                 </div>
               </>
             )}
+            </div>
           </div>
 
           {/* Match Tracker section */}

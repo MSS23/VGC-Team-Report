@@ -208,7 +208,7 @@ export function WhatsNewModal() {
             </button>
             <a
               href="/explore"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-text-secondary hover:text-text-primary bg-surface border-2 border-border hover:border-accent/30 rounded-xl transition-all tracking-wide"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-text-secondary hover:text-text-primary bg-surface border border-border hover:border-accent/30 rounded-xl transition-all tracking-wide"
               onClick={() => writeStorage(STORAGE_KEYS.whatsNewSeen, "1")}
             >
               Explore Teams

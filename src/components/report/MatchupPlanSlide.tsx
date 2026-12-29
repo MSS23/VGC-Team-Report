@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useMemo, useState, useRef, useEffect } from "react";
 import type { MatchupPlan, GamePlan, GameResult } from "@/hooks/useMatchupPlans";
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
@@ -91,7 +92,7 @@ function SpeedComparison({
       <h3 className="text-base font-semibold text-text-primary mb-3">
         Speed tiers
       </h3>
-      <div className="bg-surface border border-border rounded-2xl p-3 sm:p-4">
+      <Card compact>
         <div className="space-y-2">
           {entries.map((entry, i) => {
             const pct = Math.max((entry.speed / maxSpeed) * 100, 8);
@@ -133,7 +134,7 @@ function SpeedComparison({
             Opponent
           </span>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -228,7 +229,7 @@ export function MatchupPlanSlide({
           )}
         </div>
 
-        <div className="bg-surface border border-border rounded-2xl p-3 sm:p-6">
+        <Card>
           <div
             className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none sm:grid sm:grid-cols-6 gap-3 sm:gap-6 pb-2 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0"
             style={{ touchAction: "pan-x" }}
@@ -241,7 +242,7 @@ export function MatchupPlanSlide({
                   <PokemonSprite species={mon.parsed.species} size={72} className="hidden sm:block" />
                 </div>
                 {/* Name */}
-                <span className="text-sm sm:text-base font-semibold text-text-primary w-full" data-species-name>
+                <span className="text-base font-semibold text-text-primary w-full" data-species-name>
                   {mon.parsed.species}
                 </span>
                 {/* Types */}
@@ -254,14 +255,14 @@ export function MatchupPlanSlide({
                 {mon.parsed.item && (
                   <div className="flex items-center gap-1 justify-center mt-2 w-full">
                     <ItemIcon item={mon.parsed.item} size={20} />
-                    <span className="text-sm text-text-primary">
+                    <span className="text-base print:text-sm text-text-primary">
                       {mon.parsed.item}
                     </span>
                   </div>
                 )}
                 {/* Ability */}
                 {mon.parsed.ability && (
-                  <span className="text-sm text-text-secondary mt-1 w-full">
+                  <span className="text-base print:text-sm text-text-secondary mt-1 w-full">
                     {mon.parsed.ability}
                   </span>
                 )}
@@ -299,7 +300,7 @@ export function MatchupPlanSlide({
               </div>
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
       {/* Speed Comparison */}
@@ -479,7 +480,7 @@ function GamePlanSection({
   };
 
   return (
-    <div className={`bg-surface border border-border rounded-2xl shadow-sm transition-shadow hover:shadow-md`}>
+    <Card className={`p-0 sm:p-0`}>
       {/* Header — always visible. The collapse toggle and the delete control are
           siblings: the delete used to be a <span onClick> nested INSIDE this
           button, which made deleting a game plan impossible by keyboard and
@@ -657,11 +658,11 @@ function GamePlanSection({
             {/* Notes */}
             <div className="flex flex-col gap-4">
               <div>
-                <span className="text-sm font-semibold text-text-tertiary block mb-3 presenting:text-base presenting:mb-4">
+                <span className="text-base font-semibold text-text-tertiary block mb-3 presenting:mb-4">
                   {t.notesLabel}
                 </span>
                 {isReadOnly ? (
-                  <div className="w-full min-h-[7rem] sm:min-h-[6rem] p-3 sm:p-4 bg-surface-alt border border-border-subtle rounded-xl text-sm text-text-primary whitespace-pre-wrap leading-relaxed presenting:text-xl presenting:leading-9 presenting:p-8 presenting:tracking-wide presenting:min-h-[10rem]">
+                  <div className="w-full min-h-[7rem] sm:min-h-[6rem] p-3 sm:p-4 bg-surface-alt border border-border-subtle rounded-xl text-base text-text-primary whitespace-pre-wrap leading-relaxed presenting:text-xl presenting:leading-9 presenting:p-8 presenting:tracking-wide presenting:min-h-[10rem]">
                     {gamePlan.notes || t.noNotes}
                   </div>
                 ) : (
@@ -670,7 +671,7 @@ function GamePlanSection({
                     onChange={(e) => onNotesChange(e.target.value)}
                     aria-label={`${t.notesLabel} for game plan ${index + 1}`}
                     placeholder={t.gamePlanNotesPlaceholder}
-                    className="w-full min-h-[7rem] sm:min-h-[6rem] p-3 sm:p-4 bg-surface-alt border border-border-subtle rounded-xl text-sm text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-alt focus:border-accent leading-relaxed transition-shadow"
+                    className="w-full min-h-[7rem] sm:min-h-[6rem] p-3 sm:p-4 bg-surface-alt border border-border-subtle rounded-xl text-base text-text-primary placeholder:text-text-tertiary resize-y focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-alt focus:border-accent leading-relaxed transition-shadow"
                     spellCheck={false}
                   />
                 )}
@@ -679,6 +680,6 @@ function GamePlanSection({
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

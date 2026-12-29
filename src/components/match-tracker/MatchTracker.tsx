@@ -211,8 +211,8 @@ export function MatchTracker() {
             </svg>
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-extrabold text-text-primary">Match Tracker</h2>
-            <p className="text-sm text-text-tertiary">Log results &amp; track your record</p>
+            <h2 className="text-base font-extrabold text-text-primary">Match Tracker</h2>
+            <p className="text-base text-text-tertiary">Log results &amp; track your record</p>
           </div>
         </div>
         <button
@@ -388,7 +388,7 @@ export function MatchTracker() {
         ) : !summary || summary.totalGames === 0 ? (
           <div className="text-center py-6">
             <p className="text-sm text-text-secondary">No matches logged yet.</p>
-            <p className="text-sm text-text-tertiary mt-1">Log your first result to start tracking your win rate.</p>
+            <p className="text-base text-text-tertiary mt-1">Log your first result to start tracking your win rate.</p>
           </div>
         ) : (
           <div className="space-y-4">

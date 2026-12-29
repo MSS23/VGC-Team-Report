@@ -207,7 +207,7 @@ export function ShareHero({
               <polyline points="9,18 15,12 9,6" />
             </svg>
           </a>
-          <p role="status" className="flex items-center gap-2 text-sm text-text-secondary">
+          <p role="status" className="flex items-center gap-2 text-base text-text-secondary">
             <span
               aria-hidden="true"
               className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin flex-shrink-0"

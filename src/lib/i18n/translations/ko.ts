@@ -67,7 +67,6 @@ const ko: TranslationKeys = {
   notes: "메모",
   aboutThisPokemon: "이 포켓몬에 대해",
   yourExplanation: "설명",
-  noNotesYet: "메모가 없습니다.",
   notesPlaceholder: "{species}의 역할, 주요 매치업, 사용법을 설명하세요...",
   notableCalcs: "주요 데미지 계산",
   calcsTab: "계산",

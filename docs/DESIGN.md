@@ -21,28 +21,44 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 ## Scale
 | What | Values |
 |------|--------|
-| Text | `text-xs` 12 (badges, axis labels), `text-sm` 14 (card data, controls), `text-base` 16 (body), `text-lg` 18, `text-xl` 20, `text-2xl` 24 (slide title), `text-3xl` 28 (page title), `text-4xl` 32, `text-5xl` 40 |
+| Text | `text-xs` 12 (badges, axis labels), `text-sm` 14 (dense data and controls), `text-base` 16 (body), `text-lg` 18, `text-xl` 20, `text-2xl` 24 (slide title), `text-3xl` 28 (page title), `text-4xl` 32, `text-5xl` 40 |
 | Spacing | 4, 8, 12, 16, 24, 32, 48, 64 px (`1 2 3 4 6 8 12 16`) |
 | Radius | 8 controls and badges (`rounded-lg`), 12 cards (`rounded-xl`), 16 dialogs (`rounded-2xl`), full for pills and avatars |
 | Width | content 1024 px (`page-container`), long text 68ch (`max-w-prose`) |
 | Controls | 44 px, large 48 px, compact 36 px from 640 px up (44 px on a phone) |
 
 - The text and radius steps are set in the `@theme` block of `src/app/globals.css`. ESLint rejects `text-[13px]` and every other arbitrary font size in `src/` (`eslint.config.mjs`).
+- Body copy is 16 px on every width: sentences, notes, plans, calcs, abilities, items and moves. 14 px is for dense data only: stat rows, tables, badges, chart labels, meta lines, buttons, form fields, and text in menus, dialogs and notices. In print, moves and items go back to 14 px (`print:text-sm`).
 - Headings and labels use sentence case. No all-caps labels.
 
 ## Layout patterns (Dec 2026 redesign)
 - Concept: the team sheet. Every main screen leads with the six Pokémon in a row, read like a tournament team sheet; type colours carry the colour and the speed line is the signature visual. No decorative gradients, glows or glass.
 - Lead each view with the one thing the user came for (the team, the live format, the view count), not a grid of equal stat cards. Lists are plain divided rows (sprites, title, quiet meta line, chevron), not a card per row. Cards are for objects you open (a sample team, a report), not for every block.
 - Home: hero left (live-format chip, h1, one paragraph), composer card (label, paste box, footer bar with the one accent button), `ReportPreview` still on the right at `lg`. `LandingShell` must mirror `PasteInput` (prerender test).
-- Section labels: `text-base font-semibold text-text-primary` as `h2` or `h3`. Cards: the `Card` component. Secondary blocks sit under a `border-t` instead of in a card.
+- Section labels: `text-base font-semibold text-text-primary` as `h2` or `h3`. Cards: the `Card` component (see "Surfaces"). Secondary blocks sit under a `border-t` instead of in a card.
 - A card that is not a link or a button has no hover or press effect.
-- Pokémon cards: one column below 640 px, two from there. Species names wrap at word boundaries and are never cut off.
+- Pokémon cards: one column below 640 px, two from there. Species names wrap at word boundaries and are never cut off, also in opponent names on the matchup sheet, where the name keeps a column of 160 px or more (`scripts/smoke.mjs` checks this from 390 to 1280 px).
 - The EV/SP switch and the bar-colour note are shown once per report, above the team (`ReportUnitsBar`). Other slides follow it and print the unit.
 - One notice strip at most above the report (`NoticeStrip` in `ReportNotices.tsx`), with its actions inside.
-- Reserve the height of anything that loads late (Explore spotlight, homepage navbar, cookie notice), so the page does not jump. When the text of the cookie notice changes, measure its heights again in `globals.css`.
-- A reader does not see an empty team summary. On a phone, a Pokémon slide opens on Moves.
+- Nothing floats over a report except the header and the bottom bar. A prompt such as "Like this team?" (`ShareViewCTA`) stands in the page flow, below the slide.
+- Reserve the height of anything that loads late (Explore spotlight, dashboard tabs, homepage navbar, cookie notice), so the page does not jump. The space stays reserved when nothing arrives: without a spotlight, Explore shows a card of the same height. When the text of the cookie notice changes, measure its heights again in `globals.css`.
+- A reader does not see an empty team summary or an empty note. The Notes tab is hidden too. On a phone, a Pokémon slide opens on Moves.
 - Move pills: ink text on a faint type tint with an even type border, no one-sided stripe (`src/lib/utils/move-type-style.ts`). Never type-coloured text.
 - Report editor overview: team (stats + cards) first, then details in a card.
+
+## Print
+- A `.print-slide` starts a new page. Add `print-flow` for short slides (Pokémon slides, matchup sheet) that can share a page. On paper a Pokémon slide has its stats beside the moves, its notes and calcs below, and no empty calcs box.
+- Do not add padding below a slide. On a full page it made a blank page.
+- The page count depends on the content. The reference report (six Pokémon, one note, one matchup plan) prints on 8 pages, and on 5 without the plan. Each extra matchup plan adds about two pages, and long notes add more. Render the PDF again when a report slide changes.
+
+## Surfaces
+Use `Card` for every static surface with a border. The `as` prop sets the element (`section`, `article`, `aside`, `li`), and `className` can change the padding. These stay hand-written, for a reason:
+- Links and buttons that look like a card (blog posts, Mega tiles, sample teams, report cards). They have hover, press and focus states, and `Card` has none.
+- Lists and panels with rows or pictures up to the edge (dashboard cards, notifications, comments, match tracker, tables, tournament sheet). They need `overflow-hidden` and no padding.
+- Dialogs, menus, popovers and floating prompts. They have a shadow, a 16 px radius and their own layer.
+- Form fields.
+- Notices and tinted boxes (`bg-surface-alt`, warning, danger). The colour is the message.
+- Loading skeletons that copy one of the surfaces above.
 
 ## Reuse before writing
 - Actions: `src/components/ui/Button.tsx` (primary, secondary, ghost; `sm`, `md`, `lg`). A link that looks like a button uses `buttonClass()` from the same file.
@@ -59,7 +75,7 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 ## Accessibility
 - Contrast 4.5:1 in both modes, on every accent, status colour and type badge (`src/lib/utils/__tests__/accent-contrast.test.ts`).
 - Keep the global `focus-visible` outline and the skip link (`src/app/globals.css`, `src/app/layout.tsx`).
-- 44px touch targets, labelled icon buttons, keyboard support (`CLAUDE.md`).
+- 44px touch targets in both directions (footer links have `min-h-11 min-w-11` on every width), labelled icon buttons, keyboard support (`CLAUDE.md`).
 
 ## Motion
 - 150 to 300 ms, transform and opacity, subtle (`CLAUDE.md`, `design/taste.md`).

@@ -61,7 +61,7 @@ const { parsed, spriteSpecies, displaySpecies, form, types, isRegMA, displayAbil
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 text-sm sm:text-base text-text-secondary presenting:text-lg">
+        <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 text-base text-text-secondary presenting:text-lg">
           {displayAbility && <span className="font-medium">{displayAbility}</span>}
           {parsed.item && (
             <span className="text-text-primary font-semibold">

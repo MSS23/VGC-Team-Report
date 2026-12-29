@@ -74,7 +74,7 @@ function NotificationsInner({ userId }: { userId: string | null | undefined }) {
       <Show when="signed-in">
         <a href="/dashboard" className="mb-4 inline-flex min-h-11 items-center text-sm text-text-secondary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent">Back to Dashboard</a>
         <h1 className="text-2xl font-bold sm:text-3xl">Notification Preferences</h1>
-        <p className="mt-2 mb-6 text-sm text-text-secondary">Choose which emails you receive. Your choices are saved to your account and apply across devices.</p>
+        <p className="mt-2 mb-6 text-base text-text-secondary">Choose which emails you receive. Your choices are saved to your account and apply across devices.</p>
         {loading && <p role="status" className="mb-4">Loading preferences…</p>}
         {error && <div className="mb-4 rounded-lg border border-danger p-4"><p role="alert">{error}</p>{!ready && !loading && <button onClick={() => setRetry((n) => n + 1)} className="mt-2 min-h-11 cursor-pointer rounded-lg border border-border px-4 focus-visible:ring-2 focus-visible:ring-accent">Retry loading</button>}</div>}
         <fieldset disabled={!ready || saving} className="mb-6 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface disabled:opacity-60"><legend className="sr-only">Email preferences</legend>

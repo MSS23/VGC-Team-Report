@@ -120,7 +120,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
           </div>
 
           {/* Item + Ability */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-sm text-text-secondary">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-base print:text-sm text-text-secondary">
             {parsed.item && (
               <span className="font-semibold text-text-primary">@ {parsed.item}</span>
             )}
@@ -195,7 +195,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
       )}
 
       <div>
-        <h4 className="mb-2 text-sm font-semibold text-text-primary">
+        <h4 className="mb-2 text-base print:text-sm font-semibold text-text-primary">
           {t.moves}
         </h4>
         <div className="grid grid-cols-2 gap-2 stagger-moves">
@@ -205,7 +205,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
               <span
                 key={move}
                 className={cn(
-                  "flex items-center justify-center rounded-lg border px-2 py-2 text-center text-sm font-semibold",
+                  "flex items-center justify-center rounded-lg border px-2 py-2 text-center text-base print:text-sm font-semibold",
                   !typeStyle && "border-border bg-surface-alt text-text-primary",
                 )}
                 style={typeStyle ?? undefined}
@@ -234,7 +234,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
         return (
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h4 className="text-sm font-semibold text-text-primary">
+            <h4 className="text-base print:text-sm font-semibold text-text-primary">
               {t.stats} {!parsed.natureOmitted && <span className="font-normal text-text-secondary">({parsed.nature})</span>}
             </h4>
             <SpreadTotal spread={spread} className="ml-auto" />

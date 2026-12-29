@@ -58,7 +58,6 @@ const en = {
   notes: "Notes",
   aboutThisPokemon: "About this Pokemon",
   yourExplanation: "Your explanation",
-  noNotesYet: "No notes yet.",
   notesPlaceholder: "Explain {species}'s role, key matchups, how to use it...",
   notableCalcs: "Notable calcs",
   calcsTab: "Calcs",

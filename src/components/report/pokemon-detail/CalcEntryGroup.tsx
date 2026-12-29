@@ -96,13 +96,13 @@ function EditableCalcEntry({
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitEdit(); }
             if (e.key === "Escape") { setEditText(entry.text); setEditing(false); }
           }}
-          className="flex-1 text-sm sm:text-base text-text-primary leading-relaxed bg-transparent border-none resize-none min-h-[1.5em] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface rounded-lg"
+          className="flex-1 text-base text-text-primary leading-relaxed bg-transparent border-none resize-none min-h-[1.5em] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface rounded-lg"
           rows={1}
           spellCheck={false}
         />
       ) : (
         <span
-          className={`flex-1 text-sm sm:text-base text-text-primary leading-relaxed ${!isReadOnly ? "cursor-text" : ""}`}
+          className={`flex-1 text-base text-text-primary leading-relaxed ${!isReadOnly ? "cursor-text" : ""}`}
           onClick={() => {
             if (!isReadOnly && onEdit) {
               setEditText(entry.text);

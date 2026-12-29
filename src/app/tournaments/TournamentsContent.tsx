@@ -241,7 +241,7 @@ export function TournamentsContent() {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight leading-tight mb-4">
               VGC Tournament Results
             </h1>
-            <p className="text-sm sm:text-base text-text-secondary max-w-prose leading-relaxed">
+            <p className="text-base text-text-secondary max-w-prose leading-relaxed">
               Browse team reports from top finishers at VGC Regionals, Internationals, and World
               Championships. Discover the strongest teams, trending Pokémon, and winning strategies
               from every major competitive event.
@@ -252,7 +252,7 @@ export function TournamentsContent() {
         <section className="page-container py-8">
           {TOURNAMENTS.length === 0 ? (
             <div className="text-center py-16 text-text-secondary">
-              <p className="text-sm">
+              <p className="text-base">
                 No tournament reports yet. Check back after the next Regional event.
               </p>
             </div>
@@ -266,7 +266,7 @@ export function TournamentsContent() {
         </section>
 
         <section className="page-container py-12 text-center">
-          <p className="text-sm text-text-secondary mb-4">
+          <p className="text-base text-text-secondary mb-4">
             Just finished a tournament? Share your team report with the community.
           </p>
           <Link

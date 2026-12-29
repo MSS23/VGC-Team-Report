@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useEffect, useMemo, useState, useId } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import type { StatName } from "@/lib/types/pokemon";
@@ -129,14 +130,13 @@ export function EvToSpConverter() {
   const hasError = totals.spOverBudget || totals.overCapStats.length > 0;
 
   return (
-    <section
+    <Card as="section"
       aria-labelledby={headingId}
-      className="rounded-2xl border border-border bg-surface p-4 sm:p-6"
     >
       <h2 id={headingId} className="text-lg sm:text-xl font-extrabold text-text-primary tracking-tight mb-1">
         EV to SP calculator
       </h2>
-      <p className="text-sm text-text-secondary mb-4 leading-relaxed">
+      <p className="text-base text-text-secondary mb-4 leading-relaxed">
         Type EVs to see what they cost in Stat Points, or type SP to see the EV
         investment it matches. Both columns stay in sync.
       </p>
@@ -296,7 +296,7 @@ export function EvToSpConverter() {
         </p>
 
         {totals.evOverBudget && (
-          <p className="mt-2 text-sm text-text-tertiary leading-relaxed">
+          <p className="mt-2 text-base text-text-tertiary leading-relaxed">
             Note: {totals.totalEv} EVs is above the {TOTAL_EV_BUDGET} EV limit of the
             classic games, so this spread is only meaningful as a Champions SP spread.
           </p>
@@ -325,6 +325,6 @@ export function EvToSpConverter() {
         </button>
         <p role="status" className="min-w-0 break-words text-sm text-text-secondary">{notedRows === rows && copyNote}</p>
       </div>
-    </section>
+    </Card>
   );
 }

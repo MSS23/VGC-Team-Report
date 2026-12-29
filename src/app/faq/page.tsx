@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/Card";
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
@@ -169,7 +170,7 @@ export default function FAQPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-3">
             Frequently Asked Questions
           </h1>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-prose">
+          <p className="text-base text-text-secondary leading-relaxed max-w-prose">
             Everything you need to know about building, sharing, and discovering competitive
             Pok&eacute;mon VGC team reports.
           </p>
@@ -182,7 +183,7 @@ export default function FAQPage() {
               <h2 id={slugify(item.question)} className="text-base sm:text-lg font-semibold text-text-primary mb-3 leading-snug">
                 {item.question}
               </h2>
-              <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              <p className="text-base text-text-secondary leading-relaxed">
                 {item.answer}
               </p>
             </div>
@@ -190,11 +191,11 @@ export default function FAQPage() {
         </div>
 
         {/* Bottom CTA */}
-        <div className="mt-12 p-4 sm:p-6 rounded-2xl bg-surface border border-border">
-          <p className="text-sm font-semibold text-text-primary mb-1">
+        <Card className="mt-12">
+          <p className="text-base font-semibold text-text-primary mb-1">
             Ready to build your team report?
           </p>
-          <p className="text-sm text-text-secondary mb-4">
+          <p className="text-base text-text-secondary mb-4">
             Paste your team from Pok&eacute;mon Showdown and create a shareable team report in minutes.
           </p>
           <div className="flex flex-wrap gap-3">
@@ -211,7 +212,7 @@ export default function FAQPage() {
               Browse Reports
             </Link>
           </div>
-        </div>
+        </Card>
       </main>
 
       <PageFooter hideFeedback />

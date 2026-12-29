@@ -67,7 +67,6 @@ const zh: TranslationKeys = {
   notes: "笔记",
   aboutThisPokemon: "关于这只宝可梦",
   yourExplanation: "你的说明",
-  noNotesYet: "暂无笔记。",
   notesPlaceholder: "说明{species}的定位、关键对局、使用方法...",
   notableCalcs: "重要伤害计算",
   calcsTab: "计算",
