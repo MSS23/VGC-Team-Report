@@ -70,7 +70,6 @@ const zh: TranslationKeys = {
   notesPlaceholder: "说明{species}的定位、关键对局、使用方法...",
   notableCalcs: "重要伤害计算",
   calcsTab: "计算",
-  noNotableCalcs: "暂无伤害计算。",
   addDamageCalcsHint: "添加伤害计算、速度基准和其他关键数据。",
   offensive: "进攻",
   defensive: "防御",
@@ -135,6 +134,9 @@ const zh: TranslationKeys = {
   overview: "概览",
   teamAnalysisLabel: "队伍分析",
   matchupsLabel: "对战",
+  modesTab: "打法",
+  teamTab: "队伍",
+  matchupsTab: "对战",
 
   statHp: "HP",
   statAtk: "攻击",

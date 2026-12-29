@@ -150,9 +150,9 @@ export function SlideNavControls({
 
   const tabs: { key: Section; label: string; avail: boolean; target: number }[] = [
     { key: "overview", label: t.overview, avail: overviewAvail, target: overviewPhys },
-    { key: "modes", label: "Modes", avail: modesAvail, target: modesPhys },
-    { key: "team", label: "Team", avail: teamAvail, target: firstPokemonPhys },
-    { key: "matchups", label: t.matchupsLabel, avail: matchupsAvail, target: firstMatchupPhys },
+    { key: "modes", label: t.modesTab, avail: modesAvail, target: modesPhys },
+    { key: "team", label: t.teamTab, avail: teamAvail, target: firstPokemonPhys },
+    { key: "matchups", label: t.matchupsTab, avail: matchupsAvail, target: firstMatchupPhys },
   ];
 
   // ── Overflow availability ──
@@ -198,13 +198,13 @@ export function SlideNavControls({
             aria-disabled={!tab.avail}
             disabled={!tab.avail}
             onClick={() => jumpToPhysical(tab.target)}
-            className={`${compact ? "px-4 text-sm" : "flex-auto min-w-0 px-2 text-sm"} min-h-[44px] sm:pointer-fine:min-h-0 sm:py-2 rounded-full font-bold transition-colors active:scale-[0.97] ${
+            className={`${compact ? "px-4 text-sm" : "flex-auto px-2 text-sm"} min-h-[44px] sm:pointer-fine:min-h-0 sm:py-2 rounded-full font-bold transition-colors active:scale-[0.97] ${
               active
                 ? "bg-accent text-accent-foreground shadow-sm shadow-accent/30"
                 : "text-text-secondary hover:text-text-primary"
             } ${!tab.avail ? "opacity-40 pointer-events-none" : ""}`}
           >
-            <span className="block truncate">{tab.label}</span>
+            <span className="block leading-tight">{tab.label}</span>
           </button>
         );
       })}
@@ -435,7 +435,7 @@ export function SlideNavControls({
             role="dialog"
             aria-label="Slide options"
             className="fixed z-[60] bottom-0 left-0 right-0 rounded-t-2xl border-t border-border bg-surface shadow-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))] animate-fade-in
-                       sm:left-auto sm:right-4 sm:bottom-[calc(var(--bottom-nav-height,3.5rem)+0.75rem)] sm:w-72 sm:rounded-2xl sm:border sm:pb-0"
+                       sm:left-auto sm:right-4 sm:bottom-[calc(var(--slide-bar-height)+0.75rem)] sm:w-72 sm:rounded-2xl sm:border sm:pb-0"
           >
             {overflowBody}
           </div>
@@ -454,8 +454,8 @@ export function SlideNavControls({
         }`}
       >
         <div className="page-container">
-          {/* ── MOBILE (< sm): two rows ── */}
-          <div className="sm:hidden">
+          {/* ── Below lg: two rows. On one row, labels in Latin script push the next button off the screen. ── */}
+          <div className="lg:hidden">
             {/* Row 0 — within-section progress */}
             <div className="h-1 w-full mt-1 rounded-full bg-text-tertiary/15 overflow-hidden">
               <div
@@ -470,10 +470,11 @@ export function SlideNavControls({
               {prevButton}
               <div className="flex min-w-0 flex-1 justify-center">
                 <SwipeHint>
-                  <span className="max-w-full truncate text-xs font-semibold text-text-tertiary">
-                    <span className="text-text-secondary font-bold">{currentLabel}</span>
+                  <span className="flex max-w-full items-center gap-2 text-xs font-semibold text-text-tertiary">
+                    {/* Two lines: only a very long opponent name, written by the author, is shortened. */}
+                    <span className="line-clamp-2 text-center text-text-secondary font-bold">{currentLabel}</span>
                     {/* Same absolute count as the toolbar above, so the two never disagree. */}
-                    <span className="ml-2 tabular-nums">
+                    <span className="shrink-0 tabular-nums">
                       {currentSlide + 1}/{totalSlides}
                     </span>
                   </span>
@@ -484,8 +485,8 @@ export function SlideNavControls({
             </div>
           </div>
 
-          {/* ── DESKTOP (≥ sm): tabs + dots + counter ── */}
-          <div className="hidden sm:flex items-center gap-3 py-2">
+          {/* ── lg and up: tabs + dots + counter ── */}
+          <div className="hidden lg:flex items-center gap-3 py-2">
             {prevButton}
             {renderTabs(true)}
 
@@ -534,9 +535,9 @@ export function SlideNavControls({
             </div>
 
             {/* Current label + counter */}
-            <span className="text-xs text-text-tertiary font-semibold tabular-nums flex-shrink-0 max-w-[180px] truncate">
-              <span className="font-bold text-text-secondary">{currentLabel}</span>
-              <span className="ml-2 text-text-tertiary">
+            <span className="flex max-w-[200px] flex-shrink-0 items-center gap-2 text-xs text-text-tertiary font-semibold tabular-nums">
+              <span className="line-clamp-2 font-bold text-text-secondary">{currentLabel}</span>
+              <span className="shrink-0 tabular-nums">
                 {currentSlide + 1}/{totalSlides}
               </span>
             </span>

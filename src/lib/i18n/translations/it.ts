@@ -70,7 +70,6 @@ const it: TranslationKeys = {
   notesPlaceholder: "Spiega il ruolo di {species}, matchup chiave, come usarlo...",
   notableCalcs: "Calcoli importanti",
   calcsTab: "Calcoli",
-  noNotableCalcs: "Nessun calcolo aggiunto.",
   addDamageCalcsHint: "Aggiungi calcoli danni, riferimenti velocita e altri numeri chiave.",
   offensive: "Offensivo",
   defensive: "Difensivo",
@@ -135,6 +134,9 @@ const it: TranslationKeys = {
   overview: "Panoramica",
   teamAnalysisLabel: "Analisi della squadra",
   matchupsLabel: "Matchup",
+  modesTab: "Modi",
+  teamTab: "Team",
+  matchupsTab: "Matchup",
 
   statHp: "PS",
   statAtk: "Atk",

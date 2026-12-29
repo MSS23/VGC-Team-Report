@@ -42,14 +42,21 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 - One notice strip at most above the report (`NoticeStrip` in `ReportNotices.tsx`), with its actions inside.
 - Nothing floats over a report except the header and the bottom bar. A prompt such as "Like this team?" (`ShareViewCTA`) stands in the page flow, below the slide.
 - Reserve the height of anything that loads late (Explore spotlight, dashboard tabs, homepage navbar, cookie notice), so the page does not jump. The space stays reserved when nothing arrives: without a spotlight, Explore shows a card of the same height. When the text of the cookie notice changes, measure its heights again in `globals.css`.
-- A reader does not see an empty team summary or an empty note. The Notes tab is hidden too. On a phone, a Pokémon slide opens on Moves.
+- A reader does not see an empty team summary, an empty note or an empty list of calcs. The Notes and Calcs tabs are hidden too. A slide with neither puts the stats beside the moves, so no column is empty. On a phone, a Pokémon slide opens on Moves.
+- Site navbar: the links stand in the header from 1024 px. Below that the bottom tab bar has them, because the links and the account group do not fit on one line (`scripts/smoke.mjs` checks 360 to 1280 px).
+- Bottom bar of a report: the four section names (`overview`, `modesTab`, `teamTab`, `matchupsTab`) are short enough for one line at 360 px in every language. They are never cut with an ellipsis. Below 1024 px the bar has two rows: on one row labels in Latin script push the next button off the screen.
+- Report header: the title is never cut. In presentation mode it has its own row below 768 px. The logo always reads "VGC Team Report".
+- Dashboard: the tab area is at least one screen high, and everything that loads with a tab stands inside it, so a tab switch moves nothing.
 - Move pills: ink text on a faint type tint with an even type border, no one-sided stripe (`src/lib/utils/move-type-style.ts`). Never type-coloured text.
 - Report editor overview: team (stats + cards) first, then details in a card.
 
 ## Print
-- A `.print-slide` starts a new page. Add `print-flow` for short slides (Pokémon slides, matchup sheet) that can share a page. On paper a Pokémon slide has its stats beside the moves, its notes and calcs below, and no empty calcs box.
+- Slides follow each other on paper. Do not force a page per slide, and do not keep a large block whole: both leave near-empty pages. Every `.grid` and its cells stay whole. Add `print-split` to a grid that can be long (team grid, calcs, game plan), and `print-keep-together` to a small block that is not a grid. Text can break inside a card. On paper a Pokémon slide has its stats beside the moves, its notes and calcs below, and no empty calcs box.
+- Anything hidden behind a tab or below a width on screen needs `print:block` (game plans). `presenting:` styles are for the screen only.
+- The browser's own print (Ctrl+P) gives the same pages as Export All Slides (`src/hooks/useBrowserPrint.ts`). Nothing can load after `beforeprint`, so a shared report appears only when the printable report (`src/lib/utils/print-module.ts`) and its pictures are loaded. It waits at most one second for the pictures. Add a new kind of picture to `preloadPrintImages`. A page without a report prints itself.
+- Item icons come from Showdown's one icon sheet (`ItemIcon`, `src/lib/data/item-icons.ts`), because most items have no icon file of their own.
 - Do not add padding below a slide. On a full page it made a blank page.
-- The page count depends on the content. The reference report (six Pokémon, one note, one matchup plan) prints on 8 pages, and on 5 without the plan. Each extra matchup plan adds about two pages, and long notes add more. Render the PDF again when a report slide changes.
+- The page count depends on the content. The reference report (six Pokémon, one note, one matchup plan) prints on 7 pages, and on 5 without the plan. Each extra matchup plan with full spreads and two long game plans adds about three pages. Render the PDF again when a report slide changes.
 
 ## Surfaces
 Use `Card` for every static surface with a border. The `as` prop sets the element (`section`, `article`, `aside`, `li`), and `className` can change the padding. These stay hand-written, for a reason:

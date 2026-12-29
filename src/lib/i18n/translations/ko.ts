@@ -70,7 +70,6 @@ const ko: TranslationKeys = {
   notesPlaceholder: "{species}의 역할, 주요 매치업, 사용법을 설명하세요...",
   notableCalcs: "주요 데미지 계산",
   calcsTab: "계산",
-  noNotableCalcs: "데미지 계산이 없습니다.",
   addDamageCalcsHint: "데미지 계산, 스피드 기준, 기타 주요 수치를 추가하세요.",
   offensive: "공격",
   defensive: "방어",
@@ -135,6 +134,9 @@ const ko: TranslationKeys = {
   overview: "개요",
   teamAnalysisLabel: "팀 분석",
   matchupsLabel: "매치업",
+  modesTab: "모드",
+  teamTab: "팀",
+  matchupsTab: "매치업",
 
   statHp: "HP",
   statAtk: "공격",

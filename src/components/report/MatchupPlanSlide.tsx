@@ -92,8 +92,8 @@ function SpeedComparison({
       <h3 className="text-base font-semibold text-text-primary mb-3">
         Speed tiers
       </h3>
-      <Card compact>
-        <div className="space-y-2">
+      <Card compact className="print-keep-together">
+        <div className="space-y-2 print:space-y-0">
           {entries.map((entry, i) => {
             const pct = Math.max((entry.speed / maxSpeed) * 100, 8);
             return (
@@ -198,7 +198,7 @@ export function MatchupPlanSlide({
 
   return (
     <FieldDiffHighlight field="matchupPlans" label="Plans changed">
-      <div className="flex flex-col gap-6 sm:gap-8 animate-fade-in">
+      <div className="flex flex-col gap-6 sm:gap-8 print:gap-5 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-2xl sm:text-3xl font-bold text-text-primary tracking-tight">
@@ -231,7 +231,7 @@ export function MatchupPlanSlide({
 
         <Card>
           <div
-            className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none sm:grid sm:grid-cols-6 gap-3 sm:gap-6 pb-2 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0"
+            className="print-keep-together flex overflow-x-auto snap-x snap-mandatory scrollbar-none sm:grid sm:grid-cols-6 gap-3 sm:gap-6 pb-2 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0"
             style={{ touchAction: "pan-x" }}
           >
             {opponentPokemon.map((mon, i) => (
@@ -254,7 +254,7 @@ export function MatchupPlanSlide({
                 {/* Item with icon */}
                 {mon.parsed.item && (
                   <div className="flex items-center gap-1 justify-center mt-2 w-full">
-                    <ItemIcon item={mon.parsed.item} size={20} />
+                    <ItemIcon item={mon.parsed.item} />
                     <span className="text-base print:text-sm text-text-primary">
                       {mon.parsed.item}
                     </span>
@@ -273,7 +273,7 @@ export function MatchupPlanSlide({
           {/* Calculated stats when EVs are present */}
           {anyHasEvs && (
             <div className="mt-6 pt-4 border-t border-border-subtle">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="print-split grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 gap-6 print:gap-4">
                 {opponentPokemon.map((mon, i) => (
                   <div key={i} role="group" aria-label={`${mon.parsed.species} stats`}>
                     {mon.hasEvs && mon.calculatedStats ? (
@@ -328,7 +328,7 @@ export function MatchupPlanSlide({
 
         {/* Mobile: tab bar for game plans */}
         {plan.gamePlans.length > 1 && (
-          <div className={`flex gap-2 ${plan.gamePlans.length === 2 ? "lg:hidden" : "sm:hidden"}`} role="tablist" aria-label="Game plan tabs">
+          <div className={`flex gap-2 print:hidden ${plan.gamePlans.length === 2 ? "lg:hidden" : "sm:hidden"}`} role="tablist" aria-label="Game plan tabs">
             {plan.gamePlans.map((gp, gpIndex) => {
               const color = GAME_COLORS[gpIndex] ?? GAME_COLORS[0];
               const isActive = activeGameTab === gpIndex;
@@ -368,7 +368,7 @@ export function MatchupPlanSlide({
               key={gp.id}
               id={`game-plan-panel-${gp.id}`}
               role="tabpanel"
-              className={plan.gamePlans.length > 1 && gpIndex !== activeGameTab ? `hidden ${plan.gamePlans.length === 2 ? "lg:block" : "sm:block"}` : ""}
+              className={plan.gamePlans.length > 1 && gpIndex !== activeGameTab ? `hidden print:block ${plan.gamePlans.length === 2 ? "lg:block" : "sm:block"}` : ""}
             >
               <GamePlanSection
                 gamePlan={gp}
@@ -485,7 +485,7 @@ function GamePlanSection({
           siblings: the delete used to be a <span onClick> nested INSIDE this
           button, which made deleting a game plan impossible by keyboard and
           invisible to assistive tech (WCAG 2.1.1 / 4.1.2). */}
-      <div className="w-full flex items-center justify-between rounded-t-2xl">
+      <div className="w-full flex items-center justify-between rounded-t-2xl print:break-after-avoid">
         <button
           type="button"
           onClick={onToggle}
@@ -555,9 +555,9 @@ function GamePlanSection({
       {/* Content — collapsible */}
       {!isCollapsed && (
         <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-1">
-          <div className="grid grid-cols-1 gap-4 sm:gap-6">
+          <div className="print-split grid grid-cols-1 gap-4 sm:gap-6 print:gap-3">
             {/* Bring Four — Lead / Back split */}
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="print-keep-together flex flex-col sm:flex-row gap-4">
               {/* Lead */}
               <div className="flex-1 bg-surface-alt/50 rounded-xl p-3 sm:p-4 border border-border-subtle">
                 <div className="flex items-center gap-2 mb-3">
@@ -656,13 +656,13 @@ function GamePlanSection({
             </div>
 
             {/* Notes */}
-            <div className="flex flex-col gap-4">
+            <div className="print-split flex flex-col gap-4">
               <div>
-                <span className="text-base font-semibold text-text-tertiary block mb-3 presenting:mb-4">
+                <span className="text-base font-semibold text-text-tertiary block mb-3 print:mb-2 presenting:mb-4">
                   {t.notesLabel}
                 </span>
                 {isReadOnly ? (
-                  <div className="w-full min-h-[7rem] sm:min-h-[6rem] p-3 sm:p-4 bg-surface-alt border border-border-subtle rounded-xl text-base text-text-primary whitespace-pre-wrap leading-relaxed presenting:text-xl presenting:leading-9 presenting:p-8 presenting:tracking-wide presenting:min-h-[10rem]">
+                  <div className="w-full min-h-[7rem] sm:min-h-[6rem] print:min-h-0 p-3 sm:p-4 bg-surface-alt border border-border-subtle rounded-xl text-base text-text-primary whitespace-pre-wrap leading-relaxed presenting:text-xl presenting:leading-9 presenting:p-8 presenting:tracking-wide presenting:min-h-[10rem]">
                     {gamePlan.notes || t.noNotes}
                   </div>
                 ) : (

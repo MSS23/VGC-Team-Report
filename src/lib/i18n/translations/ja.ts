@@ -70,7 +70,6 @@ const ja: TranslationKeys = {
   notesPlaceholder: "{species}の役割、重要な対面、使い方を説明してください...",
   notableCalcs: "主要ダメージ計算",
   calcsTab: "計算",
-  noNotableCalcs: "ダメージ計算はまだありません。",
   addDamageCalcsHint: "ダメージ計算、素早さ基準、その他の重要な数値を追加してください。",
   offensive: "攻撃",
   defensive: "防御",
@@ -135,6 +134,9 @@ const ja: TranslationKeys = {
   overview: "概要",
   teamAnalysisLabel: "チーム分析",
   matchupsLabel: "対戦",
+  modesTab: "モード",
+  teamTab: "チーム",
+  matchupsTab: "対戦",
 
   statHp: "HP",
   statAtk: "こうげき",

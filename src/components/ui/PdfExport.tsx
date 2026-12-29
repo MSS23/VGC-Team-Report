@@ -15,6 +15,11 @@ import { MatchupPlanSlide } from "@/components/report/MatchupPlanSlide";
 import { MatchupSheet } from "@/components/report/MatchupSheet";
 import { PrintableTournamentMode } from "@/components/report/TournamentMode";
 import type { StatView } from "@/components/report/ReportUnits";
+import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
+import { detectMegaFromItem, getMegaEntryFromSpecies } from "@/lib/utils/mega-detect";
+import { getProgressiveSpriteUrls } from "@/lib/utils/sprite-url";
+import { preloadPrintImage } from "@/lib/utils/print-images";
+import { ITEM_ICON_SHEET } from "@/lib/data/item-icons";
 
 /* ------------------------------------------------------------------ */
 /*  Props                                                              */
@@ -39,6 +44,28 @@ export interface PdfExportProps {
   plans: MatchupPlan[];
   getSpriteConfig?: (key: string) => SpriteConfig;
   exportMode?: ExportMode;
+}
+
+/** Load every picture of the all-slides report, so the browser's own print has them. */
+export function preloadPrintImages(
+  analysis: TeamAnalysis,
+  plans: MatchupPlan[],
+  genTheme: string,
+  isShiny: (index: number) => boolean,
+): Promise<unknown> {
+  const pictures: Promise<void>[] = [];
+  const sprite = (species: string, shiny = false) => pictures.push(preloadPrintImage(getProgressiveSpriteUrls(species, genTheme, shiny).preview));
+  analysis.pokemon.forEach(({ parsed: { species, item } }, i) => {
+    const mega = getMegaEntryFromSpecies(species) ?? detectMegaFromItem(item, species);
+    for (const name of new Set([species, ...(mega ? [mega.baseName, mega.dataKey] : [])])) {
+      sprite(name);
+      if (isShiny(i)) sprite(name, true);
+    }
+  });
+  const opponents = plans.flatMap((plan) => parseShowdownPaste(plan.opponentPaste).pokemon);
+  for (const { species } of opponents) sprite(species);
+  if (opponents.length > 0) pictures.push(preloadPrintImage([ITEM_ICON_SHEET]));
+  return Promise.all(pictures);
 }
 
 /* ------------------------------------------------------------------ */
@@ -111,7 +138,7 @@ export function PrintableReport({
       {analysis.pokemon.map((pokemon, i) => {
         const key = speciesKeys[i];
         return (
-          <div className="print-slide print-flow" key={`pokemon-${key}`}>
+          <div className="print-slide" key={`pokemon-${key}`}>
             <PokemonDetailSlide
               pokemon={pokemon}
               note={notes[key] ?? ""}
@@ -132,7 +159,7 @@ export function PrintableReport({
       })}
 
       {/* Speed Tier Chart */}
-      <div className="print-slide">
+      <div className="print-slide print-keep-together">
         <SpeedTierChart
           pokemon={analysis.pokemon}
           speciesKeys={speciesKeys}
@@ -163,7 +190,7 @@ export function PrintableReport({
 
       {/* Matchup Sheet */}
       {plans.length > 0 && (
-        <div className="print-slide print-flow">
+        <div className="print-slide print-keep-together">
           <MatchupSheet
             plans={plans}
             yourPokemon={analysis.pokemon}

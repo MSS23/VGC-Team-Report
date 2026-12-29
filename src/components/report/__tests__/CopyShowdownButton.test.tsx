@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // redaction, the client fetch/validation, the parser and the report are real.
 vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: true, userId: null }) }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("s=abcd1234") }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useSearchParams: () => new URLSearchParams("s=abcd1234") }));
 vi.mock("@/lib/security/api-guard", () => ({ apiGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/cache", () => ({
   cacheGet: vi.fn(async () => null),

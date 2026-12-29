@@ -41,6 +41,13 @@ function DashboardInner() {
   const [collections, setCollections] = useState<CollectionData[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Loading starts with the click: an effect would first paint the new tab with its old or empty list.
+  const openTab = (next: typeof tab) => {
+    if (next === tab) return;
+    setTab(next);
+    setLoading(true);
+  };
+
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "views" | "name">("newest");
 
 
@@ -163,8 +170,8 @@ function DashboardInner() {
                     <button
                       key={t}
                       type="button"
-                      onClick={() => setTab(t)}
-                      className={`min-h-11 sm:min-h-9 px-2 sm:px-4 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      onClick={() => openTab(t)}
+                      className={`relative min-h-11 sm:min-h-9 px-2 sm:px-4 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                         tab === t
                           ? "bg-surface text-text-primary shadow-sm"
                           : "text-text-tertiary hover:text-text-primary active:scale-[0.97]"
@@ -179,7 +186,7 @@ function DashboardInner() {
                       {t === "collab" && (() => {
                         const pendingCount = collabReports.filter(r => r.collabStatus === "pending").length;
                         return pendingCount > 0 ? (
-                          <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-xs font-bold bg-accent text-accent-foreground rounded-full">
+                          <span className="absolute -top-1 -right-1 inline-flex items-center justify-center w-4 h-4 text-xs font-bold bg-accent text-accent-foreground rounded-full">
                             {pendingCount}
                           </span>
                         ) : null;
@@ -190,61 +197,13 @@ function DashboardInner() {
               </div>
             </div>
 
-            {/* Sort (separate row on mobile) */}
-            {tab === "my" && myReports.length > 1 && (
-              <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
-                <span className="text-xs font-semibold text-text-tertiary">{myReports.length} reports</span>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as "newest" | "oldest" | "views" | "name")}
-                  className="px-3 py-2 bg-surface border border-border rounded-lg text-sm font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
-                >
-                  <option value="newest">Newest</option>
-                  <option value="oldest">Oldest</option>
-                  <option value="views">Most Views</option>
-                  <option value="name">Name</option>
-                </select>
-              </div>
-            )}
-
-            {/* Bulk actions */}
-            {tab === "my" && myReports.length > 1 && (
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-xs font-semibold text-text-tertiary">Bulk:</span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    for (const r of myReports.filter((r) => !r.isPublic && !r.isCollab)) {
-                      await fetch(`/api/user/reports/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPublic: true, isUnlisted: false }) });
-                    }
-                    setMyReports((prev) => prev.map((r) => r.isCollab ? r : { ...r, isPublic: true, isUnlisted: false }));
-                  }}
-                  className="px-2 py-1 text-sm font-bold rounded-lg bg-emerald-500/10 text-success border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-all"
-                >
-                  All Public
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    // Include Unlisted reports (isPublic === false) — they were
-                    // previously skipped, so "All Private" left them Unlisted.
-                    for (const r of myReports.filter((r) => (r.isPublic || r.isUnlisted) && !r.isCollab)) {
-                      await fetch(`/api/user/reports/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPublic: false, isUnlisted: false }) });
-                    }
-                    setMyReports((prev) => prev.map((r) => r.isCollab ? r : { ...r, isPublic: false, isUnlisted: false }));
-                  }}
-                  className="px-2 py-1 text-sm font-bold rounded-lg bg-surface-alt text-text-tertiary border border-border cursor-pointer hover:bg-surface transition-all"
-                >
-                  All Private
-                </button>
-              </div>
-            )}
-
-            {/* The same minimum height while loading and after, so the match
-                tracker below does not jump when a short tab arrives. */}
-            <div className="min-h-[60vh]">
+            {/* At least one screen high, so nothing below it is on screen when a
+                tab is opened: a longer or shorter tab then moves nothing. The
+                sort and bulk rows load inside it for the same reason. */}
+            <div className="min-h-dvh">
+            {/* The keys stop React from turning the spinner into the first row, which moves what is on screen. */}
             {loading ? (
-              <div className="flex justify-center items-start pt-16">
+              <div key="loading" className="flex justify-center items-start pt-16">
                 <div className="flex items-center gap-3 text-text-secondary">
                   <SpinnerIcon className="animate-spin h-5 w-5" />
                   <span className="text-sm font-medium">Loading...</span>
@@ -252,6 +211,55 @@ function DashboardInner() {
               </div>
             ) : (
               <>
+                {/* Sort (separate row on mobile) */}
+                {tab === "my" && myReports.length > 1 && (
+                  <div key="sort" className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+                    <span className="text-xs font-semibold text-text-tertiary">{myReports.length} reports</span>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as "newest" | "oldest" | "views" | "name")}
+                      className="px-3 py-2 bg-surface border border-border rounded-lg text-sm font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                    >
+                      <option value="newest">Newest</option>
+                      <option value="oldest">Oldest</option>
+                      <option value="views">Most Views</option>
+                      <option value="name">Name</option>
+                    </select>
+                  </div>
+                )}
+
+                {/* Bulk actions */}
+                {tab === "my" && myReports.length > 1 && (
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="text-xs font-semibold text-text-tertiary">Bulk:</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        for (const r of myReports.filter((r) => !r.isPublic && !r.isCollab)) {
+                          await fetch(`/api/user/reports/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPublic: true, isUnlisted: false }) });
+                        }
+                        setMyReports((prev) => prev.map((r) => r.isCollab ? r : { ...r, isPublic: true, isUnlisted: false }));
+                      }}
+                      className="px-2 py-1 text-sm font-bold rounded-lg bg-emerald-500/10 text-success border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-all"
+                    >
+                      All Public
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        // Include Unlisted reports (isPublic === false) — they were
+                        // previously skipped, so "All Private" left them Unlisted.
+                        for (const r of myReports.filter((r) => (r.isPublic || r.isUnlisted) && !r.isCollab)) {
+                          await fetch(`/api/user/reports/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPublic: false, isUnlisted: false }) });
+                        }
+                        setMyReports((prev) => prev.map((r) => r.isCollab ? r : { ...r, isPublic: false, isUnlisted: false }));
+                      }}
+                      className="px-2 py-1 text-sm font-bold rounded-lg bg-surface-alt text-text-tertiary border border-border cursor-pointer hover:bg-surface transition-all"
+                    >
+                      All Private
+                    </button>
+                  </div>
+                )}
                 {tab === "drafts" && draftReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
                     <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/10 flex items-center justify-center">

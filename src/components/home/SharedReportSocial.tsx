@@ -171,7 +171,7 @@ export function EndOfReportCta({ isSignedIn, onDismiss }: { isSignedIn: boolean 
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">
         {isSignedIn ? (
-          // eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load resets the report state
           <a
             href="/"
             className={buttonClass()}

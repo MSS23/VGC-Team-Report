@@ -25,6 +25,7 @@ const SCREENS = [
 // The editable matchup sheet, with everything a row can hold. jsdom has no layout, so only a browser can check it.
 const TEAM = ["Incineroar", "Sylveon", "Garchomp", "Kingambit", "Dragonite", "Pelipper"];
 const SHEET_WIDTHS = [390, 640, 660, 768, 1024, 1280];
+const NAVBAR_WIDTHS = [360, 390, 480, 640, 660, 768, 900, 1024, 1280];
 const OPPONENT = "Rillaboom, Urshifu-Rapid-Strike, Iron Hands and Tornadus-Therian balance";
 // src/proxy.ts answers 403 to HeadlessChrome.
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
@@ -126,6 +127,31 @@ async function checkMatchupSheet(browser, base) {
   }
 }
 
+/** The site navbar fits on one line. Spanish, because the "Beta" badge makes the account group wider. At 640 px "Sign in" was once off-screen. */
+async function checkNavbar(browser, base) {
+  const context = await openContext(browser, base, { width: 1280, height: 800 });
+  try {
+    const page = await context.newPage();
+    await page.goto(base + "/faq");
+    await page.locator("header.sticky-header-standalone").waitFor();
+    for (const width of NAVBAR_WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(100);
+      // Without Clerk the "Sign in" button is an invisible placeholder of the same width, so it counts too.
+      const rects = await page.locator("header.sticky-header-standalone").evaluate((header) =>
+        [...header.querySelectorAll("a, button, span.invisible")].filter((el) => el.checkVisibility() && !el.closest("#nav-more-menu")).map((el) => {
+          const { left, right } = el.getBoundingClientRect();
+          return { name: el.textContent || el.getAttribute("aria-label"), left, right };
+        }).sort((a, b) => a.left - b.left));
+      const bad = rects.filter((r, i) => r.left < 0 || r.right > width || (i > 0 && r.left < rects[i - 1].right - 0.5));
+      if (rects.length < 4 || bad.length) throw new Error(`navbar-${width}: controls off-screen or on top of each other: ${JSON.stringify(bad)}`);
+      console.log(`[smoke] PASS navbar-${width} ${rects.length} controls`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 if (!existsSync(join(ROOT, ".next", "BUILD_ID"))) {
   console.error("[smoke] no production build: run the build step first");
   process.exit(1);
@@ -158,6 +184,7 @@ try {
       }
     }
   }
+  await checkNavbar(browser, base);
   await checkMatchupSheet(browser, base);
 } catch (e) {
   failed++;

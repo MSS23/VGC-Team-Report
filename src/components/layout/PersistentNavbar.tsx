@@ -49,7 +49,7 @@ export function PersistentNavbar() {
     return () => window.removeEventListener("hashchange", updateHashContext);
   }, []);
 
-  // Shared reports are initially routed through /?s={id}, then clean the
+  // Older links open a report at /?s={id}, which then cleans the
   // visible URL to /s/{id}. Hide the global navbar for both phases so the
   // report's purpose-built navigation is the only header on screen.
   const isShareContext =

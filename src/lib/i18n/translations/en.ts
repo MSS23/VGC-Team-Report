@@ -61,7 +61,6 @@ const en = {
   notesPlaceholder: "Explain {species}'s role, key matchups, how to use it...",
   notableCalcs: "Notable calcs",
   calcsTab: "Calcs",
-  noNotableCalcs: "No notable calcs added.",
   addDamageCalcsHint: "Add damage calcs, speed benchmarks, and other key numbers.",
   offensive: "Offensive",
   defensive: "Defensive",
@@ -136,6 +135,10 @@ const en = {
   overview: "Overview",
   teamAnalysisLabel: "Team analysis",
   matchupsLabel: "Matchups",
+  // Bottom bar tabs: four short words fit on one line at 360 px.
+  modesTab: "Modes",
+  teamTab: "Team",
+  matchupsTab: "Matchups",
 
   // Stat labels (Pokemon abbreviations — keep as-is in most languages)
   statHp: "HP",

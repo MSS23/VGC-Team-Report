@@ -83,7 +83,7 @@ function EditableCalcEntry({
 
   return (
     <div
-      className={`group flex items-start gap-3 px-3 py-3 sm:px-4 ${cfg.bgClass} ${cfg.presentBgClass} border ${cfg.borderClass} rounded-lg transition-all hover:shadow-sm presenting:px-6`}
+      className={`print-keep-together group flex items-start gap-3 px-3 py-3 sm:px-4 print:py-1 ${cfg.bgClass} ${cfg.presentBgClass} border ${cfg.borderClass} rounded-lg transition-all hover:shadow-sm presenting:px-6`}
     >
       <span className={`${cfg.bulletColor} text-sm mt-px flex-shrink-0 presenting:text-base`}>&#9656;</span>
       {editing && !isReadOnly ? (
@@ -102,7 +102,7 @@ function EditableCalcEntry({
         />
       ) : (
         <span
-          className={`flex-1 text-base text-text-primary leading-relaxed ${!isReadOnly ? "cursor-text" : ""}`}
+          className={`flex-1 text-base print:text-sm text-text-primary leading-relaxed ${!isReadOnly ? "cursor-text" : ""}`}
           onClick={() => {
             if (!isReadOnly && onEdit) {
               setEditText(entry.text);
@@ -211,7 +211,7 @@ export function CollapsibleCalcGroup({
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={effectiveOpen}
-        className="flex items-center gap-2 w-full mb-1 group/header cursor-pointer"
+        className="flex items-center gap-2 w-full mb-1 group/header cursor-pointer print:break-after-avoid"
       >
         <span className="text-sm">{cfg.icon}</span>
         <span className={`text-xs font-semibold ${cfg.tagText}`}>
@@ -232,10 +232,10 @@ export function CollapsibleCalcGroup({
         </svg>
       </button>
       <div
-        className={`grid transition-all duration-200 ease-in-out ${effectiveOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+        className={`print-split grid transition-all duration-200 ease-in-out ${effectiveOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
       >
-        <div className="overflow-hidden">
-        <div className="flex flex-col gap-2 pt-1">
+        <div className="print-split overflow-hidden print:overflow-visible">
+        <div className="flex flex-col gap-2 pt-1 print:pt-0">
           {entries.map((entry) => {
             const globalIndex = globalCalcs.indexOf(entry);
             return (

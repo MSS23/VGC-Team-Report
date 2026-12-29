@@ -1,5 +1,4 @@
 "use client";
-import { cn } from "@/lib/utils/cn";
 import type { Dispatch, SetStateAction } from "react";
 import dynamic from "next/dynamic";
 import { useTranslation } from "@/lib/i18n";
@@ -55,7 +54,7 @@ const { parsed, spriteSpecies, displayAbility } = model;
 
   return (
     <FieldDiffHighlight field={speciesKey ? [encodeSectionKey({ kind: "calcs", speciesKey })] : []} label="Calcs changed">
-    <div className={cn("flex flex-col gap-4", calcs.length === 0 && "print:hidden")}>
+    <div className="flex flex-col gap-4">
       <h3 className="text-base font-semibold text-text-primary" data-walkthrough="notable-calcs">
         {t.notableCalcs}
       </h3>
@@ -76,10 +75,6 @@ const { parsed, spriteSpecies, displayAbility } = model;
           {renderCalcGroup(offensiveCalcs, "offensive", calcs)}
           {renderCalcGroup(defensiveCalcs, "defensive", calcs)}
           {renderCalcGroup(speedCalcs, "speed", calcs)}
-        </div>
-      ) : isReadOnly ? (
-        <div className="flex items-center justify-center py-6 sm:py-12 text-text-tertiary presenting:py-16 bg-surface-alt/50 rounded-xl border border-border-subtle">
-          <p className="text-base font-medium">{t.noNotableCalcs}</p>
         </div>
       ) : (
         <p className="text-base text-text-tertiary italic font-medium">

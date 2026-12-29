@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { getProgressiveSpriteUrls, isGenThemePixelated } from "@/lib/utils/sprite-url";
 import { useTheme } from "@/hooks/useTheme";
 import { useIsPrintMode } from "@/components/ui/print-context";
+import { firstPrintable, sameOriginSprite } from "@/lib/utils/print-images";
 
 interface PokemonSpriteProps {
   species: string;
@@ -125,7 +126,7 @@ export function PokemonSprite({
     };
   }, [effectiveAnimated, isPrint, previewLoaded, priority, progressiveUrls.animated]);
 
-  const rawSrc = urls[Math.min(urlIndex, urls.length - 1)];
+  const rawSrc = urls[Math.min(isPrint ? Math.max(urlIndex, firstPrintable(urls)) : urlIndex, urls.length - 1)];
   // In print/export mode, route the sprite through our same-origin
   // /api/sprite proxy. html2canvas uses useCORS:true which forces
   // crossorigin="anonymous" on every image, and Showdown's CDN doesn't
@@ -138,7 +139,7 @@ export function PokemonSprite({
   // reset effect clears it, so the old sprite never flashes for a frame.
   const liveAnimatedSrc =
     animatedSrc && progressiveUrls.animated.includes(animatedSrc) ? animatedSrc : null;
-  const src = isPrint ? `/api/sprite?u=${encodeURIComponent(rawSrc)}` : (liveAnimatedSrc ?? rawSrc);
+  const src = isPrint ? sameOriginSprite(rawSrc) : (liveAnimatedSrc ?? rawSrc);
   const isGif = src.endsWith(".gif");
   const pixelated = isGenThemePixelated(genTheme) && !isGif;
 
@@ -160,7 +161,7 @@ export function PokemonSprite({
       }}
       onError={() => {
         const next = nextSpriteFallbackState({
-          urlIndex: Math.min(urlIndex, urls.length - 1),
+          urlIndex: urls.indexOf(rawSrc),
           urlCount: urls.length,
           animatedSrc,
           showingAnimated: liveAnimatedSrc !== null,

@@ -15,12 +15,8 @@ import { Children, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
-// Only useRouter is stubbed — notFound/unstable_rethrow stay real, because the
-// page's degradation behaviour depends on them.
-vi.mock("next/navigation", async (orig) => ({
-  ...(await orig<typeof import("next/navigation")>()),
-  useRouter: () => ({ replace: vi.fn() }),
-}));
+// The interactive report renders only in the browser.
+vi.mock("@/components/home/HomePageClient", () => ({ default: () => null }));
 vi.mock("@/lib/sharing/og-image", async (orig) => ({
   ...(await orig<typeof import("@/lib/sharing/og-image")>()),
   getShareOgCard: vi.fn(async () => null),
@@ -30,8 +26,8 @@ vi.mock("@/lib/sharing/og-image", async (orig) => ({
 import { getDb } from "@/lib/db";
 import { JsonLd } from "@/components/seo/JsonLd";
 import SharePage, { generateMetadata } from "@/app/s/[id]/page";
-import { ShareHero, buildShareHeroProps, type ShareHeroProps } from "@/app/s/[id]/hero";
-import { ShareRedirectClient } from "@/app/s/[id]/redirect";
+import { ShareHero, ShareLoading, buildShareHeroProps, type ShareHeroProps } from "@/app/s/[id]/hero";
+import { SharedReportClient } from "@/app/s/[id]/shared-report";
 
 type Row = Record<string, unknown>;
 
@@ -101,12 +97,12 @@ async function renderPage(row: Row | null, collaborators: string[] = []) {
   vi.mocked(getDb).mockReturnValue(makeSql(row, collaborators) as never);
   const tree = await SharePage({ params: Promise.resolve({ id: VALID_ID }) });
   const heroElement = findByType(tree, ShareHero);
-  const redirectElement = findByType(tree, ShareRedirectClient);
+  const loadingElement = findByType(tree, ShareLoading);
   return {
     heroProps: (heroElement?.props ?? null) as ShareHeroProps | null,
-    redirectProps: (redirectElement?.props ?? null) as
-      | { to: string; heading?: string; silent?: boolean }
-      | null,
+    loadingProps: (loadingElement?.props ?? null) as { heading: string } | null,
+    hasReport: !!findByType(tree, SharedReportClient),
+    html: renderToStaticMarkup(tree),
   };
 }
 
@@ -115,15 +111,15 @@ beforeEach(() => {
 });
 
 describe("/s/[id] — public reports render real content on the server", () => {
-  it("renders a content hero instead of only a redirect shell", async () => {
-    const { heroProps, redirectProps } = await renderPage(shareRow(), ["Brock"]);
+  it("renders a content hero instead of only a loading screen", async () => {
+    const { heroProps, hasReport } = await renderPage(shareRow(), ["Brock"]);
 
     expect(heroProps).not.toBeNull();
     expect(heroProps!.species).toEqual(["Incineroar", "Flutter Mane"]);
     expect(heroProps!.heading).toBe("Stockholm Regional");
     expect(heroProps!.collaborators).toEqual(["Brock"]);
-    // The redirect to the interactive report must still be mounted.
-    expect(redirectProps?.to).toBe(`/?s=${VALID_ID}`);
+    // The interactive report must still be mounted.
+    expect(hasReport).toBe(true);
   });
 
   // Regression (critic pass 4): a report saved before the paste limit was redacted and parsed in full.
@@ -144,11 +140,25 @@ describe("/s/[id] — public reports render real content on the server", () => {
     expect(renderToStaticMarkup(<ShareHero {...heroProps!} />)).not.toMatch(/Safety Goggles|Booster Energy/);
   });
 
-  it("hands the redirect no UI of its own, so the hero is not replaced by a spinner", async () => {
-    const { redirectProps } = await renderPage(shareRow());
+  it("sends the hero in the HTML, with no loading screen beside it", async () => {
+    const { loadingProps, html } = await renderPage(shareRow());
 
-    expect(redirectProps?.silent).toBe(true);
-    expect(renderToStaticMarkup(<ShareRedirectClient to="/?s=x" heading="T" silent />)).toBe("");
+    expect(loadingProps).toBeNull();
+    expect(html).toContain("Stockholm Regional");
+    expect(html).not.toContain("Loading shared team");
+  });
+
+  // Regression (post-release): a redirect to "/?s=<id>" added the homepage's canonical and social tags to the report's own.
+  it("stays on its own route and names that URL in every tag that has one", async () => {
+    vi.mocked(getDb).mockReturnValue(makeSql(shareRow()) as never);
+    const props = { params: Promise.resolve({ id: VALID_ID }), searchParams: Promise.resolve({}) };
+    const meta = await generateMetadata(props);
+    const url = `https://pokemonvgcteamreport.com/s/${VALID_ID}`;
+
+    expect(meta.alternates?.canonical).toBe(url);
+    expect(meta.openGraph?.url).toBe(url);
+    expect(meta.openGraph?.title).toBe(meta.twitter?.title);
+    expect((await renderPage(shareRow())).html).not.toContain("?s=");
   });
 
   it("puts the team in the HTML: one h1, sprites, byline, summary and a link to the report", async () => {
@@ -166,7 +176,7 @@ describe("/s/[id] — public reports render real content on the server", () => {
     expect(html).toContain("by Ash with Brock");
     expect(html).toContain("Reg M-C");
     expect(html).toContain("Trick Room Incineroar balance");
-    expect(html).toContain(`href="/?s=${VALID_ID}"`);
+    expect(html).toContain(`href="/s/${VALID_ID}"`);
     expect(html).not.toContain("undefined");
   });
 
@@ -190,25 +200,23 @@ describe("/s/[id] — public reports render real content on the server", () => {
 });
 
 describe("/s/[id] — privacy gate on the server-rendered hero", () => {
-  it("renders no hero for a private report, and keeps the old redirect shell", async () => {
-    const { heroProps, redirectProps } = await renderPage(
+  it("renders no hero for a private report, and shows the loading screen", async () => {
+    const { heroProps, loadingProps } = await renderPage(
       shareRow({ is_public: false, is_unlisted: false }),
     );
 
     expect(heroProps).toBeNull();
-    expect(redirectProps?.silent).toBe(false);
-    expect(redirectProps?.to).toBe(`/?s=${VALID_ID}`);
     // Not even the team name leaks into the fallback heading.
-    expect(redirectProps?.heading).toBe("VGC Team Report");
+    expect(loadingProps?.heading).toBe("VGC Team Report");
   });
 
   it("renders no hero for an unlisted report (link-only by design, and noindex)", async () => {
-    const { heroProps, redirectProps } = await renderPage(
+    const { heroProps, loadingProps } = await renderPage(
       shareRow({ is_public: false, is_unlisted: true }),
     );
 
     expect(heroProps).toBeNull();
-    expect(redirectProps?.silent).toBe(false);
+    expect(loadingProps).not.toBeNull();
   });
 
   it("never renders fields the creator marked private", () => {
@@ -268,17 +276,13 @@ describe("/s/[id] — privacy gate on the server-rendered hero", () => {
 });
 
 describe("/s/[id] — degradation", () => {
-  it("still renders the redirect shell when the database is unreachable", async () => {
+  it("still renders the loading screen when the database is unreachable", async () => {
     vi.mocked(getDb).mockImplementation(() => {
       throw new Error("DATABASE_URL is not set");
     });
     const tree = await SharePage({ params: Promise.resolve({ id: VALID_ID }) });
-    const redirectProps = findByType(tree, ShareRedirectClient)?.props as
-      | { silent?: boolean }
-      | undefined;
-
     expect(findByType(tree, ShareHero)).toBeUndefined();
-    expect(redirectProps?.silent).toBe(false);
+    expect(findByType(tree, ShareLoading)).toBeDefined();
   });
 
   it("renders a hero with no sprites when the share has no parseable paste", async () => {

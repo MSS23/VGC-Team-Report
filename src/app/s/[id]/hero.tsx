@@ -1,7 +1,7 @@
 /**
  * Server-rendered content hero for /s/[id] (VGC-318, first half).
  *
- * `/s/[id]` used to return nothing but a client redirect to `/?s=<id>`, so
+ * `/s/[id]` used to return nothing but a client redirect, so
  * every sitemapped share URL resolved to a spinner: no crawlable content, and
  * a recipient on a cold mobile connection stared at an empty screen for the
  * length of a bundle download plus a Neon cold start. The share row is already
@@ -185,11 +185,10 @@ export function ShareHero({
         )}
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-          {/* The client redirect below this hero takes a real visitor to the
-              interactive report; this link is the no-JS and crawler path to the
-              same place, and the only call to action on the page. */}
+          {/* The interactive report replaces this hero by itself. This link
+              loads the page again when that did not happen. */}
           <a
-            href={`/?s=${encodeURIComponent(shareId)}`}
+            href={`/s/${encodeURIComponent(shareId)}`}
             className={buttonClass({ variant: "secondary" })}
           >
             Open the full report
@@ -215,6 +214,19 @@ export function ShareHero({
             Loading damage calcs, speed tiers and matchup plans…
           </p>
         </div>
+      </div>
+    </main>
+  );
+}
+
+/** Shown instead of the hero for a report that is not public, until the client has loaded it. */
+export function ShareLoading({ heading }: { heading: string }) {
+  return (
+    <main className="min-h-screen flex items-center justify-center">
+      <h1 className="sr-only">{heading}</h1>
+      <div className="flex flex-col items-center gap-3 animate-fade-in">
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+        <p className="text-text-secondary text-sm">Loading shared team...</p>
       </div>
     </main>
   );

@@ -17,6 +17,22 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.45",
+    title: "Menus Fit on Tablets and in Every Language",
+    emoji: "\u{1F4CF}",
+    items: [
+      { type: "fixed", text: "On a tablet or a narrow window, the top bar no longer pushes \"Sign in\" off the screen. The menu stands at the bottom there, as on a phone." },
+      { type: "fixed", text: "The bottom bar of a report shows its full section names in every language." },
+      { type: "fixed", text: "Your dashboard no longer jumps when you switch tabs." },
+      { type: "improved", text: "A reader no longer sees an empty \"Notable calcs\" box." },
+      { type: "fixed", text: "Printing a report from the browser (Ctrl+P) prints the whole report, not a blank page." },
+      { type: "improved", text: "Printed reports use far fewer pages, with no near-empty ones, and show every game plan of a matchup." },
+      { type: "fixed", text: "Every item in a matchup has its icon, on screen and on paper." },
+      { type: "fixed", text: "On a phone, the top of a report shows the full tournament name and the full site name." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.44",
     title: "Shared Reports Read Better on Phones",
     emoji: "\u{1F4F1}",

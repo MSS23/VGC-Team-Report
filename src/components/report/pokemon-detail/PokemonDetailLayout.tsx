@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { hapticLight } from "@/lib/utils/haptics";
+import { cn } from "@/lib/utils/cn";
 import { FieldDiffHighlight } from "../TeamReport";
 import { encodeSectionKey } from "@/lib/utils/version-diff";
 export function PokemonDetailLayout({ header, moves, stats, notes, calcs, pokemonIndex }: { header: ReactNode; moves: ReactNode; stats: ReactNode; notes: ReactNode; calcs: ReactNode; pokemonIndex?: number }) {
@@ -34,9 +35,11 @@ const { t } = useTranslation();
     calcs: t.calcsTab,
   };
 
-  const tabs = MOBILE_TABS.filter((tab) => tab !== "notes" || notes);
-  // The next Pokémon can have no note while the notes tab is open.
+  const tabs = MOBILE_TABS.filter((tab) => (tab !== "notes" || notes) && (tab !== "calcs" || calcs));
+  // The next Pokémon can have no note or calcs while that tab is open.
   const activeTab = tabs.includes(mobileTab) ? mobileTab : "set";
+
+  const hasSide = !!(notes || calcs);
 
   // ── Single return: mobile tabs + desktop two-column via CSS ─────
   return (
@@ -75,11 +78,12 @@ const { t } = useTranslation();
       </div>
 
       {/* ── Desktop: two-column layout (>= 640px). On paper the stats stand beside the moves
-          and the notes below, so two or three Pokémon share a page. ── */}
-      <div className="hidden sm:grid sm:grid-cols-[9fr_11fr] gap-6 lg:gap-12 items-start print:block">
+          and the notes below, so two or three Pokémon share a page. Without notes and calcs
+          the screen uses the same layout, so no column is empty. ── */}
+      <div className={cn("hidden gap-6 lg:gap-12 items-start print:block", hasSide ? "sm:grid sm:grid-cols-[9fr_11fr]" : "sm:block")}>
         <FieldDiffHighlight field={pokemonIndex !== undefined ? [encodeSectionKey({ kind: "pokemon", index: pokemonIndex })] : []} label="Set changed">
-        <div className="flex flex-col gap-6 min-w-0 print:grid print:grid-cols-2">
-          <div className="contents print:flex print:flex-col print:gap-4">
+        <div className={cn("print-keep-together gap-6 min-w-0 print:grid print:grid-cols-2", hasSide ? "flex flex-col" : "grid grid-cols-2 lg:gap-x-12")}>
+          <div className={cn("print:flex print:flex-col print:gap-4", hasSide ? "contents" : "flex min-w-0 flex-col gap-6")}>
             {header}
             {moves}
           </div>
@@ -87,10 +91,10 @@ const { t } = useTranslation();
         </div>
         </FieldDiffHighlight>
 
-        <div className="flex flex-col gap-6 min-w-0 sm:max-h-[calc(100dvh-12rem)] sm:overflow-y-auto sm:scrollbar-thin sm:pr-1 print:mt-4 print:max-h-none print:overflow-visible">
+        {hasSide && <div className="flex flex-col gap-6 min-w-0 sm:max-h-[calc(100dvh-12rem)] sm:overflow-y-auto sm:scrollbar-thin sm:pr-1 print:mt-4 print:max-h-none print:overflow-visible">
           {notes}
           {calcs}
-        </div>
+        </div>}
       </div>
     </div>
   );

@@ -55,7 +55,7 @@ export function useHomePage() {
   // "edit access" to someone else's report.
   //
   // Belt-and-suspenders: check all three possible signals.
-  // 1. ?s= query param (the main path after ShareRedirectClient replaces /s/id → /?s=id)
+  // 1. ?s= query param (older links; /s/id renders the report itself)
   // 2. #id= / #data= hash (fallback for legacy inline-data shares)
   // 3. window.location.pathname starting with /s/ — catches the case
   //    where useShareUrl has called history.replaceState back to /s/id

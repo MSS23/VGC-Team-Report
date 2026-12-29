@@ -73,8 +73,8 @@ const ShareModal = dynamic(() => import("@/components/ui/ShareModal").then(m => 
 const CommentSection = dynamic(() => import("@/components/social/CommentSection").then(m => ({ default: m.CommentSection })), {
   loading: () => <div className="animate-pulse bg-surface-alt rounded-xl h-32" />,
 });
-const PrintableReport = dynamic(() => import("@/components/ui/PdfExport").then(m => ({ default: m.PrintableReport })));
 import type { ExportMode } from "@/components/ui/PdfExport";
+import { useBrowserPrint } from "@/hooks/useBrowserPrint";
 const OTSSheetModal = dynamic(() => import("@/components/ui/OTSSheetModal").then(m => ({ default: m.OTSSheetModal })), { ssr: false });
 
 export default function HomePageClient({ preview, steps, about }: { preview: ReactNode; steps: ReactNode; about: ReactNode }) {
@@ -400,6 +400,10 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
   const [exportMode, setExportMode] = useState<ExportMode>("all-slides");
   const [exportTheme, setExportTheme] = useState<"light" | "dark">(darkMode ? "dark" : "light");
   const [showExportThemePicker, setShowExportThemePicker] = useState(false);
+  const isShinyAt = useCallback((index: number) => !!getSpriteConfig(speciesKeys[index]).shiny, [getSpriteConfig, speciesKeys]);
+  const { PrintableReport, browserPrinting, printReady } = useBrowserPrint(analysis, plans, genTheme, isShinyAt, isPdfPrinting);
+  // The browser's own print is always the whole report, also after a tournament sheet export.
+  const printMode: ExportMode = isPdfPrinting ? exportMode : "all-slides";
   const [pendingExportMode, setPendingExportMode] = useState<ExportMode | null>(null);
   const exportThemeDialogRef = useRef<HTMLDivElement>(null);
 
@@ -837,7 +841,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
               Already have an account? Sign in
             </button>
           </SignInButton>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load resets the report state */}
           <a href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-text-tertiary hover:text-text-primary transition-colors mt-1">
             or go to home page
           </a>
@@ -846,8 +850,8 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
     );
   }
 
-  // Loading / error state for shared view
-  if (!analysis && (sharedState || isSharePending || decodeFailed)) {
+  // Loading / error state for shared view. The report appears when it can also be printed.
+  if ((!analysis || !printReady) && (sharedState || isSharePending || decodeFailed)) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">
         {decodeFailed ? (
@@ -1354,13 +1358,13 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
     )}
 
     {/* Portal print container to body so CSS selector body > *:not(#print-container) works */}
-    {isPdfPrinting && analysis && createPortal(
+    {(isPdfPrinting || browserPrinting) && analysis && PrintableReport && createPortal(
       <div
         id="print-container"
         className="fixed left-[-9999px] top-0 w-[210mm] print:static print:left-auto print:w-auto"
         aria-hidden="true"
         data-export-theme={exportTheme}
-        style={printContainerStyle(exportMode, exportTheme)}
+        style={printContainerStyle(printMode, exportTheme)}
       >
         <PrintableReport
           analysis={analysis}
@@ -1378,7 +1382,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           tags={tags}
           plans={plans}
           getSpriteConfig={getSpriteConfig}
-          exportMode={exportMode}
+          exportMode={printMode}
         />
       </div>,
       document.body

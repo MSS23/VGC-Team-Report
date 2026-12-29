@@ -16,7 +16,7 @@ interface PageNavbarProps {
   activePage?: PageKey;
 }
 
-const SIGN_IN = buttonClass({ variant: "secondary", className: "px-3 sm:px-4" });
+const SIGN_IN = buttonClass({ variant: "secondary", className: "px-2 min-[26.25rem]:px-3 sm:px-4" });
 
 const ICONS = {
   create: "M12 5v14M5 12h14",
@@ -96,16 +96,17 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
     `relative inline-flex min-h-11 items-center px-3 text-sm font-semibold rounded-lg transition-colors duration-150 ${
       active ? "text-text-primary" : "text-text-secondary hover:text-text-primary hover:bg-surface-alt"
     }`;
-  const activeBar = <span aria-hidden="true" className="absolute inset-x-3 -bottom-[9px] sm:-bottom-[11px] h-[2px] rounded-full bg-accent" />;
+  const activeBar = <span aria-hidden="true" className="absolute inset-x-3 -bottom-[11px] h-[2px] rounded-full bg-accent" />;
 
   return (
     <>
       <header className="sticky top-0 z-40 backdrop-blur-xl backdrop-saturate-150 bg-surface/85 border-b border-border/70 sticky-header-standalone">
-        <PageContainer className="h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <PageContainer className="h-14 sm:h-16 flex items-center justify-between gap-1 min-[26.25rem]:gap-2 sm:gap-4">
           <Wordmark />
 
-          {/* Desktop: the four jobs, then More */}
-          <nav className="hidden sm:flex items-center gap-1" aria-label="Primary navigation">
+          {/* Desktop: the four jobs, then More. They need the full 1024 px column beside the
+              account group, so narrower screens keep the bottom tab bar. */}
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Primary navigation">
             {PRIMARY_LINKS.map((link) => {
               const active = activePage === link.key;
               return (
@@ -113,7 +114,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
                   key={link.key}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`${linkClass(active)} ${link.key === "compare" ? "hidden lg:inline-flex" : ""}`}
+                  className={linkClass(active)}
                 >
                   {link.label}
                   {active && activeBar}
@@ -140,16 +141,6 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
                 hidden={!moreOpen}
                 className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-2 shadow-xl shadow-black/5 animate-fade-in"
               >
-                <Link
-                  href="/compare"
-                  onClick={() => setMoreOpen(false)}
-                  className={`lg:hidden flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors ${
-                    activePage === "compare" ? "bg-accent-surface text-accent" : "text-text-secondary hover:bg-surface-alt hover:text-text-primary"
-                  }`}
-                >
-                  <NavIcon d={ICONS.compare} />
-                  Compare
-                </Link>
                 {MORE_LINKS.map((link) => (
                   <Link
                     key={link.key}
@@ -168,7 +159,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
           </nav>
 
           {/* Right: preferences (quiet), then account */}
-          <div className="flex flex-shrink-0 items-center gap-1">
+          <div className="flex flex-shrink-0 items-center min-[26.25rem]:gap-1">
             <button
               type="button"
               onClick={onToggleDarkMode}
@@ -194,7 +185,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
                 <Link
                   href="/dashboard"
                   aria-current={activePage === "dashboard" ? "page" : undefined}
-                  className={`hidden lg:inline-flex ${linkClass(activePage === "dashboard")}`}
+                  className={cn(linkClass(activePage === "dashboard"), "hidden lg:inline-flex")}
                 >
                   Dashboard
                 </Link>
@@ -205,8 +196,8 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
         </PageContainer>
       </header>
 
-      {/* Mobile bottom tab bar — always render all 5 tabs to prevent layout shift */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-xl backdrop-saturate-150 border-t border-border/70 safe-bottom safe-x" aria-label="Mobile navigation">
+      {/* Bottom tab bar below 1024 px — always render all 5 tabs to prevent layout shift */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-xl backdrop-saturate-150 border-t border-border/70 safe-bottom safe-x" aria-label="Mobile navigation">
         <div className="flex items-stretch justify-around px-1 pt-1 pb-1">
           {[...PRIMARY_LINKS, { href: "/dashboard", label: "You", key: "dashboard" as const, icon: ICONS.dashboard }].map((link) => {
             const isActive = activePage === link.key;
