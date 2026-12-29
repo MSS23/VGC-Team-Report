@@ -21,6 +21,7 @@ export const STORAGE_KEYS = {
   teamPasteSource: "vgc-team-paste-source-v2",
   teamPastePublished: "vgc-team-paste-published-v2",
   teamPasteSavedAt: "vgc-team-paste-saved-at-v2",
+  // JSON of `StoredDraft` in useAutoDraft. Before 2026-12-29 it was the plain id.
   draftId: "vgc-draft-id",
   shareTokens: "vgc-share-tokens",
   displayName: "vgc-display-name",

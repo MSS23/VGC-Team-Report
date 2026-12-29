@@ -125,3 +125,46 @@ describe("regression: an attached '=== header ===' line ate the first Pokemon", 
     expect(isDifferentTeam(["Incineroar"], paste)).toBe(false);
   });
 });
+
+/** Regression (critic pass 4): reports saved before the 16,000 character limit were read in full. */
+describe("extractSpecies: a paste over the limit", () => {
+  const long = (length: number) => "Pikachu\n- Protect\n".padEnd(length - 1, "x") + "\n";
+
+  it("lists every Pokemon of a paste at the limit", () => {
+    const end = "\nRaichu";
+    expect(extractSpecies(long(16_000 - end.length) + end)).toEqual(["Pikachu", "Raichu"]);
+  });
+
+  it("lists only the Pokemon that end within the limit", () => {
+    expect(extractSpecies(`${long(9_000)}\nRaichu\n- Protect\n\nPichu\n${"- Protect\n".repeat(1_000)}\nGarchomp`)).toEqual(["Pikachu", "Raichu"]);
+  });
+
+  // Regression (critic pass 4, review 2): the cut made a Pokemon of the first half of a nickname, `Light Ball`.
+  it.each([
+    "Light Ball\u2028(Raichu) @ Light Ball\n- Fake Out",
+    "Light\nBall (Raichu)\n- Fake Out",
+    "Mr.\nMime\n\n=== Team ===\nLight\n\nBall (Raichu) @ Light Ball",
+  ])("never lists a name that is not in the whole paste, wherever the cut is: %j", (end) => {
+    const paste = `Pikachu\n- Protect\n\n${end}`;
+    const all = extractSpecies(paste);
+    for (let cut = 1; cut < paste.length; cut++) {
+      const listed = extractSpecies("\n".repeat(16_000 - cut) + paste);
+      expect(listed.filter((name) => !all.includes(name))).toEqual([]);
+    }
+  });
+
+  it("tells a different team by its whole paste, so a paste to shorten does not take over the open draft", () => {
+    const tooLong = `Raichu\n${"- Fake Out\n".repeat(2_000)}`;
+    expect(isDifferentTeam(["Pikachu"], tooLong)).toBe(true);
+    expect(isDifferentTeam(["Raichu"], tooLong)).toBe(false);
+  });
+
+  it.each(["\n", "\r\n", "\r", "\u2028", "\u0085"])("does not list a name that the limit cuts in half (line break %j)", (br) => {
+    const start = `Pichu\n\nPikachu${br}- Protect${br}`;
+    const paste = `${start.padEnd(15_996 - 2 * br.length, "x")}${br}${br}Raichu${br}- Protect`;
+    expect(paste.slice(0, 16_000)).toMatch(/Raic$/);
+    expect(extractSpecies(paste)).toEqual(["Pichu"]);
+  });
+
+  it("lists nothing for one endless line", () => expect(extractSpecies("x".repeat(20_000))).toEqual([]));
+});

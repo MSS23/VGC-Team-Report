@@ -1,4 +1,4 @@
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 
 /**
  * The leading report-card keys the user/* list routes derive from a `shares`
@@ -6,10 +6,9 @@ import { extractSpecies } from "@/lib/utils/extract-species";
  */
 export function reportSummaryFields(row: Record<string, unknown>) {
   const data = row.data as Record<string, unknown>;
-  const paste = (data.paste as string) ?? "";
   return {
     id: row.id as string,
-    species: extractSpecies(paste),
+    species: publicSpecies(data),
     tournamentName: (data.tournamentName as string) || undefined,
     creatorName: (data.creatorName as string) || undefined,
     placement: (data.placement as string) || undefined,

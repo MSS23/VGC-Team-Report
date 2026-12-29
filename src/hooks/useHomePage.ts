@@ -24,6 +24,7 @@ import { useAuth } from "@clerk/nextjs";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { useTranslation } from "@/lib/i18n";
 import { getTemplate } from "@/lib/templates";
+import type { ParsedTeam } from "@/lib/types/pokemon";
 import type { SpriteConfig } from "@/lib/types/sprites";
 // detect-archetype / detect-regulation pull the dex subset (~130KB raw) via
 // mega-detect — imported lazily in their effects to keep it off first paint.
@@ -307,8 +308,10 @@ export function useHomePage() {
     clearError: clearDraftSaveError,
     saveDraft,
     setActiveDraft,
+    resumeStoredDraft,
     clearDraft,
   } = useAutoDraft({
+    paste,
     isSignedIn: !!isSignedIn,
     analysis,
     isSampleTeam,
@@ -392,11 +395,12 @@ export function useHomePage() {
     restoreAttempted.current = true;
     const stored = readRestorableDraft();
     if (stored) {
+      resumeStoredDraft(stored);
       setPaste(stored);
       parseTeam(stored);
       setWasRestored(true);
     }
-  }, [analysis, share.isSharedView, share.isSharePending, share.sharedState, setPaste, parseTeam]);
+  }, [analysis, share.isSharedView, share.isSharePending, share.sharedState, resumeStoredDraft, setPaste, parseTeam]);
 
   // Dismiss the welcome-back banner once the user grabs a share link.
   // Depend on the stable `hasExistingShare` callback, not the freshly-allocated
@@ -680,27 +684,35 @@ export function useHomePage() {
   // speciesKeys-keyed hooks) are ready. The order is critical because
   // useTeamMeta loads its own per-team localStorage on speciesKeys
   // change — applying the draft fields BEFORE that load would just
-  // get overwritten on the next render.
+  // get overwritten on the next render. The fields wait for the team of the
+  // draft itself: the team that this browser restores can be analyzed in
+  // between, and would take them.
   const pendingDraftRef = useRef<import("@/lib/sharing/url-codec").ShareableState | null>(null);
+  const draftTeamRef = useRef<ParsedTeam | null>(null);
   const draftHydrated = useRef(false);
 
   const loadDraft = useCallback((state: import("@/lib/sharing/url-codec").ShareableState, id?: string) => {
     if (id) setActiveDraft(id);
     pendingDraftRef.current = state;
+    draftTeamRef.current = null;
     draftHydrated.current = false;
     // Skip the auto-template / auto-archetype / auto-regulation effects;
     // a draft already has its own user-authored values for these.
     templateApplied.current = true;
     archetypeDetected.current = true;
     regulationDetected.current = true;
-    setIsSampleTeam(false);
+    setIsSampleTeam(true); // save nothing until this team replaces the one on screen
     setPaste(state.paste);
-    parseTeam(state.paste, () => setIsSampleTeam(false)); // again, in case a sample was still loading
+    parseTeam(state.paste, (_isSample, team) => {
+      if (pendingDraftRef.current === state) draftTeamRef.current = team;
+      setIsSampleTeam(false);
+    });
   }, [setActiveDraft, setPaste, parseTeam]);
 
   useEffect(() => {
     const state = pendingDraftRef.current;
     if (!state || !analysis || draftHydrated.current) return;
+    if (!draftTeamRef.current?.pokemon.includes(analysis.pokemon[0].parsed)) return;
     draftHydrated.current = true;
     setNotesFull(state.notes ?? {});
     setCalcsFull(state.calcs ?? {});
@@ -736,7 +748,8 @@ export function useHomePage() {
     // autosave would overwrite the previous team's draft with the new team —
     // silent data loss for anyone keeping multiple drafts in the dashboard.
     // Editing the current team (any species overlap) keeps updating its draft.
-    if (draftId && (!analysis || isDifferentTeam(analysis.pokemon.map((p) => p.parsed.species), teamPaste))) {
+    // Also without an ID yet: the first save of the previous team may still be running.
+    if (!analysis || isDifferentTeam(analysis.pokemon.map((p) => p.parsed.species), teamPaste)) {
       clearDraft();
     }
     setIsSampleTeam(true); // save nothing until the parser says what this paste is

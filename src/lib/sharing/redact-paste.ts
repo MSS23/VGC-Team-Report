@@ -19,6 +19,8 @@
  */
 
 import { isNotedHeader, isReadLine, isTitleLine, mayHoldNature, mayHoldSpread, namesPokemon, openFieldValues, pasteLines, spreadField, startsBlock, withoutHidden, withoutItem, withoutItemHalf } from "@/lib/parser/paste-lines";
+import { isPasteTooLong, withinPasteLimit } from "@/lib/sharing/paste-limit";
+import { extractSpecies } from "@/lib/utils/extract-species";
 
 export type PrivateField = "evs" | "ivs" | "nature" | "item";
 
@@ -111,3 +113,17 @@ export function applyPrivateFieldRedaction(data: Record<string, unknown>): {
     redactedFields: fields,
   };
 }
+
+/**
+ * The paste that a public page or image reads on the server: without the hidden
+ * fields, and never more than the paste limit. A longer paste with hidden fields
+ * gives nothing, because the text after the cut can be what marks a line as hidden.
+ */
+export function publicPaste(data: Record<string, unknown>): string {
+  if (isPasteTooLong(data.paste) && normalizePrivateFields(data.privateFields).length > 0) return "";
+  const { paste } = applyPrivateFieldRedaction(data).data;
+  return typeof paste === "string" ? withinPasteLimit(paste) : "";
+}
+
+/** The species that lists and pages show of a stored report. Never call `extractSpecies` on a stored paste: a header can hold a hidden item. */
+export const publicSpecies = (data: Record<string, unknown>): string[] => extractSpecies(publicPaste(data));

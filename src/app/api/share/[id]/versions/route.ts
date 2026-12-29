@@ -131,9 +131,9 @@ export async function POST(
 
     const currentVersion = Number(shareRows[0].current_version);
 
-    // Both writes are checked before anything is stored. If the current report is
-    // over the paste limit it cannot go into the history, and restoring without
-    // that copy would lose it, so its owner has to shorten it first.
+    // Both writes are checked before anything is stored. A current report over the
+    // paste limit has to be shortened first: that save keeps the original in the
+    // history. A version over the limit can be read and compared, not restored.
     const snapshot = reportJson(shareRows[0].data);
     if ("error" in snapshot) return snapshot.error;
     const reverted = reportJson(versionRows[0].data);

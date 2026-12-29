@@ -13,15 +13,14 @@
  * PRIVACY: `buildShareHeroProps` returns `null` for anything that is not
  * `is_public = TRUE`, which is the same gate `/embed/[id]` uses. Private and
  * unlisted reports therefore gain no server-rendered content at all. On top of
- * that gate, the paste is passed through `applyPrivateFieldRedaction` before
+ * that gate, the paste is read through `publicSpecies` before
  * species are extracted, so the creator's hidden items/EVs/IVs/nature can
  * never reach this HTML even indirectly. The hero only ever renders species
  * names, tournament, placement, record, creator, regulation and the creator's
  * own summary — the same fields `generateMetadata` already publishes in <head>.
  */
 
-import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { resolveSlug } from "@/lib/utils/sprite-slug";
 
 export type ShareHeroProps = {
@@ -80,8 +79,7 @@ export function buildShareHeroProps({
   // reading anything out of the paste — through the one shared helper every
   // share-data reader uses, so this reader cannot drift from /api/share/[id]
   // when the redaction rules change (VGC-358).
-  const { data: viewable } = applyPrivateFieldRedaction(data);
-  const species = extractSpecies(str(viewable.paste));
+  const species = publicSpecies(data);
 
   const tags = (data.tags ?? {}) as { regulation?: unknown };
 

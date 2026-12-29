@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/db";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { notFound } from "next/navigation";
 
 export const revalidate = 600;
@@ -14,12 +14,11 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
   if (rows.length === 0) notFound();
 
   const data = rows[0].data as Record<string, unknown>;
-  const paste = (data.paste as string) ?? "";
   const tournamentName = (data.tournamentName as string) ?? "";
   const placement = (data.placement as string) ?? "";
   const creatorName = (data.creatorName as string) ?? "";
   const summary = (data.teamSummary as string) ?? "";
-  const species = extractSpecies(paste);
+  const species = publicSpecies(data);
 
   return (
     <html lang="en">

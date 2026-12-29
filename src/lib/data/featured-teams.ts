@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/db";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { getRegMDMegasWithSprites } from "@/lib/data/mega-pokemon";
 import { isDatabaseConfigured, warnDatabaseUnavailableOnce } from "@/lib/db-availability";
 import type { ExploreReport } from "@/components/explore/ReportCard";
@@ -104,11 +104,10 @@ type ShareRow = Record<string, unknown>;
 
 function toExploreReport(row: ShareRow, likeMap: Record<string, number>): ExploreReport {
   const data = row.data as Record<string, unknown>;
-  const paste = (data.paste as string) ?? "";
   const sid = row.id as string;
   return {
     id: sid,
-    species: extractSpecies(paste),
+    species: publicSpecies(data),
     tournamentName: (data.tournamentName as string) || undefined,
     creatorName: (data.creatorName as string) || undefined,
     placement: (data.placement as string) || undefined,

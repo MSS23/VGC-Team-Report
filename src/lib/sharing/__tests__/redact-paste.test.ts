@@ -4,6 +4,7 @@ import { extractSpecies } from "@/lib/utils/extract-species";
 import {
   applyPrivateFieldRedaction,
   normalizePrivateFields,
+  publicPaste,
   redactPasteFields, type PrivateField } from "@/lib/sharing/redact-paste";
 
 // ---------------------------------------------------------------------------
@@ -1168,5 +1169,28 @@ describe("redaction covers what parseShowdownPaste reads", () => {
 
   it("keeps an @ in the team title", () => {
     expect(redactPasteFields(`=== Team @ Worlds ===\n\n${GARCHOMP_BLOCK}`, ["item"])).toContain("=== Team @ Worlds ===\n\nGarchomp\n");
+  });
+});
+
+/** Regression (critic pass 4): pages redacted and parsed reports from before the paste limit in full. */
+describe("publicPaste", () => {
+  const LONG = `Pikachu @ Light Ball\n- Protect\n${"- Fake Out\n".repeat(2_000)}`;
+
+  it("is the redacted paste within the limit", () => {
+    const paste = "Pikachu @ Light Ball\n- Protect".padEnd(16_000, "\n");
+    expect(publicPaste({ paste })).toBe(paste);
+    expect(publicPaste({ paste, privateFields: ["item"] })).toBe(redactPasteFields(paste, ["item"]));
+  });
+
+  it("is the Pokemon that end within the limit of a longer paste", () => {
+    expect(publicPaste({ paste: LONG })).toBe("");
+    expect(publicPaste({ paste: `Raichu\n- Fake Out\n\n${LONG}` })).toBe("Raichu\n- Fake Out\n");
+  });
+
+  it("is empty for a longer paste with hidden fields, and for a paste that is not text", () => {
+    expect(publicPaste({ paste: LONG, privateFields: ["item"] })).toBe("");
+    expect(publicPaste({ paste: LONG, privateFields: "item" })).toBe("");
+    expect(publicPaste({ paste: 5 })).toBe("");
+    expect(publicPaste({})).toBe("");
   });
 });

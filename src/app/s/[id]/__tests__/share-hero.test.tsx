@@ -126,6 +126,24 @@ describe("/s/[id] — public reports render real content on the server", () => {
     expect(redirectProps?.to).toBe(`/?s=${VALID_ID}`);
   });
 
+  // Regression (critic pass 4): a report saved before the paste limit was redacted and parsed in full.
+  it("reads only the Pokemon that end within the first 16,000 characters of a longer paste", async () => {
+    const row = shareRow();
+    const data = { ...(row.data as Row), tournamentName: "", paste: `${PASTE}\n\nPichu\n${"- Protect\n".repeat(50_000)}\nGarchomp` };
+    const { heroProps } = await renderPage({ ...row, data });
+    expect(heroProps).toMatchObject({ species: ["Incineroar", "Flutter Mane"], heading: "Incineroar / Flutter Mane" });
+    const meta = await generateMetadata({ params: Promise.resolve({ id: VALID_ID }), searchParams: Promise.resolve({}) });
+    expect(meta.title).toBe("Incineroar / Flutter Mane — VGC Team by Ash");
+  });
+
+  it("lists no team for a longer paste with hidden fields, and still renders the page", async () => {
+    const row = shareRow();
+    const data = { ...(row.data as Row), privateFields: ["item"], paste: `${PASTE}\n${"- Protect\n".repeat(2_000)}` };
+    const { heroProps } = await renderPage({ ...row, data });
+    expect(heroProps).toMatchObject({ species: [], heading: "Stockholm Regional" });
+    expect(renderToStaticMarkup(<ShareHero {...heroProps!} />)).not.toMatch(/Safety Goggles|Booster Energy/);
+  });
+
   it("hands the redirect no UI of its own, so the hero is not replaced by a spinner", async () => {
     const { redirectProps } = await renderPage(shareRow());
 

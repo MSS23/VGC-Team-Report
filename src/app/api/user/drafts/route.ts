@@ -1,8 +1,9 @@
 import { getDb } from "@/lib/db";
 import { extractSpecies } from "@/lib/utils/extract-species";
-import { generateAlphanumericId, generateEditToken, ShareIdSchema } from "@/lib/api/ids";
+import { draftIdFor, generateAlphanumericId, generateEditToken, ShareIdSchema } from "@/lib/api/ids";
 import { readJsonBody } from "@/lib/api/json-body";
 import { reportJson } from "@/lib/api/report-json";
+import { isLongDraft } from "@/lib/api/report-history";
 import { apiGuard } from "@/lib/security/api-guard";
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,7 +18,10 @@ const DraftBodySchema = z.object({
   // Reuse the canonical report schema so drafts cannot silently lose newly
   // added fields when they are saved and resumed later.
   state: ShareableStateSchema,
-  draftId: z.string().optional(),
+  // The app sends null until a draft exists: create one and return its id.
+  draftId: z.string().nullish(),
+  // One for each new team, so a create that is sent twice makes one draft. Older clients send none.
+  creationKey: z.uuid().nullish(),
 });
 
 /** GET /api/user/drafts — list user's draft reports */
@@ -102,7 +106,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid body" }, { status: 400 });
     }
 
-    const { state, draftId } = parsed.data;
+    const { state, draftId, creationKey } = parsed.data;
     const stored = reportJson(state);
     if ("error" in stored) return stored.error;
 
@@ -114,7 +118,7 @@ export async function POST(request: NextRequest) {
     const sql = getDb();
 
     // Update existing draft
-    if (draftId) {
+    if (draftId && !(await isLongDraft(sql, draftId, userId))) {
       const rows = await sql`
         UPDATE shares
         SET data = ${stored.json}::jsonb, updated_at = NOW()
@@ -127,16 +131,20 @@ export async function POST(request: NextRequest) {
       // Draft not found — fall through to create new
     }
 
-    // Create new draft
-    const id = generateAlphanumericId(8);
-    const editToken = generateEditToken();
-
-    await sql`
-      INSERT INTO shares (id, edit_token, data, version, is_public, is_draft, owner_id)
-      VALUES (${id}, ${editToken}, ${stored.json}::jsonb, 1, FALSE, TRUE, ${userId})
-    `;
-
-    return NextResponse.json({ id, updated: false });
+    // Create a new draft, or update the one that an earlier request with this key created.
+    // No row comes back when that id is no longer an open draft of this owner. Then take a new id.
+    const newId = generateAlphanumericId(8);
+    for (const id of creationKey ? [await draftIdFor(userId, creationKey), newId] : [newId]) {
+      const [row] = await sql`
+        INSERT INTO shares (id, edit_token, data, version, is_public, is_draft, owner_id)
+        VALUES (${id}, ${generateEditToken()}, ${stored.json}::jsonb, 1, FALSE, TRUE, ${userId})
+        ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
+        WHERE shares.owner_id = EXCLUDED.owner_id AND shares.is_draft = TRUE AND shares.deleted_at IS NULL
+        RETURNING id, updated_at > created_at AS updated
+      `;
+      if (row) return NextResponse.json({ id: row.id, updated: row.updated });
+    }
+    throw new Error("No free draft id");
   } catch (e) {
     console.error("Draft save error:", e);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

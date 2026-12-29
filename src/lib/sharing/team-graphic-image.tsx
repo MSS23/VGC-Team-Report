@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { pokemonBlocks, splitItem } from "@/lib/parser/paste-lines";
-import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
+import { publicPaste } from "@/lib/sharing/redact-paste";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
 import { speciesOfName } from "@/lib/utils/extract-species";
@@ -109,8 +109,7 @@ export async function renderTeamGraphic(
   // automatically (VGC-358). Applied for every viewer, owner included: a
   // graphic exists to be posted somewhere public, and a viewer-dependent body
   // is exactly what must not be edge-cached.
-  const { data: viewable } = applyPrivateFieldRedaction(data);
-  const paste = (viewable.paste as string) ?? "";
+  const paste = publicPaste(data);
   const tournamentName = (data.tournamentName as string) ?? "";
   const placement = (data.placement as string) ?? "";
   const creatorName = (data.creatorName as string) ?? "";

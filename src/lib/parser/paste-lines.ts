@@ -546,6 +546,17 @@ export function pasteBlocks(paste: string): string[][] {
 /** The blocks that name a Pokemon: block N is Pokemon N of the parsed team. */
 export const pokemonBlocks = (paste: string) => pasteBlocks(paste).filter(([line]) => namesPokemon(line));
 
+/**
+ * The paste above its last Pokemon, as clean lines. In a paste that was cut, the
+ * lines after the cut can change the last Pokemon, even its name: `Light Ball`
+ * can be the first half of the nickname in `Light Ball (Raichu)`.
+ */
+export function withoutLastPokemon(paste: string): string {
+  const lines = pasteLines(paste);
+  const last = lines.findLastIndex((line, i) => line !== "" && startsBlock(lines, i) && namesPokemon(line));
+  return lines.slice(0, Math.max(last, 0)).join("\n");
+}
+
 /** Which spread field a line sets, if any. */
 export function spreadField(line: string): "evs" | "ivs" | "nature" | null {
   if (/^(?:EVs|SPs?|Stat\s+Points)\s*:/i.test(line)) return "evs";

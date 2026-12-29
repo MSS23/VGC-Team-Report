@@ -3,7 +3,8 @@
 import { useEffect, useRef, useCallback, useState } from "react";
 import type { ShareableState } from "@/lib/sharing/url-codec";
 import type { TeamAnalysis } from "@/lib/types/analysis";
-import { readStorage, writeStorage, removeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
+import { isSharePath } from "@/hooks/share-path";
+import { readStorageJSON, writeStorageJSON, removeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 const DRAFT_DEBOUNCE_MS = 4000;
 const SAVED_STATUS_MS = 3000;
@@ -16,7 +17,27 @@ export interface DraftSaveResult {
   error?: string;
 }
 
+/** The draft of the team on screen. Switching to another draft or team starts a new one. */
+interface DraftSession {
+  /** Made once for each new team. The server makes one draft for each key, however often a create is sent. */
+  key: string;
+  id: string | null;
+  /** The last requested save, while one is running. The next save of this team waits for it. */
+  queue: Promise<unknown> | null;
+}
+
+/**
+ * The draft of the team that a reload restores. Every tab shares the storage, so
+ * it names its paste: an id is only good for the team that it was stored with.
+ */
+interface StoredDraft {
+  key: string;
+  id: string | null;
+  paste: string;
+}
+
 interface AutoDraftOptions {
+  paste: string;
   isSignedIn: boolean;
   analysis: TeamAnalysis | null;
   isSampleTeam: boolean;
@@ -25,64 +46,89 @@ interface AutoDraftOptions {
   onSaved?: () => void;
 }
 
-function readStoredDraftId(): string | null {
-  return readStorage(STORAGE_KEYS.draftId);
+/** Null for the plain id that older versions stored: nothing says which team it belongs to. */
+function readStoredDraft(): StoredDraft | null {
+  const stored = readStorageJSON<Partial<StoredDraft> | null>(STORAGE_KEYS.draftId, null);
+  return typeof stored?.key === "string" && typeof stored.paste === "string" ? (stored as StoredDraft) : null;
 }
 
 /**
  * Auto-saves local reports for signed-in users and exposes an immediate
- * "save for later" action. A resumed draft can explicitly replace the local
- * draft ID so edits always update the report the user actually opened.
+ * "save for later" action. A resumed draft explicitly replaces the active one,
+ * so edits always update the report the user actually opened.
  */
-export function useAutoDraft({ isSignedIn, analysis, isSampleTeam, isSharedView, buildShareState, onSaved }: AutoDraftOptions) {
-  const [draftId, setDraftIdState] = useState<string | null>(readStoredDraftId);
+export function useAutoDraft({ paste, isSignedIn, analysis, isSampleTeam, isSharedView, buildShareState, onSaved }: AutoDraftOptions) {
+  const [draftId, setDraftId] = useState<string | null>(null);
   const [status, setStatus] = useState<DraftSaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
-  const draftIdRef = useRef<string | null>(draftId);
+  // Changes in the same render as the team, so a callback knows which team it was made for.
+  const [sessionKey, setSessionKey] = useState<string>(() => crypto.randomUUID());
+  const sessionRef = useRef<DraftSession>({ key: sessionKey, id: null, queue: null });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inFlightRef = useRef<Promise<DraftSaveResult> | null>(null);
   const exitSaveStartedRef = useRef(false);
 
-  const setActiveDraft = useCallback((id: string | null) => {
-    draftIdRef.current = id;
-    setDraftIdState(id);
-    // Local persistence is best-effort.
-    if (id) writeStorage(STORAGE_KEYS.draftId, id);
-    else removeStorage(STORAGE_KEYS.draftId);
-  }, []);
-
-  const clearDraft = useCallback(() => {
+  const startSession = useCallback((key: string, id: string | null) => {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
-    setActiveDraft(null);
+    sessionRef.current = { key, id, queue: null };
+    setSessionKey(key);
+    setDraftId(id);
     setStatus("idle");
     setError(null);
-  }, [setActiveDraft]);
+  }, []);
+
+  /** Switch to another draft, or with null to a new team. The stored draft of another tab stays. */
+  const setActiveDraft = useCallback((id: string | null) => {
+    if (readStoredDraft()?.key === sessionRef.current.key) removeStorage(STORAGE_KEYS.draftId);
+    startSession(crypto.randomUUID(), id);
+  }, [startSession]);
+
+  /** Go on with the draft of a paste that was restored from this browser. */
+  const resumeStoredDraft = useCallback((restoredPaste: string) => {
+    const stored = readStoredDraft();
+    if (stored?.paste === restoredPaste) startSession(stored.key, stored.id ?? null);
+  }, [startSession]);
+
+  // Runs when useTeamReport stores the paste for a reload, so both belong to the same team.
+  // Best effort: when a write fails, the pastes differ and a reload starts a new draft.
+  useEffect(() => {
+    if (!analysis || isSampleTeam || isSharedView || isSharePath()) return;
+    const { key, id } = sessionRef.current;
+    writeStorageJSON(STORAGE_KEYS.draftId, { key, id, paste } satisfies StoredDraft);
+  }, [paste, analysis, isSampleTeam, isSharedView, sessionKey]);
+
+  const clearDraft = useCallback(() => setActiveDraft(null), [setActiveDraft]);
 
   const saveDraft = useCallback(async (opts?: { exitFlush?: boolean }): Promise<DraftSaveResult> => {
     if (!isSignedIn || !analysis || isSampleTeam || isSharedView) {
       return { ok: false, error: "Sign in and load your own team before saving a draft." };
     }
 
-    // Serialize overlapping autosave/manual-save requests. After the earlier
-    // request completes, build state again so the second save includes edits
-    // made while the first request was in flight.
-    if (inFlightRef.current) await inFlightRef.current;
-
+    // The draft and its content belong together, so take both now, before any wait.
+    const session = sessionRef.current;
+    const isOpen = () => sessionRef.current === session;
+    const closed: DraftSaveResult = { ok: false, error: "Another team is open now." };
+    if (session.key !== sessionKey) return closed;
     const state = buildShareState();
     if (!state.paste?.trim()) return { ok: false, error: "Add a team before saving a draft." };
 
-    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
-    setStatus("saving");
-    setError(null);
-
+    // One request at a time for each team, in the order of the saves. A save that
+    // waited while the user left the team is dropped.
+    const earlier = session.queue;
     const request = (async (): Promise<DraftSaveResult> => {
+      if (earlier) {
+        await earlier;
+        if (!isOpen()) return closed;
+      }
+      if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+      setStatus("saving");
+      setError(null);
       try {
         const res = await fetch("/api/user/drafts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ state, draftId: draftIdRef.current }),
+          body: JSON.stringify({ state, draftId: session.id, creationKey: session.key }),
           // keepalive lets the request outlive a closing tab, but browsers
           // cap keepalive bodies at 64 KiB — a large report would make the
           // save throw immediately. So it is ONLY set on the exit flush,
@@ -95,24 +141,34 @@ export function useAutoDraft({ isSignedIn, analysis, isSampleTeam, isSharedView,
           throw new Error(data?.error || "Could not save this draft. Please try again.");
         }
 
-        setActiveDraft(data.id);
-        setStatus("saved");
-        onSaved?.();
-        statusTimerRef.current = setTimeout(() => setStatus("idle"), SAVED_STATUS_MS);
+        // This editor can be closed by now, and the stored draft can be that of another tab.
+        const storedDraft = readStoredDraft();
+        if (storedDraft?.key === session.key) writeStorageJSON(STORAGE_KEYS.draftId, { ...storedDraft, id: data.id });
+
+        // After a switch, the id, the status and the message on screen are those of the next team.
+        if (isOpen()) {
+          session.id = data.id;
+          setDraftId(data.id);
+          setStatus("saved");
+          onSaved?.();
+          statusTimerRef.current = setTimeout(() => setStatus("idle"), SAVED_STATUS_MS);
+        }
         return { ok: true, id: data.id };
       } catch (saveError) {
         const message = saveError instanceof Error ? saveError.message : "Could not save this draft. Please try again.";
-        setStatus("error");
-        setError(message);
+        if (isOpen()) {
+          setStatus("error");
+          setError(message);
+        }
         return { ok: false, error: message };
       }
     })();
 
-    inFlightRef.current = request;
+    session.queue = request;
     const result = await request;
-    if (inFlightRef.current === request) inFlightRef.current = null;
+    if (session.queue === request) session.queue = null;
     return result;
-  }, [analysis, buildShareState, isSampleTeam, isSharedView, isSignedIn, setActiveDraft, onSaved]);
+  }, [analysis, buildShareState, isSampleTeam, isSharedView, isSignedIn, sessionKey, onSaved]);
 
   useEffect(() => {
     if (!isSignedIn || !analysis || isSampleTeam || isSharedView) return;
@@ -158,6 +214,7 @@ export function useAutoDraft({ isSignedIn, analysis, isSampleTeam, isSharedView,
     clearError: () => setError(null),
     saveDraft,
     setActiveDraft,
+    resumeStoredDraft,
     clearDraft,
   };
 }

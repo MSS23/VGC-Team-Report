@@ -1,7 +1,20 @@
+import { withoutLastPokemon } from "@/lib/parser/paste-lines";
+
 /** Longest team paste the server stores. Six full sets take about 1,500 characters. */
 export const MAX_PASTE_LENGTH = 16_000;
 
 export const isPasteTooLong = (paste: unknown): boolean => typeof paste === "string" && paste.length > MAX_PASTE_LENGTH;
+
+/**
+ * What pages read of a stored paste. Reports saved before the limit can be longer:
+ * only the Pokemon that end within it count. The one that crosses it is left out,
+ * because the text after the cut can be part of its name.
+ */
+export function withinPasteLimit(paste: string): string {
+  if (!isPasteTooLong(paste)) return paste;
+  const wholeLines = /^[^]*[\n\r\v\f\u0085\u2028\u2029]/.exec(paste.slice(0, MAX_PASTE_LENGTH))?.[0] ?? "";
+  return withoutLastPokemon(wholeLines);
+}
 
 const TOO_LONG = "is too long to save. The limit is 16,000 characters. Shorten it and try again.";
 export const PASTE_TOO_LONG = `This team paste ${TOO_LONG}`;

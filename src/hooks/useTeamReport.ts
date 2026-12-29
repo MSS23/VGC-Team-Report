@@ -105,10 +105,12 @@ export function useTeamReport(persist = true) {
   // parsedTeam/analysis as async state, so the extra tick changes nothing.
   // `onSample` hears whether the paste is an untouched sample, in the same
   // render as the team, so a sample is never saved as the user's own draft.
-  const parseTeam = useCallback((input: string, onSample?: (isSample: boolean) => void) => {
+  // It also gets the team, to recognize the analysis of this paste.
+  const parseTeam = useCallback((input: string, onSample?: (isSample: boolean, team: ParsedTeam) => void) => {
     void import("@/lib/analysis/analyze-team").then(({ isSamplePaste, parseShowdownPaste }) => {
-      onSample?.(isSamplePaste(input));
-      setParsedTeam(parseShowdownPaste(input));
+      const team = parseShowdownPaste(input);
+      onSample?.(isSamplePaste(input), team);
+      setParsedTeam(team);
     });
   }, []);
 

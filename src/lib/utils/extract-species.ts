@@ -1,4 +1,5 @@
 import { pokemonBlocks, splitItem } from "@/lib/parser/paste-lines";
+import { withinPasteLimit } from "@/lib/sharing/paste-limit";
 
 /** The species in the name part of a header: `Ace (Raichu) (F)` is Raichu. */
 export function speciesOfName(name: string): string {
@@ -15,8 +16,14 @@ export function speciesOfName(name: string): string {
  * stray blank line above `EVs: 252 Spe` would publish a spread. The list also
  * feeds `isDifferentTeam`, where a missing first entry would drop the user's
  * draft, so a title directly above the first Pokemon must not hide it.
+ *
+ * Lists read many stored pastes in one request, so it stops at the paste limit.
  */
 export function extractSpecies(paste: string): string[] {
+  return speciesOf(withinPasteLimit(paste));
+}
+
+function speciesOf(paste: string): string[] {
   return pokemonBlocks(paste).slice(0, 6).map(([firstLine]) => speciesOfName(splitItem(firstLine).name));
 }
 
@@ -25,10 +32,12 @@ export function extractSpecies(paste: string): string[] {
  * user is starting a different team, not editing the current one. Used to
  * decide whether the auto-draft should keep updating the active draft or
  * start a fresh one (overwriting the old draft would be silent data loss).
+ * It reads the whole paste: the user can shorten one over the limit later, and
+ * by then it must not belong to the draft of the previous team.
  */
 export function isDifferentTeam(prevSpecies: string[], nextPaste: string): boolean {
   if (prevSpecies.length === 0) return false;
-  const next = extractSpecies(nextPaste);
+  const next = speciesOf(nextPaste);
   if (next.length === 0) return false;
   const prev = new Set(prevSpecies);
   return !next.some((s) => prev.has(s));

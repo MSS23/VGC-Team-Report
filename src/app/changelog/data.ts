@@ -17,6 +17,20 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.43",
+    title: "Drafts Save to Your Account Again",
+    emoji: "\u{1F4DD}",
+    items: [
+      { type: "fixed", text: "When you are signed in, a new report now saves to your drafts, by itself and with \"Save for later\". You find it in your dashboard under Drafts. Before, the first save of every new draft failed." },
+      { type: "fixed", text: "If you switch to another team or open another draft while a draft is still saving, each team keeps its own draft. This also works in two tabs, and when you close or reload the page during a save." },
+      { type: "fixed", text: "A draft that you open from the dashboard no longer loses its summary and notes when the page is still restoring your last team." },
+      { type: "fixed", text: "When you shorten a very long team paste in an older report, the original now stays in the version history, also when you share the same team again. If it cannot be kept there, the save stops and nothing changes." },
+      { type: "fixed", text: "Report lists, embeds and the Champions usage list no longer show a hidden item from an unusual team paste." },
+      { type: "improved", text: "Explore, creator pages and shared links show only the Pokémon in the first 16,000 characters of a very long older team paste." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.41",
     title: "Mega Kangaskhan Teams Save Again",
     emoji: "\u{1F4BE}",

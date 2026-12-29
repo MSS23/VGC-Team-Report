@@ -7,9 +7,18 @@ const ALPHANUMERIC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
  * Byte-mod-62 keeps the exact output distribution of the route copies it replaces.
  */
 export function generateAlphanumericId(length: number): string {
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => ALPHANUMERIC[b % ALPHANUMERIC.length]).join("");
+  return alphanumeric(crypto.getRandomValues(new Uint8Array(length)));
+}
+
+const alphanumeric = (bytes: Uint8Array) => Array.from(bytes, (b) => ALPHANUMERIC[b % ALPHANUMERIC.length]).join("");
+
+/**
+ * The id of the draft that `ownerId` creates with `creationKey`. It is always the
+ * same one, so the primary key stops a repeated request from making a second draft.
+ */
+export async function draftIdFor(ownerId: string, creationKey: string): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ownerId}:${creationKey}`));
+  return alphanumeric(new Uint8Array(hash, 0, 8));
 }
 
 /** 32 random bytes as 64 lowercase hex chars: the `shares.edit_token` format. */

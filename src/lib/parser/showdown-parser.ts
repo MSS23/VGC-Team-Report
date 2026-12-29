@@ -201,6 +201,15 @@ export function parseShowdownPaste(
   paste: string,
   options?: { regulation?: string }
 ): ParsedTeam {
+  const team = parseEveryPokemon(paste, options);
+  return { ...team, pokemon: team.pokemon.slice(0, 6) };
+}
+
+/** `parseShowdownPaste` without the limit of six, for callers that must see a seventh Pokemon. */
+export function parseEveryPokemon(
+  paste: string,
+  options?: { regulation?: string }
+): ParsedTeam {
   // An empty/absent regulation is "not supplied" — fall through to inference
   // rather than silently declaring the spread to be in EV units.
   const statForm: StatForm | undefined = !options?.regulation
@@ -241,9 +250,5 @@ export function parseShowdownPaste(
     allWarnings.push(`Found ${pokemon.length} Pokemon, but a VGC team has 6. Showing first 6.`);
   }
 
-  return {
-    pokemon: pokemon.slice(0, 6),
-    warnings: allWarnings,
-    teamName,
-  };
+  return { pokemon, warnings: allWarnings, teamName };
 }

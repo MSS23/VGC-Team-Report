@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { cacheGet, cacheSet } from "@/lib/cache";
 import { NextResponse } from "next/server";
 
@@ -136,10 +136,9 @@ export async function GET(
 
     const reports = rows.map((row) => {
       const data = row.data as Record<string, unknown>;
-      const paste = (data.paste as string) ?? "";
       return {
         id: row.id as string,
-        species: extractSpecies(paste),
+        species: publicSpecies(data),
         tournamentName: (data.tournamentName as string) || undefined,
         creatorName: (data.creatorName as string) || undefined,
         placement: (data.placement as string) || undefined,

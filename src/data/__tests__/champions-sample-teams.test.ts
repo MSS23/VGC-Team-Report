@@ -76,6 +76,19 @@ Adamant Nature
     expect(isSamplePaste(`${paste}\n\nPikachu @ Light Ball\n- Protect`)).toBe(false);
   });
 
+  // Regression (critic pass 4): the check counted a block that the parser drops.
+  it.each(SAMPLES)("knows %s with a block that the parser drops, and still sees a real seventh Pokemon", (_name, paste) => {
+    const sets = paste.trim().split("\n\n");
+    for (const dropped of ["Unknown", "Unknown @ Leftovers\n- Protect", "Ace (Unknown)"]) {
+      for (const copy of [`${paste}\n\n${dropped}`, `${dropped}\n\n${paste}`, [...sets.slice(0, 3), dropped, ...sets.slice(3)].join("\n\n")]) {
+        expect(parsed(copy)).toBe(parsed(paste));
+        expect([copy.slice(0, 20), isSamplePaste(copy)]).toEqual([copy.slice(0, 20), true]);
+      }
+      expect(isSamplePaste(`${paste}\n\n${dropped}\n\nPikachu`)).toBe(false);
+      expect(isSamplePaste(`Pikachu\n\n${dropped}\n\n${paste}`)).toBe(false);
+    }
+  });
+
   it("counts a gender, a shiny, a nickname or SP instead of EVs as an edit", () => {
     const header = SAMPLE_PASTE.split("\n")[0], [species, item] = header.split(" @ ");
     for (const [from, to] of [[header, `${species} (F) @ ${item}`], [header, `Ace (${species}) @ ${item}`], ["Level: 50", "Shiny: Yes"], ["EVs:", "SP:"]]) {

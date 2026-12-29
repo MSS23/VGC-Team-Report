@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getDb } from "@/lib/db";
-import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { ShareRedirectClient } from "./redirect";
 import { ShareHero, buildShareHeroProps, type ShareHeroProps } from "./hero";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -75,13 +74,12 @@ export async function generateMetadata({
 
     const data = row.data as Record<string, unknown>;
     const isPublic = row.is_public !== false;
-    const viewable = applyPrivateFieldRedaction(data).data;
     const tournamentName = (data.tournamentName as string) ?? "";
     const creatorName = (data.creatorName as string) ?? "";
     const teamSummary = (data.teamSummary as string) ?? "";
     const placement = (data.placement as string) ?? "";
     const record = (data.record as string) ?? "";
-    const species = extractSpecies((viewable.paste as string) ?? "");
+    const species = publicSpecies(data);
 
     // ── Title: front-load the most compelling signal the user gave us.
     // Priority is tournament placement → tournament → species core →
@@ -235,7 +233,7 @@ export default async function SharePage({
     const visibleForLd = shareRow.is_public === true || shareRow.is_unlisted === true;
     if (visibleForLd) {
       const data = shareRow.data as Record<string, unknown>;
-      const species = extractSpecies((applyPrivateFieldRedaction(data).data.paste as string) ?? "");
+      const species = publicSpecies(data);
       const ldCreatorName = (data.creatorName as string) || undefined;
       const tournamentName = (data.tournamentName as string) || undefined;
       const ldCollabNames = jsonLdCollabNames;

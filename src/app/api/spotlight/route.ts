@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { cacheGet, cacheSet, CacheKeys, CacheTTL } from "@/lib/cache";
 import { NextResponse } from "next/server";
 
@@ -40,7 +40,6 @@ export async function GET(request: Request) {
 
     const row = rows[0];
     const data = row.data as Record<string, unknown>;
-    const paste = (data.paste as string) ?? "";
     const creatorName = (data.creatorName as string) || undefined;
 
     // These three lookups are independent — run them concurrently instead of
@@ -60,7 +59,7 @@ export async function GET(request: Request) {
     const result = {
       spotlight: {
         id: row.id as string,
-        species: extractSpecies(paste),
+        species: publicSpecies(data),
         tournamentName: (data.tournamentName as string) || undefined,
         creatorName,
         placement: (data.placement as string) || undefined,
