@@ -16,7 +16,7 @@ export function ExploreHero() {
       </div>
       <Link
         href="/explore/spreads"
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl sm:border sm:border-border sm:bg-surface sm:px-4 text-xs font-bold text-text-primary hover:border-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl sm:border sm:border-border sm:bg-surface sm:px-4 text-sm font-bold text-text-primary hover:border-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="text-accent" aria-hidden="true">
           <path d="M5 19v-5m7 5V5m7 14V9" />

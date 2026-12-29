@@ -47,4 +47,14 @@ describe("spread benchmarks", () => {
     expect(updated).toContain("Cat (Incineroar) @ Sitrus Berry\nEVs: 4 HP");
     expect(updated).toContain("Arcanine\n- Protect");
   });
+  it("edits the Pokemon the parser counts when a part without a name comes first", () => {
+    const paste = "- Protect\n\nIncineroar\n\nEVs: 252 HP\n- Flare Blitz\n\nArcanine\n- Protect";
+    const updated = parseShowdownPaste(replacePokemonSpread(paste, 1, { ...own.evs, hp: 4 })).pokemon;
+    expect(updated.map((p) => [p.species, p.evs.hp])).toEqual([["Incineroar", 252], ["Arcanine", 4]]);
+  });
+  it("does not overwrite a nickname that looks like a spread", () => {
+    const updated = replacePokemonSpread("SP: 1 HP (Pikachu) @ Light Ball\n- Protect", 0, { ...own.evs, hp: 4 });
+    expect(updated).toContain("SP: 1 HP (Pikachu) @ Light Ball\n");
+    expect(mon(updated)).toMatchObject({ species: "Pikachu", evs: { hp: 4 } });
+  });
 });

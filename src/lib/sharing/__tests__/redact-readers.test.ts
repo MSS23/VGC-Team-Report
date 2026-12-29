@@ -45,7 +45,9 @@ const SHARE_DATA_READERS = [
   path.join("src", "app", "api", "share", "[id]", "route.ts"),
   path.join("src", "app", "api", "share", "[id]", "fork", "route.ts"),
   path.join("src", "app", "s", "[id]", "hero.tsx"),
+  path.join("src", "app", "s", "[id]", "page.tsx"),
   path.join("src", "lib", "sharing", "team-graphic-image.tsx"),
+  path.join("src", "lib", "spreads", "species-spreads.ts"),
 ];
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
@@ -80,10 +82,27 @@ describe("share-data readers converge on applyPrivateFieldRedaction (VGC-358)", 
   it("routes every known share-data reader through the one helper", () => {
     for (const reader of SHARE_DATA_READERS) {
       const src = readFileSync(path.resolve(process.cwd(), reader), "utf8");
-      expect(src, `${reader} must redact via applyPrivateFieldRedaction`).toContain(
-        "applyPrivateFieldRedaction",
+      // `publicPaste` is that helper plus the paste limit, and `publicSpecies` reads from it.
+      expect(src, `${reader} must redact via applyPrivateFieldRedaction, publicPaste or publicSpecies`).toMatch(
+        /\b(applyPrivateFieldRedaction|publicPaste|publicSpecies)\(/,
       );
     }
+  });
+
+  // Regression (critic pass 4, review 1): the public lists read the raw paste, and a cut in it showed a hidden item.
+  it("has no list or page that reads species out of a stored paste without the helper", () => {
+    const raw = sourceFiles(path.resolve(process.cwd(), "src"))
+      .map((file) => path.relative(process.cwd(), file).split(path.sep).join("/"))
+      .filter((file) => /\bextractSpecies\(/.test(readFileSync(path.resolve(process.cwd(), file), "utf8")));
+
+    expect(raw.sort()).toEqual([
+      "src/app/api/champions/meta/route.ts", // a comment; it lists known species only
+      "src/app/api/user/drafts/route.ts", // the author's own drafts
+      "src/hooks/useHomePage.ts", // the paste in the editor
+      "src/lib/sharing/redact-paste.ts", // publicSpecies
+      "src/lib/spreads/species-spreads.ts", // redacted, or counts known species only
+      "src/lib/utils/extract-species.ts",
+    ]);
   });
 
   it("gives the /s/[id] hero the same redacted paste as the helper", () => {

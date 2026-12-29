@@ -5,6 +5,7 @@ import { useShareUrl } from "@/hooks/useShareUrl";
 import { useAuth } from "@clerk/nextjs";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import type { ShareableState } from "@/lib/sharing/url-codec";
+import { isPasteLengthError } from "@/lib/sharing/paste-limit";
 import type { TeamAnalysis } from "@/lib/types/analysis";
 import type { TranslationKeys } from "@/lib/i18n/translations/en";
 
@@ -41,6 +42,8 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
   const [isUnlisted, setIsUnlisted] = useState(true);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [creatorRequired, setCreatorRequired] = useState(false);
+  /** For a save that worked: every paste is short enough now. Any other message stays. */
+  const clearLengthError = useCallback(() => setPublishError((error) => (isPasteLengthError(error) ? null : error)), []);
 
   // Once the user manually changes visibility, the server-fetched values must
   // stop overwriting their choice. The fetch that populates fetchedIsPublic
@@ -99,6 +102,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
 
   const handleShareClick = useCallback(async () => {
     if (!analysis || isSampleTeam) return;
+    setPublishError(null);
     if (!isSignedIn) {
       setPublishError("Sign in to save and share your team report.");
       return;
@@ -124,22 +128,27 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     });
   }, [analysis, isSampleTeam, copyShareUrl, buildStateWithComments, getActiveDraftId, isPublic, isUnlisted, isSignedIn, posthog, withSaveSuppression]);
 
-  const handleReshare = useCallback(() => {
+  const handleReshare = useCallback(async () => {
     if (!analysis) return;
-    withSaveSuppression(() => copyShareUrl(buildStateWithComments(), isPublic, isUnlisted));
+    setPublishError(null);
+    const result = await withSaveSuppression(() => copyShareUrl(buildStateWithComments(), isPublic, isUnlisted));
+    if (result && !result.ok) setPublishError(result.error ?? "Could not share report. Please try again.");
   }, [analysis, copyShareUrl, buildStateWithComments, isPublic, isUnlisted, withSaveSuppression]);
 
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!analysis || !isEditingUnlocked || !isSignedIn || conflict) return;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-    autoSaveTimerRef.current = setTimeout(() => {
-      withSaveSuppression(() => autoSave(buildStateWithComments()));
+    autoSaveTimerRef.current = setTimeout(async () => {
+      const result = await withSaveSuppression(() => autoSave(buildStateWithComments()));
+      // Other failures pass by themselves. This one lasts until the author shortens the paste.
+      if (isPasteLengthError(result?.error)) setPublishError(result.error);
+      else if (result?.ok) clearLengthError();
     }, 3000);
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-  }, [analysis, isEditingUnlocked, isSignedIn, conflict, buildStateWithComments, autoSave, isPublic, isUnlisted, withSaveSuppression]);
+  }, [analysis, isEditingUnlocked, isSignedIn, conflict, buildStateWithComments, autoSave, isPublic, isUnlisted, withSaveSuppression, clearLengthError]);
 
   // Monotonic token so that if two visibility changes overlap, a stale earlier
   // response can't revert the UI to a value the user has since moved past.
@@ -196,7 +205,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     handleShareClick, handleReshare,
     isPublic, setIsPublic, handleSetPublic,
     isUnlisted, setIsUnlisted, handleSetVisibility,
-    publishError, clearPublishError,
+    publishError, clearPublishError, clearLengthError,
     creatorRequired,
     allowComments, setAllowComments,
     autoSaveStatus,

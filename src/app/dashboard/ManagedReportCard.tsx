@@ -84,19 +84,19 @@ export function ManagedReportCard({
   return (
     <div className="bg-surface rounded-xl border border-border shadow-sm overflow-hidden">
       <a href={`/s/${report.id}`} className="block hover:bg-surface-alt/30 transition-colors">
-        <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-1.5">
-          <div className="flex items-center justify-center gap-0.5">
+        <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-2">
+          <div className="flex items-center justify-center gap-1">
             {report.species.map((species, i) => (
               <DashboardSprite key={i} species={species} />
             ))}
           </div>
         </div>
         <div className="px-3 sm:px-4 pb-2">
-          <h3 className="text-xs sm:text-sm font-bold text-text-primary leading-tight line-clamp-1">
+          <h3 className="text-sm font-bold text-text-primary leading-tight line-clamp-1">
             {report.tournamentName || report.species.join(" / ")}
           </h3>
           {report.placement && (
-            <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-extrabold rounded-md tracking-wide bg-accent-surface text-accent mt-1">
+            <span className="inline-flex items-center px-2 py-1 text-xs font-extrabold rounded-lg tracking-wide bg-accent-surface text-accent mt-1">
               {report.placement}
             </span>
           )}
@@ -104,11 +104,11 @@ export function ManagedReportCard({
       </a>
 
       {/* Management controls */}
-      <div className="px-2.5 sm:px-4 py-2 sm:py-3 border-t border-border bg-surface-alt/30">
-        <div className="flex items-center justify-between gap-1.5">
+      <div className="px-3 sm:px-4 py-2 sm:py-3 border-t border-border bg-surface-alt/30">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
             {report.isCollab ? (
-              <span className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+              <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold rounded-lg bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
                 Collab
               </span>
             ) : (
@@ -117,11 +117,11 @@ export function ManagedReportCard({
                 onClick={toggleVisibility}
                 disabled={toggling}
                 title="Click to cycle: Private → Unlisted → Public"
-                className={`inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md border transition-all cursor-pointer ${
+                className={`min-h-11 sm:min-h-9 inline-flex items-center gap-1 px-2 py-1 text-sm font-bold rounded-lg border transition-all cursor-pointer ${
                   report.isPublic
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                    ? "bg-emerald-500/10 text-success border-emerald-500/20"
                     : report.isUnlisted
-                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                    ? "bg-amber-500/10 text-warning border-amber-500/20"
                     : "bg-surface-alt text-text-tertiary border-border"
                 }`}
               >
@@ -130,7 +130,7 @@ export function ManagedReportCard({
             )}
             <a
               href={editUrl}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-surface border border-border text-text-secondary hover:text-accent hover:border-accent/30 transition-all"
+              className="min-h-11 sm:min-h-9 inline-flex items-center gap-1 px-2 py-1 text-sm font-bold rounded-lg bg-surface border border-border text-text-secondary hover:text-accent hover:border-accent/30 transition-all"
             >
               Edit
             </a>
@@ -139,7 +139,7 @@ export function ManagedReportCard({
                 <button
                   type="button"
                   onClick={() => setShowCollectionMenu(!showCollectionMenu)}
-                  className="inline-flex items-center px-1.5 sm:px-2 py-1 text-[10px] font-bold rounded-md border border-border text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-all cursor-pointer"
+                  className="min-h-11 sm:min-h-9 inline-flex items-center px-2 py-1 text-sm font-bold rounded-lg border border-border text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-all cursor-pointer"
                   title="Add to collection"
                   aria-label="Add to collection"
                 >
@@ -154,7 +154,7 @@ export function ManagedReportCard({
                         type="button"
                         onClick={() => addToCollection(c.id)}
                         disabled={addingTo === c.id}
-                        className="w-full text-left px-3 py-2 text-xs font-medium text-text-primary hover:bg-surface-alt transition-colors cursor-pointer disabled:opacity-50"
+                        className="w-full text-left px-3 py-2 text-sm font-medium text-text-primary hover:bg-surface-alt transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {addingTo === c.id ? "Adding..." : c.name}
                       </button>
@@ -167,19 +167,19 @@ export function ManagedReportCard({
           {!report.isCollab && (
             deleteStep === 2 ? (
               <div className="flex items-center gap-1">
-                <span className="text-[10px] font-bold text-red-500 mr-0.5 hidden sm:inline">Sure?</span>
+                <span className="text-xs font-bold text-danger mr-1 hidden sm:inline">Sure?</span>
                 <button
                   type="button"
                   onClick={handleDelete}
                   disabled={deleting}
-                  className="px-2 py-1 text-[10px] font-bold rounded-md bg-red-500 text-white cursor-pointer"
+                  className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg bg-red-600 text-white cursor-pointer"
                 >
                   {deleting ? "..." : "Delete"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setDeleteStep(0)}
-                  className="px-1.5 py-1 text-[10px] font-bold rounded-md text-text-tertiary cursor-pointer"
+                  className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg text-text-tertiary cursor-pointer"
                 >
                   No
                 </button>
@@ -189,14 +189,14 @@ export function ManagedReportCard({
                 <button
                   type="button"
                   onClick={() => setDeleteStep(2)}
-                  className="px-2 py-1 text-[10px] font-bold rounded-md bg-red-500/10 text-red-500 border border-red-500/20 cursor-pointer"
+                  className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg bg-red-500/10 text-danger border border-red-500/20 cursor-pointer"
                 >
                   Confirm
                 </button>
                 <button
                   type="button"
                   onClick={() => setDeleteStep(0)}
-                  className="px-1.5 py-1 text-[10px] font-bold rounded-md text-text-tertiary cursor-pointer"
+                  className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg text-text-tertiary cursor-pointer"
                 >
                   No
                 </button>
@@ -205,7 +205,7 @@ export function ManagedReportCard({
               <button
                 type="button"
                 onClick={() => setDeleteStep(1)}
-                className="p-1.5 text-text-tertiary hover:text-red-500 transition-colors cursor-pointer flex-shrink-0"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-text-tertiary hover:text-danger transition-colors cursor-pointer flex-shrink-0"
                 title="Delete report"
                 aria-label="Delete report"
               >

@@ -1,4 +1,6 @@
+import { Card } from "@/components/ui/Card";
 import type { Metadata } from "next";
+import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { BreadcrumbListJsonLd, FAQPageJsonLd, HowToSchema } from "@/components/seo/JsonLd";
 import { PageFooter } from "@/components/layout/PageFooter";
@@ -151,9 +153,9 @@ export default function FAQPage() {
       <FAQPageJsonLd items={[...FAQ_ITEMS]} />
       <HowToSchema steps={SHARE_VGC_TEAM_HOW_TO_STEPS} />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-text-tertiary mb-8" aria-label="Breadcrumb">
+        <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-8" aria-label="Breadcrumb">
           <Link href="/" className="inline-flex min-h-11 items-center hover:text-text-secondary transition-colors">
             Home
           </Link>
@@ -164,11 +166,11 @@ export default function FAQPage() {
         </nav>
 
         {/* Page header */}
-        <header className="mb-10">
+        <header className="mb-8">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-3">
             Frequently Asked Questions
           </h1>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-2xl">
+          <p className="text-base text-text-secondary leading-relaxed max-w-prose">
             Everything you need to know about building, sharing, and discovering competitive
             Pok&eacute;mon VGC team reports.
           </p>
@@ -181,7 +183,7 @@ export default function FAQPage() {
               <h2 id={slugify(item.question)} className="text-base sm:text-lg font-semibold text-text-primary mb-3 leading-snug">
                 {item.question}
               </h2>
-              <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              <p className="text-base text-text-secondary leading-relaxed">
                 {item.answer}
               </p>
             </div>
@@ -189,28 +191,28 @@ export default function FAQPage() {
         </div>
 
         {/* Bottom CTA */}
-        <div className="mt-12 p-5 sm:p-6 rounded-2xl bg-surface border border-border">
-          <p className="text-sm font-semibold text-text-primary mb-1">
+        <Card className="mt-12">
+          <p className="text-base font-semibold text-text-primary mb-1">
             Ready to build your team report?
           </p>
-          <p className="text-sm text-text-secondary mb-4">
+          <p className="text-base text-text-secondary mb-4">
             Paste your team from Pok&eacute;mon Showdown and create a shareable team report in minutes.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-xl bg-accent text-accent-foreground text-sm font-bold hover:opacity-90 active:scale-[0.97] transition-all"
+              className={buttonClass()}
             >
               Build a Report
             </Link>
             <Link
               href="/explore"
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-xl bg-surface-alt border border-border text-sm font-semibold text-text-primary hover:border-accent/40 active:scale-[0.97] transition-all"
+              className={buttonClass({ variant: "secondary" })}
             >
               Browse Reports
             </Link>
           </div>
-        </div>
+        </Card>
       </main>
 
       <PageFooter hideFeedback />

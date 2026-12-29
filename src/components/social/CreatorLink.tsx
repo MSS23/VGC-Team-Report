@@ -9,7 +9,7 @@ export function CreatorLink({ name, className = "" }: CreatorLinkProps) {
   return (
     <a
       href={`/creator/${encodeURIComponent(name)}`}
-      className={`inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary hover:text-accent transition-colors ${className}`}
+      className={`inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-text-secondary hover:text-accent transition-colors sm:min-h-0 ${className}`}
     >
       <svg
         width="12"

@@ -8,21 +8,20 @@
  * in hand on the server (it is loaded for <head> and JSON-LD), so the cheap fix
  * is to spend it on real markup. Markup approach copied from
  * `src/app/embed/[id]/page.tsx`, which has rendered the same facts server-side
- * for a while; the layout deliberately echoes `loading.tsx` so the sequence
- * skeleton → hero → interactive report reads as progressive loading.
+ * for a while.
  *
  * PRIVACY: `buildShareHeroProps` returns `null` for anything that is not
  * `is_public = TRUE`, which is the same gate `/embed/[id]` uses. Private and
  * unlisted reports therefore gain no server-rendered content at all. On top of
- * that gate, the paste is passed through `applyPrivateFieldRedaction` before
+ * that gate, the paste is read through `publicSpecies` before
  * species are extracted, so the creator's hidden items/EVs/IVs/nature can
  * never reach this HTML even indirectly. The hero only ever renders species
  * names, tournament, placement, record, creator, regulation and the creator's
  * own summary — the same fields `generateMetadata` already publishes in <head>.
  */
 
-import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { buttonClass } from "@/components/ui/Button";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { resolveSlug } from "@/lib/utils/sprite-slug";
 
 export type ShareHeroProps = {
@@ -81,8 +80,7 @@ export function buildShareHeroProps({
   // reading anything out of the paste — through the one shared helper every
   // share-data reader uses, so this reader cannot drift from /api/share/[id]
   // when the redaction rules change (VGC-358).
-  const { data: viewable } = applyPrivateFieldRedaction(data);
-  const species = extractSpecies(str(viewable.paste));
+  const species = publicSpecies(data);
 
   const tags = (data.tags ?? {}) as { regulation?: unknown };
 
@@ -128,7 +126,7 @@ export function ShareHero({
 
   return (
     <main className="min-h-screen bg-background text-text-primary">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 animate-fade-in">
+      <div className="page-container py-8 sm:py-12 animate-fade-in">
         <header className="mb-6 sm:mb-8">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-2">
@@ -140,7 +138,7 @@ export function ShareHero({
               )}
             </div>
             {regulation && (
-              <span className="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-md bg-surface-alt border border-border text-xs font-bold tracking-wide text-text-primary">
+              <span className="flex-shrink-0 inline-flex items-center px-2 py-1 rounded-lg bg-surface-alt border border-border text-xs font-bold tracking-wide text-text-primary">
                 {regulation}
               </span>
             )}
@@ -168,7 +166,7 @@ export function ShareHero({
                     loading="eager"
                     className="w-14 h-14 sm:w-20 sm:h-20 object-contain"
                   />
-                  <span className="text-[11px] sm:text-xs font-bold text-text-secondary text-center break-words">
+                  <span className="text-xs font-bold text-text-secondary text-center break-words">
                     {name}
                   </span>
                 </li>
@@ -179,7 +177,7 @@ export function ShareHero({
 
         {summary && (
           <div className="mb-6 sm:mb-8 bg-surface border border-border rounded-xl px-4 py-4">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-text-tertiary mb-2">
+            <h2 className="text-base font-semibold text-text-primary mb-2">
               Team summary
             </h2>
             <p className="text-sm leading-relaxed text-text-secondary">{summary}</p>
@@ -192,7 +190,7 @@ export function ShareHero({
               same place, and the only call to action on the page. */}
           <a
             href={`/?s=${encodeURIComponent(shareId)}`}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg text-sm font-bold tracking-wide bg-surface text-text-primary border-2 border-border hover:border-accent/40 hover:bg-accent-surface transition-colors duration-200"
+            className={buttonClass({ variant: "secondary" })}
           >
             Open the full report
             <svg
@@ -209,7 +207,7 @@ export function ShareHero({
               <polyline points="9,18 15,12 9,6" />
             </svg>
           </a>
-          <p role="status" className="flex items-center gap-2 text-sm text-text-secondary">
+          <p role="status" className="flex items-center gap-2 text-base text-text-secondary">
             <span
               aria-hidden="true"
               className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin flex-shrink-0"

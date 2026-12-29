@@ -374,4 +374,11 @@ export function convertToChampionsSp(evs: StatSpread, explicitSp = false): StatS
   return trimSpToBudget(sp, stats);
 }
 
-
+/**
+ * The EV total to show a spread against. Stats move in steps of 4 EVs, so 508 is
+ * the most a spread can use. 509 and 510 are legal but wasted, so those read
+ * "510/510" and only 511 or more is over.
+ */
+export function evDisplayLimit(total: number): number {
+  return total > 508 ? 510 : 508;
+}

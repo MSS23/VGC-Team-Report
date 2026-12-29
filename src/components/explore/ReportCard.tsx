@@ -35,15 +35,12 @@ export interface ExploreReport {
 
 function getPlacementStyle(placement: string): string {
   if (placement === "1st") {
-    return "bg-amber-500/20 text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/30";
+    return "bg-amber-500/20 text-warning";
   }
   if (placement === "Top 4") {
-    return "bg-slate-400/15 text-slate-600 dark:text-slate-300 ring-1 ring-slate-400/30";
+    return "bg-slate-400/15 text-slate-700 dark:text-slate-300";
   }
-  if (placement === "Top 8") {
-    return "bg-orange-500/15 text-orange-600 dark:text-orange-400 ring-1 ring-orange-500/25";
-  }
-  return "bg-accent-surface text-accent";
+  return "bg-surface-alt text-text-secondary";
 }
 
 export function ReportCard({
@@ -140,15 +137,18 @@ export function ReportCard({
 
   const motionSafe = useMotionSafe();
 
-  const archetypes = report.tags?.archetype ?? [];
-  const visibleArchetypes = archetypes.slice(0, 3);
-  const overflowArchetypes = archetypes.length > 3 ? archetypes.length - 3 : 0;
-
-  const hasTagsSection = !!report.tags?.eventType;
+  const { regulation, regulationAutoDetected, eventType, archetype = [] } = report.tags ?? {};
+  // One quiet line instead of a badge per fact.
+  const facts = [
+    regulation && (regulationAutoDetected ? `${regulation} (auto)` : regulation),
+    eventType,
+    ...archetype,
+    report.hasRental && "Rental code",
+  ].filter(Boolean);
 
   return (
     <motion.article
-      className="relative flex flex-col bg-surface rounded-2xl [&_button]:relative [&_span[title]]:relative border border-border shadow-sm hover:shadow-md hover:border-accent/30 overflow-hidden group card-hover"
+      className="relative flex flex-col bg-surface rounded-2xl [&_button]:relative [&_span[title]]:relative border border-border hover:border-accent/30 transition-colors overflow-hidden group"
       {...motionSafe({
         // Driven by the stagger container that renders the grid (/explore,
         // the Mega guides): the card only animates when the parent runs its
@@ -184,12 +184,12 @@ export function ReportCard({
       </div>
 
       <div className="p-4 pb-2 flex flex-col flex-1 gap-2">
-        <div className="flex items-start justify-between gap-1.5">
-          <h3 className="text-base font-bold text-text-primary leading-snug group-hover:text-accent transition-colors line-clamp-2 break-words">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-base font-bold text-text-primary leading-snug group-hover:text-accent transition-colors break-words">
             {report.tournamentName || report.species.join(" / ")}
           </h3>
           {report.placement && (
-            <span className={`flex-shrink-0 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold rounded-md tracking-wide ${getPlacementStyle(report.placement)}`}>
+            <span className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 text-xs font-extrabold rounded-lg tracking-wide ${getPlacementStyle(report.placement)}`}>
               {(report.placement === "1st" || report.placement === "Top 4") && (
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none" className="flex-shrink-0" aria-hidden="true">
                   <path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7.4L12 16.8l-6.3 4.6 2.3-7.4-6-4.6h7.6z" />
@@ -200,19 +200,8 @@ export function ReportCard({
           )}
         </div>
 
-        {visibleArchetypes.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {visibleArchetypes.map((a) => (
-              <span key={a} className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-accent/10 text-accent">{a}</span>
-            ))}
-            {overflowArchetypes > 0 && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-surface-alt text-text-tertiary">+{overflowArchetypes}</span>
-            )}
-          </div>
-        )}
-
         {report.creatorName && (
-          <p className="text-xs text-text-secondary flex items-center gap-1 flex-wrap">
+          <p className="text-sm text-text-secondary flex items-center gap-1 flex-wrap">
             <span>{t.byCreator}</span>
             <a
               href={`/creator/${encodeURIComponent(report.creatorName!)}`}
@@ -222,7 +211,7 @@ export function ReportCard({
               {report.creatorName}
               {report.isVerified && (
                 <span title="Verified creator">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-blue-500 flex-shrink-0" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-blue-700 dark:text-blue-300 flex-shrink-0" aria-hidden="true">
                     <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
                     <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" strokeWidth="2" />
                   </svg>
@@ -253,7 +242,7 @@ export function ReportCard({
         )}
 
         {report.forkedFromCreator && (
-          <p className="text-[10px] text-text-tertiary inline-flex items-center gap-1">
+          <p className="text-sm text-text-tertiary inline-flex items-center gap-1">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" aria-hidden="true">
               <circle cx="12" cy="18" r="3" />
               <circle cx="6" cy="6" r="3" />
@@ -272,52 +261,26 @@ export function ReportCard({
           </p>
         )}
 
-        {(report.tags?.regulation || hasTagsSection || report.hasRental) && (
-          <div className="flex flex-wrap gap-1">
-            {report.tags?.regulation && (
-              <span
-                className={`text-[11px] font-bold px-2 py-1 rounded-md bg-surface-alt text-text-secondary inline-flex items-center gap-1 ${
-                  report.tags.regulationAutoDetected ? "border border-dashed border-text-secondary" : ""
-                }`}
-                title={report.tags.regulationAutoDetected
-                  ? "Auto-detected from team composition — not confirmed by the creator"
-                  : undefined}
-              >
-                {report.tags.regulation}
-                {report.tags.regulationAutoDetected && (
-                  <span className="text-[8px] opacity-70 uppercase">auto</span>
-                )}
-              </span>
-            )}
-            {hasTagsSection && (
-              <span className="text-[11px] font-semibold px-2 py-1 rounded-md bg-surface-alt text-text-secondary">{report.tags!.eventType}</span>
-            )}
-            {report.hasRental && (
-              <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-0.5"
-                title="Rental code available"
-              >
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="11" width="18" height="11" rx="2" />
-                  <path d="M7 11V7a5 5 0 0110 0v4" />
-                </svg>
-                Rental
-              </span>
-            )}
-          </div>
+        {facts.length > 0 && (
+          <p
+            className="text-sm text-text-tertiary"
+            title={regulationAutoDetected ? "Regulation auto-detected from team composition, not confirmed by the creator" : undefined}
+          >
+            {facts.join(" · ")}
+          </p>
         )}
 
         <div className="flex items-center justify-between gap-2 mt-auto pt-2 border-t border-border/60">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             {isSignedIn ? (
               <button
                 type="button"
                 onClick={toggleLike}
                 aria-label={liked ? "Unlike report" : "Like report"}
                 aria-pressed={liked}
-                className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] -my-1.5 -mx-1 text-[10px] cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+                className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] -my-2 -mx-1 text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={liked ? "text-red-500" : "text-text-tertiary hover:text-red-400 transition-colors"} aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={liked ? "text-danger" : "text-text-tertiary hover:text-danger transition-colors"} aria-hidden="true">
                   <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
                 </svg>
                 <span className={`font-bold ${liked || likeCount > 0 ? "text-text-secondary" : "text-text-tertiary"}`} aria-hidden="true">{likeCount}</span>
@@ -329,9 +292,9 @@ export function ReportCard({
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   aria-label="Like report (sign in required)"
                   aria-pressed={false}
-                  className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] -my-1.5 -mx-1 text-[10px] cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] -my-2 -mx-1 text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
                 >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill={likeCount > 0 ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={likeCount > 0 ? "text-red-500" : "text-text-tertiary hover:text-red-400 transition-colors"} aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill={likeCount > 0 ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={likeCount > 0 ? "text-danger" : "text-text-tertiary hover:text-danger transition-colors"} aria-hidden="true">
                     <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
                   </svg>
                   <span className={`font-bold ${likeCount > 0 ? "text-text-secondary" : "text-text-tertiary"}`} aria-hidden="true">{likeCount}</span>
@@ -344,7 +307,7 @@ export function ReportCard({
                   type="button"
                   onClick={toggleBookmark}
                   disabled={bookmarkLoading}
-                  className="inline-flex items-center justify-center gap-0.5 min-h-[44px] min-w-[44px] -my-1.5 -mx-1 text-[10px] cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+                  className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] -my-2 -mx-1 text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
                   aria-label={bookmarked ? "Unsave report" : "Save report"}
                 >
                   <svg width="13" height="13" viewBox="0 0 24 24" fill={bookmarked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={bookmarked ? "text-accent" : "text-text-tertiary hover:text-accent transition-colors"} aria-hidden="true">
@@ -356,7 +319,7 @@ export function ReportCard({
                   <button
                     type="button"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                    className="inline-flex items-center justify-center gap-0.5 min-h-[44px] min-w-[44px] -my-1.5 -mx-1 text-[10px] cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+                    className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] -my-2 -mx-1 text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
                     aria-label="Save report"
                   >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-tertiary hover:text-accent transition-colors" aria-hidden="true">
@@ -367,11 +330,11 @@ export function ReportCard({
               )
             )}
             {(report.commentCount ?? 0) > 0 && (
-              <span className="inline-flex items-center gap-0.5 text-text-tertiary" aria-label={`${report.commentCount} comments`}>
+              <span className="inline-flex items-center gap-1 text-text-tertiary" aria-label={`${report.commentCount} comments`}>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
                 </svg>
-                <span className="text-[10px] font-bold" aria-hidden="true">{report.commentCount}</span>
+                <span className="text-xs font-bold" aria-hidden="true">{report.commentCount}</span>
               </span>
             )}
           </div>

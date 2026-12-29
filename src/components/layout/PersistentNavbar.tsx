@@ -14,7 +14,7 @@ const HIDDEN_PREFIXES = ["/s/", "/embed/"];
 function getActivePage(pathname: string): ActivePage | undefined {
   if (pathname === "/") return "home";
   if (pathname === "/explore" || pathname.startsWith("/explore/") || pathname === "/tournaments") return "explore";
-  if (pathname.startsWith("/champions") || pathname.startsWith("/tools/")) return "champions";
+  if (pathname.startsWith("/champions")) return "champions";
   if (pathname === "/compare") return "compare";
   if (pathname === "/changelog") return "changelog";
   if (pathname === "/feedback") return "feedback";
@@ -22,7 +22,7 @@ function getActivePage(pathname: string): ActivePage | undefined {
   if (pathname.startsWith("/creator/")) return "creator";
   if (pathname === "/privacy") return "privacy";
   if (pathname === "/terms") return "terms";
-  // Unknown routes (FAQ, blog, support…) highlight nothing rather than "Create".
+  // Unknown routes (FAQ, tools, blog, support…) highlight nothing rather than "Create".
   return undefined;
 }
 
@@ -76,9 +76,10 @@ export function PersistentNavbar() {
   // the empty fallback. Prerendering the navbar there too would paint a
   // global header over every incoming share link until hydration removed it
   // again (SEO-NAVBAR-SSR) — the double header that this share-context check
-  // exists to prevent.
+  // exists to prevent. Its height is held instead (.site-nav-space, off for
+  // share links), so the homepage does not jump when the navbar arrives.
   return (
-    <Suspense fallback={pathname === "/" ? null : navbar}>
+    <Suspense fallback={pathname === "/" ? <div aria-hidden="true" className="site-nav-space" /> : navbar}>
       <HideWhenShareParam>{navbar}</HideWhenShareParam>
     </Suspense>
   );

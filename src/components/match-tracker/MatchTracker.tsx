@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { buttonClass } from "@/components/ui/Button";
 
 const COMMON_ARCHETYPES = [
   "Flutter Mane + Iron Hands",
@@ -182,42 +183,42 @@ export function MatchTracker() {
   };
 
   const resultColor = (r: "win" | "loss" | "tie") => {
-    if (r === "win") return "text-emerald-600 dark:text-emerald-400";
-    if (r === "loss") return "text-red-500 dark:text-red-400";
-    return "text-amber-500 dark:text-amber-400";
+    if (r === "win") return "text-success";
+    if (r === "loss") return "text-danger";
+    return "text-warning";
   };
 
   const resultBg = (r: "win" | "loss" | "tie") => {
-    if (r === "win") return "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400";
-    if (r === "loss") return "bg-red-500/10 border-red-500/30 text-red-500 dark:text-red-400";
-    return "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400";
+    if (r === "win") return "bg-emerald-500/10 border-emerald-500/30 text-success";
+    if (r === "loss") return "bg-red-500/10 border-red-500/30 text-danger";
+    return "bg-amber-500/10 border-amber-500/30 text-warning";
   };
 
   const winRateColor = (rate: number) => {
-    if (rate >= 60) return "text-emerald-600 dark:text-emerald-400";
-    if (rate >= 40) return "text-amber-500 dark:text-amber-400";
-    return "text-red-500 dark:text-red-400";
+    if (rate >= 60) return "text-success";
+    if (rate >= 40) return "text-warning";
+    return "text-danger";
   };
 
   return (
     <div className="bg-surface border border-border rounded-2xl overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-border">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-border">
+        <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center flex-shrink-0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
               <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22" />
             </svg>
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-extrabold text-text-primary">Match Tracker</h2>
-            <p className="text-[10px] text-text-tertiary">Log results &amp; track your record</p>
+            <h2 className="text-base font-extrabold text-text-primary">Match Tracker</h2>
+            <p className="text-base text-text-tertiary">Log results &amp; track your record</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold rounded-lg bg-accent text-accent-foreground hover:brightness-110 active:scale-[0.97] shadow-sm shadow-accent/30 transition-all cursor-pointer"
+          className={buttonClass()}
         >
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
@@ -228,11 +229,11 @@ export function MatchTracker() {
 
       {/* Log match form */}
       {showForm && (
-        <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-border bg-surface-alt/30">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-surface-alt/30">
           <form onSubmit={handleSubmit} className="space-y-3">
             {/* Opponent archetype input */}
             <div className="relative">
-              <label className="block text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-1">
+              <label className="block text-sm font-semibold text-text-tertiary mb-1">
                 Opponent Archetype
               </label>
               <input
@@ -247,13 +248,13 @@ export function MatchTracker() {
                 className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               {showSuggestions && filteredSuggestions.length > 0 && (
-                <div className="absolute top-full left-0 right-0 z-10 mt-0.5 bg-surface border border-border rounded-lg shadow-lg py-1 max-h-40 overflow-y-auto">
+                <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-surface border border-border rounded-lg shadow-lg py-1 max-h-40 overflow-y-auto">
                   {filteredSuggestions.map((s) => (
                     <button
                       key={s}
                       type="button"
                       onMouseDown={() => { setArchetype(s); setShowSuggestions(false); }}
-                      className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-surface-alt transition-colors cursor-pointer"
+                      className="w-full text-left px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors cursor-pointer"
                     >
                       {s}
                     </button>
@@ -264,7 +265,7 @@ export function MatchTracker() {
 
             {/* Result toggle */}
             <div>
-              <label className="block text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-1.5">
+              <label className="block text-sm font-semibold text-text-tertiary mb-2">
                 Result
               </label>
               <div className="flex gap-2">
@@ -274,7 +275,7 @@ export function MatchTracker() {
                     type="button"
                     onClick={() => setResult(r)}
                     aria-pressed={result === r}
-                    className={`flex-1 py-2 min-h-[44px] text-xs font-bold rounded-lg border capitalize transition-all cursor-pointer ${
+                    className={`flex-1 py-2 min-h-[44px] text-sm font-bold rounded-lg border capitalize transition-all cursor-pointer ${
                       result === r ? resultBg(r) : "bg-surface border-border text-text-tertiary hover:text-text-primary"
                     }`}
                   >
@@ -286,7 +287,7 @@ export function MatchTracker() {
 
             {/* Game count */}
             <div>
-              <label className="block text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-1.5">
+              <label className="block text-sm font-semibold text-text-tertiary mb-2">
                 Games Played
               </label>
               <div className="flex gap-2">
@@ -295,7 +296,7 @@ export function MatchTracker() {
                     key={n}
                     type="button"
                     onClick={() => setGameCount(n)}
-                    className={`flex-1 py-2 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                    className={`min-h-11 flex-1 py-2 text-sm font-bold rounded-lg border transition-all cursor-pointer ${
                       gameCount === n
                         ? "bg-accent/10 border-accent/30 text-accent"
                         : "bg-surface border-border text-text-tertiary hover:text-text-primary"
@@ -310,7 +311,7 @@ export function MatchTracker() {
             {/* Optional fields in a row on larger screens */}
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="flex-1">
-                <label className="block text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-1">
+                <label className="block text-sm font-semibold text-text-tertiary mb-1">
                   Tournament (optional)
                 </label>
                 <input
@@ -323,7 +324,7 @@ export function MatchTracker() {
                 />
               </div>
               <div className="flex-1">
-                <label className="block text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-1">
+                <label className="block text-sm font-semibold text-text-tertiary mb-1">
                   Notes (optional)
                 </label>
                 <input
@@ -338,13 +339,13 @@ export function MatchTracker() {
             </div>
 
             {submitError && (
-              <p className="text-xs text-red-500 font-medium">{submitError}</p>
+              <p className="text-sm text-danger font-medium">{submitError}</p>
             )}
             {submitSuccess && (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">Match logged!</p>
+              <p className="text-sm text-success font-bold">Match logged!</p>
             )}
 
-            <div className="flex gap-2 pt-0.5">
+            <div className="flex gap-2 pt-1">
               <button
                 type="submit"
                 disabled={!archetype.trim() || !result || submitting}
@@ -365,7 +366,7 @@ export function MatchTracker() {
       )}
 
       {/* Stats section */}
-      <div className="px-4 sm:px-5 py-3 sm:py-4">
+      <div className="px-4 sm:px-6 py-3 sm:py-4">
         {loadingStats ? (
           <div className="flex justify-center py-6">
             <svg className="animate-spin h-5 w-5 text-text-tertiary" viewBox="0 0 24 24" fill="none">
@@ -375,11 +376,11 @@ export function MatchTracker() {
           </div>
         ) : fetchError ? (
           <div className="flex flex-col items-center py-6 gap-2">
-            <p className="text-xs text-amber-500 dark:text-amber-400 font-medium text-center">{fetchError}</p>
+            <p className="text-sm text-warning font-medium text-center">{fetchError}</p>
             <button
               type="button"
               onClick={fetchStats}
-              className="text-xs font-bold text-accent hover:underline cursor-pointer"
+              className="text-sm font-bold text-accent hover:underline cursor-pointer"
             >
               Retry
             </button>
@@ -387,24 +388,24 @@ export function MatchTracker() {
         ) : !summary || summary.totalGames === 0 ? (
           <div className="text-center py-6">
             <p className="text-sm text-text-secondary">No matches logged yet.</p>
-            <p className="text-xs text-text-tertiary mt-1">Log your first result to start tracking your win rate.</p>
+            <p className="text-base text-text-tertiary mt-1">Log your first result to start tracking your win rate.</p>
           </div>
         ) : (
           <div className="space-y-4">
             {/* Overall record */}
             <div>
-              <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2">My Record</p>
+              <p className="text-sm font-semibold text-text-tertiary mb-2">My Record</p>
               <div className="flex items-center gap-3 flex-wrap">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{summary.totalWins}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl font-extrabold text-success">{summary.totalWins}</span>
                   <span className="text-xs font-bold text-text-tertiary">W</span>
-                  <span className="text-text-tertiary mx-0.5">/</span>
-                  <span className="text-2xl font-extrabold text-red-500 dark:text-red-400">{summary.totalLosses}</span>
+                  <span className="text-text-tertiary mx-1">/</span>
+                  <span className="text-2xl font-extrabold text-danger">{summary.totalLosses}</span>
                   <span className="text-xs font-bold text-text-tertiary">L</span>
                   {summary.totalTies > 0 && (
                     <>
-                      <span className="text-text-tertiary mx-0.5">/</span>
-                      <span className="text-2xl font-extrabold text-amber-500 dark:text-amber-400">{summary.totalTies}</span>
+                      <span className="text-text-tertiary mx-1">/</span>
+                      <span className="text-2xl font-extrabold text-warning">{summary.totalTies}</span>
                       <span className="text-xs font-bold text-text-tertiary">T</span>
                     </>
                   )}
@@ -419,18 +420,18 @@ export function MatchTracker() {
             {/* Archetype breakdown — top 5 */}
             {archetypeStats.length > 0 && (
               <div>
-                <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2">Top Matchups</p>
-                <div className="space-y-1.5">
+                <p className="text-sm font-semibold text-text-tertiary mb-2">Top Matchups</p>
+                <div className="space-y-2">
                   {archetypeStats.map((stat) => (
-                    <div key={stat.archetype} className="flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-2 rounded-lg bg-surface-alt/50 hover:bg-surface-alt transition-colors">
+                    <div key={stat.archetype} className="flex items-center gap-2 sm:gap-3 px-3 py-2 rounded-lg bg-surface-alt/50 hover:bg-surface-alt transition-colors">
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-text-primary truncate">{stat.archetype}</p>
-                        <p className="text-[10px] text-text-tertiary mt-0.5">
-                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">{stat.wins}W</span>
+                        <p className="text-sm font-bold text-text-primary truncate">{stat.archetype}</p>
+                        <p className="text-sm text-text-tertiary mt-1">
+                          <span className="text-success font-bold">{stat.wins}W</span>
                           {" / "}
-                          <span className="text-red-500 dark:text-red-400 font-bold">{stat.losses}L</span>
+                          <span className="text-danger font-bold">{stat.losses}L</span>
                           {stat.ties > 0 && (
-                            <> / <span className="text-amber-500 dark:text-amber-400 font-bold">{stat.ties}T</span></>
+                            <> / <span className="text-warning font-bold">{stat.ties}T</span></>
                           )}
                           <span className="ml-1">({stat.total} game{stat.total !== 1 ? "s" : ""})</span>
                         </p>
@@ -447,18 +448,18 @@ export function MatchTracker() {
             {/* Recent logs — last 5 */}
             {logs.length > 0 && (
               <div>
-                <p className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider mb-2">Recent Matches</p>
+                <p className="text-sm font-semibold text-text-tertiary mb-2">Recent Matches</p>
                 {deleteError && (
-                  <p role="alert" className="text-[10px] text-red-500 font-medium mb-1.5">{deleteError}</p>
+                  <p role="alert" className="text-sm text-danger font-medium mb-2">{deleteError}</p>
                 )}
                 <div className="space-y-1">
                   {logs.slice(0, 5).map((log) => (
-                    <div key={log.id} className="group flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-alt/50 transition-colors">
-                      <span className={`text-[10px] font-extrabold uppercase tracking-wider w-6 flex-shrink-0 ${resultColor(log.result)}`}>
+                    <div key={log.id} className="group flex items-center gap-2 sm:gap-3 px-3 py-2 rounded-lg hover:bg-surface-alt/50 transition-colors">
+                      <span className={`text-xs font-semibold w-6 flex-shrink-0 ${resultColor(log.result)}`}>
                         {log.result === "win" ? "W" : log.result === "loss" ? "L" : "T"}
                       </span>
                       <span className="flex-1 min-w-0 text-xs text-text-primary truncate">{log.opponentArchetype}</span>
-                      <span className="text-[10px] text-text-tertiary flex-shrink-0">
+                      <span className="text-xs text-text-tertiary flex-shrink-0">
                         {new Date(log.loggedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                       </span>
                       {pendingDeleteId === log.id ? (
@@ -468,7 +469,7 @@ export function MatchTracker() {
                             type="button"
                             onClick={() => handleDelete(log.id)}
                             aria-label="Confirm delete match entry"
-                            className="min-h-[32px] px-2 text-[10px] font-bold rounded bg-red-500/10 border border-red-500/30 text-red-500 hover:bg-red-500/20 transition-colors cursor-pointer"
+                            className="min-h-11 sm:min-h-9 px-2 text-sm font-bold rounded-lg bg-red-500/10 border border-red-500/30 text-danger hover:bg-red-500/20 transition-colors cursor-pointer"
                           >
                             Delete
                           </button>
@@ -481,7 +482,7 @@ export function MatchTracker() {
                               requestAnimationFrame(() => trashBtn?.focus());
                             }}
                             aria-label="Cancel delete"
-                            className="min-h-[32px] px-2 text-[10px] font-bold rounded bg-surface-alt border border-border text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+                            className="min-h-11 sm:min-h-9 px-2 text-sm font-bold rounded-lg bg-surface-alt border border-border text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -495,7 +496,7 @@ export function MatchTracker() {
                           type="button"
                           onClick={() => setPendingDeleteId(log.id)}
                           aria-label="Delete match entry"
-                          className="sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 flex-shrink-0 p-1 min-w-[44px] min-h-[44px] flex items-center justify-center rounded text-text-tertiary hover:text-red-500 transition-all cursor-pointer"
+                          className="sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 flex-shrink-0 p-1 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-text-tertiary hover:text-danger transition-all cursor-pointer"
                         >
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <polyline points="3 6 5 6 21 6" />

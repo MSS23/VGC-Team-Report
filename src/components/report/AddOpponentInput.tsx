@@ -89,19 +89,19 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
           aria-label={t.opponentLabelPlaceholder}
           onChange={(e) => setLabel(e.target.value)}
           placeholder={parsedResult?.teamName ? `${t.autoDetected}: ${parsedResult.teamName}` : t.opponentLabelPlaceholder}
-          className="w-full px-4 py-2.5 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+          className="w-full px-4 py-3 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
         />
         {/* Quick archetype label buttons */}
         {!label.trim() && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {ARCHETYPES.map((arch) => (
               <button
                 key={arch}
                 type="button"
                 onClick={() => setLabel(arch)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-surface-alt/50 text-text-secondary border border-border hover:border-accent/30 hover:text-accent hover:bg-accent-surface/30 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 max-sm:min-h-11 px-3 py-1 text-sm font-semibold rounded-lg bg-surface-alt/50 text-text-secondary border border-border hover:border-accent/30 hover:text-accent hover:bg-accent-surface/30 transition-all cursor-pointer"
               >
-                <span className="text-[11px]">{ARCHETYPE_ICONS[arch] ?? ""}</span>
+                <span className="text-xs">{ARCHETYPE_ICONS[arch] ?? ""}</span>
                 {arch}
               </button>
             ))}
@@ -117,13 +117,13 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
             spellCheck={false}
           />
           {link && (
-            <div className="absolute top-2 right-2 px-2 py-0.5 bg-accent-surface text-accent text-[10px] font-semibold rounded-md uppercase tracking-wide">
+            <div className="absolute top-2 right-2 px-2 py-1 bg-accent-surface text-accent text-sm font-semibold rounded-lg">
               {link.kind === "pokebin" ? "PokeBin" : "PokéPaste"} URL
             </div>
           )}
         </div>
         {fetchError && (
-          <p className="text-xs text-red-400 px-1">{fetchError}</p>
+          <p className="text-sm text-danger px-1">{fetchError}</p>
         )}
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-text-tertiary">

@@ -218,3 +218,65 @@ Adamant Nature
 - Protect`,
   },
 ];
+
+/** The original sample team. Drafts and links from older versions can still hold it. */
+export const SAMPLE_PASTE = `Kangaskhan-Mega @ Kangaskhanite
+Ability: Parental Bond
+Level: 50
+EVs: 4 HP / 252 Atk / 252 Spe
+Jolly Nature
+- Fake Out
+- Return
+- Sucker Punch
+- Power-Up Punch
+
+Salamence-Mega @ Salamencite
+Ability: Aerilate
+Level: 50
+EVs: 4 Atk / 252 SpA / 252 Spe
+Naive Nature
+- Hyper Voice
+- Double-Edge
+- Flamethrower
+- Protect
+
+Incineroar @ Assault Vest
+Ability: Intimidate
+Level: 50
+EVs: 252 HP / 4 Atk / 76 Def / 108 SpD / 68 Spe
+Careful Nature
+- Fake Out
+- Knock Off
+- Flare Blitz
+- U-turn
+
+Tapu Fini @ Leftovers
+Ability: Misty Surge
+Level: 50
+EVs: 252 HP / 4 Def / 68 SpA / 108 SpD / 76 Spe
+Calm Nature
+- Muddy Water
+- Moonblast
+- Calm Mind
+- Protect
+
+Landorus-Therian @ Choice Scarf
+Ability: Intimidate
+Level: 50
+EVs: 4 HP / 252 Atk / 252 Spe
+Jolly Nature
+- Earthquake
+- Rock Slide
+- U-turn
+- Superpower
+
+Amoonguss @ Sitrus Berry
+Ability: Regenerator
+Level: 50
+EVs: 252 HP / 148 Def / 108 SpD
+Relaxed Nature
+IVs: 0 Spe
+- Spore
+- Rage Powder
+- Giga Drain
+- Protect`;

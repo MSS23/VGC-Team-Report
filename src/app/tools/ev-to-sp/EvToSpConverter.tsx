@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, useId } from "react";
+import { Card } from "@/components/ui/Card";
+import { useEffect, useMemo, useState, useId } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import type { StatName } from "@/lib/types/pokemon";
 import {
   evToChampionsSp,
@@ -56,9 +58,44 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
+/** "SPs: 2 HP / 32 Atk": the line the report parser and Showdown pastes use. */
+export function spreadLine(rows: Rows): string {
+  return `SPs: ${STATS.filter((s) => rows[s.key].sp > 0).map((s) => `${rows[s.key].sp} ${s.short}`).join(" / ")}`;
+}
+
+/** SP values in stat order. SP, not EVs: typed SP above 32 has no EV equal. */
+export function rowsFromParam(param: string | null): Rows | null {
+  if (!param || !/^\d{1,2}(-\d{1,2}){5}$/.test(param)) return null;
+  const values = param.split("-").map(Number);
+  return Object.fromEntries(
+    STATS.map(({ key }, i) => [key, { sp: values[i], ev: championsSpToEv(values[i]) }]),
+  ) as Rows;
+}
+
 export function EvToSpConverter() {
   const [rows, setRows] = useState<Rows>(EMPTY_ROWS);
+  const [copyNote, setCopyNote] = useState("");
   const headingId = useId();
+
+  // Read after mount: the page is static, so the server never sees the query.
+  useEffect(() => {
+    const shared = rowsFromParam(new URLSearchParams(window.location.search).get("sp"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (shared) setRows(shared);
+  }, []);
+
+  // A note about the old numbers would be wrong after an edit.
+  const [notedRows, setNotedRows] = useState(rows);
+
+  async function copy(text: string, done: string) {
+    setNotedRows(rows);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyNote(done);
+    } catch {
+      setCopyNote(`Could not copy automatically. Copy this instead: ${text}`);
+    }
+  }
 
   function setEv(stat: StatName, raw: string) {
     const ev = clamp(Number(raw), 0, MAX_EV_PER_STAT);
@@ -93,50 +130,24 @@ export function EvToSpConverter() {
   const hasError = totals.spOverBudget || totals.overCapStats.length > 0;
 
   return (
-    <section
+    <Card as="section"
       aria-labelledby={headingId}
-      className="rounded-2xl border border-border bg-surface p-4 sm:p-6"
     >
       <h2 id={headingId} className="text-lg sm:text-xl font-extrabold text-text-primary tracking-tight mb-1">
-        EV to SP Calculator
+        EV to SP calculator
       </h2>
-      <p className="text-sm text-text-secondary mb-5 leading-relaxed">
+      <p className="text-base text-text-secondary mb-4 leading-relaxed">
         Type EVs to see what they cost in Stat Points, or type SP to see the EV
         investment it matches. Both columns stay in sync.
       </p>
 
-      {/* Presets */}
-      <div className="flex flex-wrap gap-2 mb-5">
-        {PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => setRows(rowsFromEvs(preset.evs))}
-            className="inline-flex min-h-11 items-center px-3 py-2 rounded-xl bg-surface-alt border border-border text-xs font-semibold text-text-primary hover:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/40 active:scale-[0.97] transition-all"
-          >
-            {preset.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setRows(EMPTY_ROWS)}
-          className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-alt border border-border text-xs font-semibold text-text-secondary hover:text-text-primary hover:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/40 active:scale-[0.97] transition-all"
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>
-          Reset
-        </button>
-      </div>
-
       {/* Stat rows */}
       <div className="space-y-2">
-        <div className="hidden sm:grid grid-cols-[7rem_1fr_1fr_auto] gap-3 px-1 pb-1">
-          <span className="text-[11px] font-bold uppercase tracking-wide text-text-tertiary">Stat</span>
-          <span className="text-[11px] font-bold uppercase tracking-wide text-text-tertiary">EVs (0&ndash;{MAX_EV_PER_STAT})</span>
-          <span className="text-[11px] font-bold uppercase tracking-wide text-text-tertiary">SP (0&ndash;{CHAMPIONS_MAX_SP_PER_STAT})</span>
-          <span className="text-[11px] font-bold uppercase tracking-wide text-text-tertiary">Status</span>
+        <div className="grid grid-cols-[4rem_1fr_1fr] sm:grid-cols-[7rem_1fr_1fr_8rem] gap-2 sm:gap-3 px-2">
+          <span className="text-xs font-semibold text-text-tertiary">Stat</span>
+          <span className="text-xs font-semibold text-text-tertiary">EVs (0&ndash;{MAX_EV_PER_STAT})</span>
+          <span className="text-xs font-semibold text-text-tertiary">SP (0&ndash;{CHAMPIONS_MAX_SP_PER_STAT})</span>
+          <span className="hidden text-right text-xs font-semibold text-text-tertiary sm:block">Status</span>
         </div>
 
         {STATS.map(({ key, label, short }) => {
@@ -145,12 +156,12 @@ export function EvToSpConverter() {
           return (
             <div
               key={key}
-              className="grid grid-cols-1 sm:grid-cols-[7rem_1fr_1fr_auto] items-center gap-2 sm:gap-3 p-3 sm:p-2 rounded-xl bg-surface-alt border border-border"
+              className="grid grid-cols-[4rem_1fr_1fr] sm:grid-cols-[7rem_1fr_1fr_8rem] items-center gap-2 sm:gap-3 p-2 rounded-xl bg-surface-alt border border-border"
             >
               <span className="text-sm font-bold text-text-primary sm:px-1">{label}</span>
 
-              <div className="flex items-center gap-2">
-                <label htmlFor={`ev-${key}`} className="sm:sr-only text-xs font-semibold text-text-secondary w-10 shrink-0">
+              <div>
+                <label htmlFor={`ev-${key}`} className="sr-only">
                   EVs
                 </label>
                 <input
@@ -168,8 +179,8 @@ export function EvToSpConverter() {
                 />
               </div>
 
-              <div className="flex items-center gap-2">
-                <label htmlFor={`sp-${key}`} className="sm:sr-only text-xs font-semibold text-text-secondary w-10 shrink-0">
+              <div>
+                <label htmlFor={`sp-${key}`} className="sr-only">
                   SP
                 </label>
                 <input
@@ -193,7 +204,7 @@ export function EvToSpConverter() {
               </div>
 
               <span
-                className={`text-xs font-semibold sm:w-32 sm:text-right ${overCap ? "text-danger" : "text-text-tertiary"}`}
+                className={`col-span-3 text-xs font-semibold sm:col-span-1 sm:text-right ${overCap ? "text-danger" : "max-sm:sr-only text-text-tertiary"}`}
               >
                 {overCap
                   ? `Max ${CHAMPIONS_MAX_SP_PER_STAT} SP per stat`
@@ -207,12 +218,37 @@ export function EvToSpConverter() {
         })}
       </div>
 
+      {/* Presets */}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            onClick={() => setRows(rowsFromEvs(preset.evs))}
+            className={buttonClass({ variant: "secondary", className: "whitespace-normal" })}
+          >
+            {preset.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setRows(EMPTY_ROWS)}
+          className={buttonClass({ variant: "secondary" })}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          Reset
+        </button>
+      </div>
+
       {/* Budget summary */}
       <div
         id="ev-sp-budget-status"
         role="status"
         aria-live="polite"
-        className={`mt-5 p-4 rounded-xl border ${
+        className={`mt-6 p-4 rounded-xl border ${
           hasError ? "border-danger bg-danger/10" : "border-border bg-surface-alt"
         }`}
       >
@@ -249,7 +285,7 @@ export function EvToSpConverter() {
             <svg
               width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-              className="inline-block mr-1.5 -mt-0.5"
+              className="inline-block mr-2 -mt-1"
             >
               <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
               <line x1="12" y1="9" x2="12" y2="13" />
@@ -260,12 +296,35 @@ export function EvToSpConverter() {
         </p>
 
         {totals.evOverBudget && (
-          <p className="mt-2 text-xs text-text-tertiary leading-relaxed">
+          <p className="mt-2 text-base text-text-tertiary leading-relaxed">
             Note: {totals.totalEv} EVs is above the {TOTAL_EV_BUDGET} EV limit of the
             classic games, so this spread is only meaningful as a Champions SP spread.
           </p>
         )}
       </div>
-    </section>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={totals.totalSp === 0}
+          onClick={() => copy(spreadLine(rows), "Spread copied.")}
+          className={buttonClass()}
+        >
+          Copy spread
+        </button>
+        <button
+          type="button"
+          disabled={totals.totalSp === 0}
+          onClick={() => copy(
+            `${window.location.origin}/tools/ev-to-sp?sp=${STATS.map((s) => rows[s.key].sp).join("-")}`,
+            "Share link copied.",
+          )}
+          className={buttonClass({ variant: "secondary" })}
+        >
+          Copy share link
+        </button>
+        <p role="status" className="min-w-0 break-words text-sm text-text-secondary">{notedRows === rows && copyNote}</p>
+      </div>
+    </Card>
   );
 }

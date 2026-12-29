@@ -39,6 +39,14 @@ describe("Champions usage snapshot", () => {
     await expect(response.json()).resolves.toEqual({ entries: [], totalReports: 3, hasEnoughData: false });
   });
 
+  // The query reads raw pastes, so a header it cannot split keeps the item, also one the author hid.
+  it("lists only known species, never the item of an unusual header", async () => {
+    const names = ["Incineroar", "Pikachu@Light Ball", "Kangaskhan-Mega", "@ Life Orb", "Light Ball"];
+    vi.mocked(getDb).mockReturnValue(vi.fn(async () => names.map((name) => ({ name, count: "4", total_reports: "5" }))) as never);
+    const { entries } = await (await GET(new Request("https://example.test/api/champions/meta"))).json();
+    expect(entries.map((entry: { name: string }) => entry.name)).toEqual(["Incineroar", "Kangaskhan-Mega"]);
+  });
+
   it("reuses cached results without querying the database", async () => {
     const cached = { entries: [], totalReports: 0, hasEnoughData: false };
     vi.mocked(cacheGet).mockResolvedValue(cached);

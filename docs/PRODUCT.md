@@ -9,7 +9,7 @@ Paste a Pokemon Showdown team and get a shareable, slide-style team report: sets
 ## Principles that settle trade-offs
 1. **Authored reports, not paste dumps.** The value is the author's notes, calcs and plans on top of the paste (`public/llms.txt`).
 2. **Reading is free and needs no account.** Anyone with a public or unlisted link can read it (`src/app/api/share/[id]/route.ts`).
-3. **Saving needs a sign-in.** An edit token alone never grants writes (`src/app/api/share/route.ts`). Signed-out users get an expiring guest link instead, 30 days (`src/lib/sharing/quick-share.ts`).
+3. **Saving needs a sign-in.** An edit token alone never grants writes (`src/app/api/share/route.ts`). Signed-out users get an expiring guest link instead, 30 days (`src/lib/sharing/quick-share.ts`), from the home page or from Share in the editor. It holds the team paste only, without the fields the author hid.
 4. **The author controls what viewers see.** Public, unlisted or private, plus hidden fields such as EVs or item (`src/lib/sharing/redact-paste.ts`).
 5. **Every report has a named author.** Sharing without a "By" name is rejected (`src/app/api/share/route.ts`).
 6. **The core stays free.** Donations are optional and unlock nothing today (`src/app/support/page.tsx`, `docs/STRIPE_PAID_REPORTS_ARCHITECTURE.md`).

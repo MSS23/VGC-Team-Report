@@ -11,9 +11,9 @@ export const CATEGORY_CONFIG = {
     bgClass: "bg-red-500/8",
     presentBgClass: "presenting:bg-red-500/12",
     tagBg: "bg-red-500/15",
-    tagText: "text-red-500 dark:text-red-400",
-    iconColor: "text-red-400",
-    bulletColor: "text-red-400/70",
+    tagText: "text-danger",
+    iconColor: "text-danger",
+    bulletColor: "text-danger",
   },
   defensive: {
     label: "Defensive",
@@ -22,9 +22,9 @@ export const CATEGORY_CONFIG = {
     bgClass: "bg-emerald-500/8",
     presentBgClass: "presenting:bg-emerald-500/12",
     tagBg: "bg-emerald-500/15",
-    tagText: "text-emerald-600 dark:text-emerald-400",
-    iconColor: "text-emerald-400",
-    bulletColor: "text-emerald-400/70",
+    tagText: "text-success",
+    iconColor: "text-success",
+    bulletColor: "text-success",
   },
   speed: {
     label: "Speed Tier",
@@ -33,9 +33,9 @@ export const CATEGORY_CONFIG = {
     bgClass: "bg-amber-500/8",
     presentBgClass: "presenting:bg-amber-500/12",
     tagBg: "bg-amber-500/15",
-    tagText: "text-amber-600 dark:text-amber-400",
-    iconColor: "text-amber-400",
-    bulletColor: "text-amber-400/70",
+    tagText: "text-warning",
+    iconColor: "text-warning",
+    bulletColor: "text-warning",
   },
 } as const;
 
@@ -83,7 +83,7 @@ function EditableCalcEntry({
 
   return (
     <div
-      className={`group flex items-start gap-3 px-3 py-2.5 sm:px-4 sm:py-3 ${cfg.bgClass} ${cfg.presentBgClass} border ${cfg.borderClass} rounded-lg transition-all hover:shadow-sm presenting:px-5`}
+      className={`group flex items-start gap-3 px-3 py-3 sm:px-4 ${cfg.bgClass} ${cfg.presentBgClass} border ${cfg.borderClass} rounded-lg transition-all hover:shadow-sm presenting:px-6`}
     >
       <span className={`${cfg.bulletColor} text-sm mt-px flex-shrink-0 presenting:text-base`}>&#9656;</span>
       {editing && !isReadOnly ? (
@@ -96,13 +96,13 @@ function EditableCalcEntry({
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitEdit(); }
             if (e.key === "Escape") { setEditText(entry.text); setEditing(false); }
           }}
-          className="flex-1 text-sm sm:text-base text-text-primary leading-relaxed bg-transparent border-none resize-none min-h-[1.5em] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface rounded-sm"
+          className="flex-1 text-base text-text-primary leading-relaxed bg-transparent border-none resize-none min-h-[1.5em] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface rounded-lg"
           rows={1}
           spellCheck={false}
         />
       ) : (
         <span
-          className={`flex-1 text-sm sm:text-base text-text-primary leading-relaxed ${!isReadOnly ? "cursor-text" : ""}`}
+          className={`flex-1 text-base text-text-primary leading-relaxed ${!isReadOnly ? "cursor-text" : ""}`}
           onClick={() => {
             if (!isReadOnly && onEdit) {
               setEditText(entry.text);
@@ -121,7 +121,7 @@ function EditableCalcEntry({
         >
           {/* Always-visible segmented category switcher */}
           {onEdit && (
-            <div className="flex items-center gap-0.5 rounded-lg bg-surface-alt/60 border border-border p-0.5">
+            <div className="flex items-center gap-1 rounded-lg bg-surface-alt/60 border border-border p-1">
               {categories.map((cat) => {
                 const catCfg = CATEGORY_CONFIG[cat];
                 const isActive = entry.category === cat;
@@ -136,7 +136,7 @@ function EditableCalcEntry({
                     aria-label={`${t.changeCategory}: ${label}`}
                     aria-pressed={isActive}
                     title={label}
-                    className={`inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-surface ${
+                    className={`inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-lg text-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-surface ${
                       isActive
                         ? `${catCfg.tagBg} ${catCfg.tagText} border ${catCfg.borderClass} shadow-sm`
                         : "text-text-tertiary hover:text-text-primary hover:bg-surface active:scale-95"
@@ -151,7 +151,7 @@ function EditableCalcEntry({
           )}
 
           {/* Divider */}
-          <div className="mx-0.5 sm:mx-1 h-6 w-px bg-border" aria-hidden />
+          <div className="mx-1 h-6 w-px bg-border" aria-hidden />
 
           {/* Delete */}
           <button
@@ -159,7 +159,7 @@ function EditableCalcEntry({
             onClick={onRemove}
             aria-label={t.removeCalc}
             title={t.removeCalc}
-            className="inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-text-tertiary hover:text-red-500 hover:bg-red-500/10 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1 focus-visible:ring-offset-surface"
+            className="inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-lg text-text-tertiary hover:text-danger hover:bg-red-500/10 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1 focus-visible:ring-offset-surface"
           >
             <svg
               className="h-4 w-4"
@@ -214,10 +214,10 @@ export function CollapsibleCalcGroup({
         className="flex items-center gap-2 w-full mb-1 group/header cursor-pointer"
       >
         <span className="text-sm">{cfg.icon}</span>
-        <span className={`text-xs font-extrabold uppercase tracking-widest ${cfg.tagText}`}>
+        <span className={`text-xs font-semibold ${cfg.tagText}`}>
           {translatedLabel}
         </span>
-        <span className={`text-xs font-semibold ${cfg.tagText} opacity-60`}>
+        <span className={`text-xs font-semibold ${cfg.tagText}`}>
           ({entries.length})
         </span>
         <span className={`flex-1 h-px ${cfg.tagBg}`} />

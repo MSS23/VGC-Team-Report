@@ -1,6 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/Button";
 
 
 import { PageFooter } from "@/components/layout/PageFooter";
@@ -23,7 +25,8 @@ import {
   type MegaPokemonEntry,
 } from "@/lib/data/mega-pokemon";
 import { MetaSnapshot } from "@/components/champions/MetaSnapshot";
-import { championsTypeStyle } from "@/components/champions/type-colors";
+import { TypeBadge } from "@/components/report/TypeBadge";
+import type { TeraType } from "@/lib/types/pokemon";
 
 interface MegaCard {
   name: string;
@@ -119,26 +122,26 @@ export function ChampionsContent() {
           },
         }}
       />
-      <main className="min-h-screen bg-background pb-24 sm:pb-0">
+      <main className="min-h-screen bg-background pb-8 sm:pb-0">
         {/* Hero: the live format first, no marketing band */}
-        <section className="pt-12 sm:pt-16 pb-10 sm:pb-12">
-          <div className="max-w-5xl mx-auto px-4">
-            <h1 className="text-[2.25rem] sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
+        <section className="pt-12 sm:pt-16 pb-8 sm:pb-12">
+          <div className="page-container">
+            <h1 className="text-4xl sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
               Pokemon Champions <span className="text-accent">VGC team reports</span>
             </h1>
-            <p className="mt-4 max-w-xl text-base sm:text-lg text-text-secondary leading-relaxed">
+            <p className="mt-4 max-w-prose text-base sm:text-lg text-text-secondary leading-relaxed">
               Reg M-D is the live format until 3 March 2027. Paste a team and the report checks it against the format, with Megas, SP spreads, speed tiers and damage calcs.
             </p>
-            <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center justify-center gap-2 px-5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 transition-[filter]"
+                className={buttonClass()}
               >
                 Build a team report
               </Link>
               <Link
                 href="/explore?regulation=Reg+M-A"
-                className="inline-flex min-h-11 items-center justify-center px-5 text-sm font-bold text-text-secondary hover:text-text-primary border border-border hover:border-text-tertiary/40 rounded-xl transition-colors"
+                className={buttonClass({ variant: "secondary" })}
               >
                 Explore Champions teams
               </Link>
@@ -148,7 +151,7 @@ export function ChampionsContent() {
 
         {/* On this page: the hub is long, so the jobs people come for are one tap away */}
         <nav aria-label="On this page" className="sticky top-14 sm:top-16 z-30 border-y border-border/70 bg-background/90 backdrop-blur-xl">
-          <ul className="max-w-5xl mx-auto px-4 flex gap-1 overflow-x-auto scrollbar-none">
+          <ul className="page-container flex gap-1 overflow-x-auto scrollbar-none">
             {[
               ["#megas", "Megas"],
               ["#sample-teams", "Sample teams"],
@@ -167,11 +170,11 @@ export function ChampionsContent() {
         </nav>
 
         {/* What is Pokemon Champions */}
-        <section className="max-w-5xl mx-auto px-4 py-12">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-5">
+        <section className="page-container py-12">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
             What is Pokemon Champions?
           </h2>
-          <div className="space-y-4 text-text-secondary text-sm leading-relaxed">
+          <div className="max-w-prose space-y-4 text-base leading-relaxed text-text-secondary">
             <p>
               Pokemon Champions is the new competitive Pokemon battle game and the official platform
               for the 2026 Play! Pokemon Championship Series. It replaces Pokemon Scarlet &amp; Violet
@@ -202,17 +205,17 @@ export function ChampionsContent() {
         </section>
 
         {/* Mega Pokemon index — grouped by regulation */}
-        <section id="megas" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
+        <section id="megas" className="page-container py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
-            Every Legal Mega Evolution
+            Every legal Mega Evolution
           </h2>
-          <p className="text-sm text-text-secondary mb-8 max-w-2xl leading-relaxed">
+          <p className="text-base text-text-secondary mb-8 max-w-prose leading-relaxed">
             All {TOTAL_MEGAS} Mega Evolutions legal in Pokemon Champions, grouped by the regulation
             they can be played in. Pick one for its stats, ability, Mega Stone, SP spreads, and
             community team reports.
           </p>
           {MEGA_GROUPS.map((group) => (
-            <div key={group.id} className="mb-10 last:mb-0">
+            <div key={group.id} className="mb-8 last:mb-0">
               <h3
                 id={group.id}
                 className="text-base sm:text-lg font-extrabold text-text-primary tracking-tight"
@@ -222,7 +225,7 @@ export function ChampionsContent() {
                   ({group.megas.length})
                 </span>
               </h3>
-              <p className="text-xs text-text-secondary mt-1 mb-4 max-w-2xl leading-relaxed">
+              <p className="text-sm text-text-secondary mt-1 mb-4 max-w-prose leading-relaxed">
                 {group.blurb}
               </p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 list-none p-0 m-0">
@@ -237,22 +240,11 @@ export function ChampionsContent() {
                           <h4 className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                             {mon.name}
                           </h4>
-                          {mon.reg !== "M-A" && (
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent-surface text-accent border border-accent/20 whitespace-nowrap">
-                              Reg {mon.reg}
-                            </span>
-                          )}
                         </div>
-                        <p className="text-xs text-text-tertiary mt-0.5">{mon.ability}</p>
-                        <div className="flex gap-1.5 mt-2">
+                        <p className="text-sm text-text-tertiary mt-1">{mon.ability}</p>
+                        <div className="flex gap-2 mt-2">
                           {mon.types.map((t) => (
-                            <span
-                              key={t}
-                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                              style={championsTypeStyle(t)}
-                            >
-                              {t}
-                            </span>
+                            <TypeBadge key={t} type={t as TeraType} />
                           ))}
                         </div>
                       </Link>
@@ -272,23 +264,17 @@ export function ChampionsContent() {
                       >
                         <div className="flex items-start justify-between gap-2 flex-wrap">
                           <h4 className="text-sm font-bold text-text-tertiary">{mon.name}</h4>
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 whitespace-nowrap">
-                            Coming Soon
+                          <span className="text-xs font-semibold px-2 py-1 rounded-lg bg-amber-500/10 text-warning border border-amber-500/20 whitespace-nowrap">
+                            Coming soon
                           </span>
                         </div>
-                        <p className="text-xs text-text-tertiary/70 mt-0.5">{mon.ability}</p>
-                        <div className="flex gap-1.5 mt-2">
+                        <p className="text-sm text-text-tertiary mt-1">{mon.ability}</p>
+                        <div className="flex gap-2 mt-2">
                           {mon.types.map((t) => (
-                            <span
-                              key={t}
-                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                              style={championsTypeStyle(t)}
-                            >
-                              {t}
-                            </span>
+                            <TypeBadge key={t} type={t as TeraType} />
                           ))}
                         </div>
-                        <p className="text-[10px] text-text-tertiary/60 mt-2 italic">Sprite unavailable</p>
+                        <p className="text-sm text-text-tertiary mt-2 italic">Sprite unavailable</p>
                       </div>
                     )}
                   </li>
@@ -299,43 +285,33 @@ export function ChampionsContent() {
         </section>
 
         {/* Sample Teams */}
-        <section id="sample-teams" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
+        <section id="sample-teams" className="page-container py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
-            Sample Teams to Get You Started
+            Sample teams to get you started
           </h2>
-          <p className="text-sm text-text-secondary mb-6">
+          <p className="text-base text-text-secondary mb-6">
             New to Champions format? Try one of these classic archetypes and build your first report in seconds.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {CHAMPIONS_SAMPLE_TEAMS.map((team) => (
-              <div
-                key={team.id}
-                className="rounded-xl border border-border bg-surface p-5 flex flex-col gap-3"
+              <Card
+                key={team.id} className="flex flex-col gap-3"
               >
                 <div>
                   <h3 className="text-sm font-extrabold text-text-primary">{team.name}</h3>
-                  <p className="text-xs text-text-secondary mt-1 leading-relaxed">{team.description}</p>
+                  <p className="text-sm text-text-secondary mt-1 leading-relaxed">{team.description}</p>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {team.pokemon.map((species) => (
-                    <span
-                      key={species}
-                      className="text-[10px] font-bold text-text-secondary bg-surface-alt border border-border px-2 py-0.5 rounded-full capitalize"
-                    >
-                      {species.replace(/-/g, " ")}
-                    </span>
-                  ))}
-                </div>
+                <p className="text-sm capitalize text-text-secondary">{team.pokemon.map((species) => species.replace(/-/g, " ")).join(", ")}</p>
                 <Link
                   href={`/?sample=${team.id}`}
-                  className="mt-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-accent-surface text-accent text-xs font-bold rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors"
+                  className={buttonClass({ variant: "secondary", className: "mt-auto" })}
                 >
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polygon points="5 3 19 12 5 21 5 3" />
                   </svg>
                   Try this team
                 </Link>
-              </div>
+              </Card>
             ))}
           </div>
         </section>
@@ -344,25 +320,25 @@ export function ChampionsContent() {
         <MetaSnapshot />
 
         {/* Indy Regionals Top Cut */}
-        <section id="top-cut" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
+        <section id="top-cut" className="page-container py-12 scroll-mt-32">
           <div className="flex flex-col sm:flex-row sm:items-end gap-2 mb-2">
             <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">
-              Indianapolis Regionals Top Cut
+              Indianapolis Regionals top cut
             </h2>
-            <span className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full self-start sm:self-auto mb-0.5">
+            <span className="text-xs font-bold text-warning bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded-full self-start sm:self-auto mb-1">
               Sample — May 29-31, 2026
             </span>
           </div>
-          <p className="text-sm text-text-secondary mb-1">
+          <p className="text-base text-text-secondary mb-1">
             The inaugural Champions format Regional Championship. These are representative archetypes from the Regulation M-A meta.
           </p>
-          <p className="text-xs text-text-tertiary mb-6">
+          <p className="text-base text-text-tertiary mb-6">
             Real results will be published on{" "}
             <a
               href="https://play.limitlesstcg.com/tournaments"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-accent underline underline-offset-2 hover:opacity-80 transition-opacity"
+              className="text-accent underline underline-offset-2"
             >
               Limitless TCG
             </a>{" "}
@@ -375,16 +351,16 @@ export function ChampionsContent() {
               </caption>
               <thead>
                 <tr className="bg-surface-alt border-b border-border">
-                  <th scope="col" className="text-left text-xs font-extrabold text-text-tertiary uppercase tracking-wider px-4 py-3 w-16">
+                  <th scope="col" className="text-left text-xs font-semibold text-text-tertiary px-4 py-3 w-16">
                     Place
                   </th>
-                  <th scope="col" className="text-left text-xs font-extrabold text-text-tertiary uppercase tracking-wider px-4 py-3">
+                  <th scope="col" className="text-left text-xs font-semibold text-text-tertiary px-4 py-3">
                     Player
                   </th>
-                  <th scope="col" className="text-left text-xs font-extrabold text-text-tertiary uppercase tracking-wider px-4 py-3">
+                  <th scope="col" className="text-left text-xs font-semibold text-text-tertiary px-4 py-3">
                     Team
                   </th>
-                  <th scope="col" className="text-xs font-extrabold text-text-tertiary uppercase tracking-wider px-4 py-3 w-20">
+                  <th scope="col" className="text-xs font-semibold text-text-tertiary px-4 py-3 w-20">
                     Details
                   </th>
                 </tr>
@@ -404,12 +380,12 @@ export function ChampionsContent() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1.5 items-center">
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 items-center">
                         {entry.species.map((name) => {
                           return (
                             <span
                               key={name}
-                              className="inline-flex items-center gap-1 text-[10px] font-bold text-text-secondary bg-surface-alt border border-border px-2 py-0.5 rounded-full"
+                              className="inline-flex items-center gap-1 text-sm text-text-secondary"
                             >
                               <img
                                 src={homeSpriteUrl(name)}
@@ -432,7 +408,7 @@ export function ChampionsContent() {
                           href={entry.limitlessUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                           className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-bold text-accent hover:underline active:opacity-70"
+                           className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-bold text-accent hover:underline "
                           aria-label={`View ${entry.player} team on Limitless`}
                         >
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -451,13 +427,13 @@ export function ChampionsContent() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-text-tertiary mt-3 text-center">
+          <p className="text-base text-text-tertiary mt-3 text-center">
             Full bracket and team lists:{" "}
             <a
               href="https://play.limitlesstcg.com/tournaments"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center text-accent underline underline-offset-2 hover:opacity-80 active:opacity-70 transition-opacity"
+              className="inline-flex min-h-11 items-center text-accent underline underline-offset-2"
             >
               play.limitlesstcg.com/tournaments
             </a>
@@ -465,42 +441,42 @@ export function ChampionsContent() {
         </section>
 
         {/* How it works */}
-        <section id="how-to" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-5">
-            How to Create a Champions Team Report
+        <section id="how-to" className="page-container py-12 scroll-mt-32">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
+            How to create a Champions team report
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {[
-              { step: "1", title: "Paste Your Team", desc: "Export your team from Pokemon Showdown or PokePaste and paste it into the editor. Mega Evolutions are automatically detected." },
-              { step: "2", title: "Add Notes & Calcs", desc: "Add strategy notes, damage calculations, spread notes, and matchup plans for each Pokemon. Tag with Reg M-A, M-B, M-C or M-D." },
-              { step: "3", title: "Share & Discover", desc: "Share your report with a link, embed it on Discord, or make it public for the community to explore and learn from." },
+              { step: "1", title: "Paste your team", desc: "Export your team from Pokemon Showdown or PokePaste and paste it into the editor. Mega Evolutions are automatically detected." },
+              { step: "2", title: "Add notes and calcs", desc: "Add strategy notes, damage calculations, spread notes, and matchup plans for each Pokemon. Tag with Reg M-A, M-B, M-C or M-D." },
+              { step: "3", title: "Share and discover", desc: "Share your report with a link, embed it on Discord, or make it public for the community to explore and learn from." },
             ].map((item) => (
               <div key={item.step} className="text-center">
                 <div className="w-10 h-10 rounded-full bg-accent-surface text-accent font-extrabold text-lg flex items-center justify-center mx-auto mb-3">
                   {item.step}
                 </div>
                 <h3 className="text-sm font-bold text-text-primary mb-1">{item.title}</h3>
-                <p className="text-xs text-text-secondary leading-relaxed">{item.desc}</p>
+                <p className="text-sm text-text-secondary leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* EV → SP converter */}
-        <section id="sp-guide" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
+        <section id="sp-guide" className="page-container py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
-            Still Thinking in EVs?
+            Still thinking in EVs?
           </h2>
-          <p className="text-sm text-text-secondary mb-5 max-w-2xl leading-relaxed">
+          <p className="text-base text-text-secondary mb-6 max-w-prose leading-relaxed">
             Champions swaps EVs for Stat Points — 66 in total, 32 max per stat.
             The first SP costs 4 EVs and every one after it costs 8, which is why
             the conversion trips people up. Our free converter does the math both ways.
           </p>
           <Link
             href="/tools/ev-to-sp"
-            className="inline-flex min-h-11 items-center gap-2 px-4 py-2 bg-surface border border-border text-sm font-bold text-text-primary rounded-xl hover:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/40 active:scale-[0.97] transition-all"
+            className={buttonClass({ variant: "secondary" })}
           >
-            Open the EV to SP Converter
+            Open the EV to SP converter
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="9 18 15 12 9 6" />
             </svg>
@@ -508,9 +484,9 @@ export function ChampionsContent() {
         </section>
 
         {/* Key Events */}
-        <section id="calendar" className="max-w-5xl mx-auto px-4 py-12 scroll-mt-32">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-5">
-            2026 Champions Tournament Calendar
+        <section id="calendar" className="page-container py-12 scroll-mt-32">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
+            2026 Champions tournament calendar
           </h2>
           <div className="space-y-3">
             {[
@@ -520,36 +496,35 @@ export function ChampionsContent() {
               { date: "June 12-14", event: "NA International Championships", tag: "International" },
               { date: "August 28-30", event: "2026 World Championships", tag: "Worlds" },
             ].map((e) => (
-              <div
-                key={e.event}
-                className="flex items-center gap-4 p-3 rounded-xl border border-border bg-surface"
+              <Card compact
+                key={e.event} className="flex items-center gap-4"
               >
-                <span className="text-xs font-bold text-accent whitespace-nowrap w-24 text-right">
+                <span className="w-24 whitespace-nowrap text-sm font-semibold text-text-secondary">
                   {e.date}
                 </span>
                 <span className="text-sm font-bold text-text-primary flex-1">{e.event}</span>
-                <span className="text-[10px] font-bold text-text-tertiary bg-surface-alt px-2 py-0.5 rounded-full">
+                <span className="text-sm text-text-tertiary">
                   {e.tag}
                 </span>
-              </div>
+              </Card>
             ))}
           </div>
         </section>
 
         {/* CTA */}
-        <section className="max-w-5xl mx-auto px-4 py-16 text-center">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-5">
+        <section className="page-container py-16 text-center">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
             Ready for Champions?
           </h2>
-          <p className="text-sm text-text-secondary mb-6 max-w-lg mx-auto">
+          <p className="text-base text-text-secondary mb-6 max-w-lg mx-auto">
             Create your first Pokemon Champions team report in under a minute.
             Free, no account required.
           </p>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-8 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 shadow-lg shadow-accent/30 transition-all"
+            className={buttonClass()}
           >
-            Start Building
+            Start building
           </Link>
         </section>
       </main>

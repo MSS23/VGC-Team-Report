@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { useSessionId } from "@/hooks/useSessionId";
 import { relativeTime } from "@/lib/utils/relative-time";
 import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
@@ -162,7 +163,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
         type="button"
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
-        className="w-full flex items-center justify-between px-5 py-4 hover:bg-surface-alt/50 transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between px-4 py-4 hover:bg-surface-alt/50 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-2">
           <svg
@@ -181,7 +182,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
           </svg>
           <span className="text-sm font-bold text-text-primary">{t.comments}</span>
           {total > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-accent-surface text-accent">
+            <span className="inline-flex items-center px-2 py-1 text-xs font-extrabold rounded-full bg-accent-surface text-accent">
               {total}
             </span>
           )}
@@ -204,7 +205,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
 
       {expanded && (
         <div className="border-t border-border">
-          <div className="px-5 py-4 space-y-3 bg-surface-alt/30">
+          <div className="px-4 py-4 space-y-3 bg-surface-alt/30">
             <div className="flex gap-2">
               <label htmlFor="comment-display-name" className="sr-only">
                 {t.displayNameLabel}
@@ -216,7 +217,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder={t.displayNameLabel}
                 maxLength={50}
-                className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-xs text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all"
+                className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all"
               />
             </div>
             <div className="relative">
@@ -232,7 +233,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
                 maxLength={500}
                 className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all resize-none"
               />
-              <span className="absolute bottom-2 right-3 text-[10px] text-text-tertiary">
+              <span className="absolute bottom-2 right-3 text-xs text-text-tertiary">
                 {500 - body.length}
               </span>
             </div>
@@ -240,7 +241,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
               type="button"
               onClick={handleSubmit}
               disabled={!body.trim() || submitting}
-              className="px-4 py-2 bg-accent text-accent-foreground text-xs font-bold rounded-lg hover:brightness-110 active:scale-[0.97] shadow-sm shadow-accent/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed tracking-wide"
+              className={buttonClass()}
             >
               {submitting ? t.postingComment : t.postComment}
             </button>
@@ -248,7 +249,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
               <span
                 role="status"
                 aria-live="polite"
-                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 animate-fade-in"
+                className="text-xs font-bold text-success animate-fade-in"
               >
                 {t.commentPosted}
               </span>
@@ -265,22 +266,22 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
 
           <div className="divide-y divide-border">
             {loading ? (
-              <div className="px-5 py-6 text-center text-xs text-text-tertiary">
+              <div className="px-4 py-6 text-center text-xs text-text-tertiary">
                 {t.loading}
               </div>
             ) : comments.length === 0 ? (
-              <div className="px-5 py-6 text-center text-xs text-text-tertiary">
+              <div className="px-4 py-6 text-center text-xs text-text-tertiary">
                 {t.noComments}
               </div>
             ) : (
               comments.map((comment) => (
-                <div key={comment.id} className="px-5 py-3 group">
+                <div key={comment.id} className="px-4 py-3 group">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-text-primary">
                         {comment.displayName}
                       </span>
-                      <span className="text-[10px] text-text-tertiary">
+                      <span className="text-xs text-text-tertiary">
                         {relativeTime(comment.createdAt)}
                       </span>
                     </div>
@@ -292,7 +293,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
                           type="button"
                           onClick={() => handleDelete(comment.id)}
                           aria-label={t.deleteComment.replace("{name}", comment.displayName)}
-                          className="text-[10px] text-text-tertiary hover:text-danger cursor-pointer"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-text-tertiary hover:text-danger cursor-pointer"
                         >
                           {t.delete}
                         </button>
@@ -303,7 +304,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
                           onClick={() => handleFlag(comment.id)}
                           aria-label={t.flagComment.replace("{name}", comment.displayName)}
                           title={t.flagThisComment}
-                          className="text-[10px] text-text-tertiary hover:text-warning cursor-pointer"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-text-tertiary hover:text-warning cursor-pointer"
                         >
                           {t.flag}
                         </button>
@@ -319,11 +320,11 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
           </div>
 
           {nextCursor && (
-            <div className="px-5 py-3 border-t border-border">
+            <div className="px-4 py-3 border-t border-border">
               <button
                 type="button"
                 onClick={loadMore}
-                className="text-xs font-bold text-accent hover:text-accent/80 transition-colors cursor-pointer"
+                className="min-h-11 sm:min-h-9 text-sm font-bold text-accent hover:text-accent transition-colors cursor-pointer"
               >
                 {t.loadMoreComments}
               </button>

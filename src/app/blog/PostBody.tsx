@@ -36,14 +36,14 @@ function Block({ block }: { block: BlogBlock }) {
 
     case "paragraph":
       return (
-        <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+        <p className="text-base text-text-secondary leading-relaxed">
           {block.text}
         </p>
       );
 
     case "list":
       return (
-        <ul className="list-disc pl-5 space-y-2 text-sm sm:text-base text-text-secondary leading-relaxed">
+        <ul className="list-disc pl-4 space-y-2 text-base text-text-secondary leading-relaxed">
           {block.items.map((item, i) => (
             <li key={i}>{item}</li>
           ))}
@@ -63,7 +63,7 @@ function Block({ block }: { block: BlogBlock }) {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="mt-0.5 flex-shrink-0 text-text-tertiary"
+            className="mt-1 flex-shrink-0 text-text-tertiary"
           >
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="16" x2="12" y2="12" />
@@ -86,7 +86,7 @@ function Block({ block }: { block: BlogBlock }) {
                   {item.label}
                 </span>
                 {item.description && (
-                  <span className="mt-0.5 text-xs text-text-secondary leading-relaxed">
+                  <span className="mt-1 text-xs text-text-secondary leading-relaxed">
                     {item.description}
                   </span>
                 )}

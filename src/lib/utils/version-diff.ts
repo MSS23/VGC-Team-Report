@@ -1,3 +1,4 @@
+import { pokemonBlocks } from "@/lib/parser/paste-lines";
 import type { ShareableState, SerializedMatchupPlan, SerializedGamePlan } from "@/lib/sharing/url-codec";
 
 /**
@@ -169,10 +170,7 @@ export function sectionKeySlide(key: SectionKey, layout: SlideLayout): number {
  * Parse a paste string into individual Pokemon blocks for per-Pokemon comparison.
  */
 function parsePasteBlocks(paste: string): string[] {
-  return paste
-    .split(/\n\n+/)
-    .map((b) => b.trim())
-    .filter(Boolean);
+  return pokemonBlocks(paste).map((lines) => lines.join("\n"));
 }
 
 /**

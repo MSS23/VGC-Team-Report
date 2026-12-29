@@ -26,15 +26,10 @@ export function DraftReportCard({ draft, onDelete }: { draft: DashboardReport; o
   const timeAgo = relativeTime(draft.updatedAt ?? draft.createdAt, { formatOlder: (d) => d.toLocaleDateString() });
 
   return (
-    <div className="group relative bg-surface border border-amber-500/20 rounded-xl overflow-hidden hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all">
-      {/* Draft badge */}
-      <div className="absolute top-2 right-2 z-10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 rounded-md border border-amber-500/20">
-        Draft
-      </div>
-
+    <div className="bg-surface border border-amber-500/20 rounded-xl overflow-hidden hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all">
       {/* Species sprites */}
       <div className="px-3 pt-3 pb-1">
-        <div className="flex flex-wrap gap-0.5 min-h-[36px]">
+        <div className="flex flex-wrap gap-1 min-h-[36px]">
           {(draft.species ?? []).slice(0, 6).map((sp, i) => (
             <DashboardSprite key={`${sp}-${i}`} species={sp} />
           ))}
@@ -47,19 +42,22 @@ export function DraftReportCard({ draft, onDelete }: { draft: DashboardReport; o
       {/* Info */}
       <div className="px-3 pb-2">
         {draft.tournamentName && (
-          <p className="text-[11px] sm:text-xs font-bold text-text-primary truncate">{draft.tournamentName}</p>
+          <p className="text-sm font-bold text-text-primary truncate">{draft.tournamentName}</p>
         )}
         {draft.teamSummary && (
-          <p className="text-[10px] text-text-tertiary truncate mt-0.5">{draft.teamSummary}</p>
+          <p className="text-sm text-text-tertiary truncate mt-1">{draft.teamSummary}</p>
         )}
-        <p className="text-[10px] text-text-tertiary mt-1">{timeAgo}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+          <p className="text-sm text-text-tertiary">{timeAgo}</p>
+          <span className="px-2 py-1 text-sm font-semibold bg-amber-500/15 text-warning rounded-lg border border-amber-500/20">Draft</span>
+        </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1.5 px-3 pb-3">
+      <div className="flex items-center gap-2 px-3 pb-3">
         <a
           href={`/?draft=${draft.id}`}
-          className="flex-1 px-3 py-1.5 text-[11px] font-bold text-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-all"
+          className="inline-flex items-center justify-center min-h-11 sm:min-h-9 flex-1 px-3 py-2 text-sm font-bold text-center rounded-lg bg-amber-500/10 text-warning border border-amber-500/20 hover:bg-amber-500/20 transition-all"
         >
           Resume
         </a>
@@ -67,7 +65,7 @@ export function DraftReportCard({ draft, onDelete }: { draft: DashboardReport; o
           type="button"
           onClick={handleDelete}
           disabled={deleting}
-          className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-surface-alt text-text-tertiary border border-border hover:text-danger hover:border-danger/30 transition-all disabled:opacity-40 cursor-pointer"
+          className="min-h-11 sm:min-h-9 px-3 py-2 text-sm font-bold rounded-lg bg-surface-alt text-text-tertiary border border-border hover:text-danger hover:border-danger/30 transition-all disabled:opacity-40 cursor-pointer"
         >
           {deleting ? "..." : "Delete"}
         </button>

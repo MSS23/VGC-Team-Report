@@ -107,20 +107,20 @@ describe("Team Report", () => {
     });
 
     it("shows notable calcs section", () => {
-      cy.contains("Notable Calcs").should("be.visible");
+      cy.contains("Notable calcs").should("be.visible");
     });
   });
 
   describe("Team Analysis Slide", () => {
     it("navigates to speed tier chart", () => {
-      cy.goToSlide("Team Analysis");
+      cy.goToSlide("Team analysis");
       cy.wait(500);
-      cy.contains("Team Analysis").should("be.visible");
+      cy.contains("Team analysis").should("be.visible");
     });
 
     // Skipped: SpeedTierChart no longer renders a "Base" speed legend.
     it.skip("shows speed legend", () => {
-      cy.goToSlide("Team Analysis");
+      cy.goToSlide("Team analysis");
       cy.wait(500);
       cy.contains("Base").should("be.visible");
     });

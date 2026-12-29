@@ -37,6 +37,7 @@ export function VersionHistoryPanel({
   const [currentVersion, setCurrentVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [reverting, setReverting] = useState<number | null>(null);
+  const [revertError, setRevertError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const fetchVersions = useCallback(async () => {
@@ -89,6 +90,7 @@ export function VersionHistoryPanel({
   const handleRevert = async (version: number) => {
     if (reverting) return;
     setReverting(version);
+    setRevertError(null);
     try {
       const res = await fetch(`/api/share/${shareId}/versions`, {
         method: "POST",
@@ -98,9 +100,11 @@ export function VersionHistoryPanel({
       if (res.ok) {
         // Navigate to the share URL so reverted data loads correctly
         window.location.href = `/s/${shareId}`;
+        return;
       }
+      setRevertError((await res.json()).error);
     } catch {
-      // ignore
+      setRevertError("Could not restore this version. Please try again.");
     } finally {
       setReverting(null);
     }
@@ -160,8 +164,8 @@ export function VersionHistoryPanel({
         aria-label="Version history"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border/60">
-          <div className="flex items-center gap-2.5">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-border/60">
+          <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
                 <circle cx="12" cy="12" r="10" />
@@ -170,7 +174,7 @@ export function VersionHistoryPanel({
             </div>
             <div>
               <h2 className="text-sm font-bold text-text-primary">Version history</h2>
-              <p className="text-[10px] text-text-tertiary">
+              <p className="text-sm text-text-tertiary">
                 {isComparing
                   ? `Comparing with v${comparingVersion}`
                   : `${versions.length} version${versions.length !== 1 ? "s" : ""} saved`
@@ -190,10 +194,14 @@ export function VersionHistoryPanel({
           </button>
         </div>
 
+        {revertError && (
+          <p role="alert" className="px-4 py-3 bg-danger text-white dark:text-background text-sm font-bold">{revertError}</p>
+        )}
+
         {/* Compare mode hint */}
         {onCompare && !isComparing && !loading && versions.length > 0 && (
-          <div className="px-5 py-2.5 bg-surface-alt/40 border-b border-border/40">
-            <p className="text-[11px] text-text-tertiary flex items-center gap-1.5">
+          <div className="px-4 py-3 bg-surface-alt/40 border-b border-border/40">
+            <p className="text-base text-text-tertiary flex items-center gap-2">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-text-tertiary">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
               </svg>
@@ -204,17 +212,17 @@ export function VersionHistoryPanel({
 
         {/* Active comparison banner */}
         {isComparing && (
-          <div className="px-4 py-2.5 bg-blue-50 dark:bg-blue-950/50 border-b border-blue-300 dark:border-blue-500/40 flex items-center justify-between gap-2">
+          <div className="px-4 py-3 bg-blue-50 dark:bg-blue-950/50 border-b border-blue-300 dark:border-blue-500/40 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse flex-shrink-0" />
-              <span className="text-[11px] font-bold text-blue-800 dark:text-blue-200">
+              <span className="text-xs font-bold text-blue-800 dark:text-blue-200">
                 Showing changes since v{comparingVersion}
               </span>
             </div>
             <button
               type="button"
               onClick={onClearCompare}
-              className="flex-shrink-0 px-2.5 py-1 text-[10px] font-bold text-white bg-blue-500 rounded-md hover:bg-blue-600 transition-colors cursor-pointer"
+              className="flex-shrink-0 px-3 py-1 text-sm font-bold min-h-11 sm:min-h-9 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
             >
               Clear
             </button>
@@ -238,7 +246,7 @@ export function VersionHistoryPanel({
               </div>
               <div>
                 <p className="text-sm font-semibold text-text-secondary">No versions yet</p>
-                <p className="text-xs text-text-tertiary mt-1 max-w-[200px]">
+                <p className="text-base text-text-tertiary mt-1 max-w-[200px]">
                   Versions are saved automatically when you edit and save your report.
                 </p>
               </div>
@@ -253,12 +261,12 @@ export function VersionHistoryPanel({
                 <div className="relative z-10 w-[22px] h-[22px] rounded-full bg-accent flex items-center justify-center flex-shrink-0 shadow-sm shadow-accent/30">
                   <div className="w-2 h-2 rounded-full bg-white" />
                 </div>
-                <div className="flex-1 min-w-0 pt-0.5">
+                <div className="flex-1 min-w-0 pt-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-accent">v{currentVersion}</span>
-                    <span className="text-[10px] font-bold text-accent bg-accent/10 px-1.5 py-0.5 rounded">Current</span>
+                    <span className="text-xs font-bold text-accent bg-accent/10 px-2 py-1 rounded-lg">Current</span>
                   </div>
-                  <p className="text-[11px] text-text-tertiary mt-0.5">Latest version</p>
+                  <p className="text-sm text-text-tertiary mt-1">Latest version</p>
                 </div>
               </div>
 
@@ -303,9 +311,9 @@ export function VersionHistoryPanel({
                               <span className="inline-block w-2.5 h-2.5 border-[1.5px] border-blue-500/30 border-t-blue-500 rounded-full animate-spin ml-1 align-middle" />
                             )}
                           </button>
-                          <span className="text-[10px] text-text-tertiary flex-shrink-0">{formatTime(v.createdAt)}</span>
+                          <span className="text-xs text-text-tertiary flex-shrink-0">{formatTime(v.createdAt)}</span>
                           {isSelected && (
-                            <span className="text-[10px] font-bold text-white bg-blue-500 px-1.5 py-0.5 rounded shadow-sm">
+                            <span className="text-xs font-bold text-white bg-blue-600 px-2 py-1 rounded-lg shadow-sm">
                               Comparing
                             </span>
                           )}
@@ -314,7 +322,7 @@ export function VersionHistoryPanel({
                           type="button"
                           onClick={() => handleRevert(v.version)}
                           disabled={reverting !== null}
-                          className="flex-shrink-0 px-3 py-1.5 text-[11px] font-bold text-accent bg-accent/10 rounded-lg hover:bg-accent/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100"
+                          className="flex-shrink-0 min-h-11 sm:min-h-9 px-3 text-sm font-bold text-accent bg-accent/10 rounded-lg hover:bg-accent/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                         >
                           {reverting === v.version ? (
                             <span className="flex items-center gap-1">
@@ -326,7 +334,7 @@ export function VersionHistoryPanel({
                       </div>
 
                       {v.editorName && (
-                        <p className="text-[11px] text-text-secondary mt-1 flex items-center gap-1">
+                        <p className="text-sm text-text-secondary mt-1 flex items-center gap-1">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
                             <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" />
                           </svg>
@@ -335,11 +343,11 @@ export function VersionHistoryPanel({
                       )}
 
                       {v.sections.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1.5">
+                        <div className="flex flex-wrap gap-1 mt-2">
                           {v.sections.map((section, j) => (
                             <span
                               key={j}
-                              className="text-[10px] text-text-tertiary bg-surface-alt px-1.5 py-0.5 rounded-md"
+                              className="text-xs text-text-tertiary bg-surface-alt px-2 py-1 rounded-lg"
                             >
                               {section}
                             </span>
@@ -347,7 +355,7 @@ export function VersionHistoryPanel({
                         </div>
                       )}
 
-                      <p className="text-[10px] text-text-tertiary/60 mt-1">{formatFullDate(v.createdAt)}</p>
+                      <p className="text-sm text-text-tertiary mt-1">{formatFullDate(v.createdAt)}</p>
                     </div>
                   </div>
                 );

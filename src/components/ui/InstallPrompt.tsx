@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { buttonClass } from "@/components/ui/Button";
+import { isConsentPending, onConsentPendingChange } from "@/lib/consent";
 import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -35,6 +37,7 @@ export function InstallPrompt() {
       // The engagement timer below treats a short (non-scrolling) page as
       // having satisfied the scroll gate, so this single check works for both
       // Android/Chrome (beforeinstallprompt) and iOS Safari short pages.
+      if (isConsentPending()) return; // never on top of the cookie notice; retried when it closes
       if (timerFired && scrollFired && promptReady) {
         if (isIOSSafari) setShowIOSPrompt(true);
         setDismissed(false);
@@ -49,6 +52,7 @@ export function InstallPrompt() {
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    const stopConsentWatch = onConsentPendingChange(maybeReveal);
 
     const engagementTimer = setTimeout(() => {
       timerFired = true;
@@ -85,6 +89,7 @@ export function InstallPrompt() {
 
     return () => {
       clearTimeout(engagementTimer);
+      stopConsentWatch();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("beforeinstallprompt", handler);
     };
@@ -155,7 +160,7 @@ export function InstallPrompt() {
                     </p>
                     <p className="text-sm text-text-secondary mt-1 leading-relaxed">
                       Tap{" "}
-                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-surface-alt border border-border align-middle mx-0.5">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-surface-alt border border-border align-middle mx-1">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" />
                           <polyline points="16 6 12 2 8 6" />
@@ -170,13 +175,13 @@ export function InstallPrompt() {
             </div>
 
             {/* Action buttons — full width on mobile for easy tapping */}
-            <div className="mt-5 flex flex-col gap-2.5">
+            <div className="mt-6 flex flex-col gap-3">
               {deferredPrompt ? (
                 <>
                   <button
                     type="button"
                     onClick={handleInstall}
-                    className="w-full py-3 bg-accent text-accent-foreground text-sm font-bold rounded-2xl hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer shadow-lg shadow-accent/20"
+                    className={buttonClass({ className: "w-full" })}
                   >
                     Install App
                   </button>

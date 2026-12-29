@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">Privacy Policy</h1>
-        <p className="text-sm text-text-tertiary mb-10">Last updated: December 2026</p>
+        <p className="text-sm text-text-tertiary mb-8">Last updated: December 2026</p>
 
         <div className="space-y-8 text-sm text-text-secondary leading-relaxed">
 
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
             <h2 className="text-lg font-semibold text-text-primary mb-3">What data do we collect?</h2>
             <p>We collect only the data necessary to provide and improve VGC Team Report. Below is each category of data, what it includes, and the legal basis under GDPR Article 6 for processing it.</p>
 
-            <ul className="list-disc pl-5 mt-3 space-y-3">
+            <ul className="list-disc pl-4 mt-3 space-y-3">
               <li>
                 <strong>Account data</strong> (email address, OAuth identity via Clerk) &mdash;
                 Collected when you sign in. Used to link reports to your account and provide authentication.
@@ -124,7 +124,7 @@ export default function PrivacyPage() {
             <h2 className="text-lg font-semibold text-text-primary mb-3">How long do we keep your data?</h2>
             <p>We retain your data only as long as necessary for the purposes described above. Here are the specific retention periods:</p>
 
-            <ul className="list-disc pl-5 mt-3 space-y-2">
+            <ul className="list-disc pl-4 mt-3 space-y-2">
               <li>
                 <strong>Shared reports</strong> &mdash; Stored indefinitely while your account exists.
                 Purged immediately when you delete your account.
@@ -165,7 +165,7 @@ export default function PrivacyPage() {
               (SCCs) for EU-US data transfers.
             </p>
 
-            <ul className="list-disc pl-5 mt-3 space-y-2">
+            <ul className="list-disc pl-4 mt-3 space-y-2">
               <li>
                 <strong>Clerk</strong> &mdash; Authentication and identity management.{" "}
                 <a href="https://clerk.com/legal/dpa" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
@@ -235,7 +235,7 @@ export default function PrivacyPage() {
               to all requests within 30 days.
             </p>
 
-            <ul className="list-disc pl-5 mt-3 space-y-2">
+            <ul className="list-disc pl-4 mt-3 space-y-2">
               <li>
                 <strong>Right to access (Art 15)</strong> &mdash; Request a copy of the personal data we
                 hold about you. Email{" "}
@@ -307,7 +307,7 @@ export default function PrivacyPage() {
               VGC Team Report uses a cookie consent system to manage your preferences. We use the
               following types of cookies:
             </p>
-            <ul className="list-disc pl-5 mt-3 space-y-2">
+            <ul className="list-disc pl-4 mt-3 space-y-2">
               <li>
                 <strong>Strictly necessary cookies</strong> &mdash; Authentication session cookies
                 managed by Clerk. These are essential for the service to function and are exempt

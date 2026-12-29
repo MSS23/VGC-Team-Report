@@ -17,12 +17,11 @@ function PokemonDetailSlideBase(props: PokemonDetailSlideProps) {
   return (
     <PokemonDetailLayout
       pokemonIndex={props.pokemonIndex}
-      // Readers on phones open on the author's notes; they are why the report exists.
-      initialMobileTab={props.isReadOnly && props.note?.trim() ? "notes" : "set"}
       header={<PokemonSlideHeader model={model} isPresentationMode={props.isPresentationMode} animated={props.animated} shiny={props.shiny} />}
       moves={<MovesPanel parsed={model.parsed} />}
       stats={<StatsPanel model={model} regulation={props.regulation} />}
-      notes={<NotesPanel pokemon={props.pokemon} speciesKey={props.speciesKey} note={props.note} onNoteChange={props.onNoteChange} isReadOnly={props.isReadOnly} isPresentationMode={props.isPresentationMode} />}
+      // A reader does not see an empty note.
+      notes={props.isReadOnly && !props.note.trim() ? null : <NotesPanel pokemon={props.pokemon} speciesKey={props.speciesKey} note={props.note} onNoteChange={props.onNoteChange} isReadOnly={props.isReadOnly} isPresentationMode={props.isPresentationMode} />}
       calcs={<CalcsPanel showCalculator={showCalculator} setShowCalculator={setShowCalculator} showSpreadBuilder={showSpreadBuilder} setShowSpreadBuilder={setShowSpreadBuilder} model={model} team={props.team} regulation={props.regulation} onApplySpread={props.onApplySpread} speciesKey={props.speciesKey} calcs={props.calcs} onAddCalc={props.onAddCalc} onRemoveCalc={props.onRemoveCalc} onEditCalc={props.onEditCalc} isReadOnly={props.isReadOnly} isPresentationMode={props.isPresentationMode} />}
     />
   );

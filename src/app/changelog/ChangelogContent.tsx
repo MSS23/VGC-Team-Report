@@ -1,6 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useMemo, useRef, useState } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { motion } from "motion/react";
 import { I18nProvider } from "@/lib/i18n";
 
@@ -22,7 +24,7 @@ const TYPE_STYLES: Record<EntryType, {
   new: {
     label: "New",
     badge:
-      "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300 dark:ring-emerald-400/30",
+      "bg-emerald-500/10 text-success ring-1 ring-emerald-500/30 dark:ring-emerald-400/30",
     dot: "bg-emerald-500",
     rail: "bg-emerald-500/60",
   },
@@ -36,7 +38,7 @@ const TYPE_STYLES: Record<EntryType, {
   fixed: {
     label: "Fixed",
     badge:
-      "bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300 dark:ring-amber-400/30",
+      "bg-amber-500/10 text-warning ring-1 ring-amber-500/30 dark:ring-amber-400/30",
     dot: "bg-amber-500",
     rail: "bg-amber-500/60",
   },
@@ -104,7 +106,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      <main className="relative max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 pb-24 sm:pb-20">
+      <main className="relative page-container py-8 sm:py-16 pb-8 sm:pb-16">
         {/* Hero */}
         <motion.div
           {...motionSafe({
@@ -112,7 +114,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
             animate: { opacity: 1, y: 0 },
             transition: { duration: 0.45 },
           })}
-          className="mb-10"
+          className="mb-8"
         >
           <div className="flex items-center gap-3 mb-3">
             <div className="w-11 h-11 rounded-2xl bg-accent-surface flex items-center justify-center ring-1 ring-accent/20">
@@ -137,11 +139,11 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
             </div>
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Changelog</h1>
-              <p className="text-sm text-text-secondary">Every shipped change, version by version</p>
+              <p className="text-base text-text-secondary">Every shipped change, version by version</p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 mt-5">
+          <div className="flex flex-wrap items-center gap-2 mt-6">
             <CountPill color="emerald" label={`${totalNew} new features`} />
             <CountPill color="sky" label={`${totalImproved} improvements`} />
             <CountPill color="amber" label={`${totalFixed} fixes`} />
@@ -180,12 +182,12 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search the changelog…"
               aria-label="Search the changelog"
-              className="w-full min-h-11 pl-9 pr-3 py-2.5 text-sm rounded-xl bg-surface border border-border focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 transition placeholder:text-text-tertiary"
+              className="w-full min-h-11 pl-12 pr-3 py-3 text-sm rounded-xl bg-surface border border-border focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 transition placeholder:text-text-tertiary"
             />
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div ref={tabListRef} role="tablist" aria-label="Filter changes by type" className="inline-flex rounded-xl bg-surface border border-border p-1 gap-0.5">
+            <div ref={tabListRef} role="tablist" aria-label="Filter changes by type" className="inline-flex rounded-xl bg-surface border border-border p-1 gap-1">
               {(["all", "new", "improved", "fixed"] as FilterType[]).map((f) => {
                 const active = filter === f;
                 return (
@@ -204,7 +206,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                       if (e.key === "Home") { e.preventDefault(); tabs[0]?.focus(); }
                       if (e.key === "End") { e.preventDefault(); tabs[tabs.length - 1]?.focus(); }
                     }}
-                    className={`min-h-11 px-3 py-2 text-xs font-bold rounded-lg transition-all capitalize cursor-pointer ${
+                    className={`min-h-11 px-3 py-2 text-sm font-bold rounded-lg transition-all capitalize cursor-pointer ${
                       active
                         ? "bg-accent text-accent-foreground shadow-sm shadow-accent/30"
                         : "text-text-secondary hover:text-text-primary"
@@ -218,7 +220,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
             <button
               type="button"
               onClick={expandedVersions.size === entries.length ? collapseAll : expandAll}
-              className="min-h-11 px-3 py-2 text-xs font-bold rounded-lg bg-surface border border-border text-text-secondary hover:text-accent hover:border-accent/30 transition cursor-pointer"
+              className="min-h-11 px-3 py-2 text-sm font-bold rounded-lg bg-surface border border-border text-text-secondary hover:text-accent hover:border-accent/30 transition cursor-pointer"
             >
               {expandedVersions.size === entries.length ? "Collapse all" : "Expand all"}
             </button>
@@ -239,13 +241,13 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
           />
 
           {filteredEntries.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-surface p-10 text-center">
-              <p className="text-sm text-text-secondary">
+            <Card className="text-center">
+              <p className="text-base text-text-secondary">
                 No changes match your search. Try clearing the filter or query.
               </p>
-            </div>
+            </Card>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-6">
               {filteredEntries.map((entry, i) => {
                 const isExpanded = expandedVersions.has(entry.version);
                 const newCount = entry.items.filter((it) => it.type === "new").length;
@@ -262,7 +264,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                       animate: { opacity: 1, y: 0 },
                       transition: { delay: 0.08 + i * 0.04, duration: 0.4 },
                     })}
-                    className="relative sm:pl-14 scroll-mt-24"
+                    className="relative sm:pl-16 scroll-mt-16"
                   >
                     {/* Timeline node. Highlight versions get the accent
                         treatment; others get a neutral surface bubble. */}
@@ -291,23 +293,23 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                         onClick={() => toggleVersion(entry.version)}
                         aria-expanded={isExpanded}
                         aria-controls={`${anchorId}-items`}
-                        className="w-full px-4 sm:px-5 py-4 flex items-center gap-3 text-left cursor-pointer group"
+                        className="w-full px-4 sm:px-6 py-4 flex items-center gap-3 text-left cursor-pointer group"
                       >
                         <span className="sm:hidden text-xl flex-shrink-0">{entry.emoji}</span>
                         <span
-                          className={`inline-flex items-center px-2.5 py-1 text-[11px] font-extrabold rounded-lg tracking-wide flex-shrink-0 font-mono ${
+                          className={`inline-flex items-center px-3 py-1 text-xs font-extrabold rounded-lg tracking-wide flex-shrink-0 font-mono ${
                             entry.highlight ? "bg-accent text-accent-foreground" : "bg-accent-surface text-accent"
                           }`}
                         >
                           v{entry.version}
                         </span>
                         <div className="flex-1 min-w-0">
-                          <h2 className="text-sm sm:text-base font-bold text-text-primary group-hover:text-accent transition-colors truncate">
+                          <h2 className="text-base font-bold text-text-primary group-hover:text-accent transition-colors">
                             {entry.title}
                           </h2>
-                          <span className="text-[11px] text-text-tertiary font-medium">{entry.date}</span>
+                          <span className="text-xs text-text-tertiary font-medium">{entry.date}</span>
                         </div>
-                        <div className="hidden sm:flex items-center gap-1.5 flex-shrink-0" aria-hidden>
+                        <div className="hidden sm:flex items-center gap-2 flex-shrink-0" aria-hidden>
                           {newCount > 0 && <MiniCount color="emerald">{newCount}</MiniCount>}
                           {improvedCount > 0 && <MiniCount color="sky">{improvedCount}</MiniCount>}
                           {fixedCount > 0 && <MiniCount color="amber">{fixedCount}</MiniCount>}
@@ -336,18 +338,18 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                         }`}
                       >
                         <div className="overflow-hidden">
-                          <ul className="px-4 sm:px-5 pb-5 pt-3 space-y-2.5 border-t border-border/60">
+                          <ul className="px-4 sm:px-6 pb-4 pt-3 space-y-3 border-t border-border/60">
                             {entry.items.map((item, j) => {
                               const style = TYPE_STYLES[item.type];
                               return (
                                 <li key={j} className="flex items-start gap-3 group/item">
                                   <span
-                                    className={`flex-shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-extrabold rounded-md tracking-wider uppercase mt-0.5 ${style.badge}`}
+                                    className={`flex-shrink-0 inline-flex items-center gap-2 px-2 py-1 text-xs font-semibold rounded-lg mt-1 ${style.badge}`}
                                   >
                                     <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} aria-hidden />
                                     {style.label}
                                   </span>
-                                  <span className="text-[13px] sm:text-sm text-text-secondary leading-relaxed">{item.text}</span>
+                                  <span className="text-sm text-text-secondary leading-relaxed">{item.text}</span>
                                 </li>
                               );
                             })}
@@ -371,10 +373,10 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
           })}
           className="text-center mt-16"
         >
-          <p className="text-sm text-text-tertiary mb-4">Have an idea for the next update?</p>
+          <p className="text-base text-text-tertiary mb-4">Have an idea for the next update?</p>
           <a
             href="/feedback"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide"
+            className={buttonClass()}
           >
             <svg
               width="14"
@@ -402,14 +404,14 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
 function CountPill({ color, label }: { color: "emerald" | "sky" | "amber"; label: string }) {
   const cls =
     color === "emerald"
-      ? "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300 dark:ring-emerald-400/30"
+      ? "bg-emerald-500/10 text-success ring-1 ring-emerald-500/30 dark:ring-emerald-400/30"
       : color === "sky"
       ? "bg-sky-500/10 text-sky-700 ring-1 ring-sky-500/30 dark:text-sky-300 dark:ring-sky-400/30"
-      : "bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300 dark:ring-amber-400/30";
+      : "bg-amber-500/10 text-warning ring-1 ring-amber-500/30 dark:ring-amber-400/30";
   const dotCls =
     color === "emerald" ? "bg-emerald-500" : color === "sky" ? "bg-sky-500" : "bg-amber-500";
   return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg ${cls}`}>
+    <span className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-lg ${cls}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} aria-hidden />
       {label}
     </span>
@@ -419,12 +421,12 @@ function CountPill({ color, label }: { color: "emerald" | "sky" | "amber"; label
 function MiniCount({ color, children }: { color: "emerald" | "sky" | "amber"; children: React.ReactNode }) {
   const cls =
     color === "emerald"
-      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+      ? "bg-emerald-500/10 text-success"
       : color === "sky"
       ? "bg-sky-500/10 text-sky-700 dark:text-sky-300"
-      : "bg-amber-500/10 text-amber-700 dark:text-amber-300";
+      : "bg-amber-500/10 text-warning";
   return (
-    <span className={`w-5 h-5 rounded-md text-[10px] font-bold flex items-center justify-center ${cls}`}>
+    <span className={`w-5 h-5 rounded-lg text-xs font-bold flex items-center justify-center ${cls}`}>
       {children}
     </span>
   );

@@ -1,6 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { useAuth } from "@clerk/nextjs";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import {
@@ -233,8 +235,8 @@ function PokemonRow({ pokemon, shared }: { pokemon: CompareAnalyzedPokemon[]; sh
         return (
           <div key={i} className={`flex flex-col items-center gap-1 p-2 rounded-xl border-2 ${isShared ? "border-accent bg-accent/5" : "border-border bg-surface"}`}>
             <PokemonSprite species={mon.spriteSpecies} size={48} shiny={mon.parsed.shiny} />
-            <span className="text-[10px] font-bold text-text-primary text-center leading-tight w-full truncate">{mon.displaySpecies}</span>
-            <div className="flex gap-0.5">
+            <span className="text-xs font-bold text-text-primary text-center leading-tight w-full truncate">{mon.displaySpecies}</span>
+            <div className="flex gap-1">
               {mon.displayTypes.map((t) => (
                 <TypeBadge key={t} type={t as PokemonType} />
               ))}
@@ -255,11 +257,11 @@ function TypeWeaknessGrid({ label, weakMap, resistMap, color }: { label: string;
           const weak = weakMap[t] ?? 0;
           const resist = resistMap[t] ?? 0;
           return (
-            <div key={t} className="flex flex-col items-center gap-0.5">
+            <div key={t} className="flex flex-col items-center gap-1">
               <TypeBadge type={t} />
-              <div className="flex gap-1 text-[10px] font-bold">
-                {weak > 0 && <span className="text-red-500">-{weak}</span>}
-                {resist > 0 && <span className="text-emerald-500">+{resist}</span>}
+              <div className="flex gap-1 text-xs font-bold">
+                {weak > 0 && <span className="text-danger">-{weak}</span>}
+                {resist > 0 && <span className="text-success">+{resist}</span>}
                 {weak === 0 && resist === 0 && <span className="text-text-tertiary">0</span>}
               </div>
             </div>
@@ -285,10 +287,10 @@ function SpeedComparison({ teamA, teamB }: { teamA: CompareAnalyzedPokemon[]; te
   const maxSpeed = allSpeeds[0]?.speed ?? 1;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {allSpeeds.map((entry, i) => (
         <div key={`${entry.species}-${entry.team}-${i}`} className="flex items-center gap-2">
-          <span className={`text-[10px] font-bold w-24 text-right truncate ${entry.team === "A" ? "text-blue-500" : "text-orange-500"}`}>
+          <span className={`text-xs font-bold w-24 text-right truncate ${entry.team === "A" ? "text-blue-700 dark:text-blue-300" : "text-orange-700 dark:text-orange-300"}`}>
             {entry.species}
           </span>
           <div className="flex-1 h-4 bg-surface-alt rounded-full overflow-hidden">
@@ -297,7 +299,7 @@ function SpeedComparison({ teamA, teamB }: { teamA: CompareAnalyzedPokemon[]; te
               style={{ width: `${(entry.speed / maxSpeed) * 100}%` }}
             />
           </div>
-          <span className="text-[10px] font-bold text-text-secondary w-8">{entry.speed}</span>
+          <span className="text-xs font-bold text-text-secondary w-8">{entry.speed}</span>
         </div>
       ))}
     </div>
@@ -449,13 +451,13 @@ export function CompareContent() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         {/* Hero */}
         <div className="text-center mb-8">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Compare <span className="text-accent">Teams</span>
           </h1>
-          <p className="text-sm text-text-secondary mt-2">Paste two teams, PokePaste or PokeBin URLs, or share links to compare type coverage, speed tiers, and shared Pokemon.</p>
+          <p className="text-base text-text-secondary mt-2">Paste two teams, PokePaste or PokeBin URLs, or share links to compare type coverage, speed tiers, and shared Pokemon.</p>
         </div>
 
         {!compared || !teamA || !teamB ? (
@@ -463,7 +465,7 @@ export function CompareContent() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-bold text-blue-500 uppercase tracking-widest mb-2 block">Team A</label>
+                <label className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-2 block">Team A</label>
                 {isSignedIn && (
                   <ReportDropdown
                     reports={reports}
@@ -477,12 +479,12 @@ export function CompareContent() {
                   value={pasteA}
                   onChange={(e) => { setPasteA(e.target.value); setSelectedIdA(null); setCompared(false); }}
                   placeholder={"Incineroar @ Sitrus Berry\nAbility: Intimidate\nEVs: 252 HP / 4 Atk / 252 Spe\n- Fake Out\n...\n\nOr paste a URL:\nhttps://pokepast.es/abc123"}
-                  className="w-full h-48 p-4 bg-surface border-2 border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary/40 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 resize-y font-[family-name:var(--font-mono)]"
+                  className="w-full h-48 p-4 bg-surface border-2 border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 resize-y font-[family-name:var(--font-mono)]"
                   spellCheck={false}
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-orange-500 uppercase tracking-widest mb-2 block">Team B</label>
+                <label className="text-sm font-semibold text-orange-700 dark:text-orange-300 mb-2 block">Team B</label>
                 {isSignedIn && (
                   <ReportDropdown
                     reports={reports}
@@ -496,19 +498,19 @@ export function CompareContent() {
                   value={pasteB}
                   onChange={(e) => { setPasteB(e.target.value); setSelectedIdB(null); setCompared(false); }}
                   placeholder={"Flutter Mane @ Choice Specs\nAbility: Protosynthesis\nEVs: 252 SpA / 252 Spe\n- Moonblast\n...\n\nOr paste a URL:\nhttps://pokepast.es/xyz789"}
-                  className="w-full h-48 p-4 bg-surface border-2 border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary/40 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 resize-y font-[family-name:var(--font-mono)]"
+                  className="w-full h-48 p-4 bg-surface border-2 border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 resize-y font-[family-name:var(--font-mono)]"
                   spellCheck={false}
                 />
               </div>
             </div>
             {fetchError && (
-              <p className="text-sm text-red-500 font-semibold text-center">{fetchError}</p>
+              <p className="text-sm text-danger font-semibold text-center">{fetchError}</p>
             )}
             <div className="flex justify-center">
               <button
                 onClick={handleCompare}
                 disabled={!pasteA.trim() || !pasteB.trim() || fetching}
-                className="px-8 py-3 bg-accent text-accent-foreground rounded-xl text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 shadow-md shadow-accent/30 transition-all cursor-pointer tracking-wide"
+                className={buttonClass()}
               >
                 {fetching ? (
                   <span className="flex items-center gap-2">
@@ -520,7 +522,7 @@ export function CompareContent() {
                 )}
               </button>
             </div>
-            <p className="text-[10px] text-text-tertiary text-center">
+            <p className="text-base text-text-tertiary text-center">
               Supports Showdown pastes, pokepast.es and pokebin.com URLs, and VGC Team Report share links (/s/...)
             </p>
           </div>
@@ -530,7 +532,7 @@ export function CompareContent() {
             <div className="flex justify-end">
               <button
                 onClick={handleReset}
-                className="text-xs font-bold text-text-secondary hover:text-accent border border-border rounded-lg px-3 py-1.5 hover:border-accent/30 transition-all cursor-pointer"
+                className="text-sm font-bold text-text-secondary hover:text-accent border border-border rounded-lg px-3 py-2 hover:border-accent/30 transition-all cursor-pointer"
               >
                 New Comparison
               </button>
@@ -539,11 +541,11 @@ export function CompareContent() {
             {/* Pokemon grids */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <h3 className="text-xs font-bold text-blue-500 uppercase tracking-widest mb-3">Team A</h3>
+                <h3 className="text-base font-semibold text-blue-700 dark:text-blue-300 mb-3">Team A</h3>
                 <PokemonRow pokemon={teamA} shared={sharedSpecies} />
               </div>
               <div>
-                <h3 className="text-xs font-bold text-orange-500 uppercase tracking-widest mb-3">Team B</h3>
+                <h3 className="text-base font-semibold text-orange-700 dark:text-orange-300 mb-3">Team B</h3>
                 <PokemonRow pokemon={teamB} shared={sharedSpecies} />
               </div>
             </div>
@@ -551,12 +553,12 @@ export function CompareContent() {
             {/* Shared Pokemon */}
             {sharedSpecies.size > 0 && (
               <div className="bg-accent/5 border border-accent/20 rounded-xl p-4">
-                <h3 className="text-xs font-bold text-accent uppercase tracking-widest mb-2">
+                <h3 className="text-base font-semibold text-accent mb-2">
                   Shared Pokemon ({sharedSpecies.size})
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {[...sharedSpecies].map((s) => (
-                    <span key={s} className="text-xs font-semibold text-accent bg-accent/10 px-2.5 py-1 rounded-lg capitalize">
+                    <span key={s} className="text-xs font-semibold text-accent bg-accent/10 px-3 py-1 rounded-lg capitalize">
                       {s}
                     </span>
                   ))}
@@ -566,27 +568,27 @@ export function CompareContent() {
 
             {/* Type coverage comparison */}
             <div>
-              <h3 className="text-xs font-bold text-text-tertiary uppercase tracking-widest mb-4">Defensive Type Coverage</h3>
+              <h3 className="text-base font-semibold text-text-primary mb-4">Defensive Type Coverage</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {weakA && <TypeWeaknessGrid label="Team A" weakMap={weakA.weakMap} resistMap={weakA.resistMap} color="text-blue-500" />}
-                {weakB && <TypeWeaknessGrid label="Team B" weakMap={weakB.weakMap} resistMap={weakB.resistMap} color="text-orange-500" />}
+                {weakA && <TypeWeaknessGrid label="Team A" weakMap={weakA.weakMap} resistMap={weakA.resistMap} color="text-blue-700 dark:text-blue-300" />}
+                {weakB && <TypeWeaknessGrid label="Team B" weakMap={weakB.weakMap} resistMap={weakB.resistMap} color="text-orange-700 dark:text-orange-300" />}
               </div>
             </div>
 
             {/* Speed tiers */}
             <div>
-              <h3 className="text-xs font-bold text-text-tertiary uppercase tracking-widest mb-4">Speed Tiers</h3>
-              <div className="bg-surface border border-border rounded-xl p-4 sm:p-6">
+              <h3 className="text-base font-semibold text-text-primary mb-4">Speed tiers</h3>
+              <Card>
                 <div className="flex items-center gap-4 mb-4">
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold">
-                    <span className="w-3 h-3 rounded-sm bg-blue-500/70" /> Team A
+                  <span className="flex items-center gap-2 text-xs font-bold">
+                    <span className="w-3 h-3 rounded-lg bg-blue-500/70" /> Team A
                   </span>
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold">
-                    <span className="w-3 h-3 rounded-sm bg-orange-500/70" /> Team B
+                  <span className="flex items-center gap-2 text-xs font-bold">
+                    <span className="w-3 h-3 rounded-lg bg-orange-500/70" /> Team B
                   </span>
                 </div>
                 <SpeedComparison teamA={teamA} teamB={teamB} />
-              </div>
+              </Card>
             </div>
           </div>
         )}

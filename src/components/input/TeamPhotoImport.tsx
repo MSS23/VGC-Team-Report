@@ -144,15 +144,15 @@ export function TeamPhotoImport({ onImport }: { onImport: (paste: string) => voi
     >
       <summary className={`min-h-11 cursor-pointer py-2 text-base font-semibold text-text-primary ${RING}`}>Import from a photo</summary>
       <div className="mt-4 space-y-4">
-        <p className="text-sm text-text-secondary">Use a screenshot or photo of a Pokémon Champions team screen, or a printed team sheet.</p>
+        <p className="text-base text-text-secondary">Use a screenshot or photo of a Pokémon Champions team screen, or a printed team sheet.</p>
 
         {!apiKey ? (
           <form onSubmit={saveKey} className="space-y-3">
             <h3 className="text-base font-semibold text-text-primary">Add your Gemini API key</h3>
-            <p id="gemini-key-note" className="text-sm text-text-secondary">
+            <p id="gemini-key-note" className="text-base text-text-secondary">
               Google Gemini reads the photo, using your own key. Your key and photo go straight from this browser to Google, never to our server. Google&apos;s own terms and limits apply.
             </p>
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center rounded text-sm font-semibold text-accent underline ${RING}`}>Get a free key from Google AI Studio (opens in a new tab)</a>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-accent underline ${RING}`}>Get a free key from Google AI Studio (opens in a new tab)</a>
             <label htmlFor="gemini-key" className="block text-sm text-text-secondary">Gemini API key</label>
             <div className="flex gap-2">
               {/* No value prop: React would copy the key into an HTML attribute. No name: a form can never put it in a URL. */}
@@ -197,7 +197,7 @@ export function TeamPhotoImport({ onImport }: { onImport: (paste: string) => voi
                 }}
               />
               <label htmlFor="team-photo" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 font-semibold text-text-primary cursor-pointer hover:bg-surface-alt peer-focus-visible:ring-2 peer-focus-visible:ring-accent">Choose a team photo</label>
-              <p id="team-photo-note" className="mt-2 text-sm text-text-secondary">Your photo goes straight from this browser to Google Gemini. We never receive or store it.</p>
+              <p id="team-photo-note" className="mt-2 text-base text-text-secondary">Your photo goes straight from this browser to Google Gemini. We never receive or store it.</p>
             </div>
           </>
         )}

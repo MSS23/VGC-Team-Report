@@ -448,6 +448,9 @@ const JOURNEYS = {
     const returning = await ctx.visitor({ storage: { "vgc-has-visited": "1", "vgc-whats-new-v10": null } });
     await ctx.step("returning visitor: What's new opens and its Close button dismisses it", async () => {
       await returning.goto(BASE + "/");
+      await banner(returning).waitFor();
+      assert(!(await returning.locator("[aria-labelledby=whats-new-title]").isVisible()), "What's new opened over the cookie notice");
+      await answerBanner(returning, "Reject all");
       await returning.locator("[aria-labelledby=whats-new-title]").waitFor();
       await closeWhatsNew(returning);
       assert(await returning.evaluate(() => localStorage.getItem("vgc-whats-new-v10")) === "1", "the dismissal was not stored");
@@ -503,12 +506,16 @@ const JOURNEYS = {
       assert(/Careful Nature/.test(text) && /EVs:/.test(text), `unexpected clipboard text: ${text.slice(0, 80)}`);
       await page.getByRole("button", { name: "Settings", exact: true }).click(); // this item leaves the menu open
     });
-    await ctx.step("Export Tournament (EVs) saves an image", async () => {
-      await menu("Export Tournament (EVs)");
-      const { bytes, suggested } = await download(() => page.getByRole("button", { name: "Download PNG (EVs)" }).click(), "tournament-evs.png");
-      assert(isPng(bytes), "not a PNG");
-      return `${suggested}, ${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
-    });
+    // The team is a Champions one, so the report starts in SP. The export follows the EV/SP switch.
+    for (const [unit, name] of [["SP", "tournament-sp.png"], ["Stats", "tournament-stats.png"], ["EVs", "tournament-evs.png"]]) {
+      await ctx.step(`Export Tournament (${unit}) saves an image`, async () => {
+        if (unit === "EVs") await page.getByRole("button", { name: "EV — Show Effort Values" }).first().click();
+        await menu(`Export Tournament (${unit})`);
+        const { bytes, suggested } = await download(() => page.getByRole("button", { name: `Download PNG (${unit})` }).click(), name);
+        assert(isPng(bytes), "not a PNG");
+        return `${suggested}, ${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+      });
+    }
     await ctx.step("Export All Slides opens the print dialog", async () => {
       await menu("Export All Slides");
       await page.waitForFunction(() => window.__printCalls === 1);
@@ -594,7 +601,7 @@ const JOURNEYS = {
 
     const page = await visit("before-choice");
     await ctx.step("the banner offers all three choices", async () => {
-      for (const name of ["Accept all", "Reject all", "Manage preferences"]) await banner(page).getByRole("button", { name, exact: true }).waitFor();
+      for (const name of ["Accept all", "Reject all", "Preferences"]) await banner(page).getByRole("button", { name, exact: true }).waitFor();
     });
     await ctx.shoot(page, "banner");
     await ctx.step("before a choice: anonymous $pageview, nothing stored", async () => {
@@ -632,8 +639,8 @@ const JOURNEYS = {
     });
 
     const managing = await visit("before-manage");
-    await ctx.step("Manage preferences: analytics is off until switched on", async () => {
-      await banner(managing).getByRole("button", { name: "Manage preferences", exact: true }).click();
+    await ctx.step("Preferences: analytics is off until switched on", async () => {
+      await banner(managing).getByRole("button", { name: "Preferences", exact: true }).click();
       const toggle = managing.locator("#cc-main .pm input.section__toggle[value=analytics]");
       await toggle.waitFor({ state: "attached" });
       assert(!(await toggle.isChecked()), "analytics is on by default");

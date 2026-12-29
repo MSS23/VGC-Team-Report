@@ -28,22 +28,22 @@ export function LanguageSelector() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex min-w-11 min-h-11 items-center justify-center gap-1.5 px-2 sm:px-2.5 py-2 rounded-lg text-xs font-bold text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-[0.97] transition-all cursor-pointer"
+        className="flex min-w-11 min-h-11 items-center justify-center gap-2 px-2 sm:px-3 py-2 rounded-lg text-sm font-bold text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-[0.97] transition-all cursor-pointer"
         title={t.language}
         aria-label={t.language}
       >
         <span className="uppercase tracking-wider">{currentLang.code}</span>
         {!isEnglish && (
-          <span className="inline-flex items-center px-1 py-px rounded text-[10px] font-extrabold uppercase tracking-widest bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 leading-none">
+          <span className="inline-flex items-center px-1 py-px rounded-lg text-xs font-extrabold uppercase tracking-widest bg-amber-500/15 text-warning border border-amber-500/20 leading-none">
             {t.translationBeta}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1.5 z-50 bg-surface border border-border rounded-xl shadow-2xl py-1.5 min-w-[200px] animate-fade-in">
-          <div className="px-3 py-1.5 mb-1 border-b border-border-subtle">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-text-tertiary">{t.language}</p>
+        <div className="absolute right-0 top-full mt-2 z-50 bg-surface border border-border rounded-xl shadow-2xl py-2 min-w-[200px] animate-fade-in">
+          <div className="px-3 py-2 mb-1 border-b border-border-subtle">
+            <p className="text-sm font-extrabold uppercase tracking-widest text-text-tertiary">{t.language}</p>
           </div>
           {LANGUAGES.map((lang) => {
             const isActive = lang.code === language;
@@ -55,18 +55,18 @@ export function LanguageSelector() {
                   setLanguage(lang.code as LanguageCode);
                   setIsOpen(false);
                 }}
-                className={`w-full min-h-11 flex items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors active:bg-surface-alt ${
+                className={`w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm text-left transition-colors active:bg-surface-alt ${
                   isActive
                     ? "bg-accent-surface text-accent font-bold"
                     : "text-text-primary hover:bg-surface-alt"
                 }`}
               >
-                <span className="inline-flex w-8 justify-center rounded-md bg-surface-alt px-1.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-text-tertiary">
+                <span className="inline-flex w-8 justify-center rounded-lg bg-surface-alt px-2 py-1 text-xs font-extrabold uppercase tracking-wider text-text-tertiary">
                   {lang.code}
                 </span>
                 <span className="font-medium flex-1">{lang.label}</span>
                 {isBeta && (
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
+                  <span className="text-xs font-extrabold uppercase tracking-widest text-warning bg-amber-500/10 px-2 py-1 rounded-lg border border-amber-500/20">
                     Beta
                   </span>
                 )}
@@ -79,8 +79,8 @@ export function LanguageSelector() {
             );
           })}
           <div className="px-3 py-2 mt-1 border-t border-border-subtle">
-            <p className="text-[10px] text-text-tertiary leading-relaxed">
-              Move names use localised game data where available. Other interface translations remain in <span className="text-amber-600 dark:text-amber-400 font-bold">beta</span>.
+            <p className="text-sm text-text-tertiary leading-relaxed">
+              Move names use localised game data where available. Other interface translations remain in <span className="text-warning font-bold">beta</span>.
             </p>
           </div>
         </div>

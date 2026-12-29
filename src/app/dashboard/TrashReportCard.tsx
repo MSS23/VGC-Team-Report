@@ -33,28 +33,28 @@ export function TrashReportCard({
   };
 
   return (
-    <div className="bg-surface rounded-xl border border-red-500/20 shadow-sm overflow-hidden opacity-75 hover:opacity-100 transition-opacity">
-      <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-1.5">
-        <div className="flex items-center justify-center gap-0.5">
+    <div className="bg-surface rounded-xl border border-red-500/20 shadow-sm overflow-hidden">
+      <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-2">
+        <div className="flex items-center justify-center gap-1">
           {report.species.map((species, i) => (
             <DashboardSprite key={i} species={species} />
           ))}
         </div>
       </div>
       <div className="px-3 sm:px-4 pb-2">
-        <h3 className="text-xs sm:text-sm font-bold text-text-primary leading-tight line-clamp-1">
+        <h3 className="text-sm font-bold text-text-primary leading-tight line-clamp-1">
           {report.tournamentName || report.species.join(" / ")}
         </h3>
-        <p className="text-[10px] text-red-500 dark:text-red-400 font-semibold mt-1">
+        <p className="text-sm text-danger font-semibold mt-1">
           {daysRemaining > 0 ? `Permanently deleted in ${daysRemaining} day${daysRemaining !== 1 ? "s" : ""}` : "Will be permanently deleted soon"}
         </p>
       </div>
-      <div className="px-2.5 sm:px-4 py-2 sm:py-3 border-t border-red-500/10 bg-surface-alt/30 flex items-center justify-end gap-2">
+      <div className="px-3 sm:px-4 py-2 sm:py-3 border-t border-red-500/10 bg-surface-alt/30 flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={handleRestore}
           disabled={restoring}
-          className="px-3 py-1.5 text-[10px] font-bold rounded-md bg-accent/10 text-accent border border-accent/20 cursor-pointer hover:bg-accent/20 transition-all active:scale-[0.97]"
+          className="min-h-11 sm:min-h-9 px-3 py-2 text-sm font-bold rounded-lg bg-accent/10 text-accent border border-accent/20 cursor-pointer hover:bg-accent/20 transition-all active:scale-[0.97]"
         >
           {restoring ? "Restoring..." : "Restore"}
         </button>

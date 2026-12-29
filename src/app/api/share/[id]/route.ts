@@ -2,11 +2,10 @@ import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
 import { cacheGet, cacheSet, CacheKeys, CacheTTL } from "@/lib/cache";
 import { normalizeReportData } from "@/lib/utils/normalize-report";
-import { extractSpecies } from "@/lib/utils/extract-species";
 // Tiered-publishing redaction (VGC-142) for non-owner viewers lives in
 // @/lib/sharing/redact-paste so the share GET, the team graphic and the fork
 // route all honour the creator's hidden fields through one call shape.
-import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
+import { applyPrivateFieldRedaction, publicSpecies } from "@/lib/sharing/redact-paste";
 import { ShareIdSchema } from "@/lib/api/ids";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { auth } from "@clerk/nextjs/server";
@@ -79,7 +78,7 @@ async function fetchForkedFromMeta(
       id: sourceId,
       creatorName: ((data.creatorName as string) || null) ?? null,
       tournamentName: ((data.tournamentName as string) || null) ?? null,
-      species: extractSpecies((data.paste as string) ?? ""),
+      species: publicSpecies(data),
       deleted,
     };
   } catch {

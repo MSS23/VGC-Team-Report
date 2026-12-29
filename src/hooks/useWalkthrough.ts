@@ -36,7 +36,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
   },
   {
     target: "team-summary",
-    title: "Team Summary",
+    title: "Team summary",
     description:
       "Write an overview of your team\u2019s strategy, win conditions, and key synergies. This is the first thing viewers read.",
     placement: "below",
@@ -62,7 +62,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
   },
   {
     target: "pokemon-notes",
-    title: "Your Explanation",
+    title: "Your explanation",
     description:
       "Explain why you chose this spread for {{pokemon}}, its role, and key matchups. This text is shown when you share the report.",
     placement: "below",
@@ -71,7 +71,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
   },
   {
     target: "notable-calcs",
-    title: "Notable Calcs",
+    title: "Notable calcs",
     description:
       "Add damage calcs, speed benchmarks, and survival checks. They\u2019re organized into Offensive, Defensive, and Speed categories \u2014 each collapsible.",
     placement: "above",
@@ -92,7 +92,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
   // --- Matchup Sheet ---
   {
     target: "matchup-sheet",
-    title: "Matchup Sheet",
+    title: "Matchup sheet",
     description:
       "Paste opponent teams to plan your game strategy. Each matchup gets its own slide where you pick your bring-4 and write notes.",
     placement: "below",
@@ -113,7 +113,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     target: "share-button",
     title: "Share Your Report",
     description:
-      "Copies a short permanent link. Set a passcode to let trusted people edit and re-share. Without one, the link is read-only.",
+      "Signed in, this saves the report and copies its link. Without an account, it makes a link to your team that lasts 30 days.",
     placement: "below",
     mobileSkip: true,
   },
@@ -338,7 +338,7 @@ export function useWalkthrough({ enabled, pokemonNames, goToSlide, pokemonCount,
     const timer = setTimeout(() => {
       setHasAutoTriggered(true);
       setIsFirstTime(true);
-    }, 400);
+    }, 0);
 
     return () => clearTimeout(timer);
   }, [enabled, hasAutoTriggered, isSharedView]);

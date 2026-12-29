@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ParsedPokemon } from "@/lib/types/pokemon";
+import { Button } from "@/components/ui/Button";
 import { CheckIcon, CopyIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { useIsPrintMode } from "@/components/ui/print-context";
 import { useTranslation } from "@/lib/i18n";
@@ -12,8 +13,7 @@ type CopyStatus = "idle" | "copied" | "error";
 
 /**
  * Copies the team as a Showdown import paste. For viewers the server has already
- * stripped the hidden fields, but the parser back-fills defaults for them
- * ("Serious" nature), so `redactedFields` drops those made-up lines again.
+ * stripped the hidden fields; `redactedFields` makes sure none comes back.
  */
 export function CopyShowdownButton({ pokemon, redactedFields }: { pokemon: ParsedPokemon[]; redactedFields?: string[] }) {
   const { t } = useTranslation();
@@ -44,20 +44,15 @@ export function CopyShowdownButton({ pokemon, redactedFields }: { pokemon: Parse
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 print:hidden">
-      <button
-        type="button"
-        onClick={handleCopy}
-        aria-label={t.copyForShowdown}
-        className="inline-flex min-h-11 min-w-11 items-center gap-2 px-3 py-2 bg-surface border-2 border-border rounded-lg text-sm font-bold text-text-primary hover:bg-surface-alt hover:border-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors cursor-pointer"
-      >
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 print:hidden">
+      <Button variant="secondary" onClick={handleCopy} aria-label={t.copyForShowdown}>
         <CopyIcon className="w-4 h-4 shrink-0" />
         {t.copyForShowdown}
-      </button>
+      </Button>
       {/* Always mounted: a live region added together with its text is not announced. */}
       <span
         aria-live="polite"
-        className={`inline-flex items-center gap-1.5 text-sm font-semibold ${status === "error" ? "text-danger" : "text-text-primary"}`}
+        className={`inline-flex items-center gap-2 text-sm font-semibold ${status === "error" ? "text-danger" : "text-text-primary"}`}
       >
         {status === "copied" && <><CheckIcon className="w-4 h-4 shrink-0 text-success" />{t.copyForShowdownCopied}</>}
         {status === "error" && <><WarningTriangleIcon className="w-4 h-4 shrink-0" />{t.copyForShowdownFailed}</>}

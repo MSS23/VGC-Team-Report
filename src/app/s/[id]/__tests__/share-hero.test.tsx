@@ -28,7 +28,8 @@ vi.mock("@/lib/sharing/og-image", async (orig) => ({
 }));
 
 import { getDb } from "@/lib/db";
-import SharePage from "@/app/s/[id]/page";
+import { JsonLd } from "@/components/seo/JsonLd";
+import SharePage, { generateMetadata } from "@/app/s/[id]/page";
 import { ShareHero, buildShareHeroProps, type ShareHeroProps } from "@/app/s/[id]/hero";
 import { ShareRedirectClient } from "@/app/s/[id]/redirect";
 
@@ -125,6 +126,24 @@ describe("/s/[id] — public reports render real content on the server", () => {
     expect(redirectProps?.to).toBe(`/?s=${VALID_ID}`);
   });
 
+  // Regression (critic pass 4): a report saved before the paste limit was redacted and parsed in full.
+  it("reads only the Pokemon that end within the first 16,000 characters of a longer paste", async () => {
+    const row = shareRow();
+    const data = { ...(row.data as Row), tournamentName: "", paste: `${PASTE}\n\nPichu\n${"- Protect\n".repeat(50_000)}\nGarchomp` };
+    const { heroProps } = await renderPage({ ...row, data });
+    expect(heroProps).toMatchObject({ species: ["Incineroar", "Flutter Mane"], heading: "Incineroar / Flutter Mane" });
+    const meta = await generateMetadata({ params: Promise.resolve({ id: VALID_ID }), searchParams: Promise.resolve({}) });
+    expect(meta.title).toBe("Incineroar / Flutter Mane — VGC Team by Ash");
+  });
+
+  it("lists no team for a longer paste with hidden fields, and still renders the page", async () => {
+    const row = shareRow();
+    const data = { ...(row.data as Row), privateFields: ["item"], paste: `${PASTE}\n${"- Protect\n".repeat(2_000)}` };
+    const { heroProps } = await renderPage({ ...row, data });
+    expect(heroProps).toMatchObject({ species: [], heading: "Stockholm Regional" });
+    expect(renderToStaticMarkup(<ShareHero {...heroProps!} />)).not.toMatch(/Safety Goggles|Booster Energy/);
+  });
+
   it("hands the redirect no UI of its own, so the hero is not replaced by a spinner", async () => {
     const { redirectProps } = await renderPage(shareRow());
 
@@ -157,8 +176,8 @@ describe("/s/[id] — public reports render real content on the server", () => {
 
     // Global focus styling is applied via globals.css :focus-visible; the
     // touch target is the part that has to live on the element.
-    expect(html).toContain("min-h-[44px]");
-    expect(html).toContain("max-w-5xl");
+    expect(html).toContain("min-h-11");
+    expect(html).toContain("page-container");
   });
 
   it("truncates a long creator summary rather than dumping it into the page", async () => {
@@ -208,6 +227,30 @@ describe("/s/[id] — privacy gate on the server-rendered hero", () => {
     for (const hidden of ["Safety Goggles", "Booster Energy", "252", "Careful", "Timid"]) {
       expect(html).not.toContain(hidden);
     }
+  });
+
+  it.each([
+    ["below a stray blank line", "Pikachu\n\nEVs: 252 Spe\n- Protect\n\nRaichu @ Life Orb\n- Protect"],
+    ["split by Unicode separators", "Pikachu\nEVs:\u2028\u2028252 Spe\n- Protect\n\nRaichu @\u2028\u2028Life Orb\n- Protect"],
+    ["below nicknames that look like set lines", "252 HP (Pikachu) @ Light Ball\nEVs: 252 Spe\n- Protect\n\n- Ace (Raichu) @\u2028\u2028Life Orb\n- Protect"],
+  ])("keeps a hidden spread out of the JSON-LD, the heading and the hero: %s", async (_name, paste) => {
+    vi.mocked(getDb).mockReturnValue(makeSql(shareRow({ data: { paste, privateFields: ["evs", "item"] } })) as never);
+    const tree = await SharePage({ params: Promise.resolve({ id: VALID_ID }) });
+    const jsonLd = (findByType(tree, JsonLd)?.props as { data: Row }).data;
+
+    expect(jsonLd.name).toBe("Pikachu / Raichu - VGC Team Report");
+    expect(jsonLd.description).toBe("VGC team: Pikachu, Raichu");
+    expect(renderToStaticMarkup(tree)).not.toMatch(/252|Life Orb|Protect/);
+  });
+
+  it("keeps a hidden nature with a note out of the page and its metadata", async () => {
+    const paste = "Pikachu\u2028Timid Nature (fast)\n- Protect\n\nRaichu\n\nNature: Timid\n- Protect";
+    vi.mocked(getDb).mockReturnValue(makeSql(shareRow({ data: { paste, privateFields: ["nature"] } })) as never);
+    const props = { params: Promise.resolve({ id: VALID_ID }), searchParams: Promise.resolve({}) };
+    const tree = await SharePage(props);
+
+    expect((findByType(tree, JsonLd)?.props as { data: Row }).data.description).toBe("VGC team: Pikachu, Raichu");
+    expect(JSON.stringify(await generateMetadata(props)) + renderToStaticMarkup(tree)).not.toMatch(/timid|nature|fast/i);
   });
 
   it("refuses to build props for any row that is not explicitly public", () => {

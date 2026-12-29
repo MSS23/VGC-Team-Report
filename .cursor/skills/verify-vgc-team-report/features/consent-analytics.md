@@ -4,7 +4,7 @@ A cookie banner asks for analytics consent. PostHog starts for every visitor in 
 
 ## Sub-features
 
-- Banner with "Accept all", "Reject all" and "Manage preferences".
+- Banner with "Accept all", "Reject all" and "Preferences".
 - Anonymous events before a choice and after a rejection.
 - The stored `ph_*` cookie and localStorage key after acceptance.
 - The preferences dialog, also reachable from "Cookie Settings" in the footer.
@@ -12,7 +12,7 @@ A cookie banner asks for analytics consent. PostHog starts for every visitor in 
 
 ## How to get to it (user POV)
 
-1. Open any page as a new visitor. The banner appears at the bottom.
+1. Open any page as a new visitor. The banner appears at the top, above the header, and pushes the page down.
 2. Choose a button.
 3. To change the choice later, open a page with a footer, such as `/champions`, and click "Cookie Settings".
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/Card";
 import { useState, useMemo } from "react";
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import { PokemonSprite } from "./PokemonSprite";
@@ -122,12 +123,12 @@ function SideModifierToggle({
   onToggle: (side: ModifierSide, mod: SpeedModifier) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-1.5">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
         <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-text-tertiary">{label}</span>
+        <span className="text-xs font-semibold text-text-tertiary">{label}</span>
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {(Object.entries(MODIFIER_CONFIG) as [SpeedModifier, typeof MODIFIER_CONFIG[SpeedModifier]][])
           .filter(([key]) => side === "yours" || !YOURS_ONLY_MODIFIERS.has(key))
           .map(([key, cfg]) => {
@@ -138,14 +139,14 @@ function SideModifierToggle({
               type="button"
               onClick={() => onToggle(side, key)}
               aria-pressed={active}
-              className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 min-h-11 text-[10px] sm:text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-2 min-h-11 text-sm font-semibold rounded-lg border transition-all cursor-pointer ${
                 active
                   ? "bg-accent text-accent-foreground border-accent shadow-sm shadow-accent/20"
                   : "bg-surface-alt/50 text-text-secondary border-border hover:border-accent/30 hover:text-accent"
               }`}
               title={`${cfg.label} on ${label}: ${cfg.description}`}
             >
-              <span className="text-xs sm:text-sm">{cfg.icon}</span>
+              <span className="text-sm">{cfg.icon}</span>
               <span>{cfg.label}</span>
             </button>
           );
@@ -464,7 +465,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
         <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-text-primary presenting:text-3xl tracking-tight">
           {t.teamAnalysis}
         </h2>
-        <p className="text-sm sm:text-base text-text-secondary mt-1 font-medium">
+        <p className="text-base text-text-secondary mt-1 font-medium">
           {t.speedTiersAndCoverage}
         </p>
       </div>
@@ -472,13 +473,13 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
       {/* Speed Tiers Section */}
       <div className="flex flex-col gap-3" data-walkthrough="speed-tiers">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-extrabold uppercase tracking-widest text-text-tertiary">
+          <h3 className="text-base font-semibold text-text-primary">
             {t.speedTiers}
           </h3>
         </div>
 
         {/* Per-side modifier controls */}
-        <div className="bg-surface border border-border rounded-xl p-3 sm:p-4 flex flex-col gap-3">
+        <Card compact className="flex flex-col gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <SideModifierToggle
               side="yours"
@@ -508,9 +509,9 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                 type="button"
                 onClick={() => setShowMegaTiers(!showMegaTiers)}
                 title="Adds a separate purple Mega-speed row for each team member that has a matching Mega Stone equipped. A Mega that shares its base form's Speed shows the same number — that's expected, not a bug."
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3 py-2 min-h-11 text-sm font-semibold rounded-lg border transition-all cursor-pointer ${
                   showMegaTiers
-                    ? "bg-purple-500/15 text-purple-400 border-purple-500/30"
+                    ? "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30"
                     : "bg-surface-alt/50 text-text-secondary border-border hover:border-purple-500/30 hover:text-purple-400"
                 }`}
               >
@@ -525,7 +526,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
               onClick={() => setTrickRoom(!trickRoom)}
               aria-pressed={trickRoom}
               title="Trick Room: the slowest Pokemon moves first. Speed values stay the same; only the turn order flips."
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3 py-2 min-h-11 text-sm font-semibold rounded-lg border transition-all cursor-pointer ${
                 trickRoom
                   ? "bg-accent text-accent-foreground border-accent shadow-sm shadow-accent/20"
                   : "bg-surface-alt/50 text-text-secondary border-border hover:border-accent/30 hover:text-accent"
@@ -542,9 +543,9 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                 setShowMetaThreats(!showMetaThreats);
                 if (showMetaThreats) setOpponentModifiers(new Set());
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3 py-2 min-h-11 text-sm font-semibold rounded-lg border transition-all cursor-pointer ${
                 showMetaThreats
-                  ? "bg-blue-500/15 text-blue-500 border-blue-500/30"
+                  ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30"
                   : "bg-surface-alt/50 text-text-secondary border-border hover:border-blue-500/30 hover:text-blue-500"
               }`}
             >
@@ -557,14 +558,14 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                 the report's regulation tag, which is otherwise invisible. */}
             {showMetaThreats && (
               <span
-                className="text-[10px] sm:text-xs text-text-tertiary font-medium"
+                className="text-xs text-text-tertiary font-medium"
                 title="Max-speed benchmarks for your report's regulation. The list auto-follows the report's regulation tag — Champions formats use the Champions meta for that reg, everything else uses the standard meta."
               >
                 * {metaSourceLabel}
               </span>
             )}
             {hasAnyModifiers && (
-              <span className="text-[10px] sm:text-xs text-accent font-medium ml-auto">
+              <span className="text-xs text-accent font-medium ml-auto">
                 {[yourModSummary && `You: ${yourModSummary}`, oppModSummary && `Opp: ${oppModSummary}`, fieldSummary]
                   .filter(Boolean)
                   .join(" \u00B7 ")}
@@ -575,7 +576,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
           {/* Mega toggle feedback \u2014 explain the empty state instead of silently
               rendering nothing, and clarify what the toggle actually does. */}
           {showMegaTiers && (
-            <p className="text-[10px] sm:text-xs text-text-tertiary leading-relaxed">
+            <p className="text-base text-text-tertiary leading-relaxed">
               {teamMegaEntries.length === 0 ? (
                 Object.values(megaStates ?? {}).some(Boolean) ? (
                   "Your Mega is already shown in its Mega form above. Switch it back to its base form on its card to compare both speeds."
@@ -590,7 +591,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
               )}
             </p>
           )}
-        </div>
+        </Card>
 
         {/* Speed bars */}
         <div className="flex flex-col gap-2">
@@ -613,10 +614,10 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
             return (
               <div
                 key={entryKey}
-                className={`flex items-center gap-1.5 sm:gap-3 transition-all duration-300 ${!entry.isYours ? "opacity-70" : ""}`}
+                className="flex items-center gap-2 sm:gap-3 transition-all duration-300"
               >
                 {/* Name column */}
-                <div className="flex items-center gap-1.5 sm:gap-2 w-[6.5rem] sm:w-40 lg:w-48 flex-shrink-0 min-w-0">
+                <div className="flex items-center gap-2 w-32 sm:w-40 lg:w-48 flex-shrink-0 min-w-0">
                   <PokemonSprite
                     species={entry.species}
                     size={isPresentationMode ? 36 : 24}
@@ -631,26 +632,20 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                     animated={sc?.animated}
                     shiny={sc?.shiny}
                   />
-                  <span className={`text-xs sm:text-sm lg:text-base font-bold truncate ${
-                    entry.isMega ? "text-purple-400" : entry.isYours ? "text-text-primary" : "text-text-tertiary"
+                  <span
+                    data-species-name=""
+                    title={entry.isMega ? `Mega-evolved speed (same EV/SP spread as base form)${entry.ability ? ` \u00B7 ${entry.ability}` : ""}` : undefined}
+                    className={`min-w-0 text-sm lg:text-base font-bold leading-tight break-words ${
+                    entry.isMega ? "text-purple-700 dark:text-purple-300" : entry.isYours ? "text-text-primary" : "text-text-tertiary"
                   }`}>
                     {entry.species}
                   </span>
-                  {/* Mega-evolved speed entry for one of the user's team Pokemon. */}
-                  {entry.isMega && (
-                    <span
-                      className="text-[8px] sm:text-[10px] font-extrabold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-1 sm:px-1.5 py-0.5 rounded uppercase tracking-wider flex-shrink-0"
-                      title={`Mega-evolved speed (same EV/SP spread as base form)${entry.ability ? ` \u00B7 ${entry.ability}` : ""}`}
-                    >
-                      Mega
-                    </span>
-                  )}
                   {/* Disambiguates a meta entry that shares species with one
                       of the user's Pokemon — e.g. their bulky Garchomp next
                       to the meta max-speed Garchomp. */}
                   {!entry.isYours && entry.isDuplicateOfTeam && (
                     <span
-                      className="text-[8px] sm:text-[10px] font-extrabold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-1 sm:px-1.5 py-0.5 rounded uppercase tracking-wider flex-shrink-0"
+                      className="text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-500/15 border border-blue-500/30 px-1 sm:px-2 py-1 rounded-lg flex-shrink-0"
                       title="Standard meta variant (max speed benchmark)"
                     >
                       Meta
@@ -660,7 +655,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                       is also visible, so users can tell which bar is their own spread. */}
                   {entry.isYours && !entry.isMega && showMetaThreats && metaSpeciesSet.has(entry.speciesKey) && (
                     <span
-                      className="text-[8px] sm:text-[10px] font-extrabold px-1 sm:px-1.5 py-0.5 rounded uppercase tracking-wider flex-shrink-0"
+                      className="text-xs font-semibold px-1 sm:px-2 py-1 rounded-lg flex-shrink-0"
                       style={{ color: "var(--stat-spe)", backgroundColor: "color-mix(in srgb, var(--stat-spe) 15%, transparent)", border: "1px solid color-mix(in srgb, var(--stat-spe) 30%, transparent)" }}
                       title="Your spread"
                     >
@@ -690,7 +685,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                         its exact final speed with at least one other entry. */}
                     {isTie && (
                       <div
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded cursor-help"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-warning bg-amber-500/10 px-2 py-1 rounded-lg cursor-help"
                         title={tiePartners.length > 0 ? `Speed tie at ${entry.displaySpeed} with ${tiePartners.join(", ")}` : `Speed tie at ${entry.displaySpeed}`}
                         aria-label={tiePartners.length > 0 ? `Speed tie at ${entry.displaySpeed} with ${tiePartners.join(", ")}` : `Speed tie at ${entry.displaySpeed}`}
                       >
@@ -700,33 +695,33 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
                   </div>
 
                   {/* Speed value + delta + position change */}
-                  <div className="w-20 sm:w-32 lg:w-36 flex-shrink-0 flex items-center justify-end gap-1 sm:gap-1.5">
-                    <span className={`text-xs sm:text-sm lg:text-base font-[family-name:var(--font-mono)] font-extrabold tabular-nums ${
+                  <div className="w-20 sm:w-32 lg:w-36 flex-shrink-0 flex items-center justify-end gap-1 sm:gap-2">
+                    <span className={`text-sm lg:text-base font-[family-name:var(--font-mono)] font-extrabold tabular-nums ${
                       entry.isMega
-                        ? "text-purple-400"
+                        ? "text-purple-700 dark:text-purple-300"
                         : entry.isYours
-                          ? entry.hasSpeedBoost ? "text-amber-500" : "text-text-primary"
+                          ? entry.hasSpeedBoost ? "text-warning" : "text-text-primary"
                           : "text-text-tertiary"
                     }`}>
                       {entry.displaySpeed}
                     </span>
                     {entry.isYours && !entry.isMega && entry.hasSpeedBoost && entry.speedBoostLabel && (
-                      <span className="text-[10px] text-amber-500/60 font-semibold hidden sm:inline">
+                      <span className="text-xs text-warning font-semibold hidden sm:inline">
                         {entry.speedBoostLabel}
                       </span>
                     )}
                     {/* Delta from modifier */}
                     {entry.delta !== 0 && (
-                      <span className={`text-[10px] sm:text-xs font-bold tabular-nums ${
-                        entry.delta > 0 ? "text-emerald-500" : "text-red-400"
+                      <span className={`text-xs font-bold tabular-nums ${
+                        entry.delta > 0 ? "text-success" : "text-danger"
                       }`}>
                         {entry.delta > 0 ? "+" : ""}{entry.delta}
                       </span>
                     )}
                     {/* Position change indicator */}
                     {posChange !== 0 && (
-                      <span className={`text-[10px] font-bold flex items-center gap-px ${
-                        posChange > 0 ? "text-emerald-500" : "text-red-400"
+                      <span className={`text-xs font-bold flex items-center gap-px ${
+                        posChange > 0 ? "text-success" : "text-danger"
                       }`} title={`Moved ${Math.abs(posChange)} position${Math.abs(posChange) > 1 ? "s" : ""} ${posChange > 0 ? "up" : "down"}`}>
                         {posChange > 0 ? (
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15" /></svg>
@@ -745,28 +740,28 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
 
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs font-semibold text-text-tertiary">
-          <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded" style={{ backgroundColor: "var(--stat-spe)", opacity: 0.7 }} />
+          <span className="flex items-center gap-2">
+            <span className="w-3 h-3 rounded-lg" style={{ backgroundColor: "var(--stat-spe)", opacity: 0.7 }} />
             Your team
           </span>
           {showMegaTiers && teamMegaEntries.length > 0 && (
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded" style={{ backgroundColor: "#a855f7", opacity: 0.6 }} />
+            <span className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-lg" style={{ backgroundColor: "#a855f7", opacity: 0.6 }} />
               Mega-evolved speed
             </span>
           )}
           {teamEntries.some(e => e.hasSpeedBoost) && (
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-amber-500/70 bar-speed-boosted" />
+            <span className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-lg bg-amber-500/70 bar-speed-boosted" />
               {t.itemBoosted}
             </span>
           )}
           {showMetaThreats && (
             <span
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-2"
               title="Max-speed benchmarks for your report's regulation. The list auto-follows the report's regulation tag."
             >
-              <span className="w-3 h-3 rounded bg-slate-500/40" />
+              <span className="w-3 h-3 rounded-lg bg-slate-500/40" />
               Meta (max speed) · {metaSourceLabel}*
             </span>
           )}
@@ -774,7 +769,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
 
         {/* Meta source footnote — ties the asterisk above to the regulation. */}
         {showMetaThreats && (
-          <p className="text-[10px] sm:text-xs text-text-tertiary leading-relaxed">
+          <p className="text-base text-text-tertiary leading-relaxed">
             * Max-speed benchmarks for your team&apos;s regulation — the meta list auto-follows the {regulation ?? "current"} tag.
           </p>
         )}

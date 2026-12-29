@@ -11,7 +11,7 @@ const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
         <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
       </svg>
     ),
-    color: "text-blue-500",
+    color: "text-blue-700 dark:text-blue-300",
   },
   reaction: {
     icon: (
@@ -19,7 +19,7 @@ const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
         <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
       </svg>
     ),
-    color: "text-red-500",
+    color: "text-danger",
   },
   new_report: {
     icon: (
@@ -39,7 +39,7 @@ const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
         <path d="M16 3.13a4 4 0 010 7.75" />
       </svg>
     ),
-    color: "text-purple-500",
+    color: "text-purple-700 dark:text-purple-300",
   },
 };
 
@@ -106,7 +106,7 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="true"
-        className="relative p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-all"
+        className="min-h-11 min-w-11 relative p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-all"
         aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -114,7 +114,7 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
           <path d="M13.73 21a2 2 0 01-3.46 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
+          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-600 text-white text-xs font-bold rounded-full flex items-center justify-center leading-none">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -135,7 +135,7 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
                 type="button"
                 onClick={() => { markAllRead(); }}
                 aria-label="Mark all notifications as read"
-                className="text-[10px] font-bold text-accent hover:underline cursor-pointer"
+                className="text-sm font-bold text-accent hover:underline cursor-pointer"
               >
                 Mark all read
               </button>
@@ -163,25 +163,25 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
                       {typeInfo.icon}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className={`text-xs leading-relaxed ${!n.read ? "text-text-primary font-semibold" : "text-text-secondary"}`}>
+                      <p className={`text-sm leading-relaxed ${!n.read ? "text-text-primary font-semibold" : "text-text-secondary"}`}>
                         {n.message}
                       </p>
-                      <p className="text-[10px] text-text-tertiary mt-0.5">
+                      <p className="text-sm text-text-tertiary mt-1">
                         {relativeTime(n.createdAt)}
                       </p>
                     </div>
                     {!n.read && (
-                      <div className="flex-shrink-0 w-2 h-2 rounded-full bg-accent mt-1.5" />
+                      <div className="flex-shrink-0 w-2 h-2 rounded-full bg-accent mt-2" />
                     )}
                   </a>
                 );
               })
             )}
           </div>
-          <div className="px-4 py-2.5 border-t border-border flex items-center justify-end">
+          <div className="px-4 py-3 border-t border-border flex items-center justify-end">
             <a
               href="/notifications"
-              className="text-xs text-accent hover:underline"
+              className="text-sm text-accent hover:underline"
               onClick={() => setOpen(false)}
             >
               View all notifications →

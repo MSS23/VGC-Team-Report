@@ -40,7 +40,7 @@ export function LimitlessImport({ onImport }: { onImport: (state: ShareableState
         <p className="font-semibold">{preview.state.creatorName} · {preview.state.placement} · {preview.state.tournamentName}</p>
         <p className="text-sm text-text-secondary">{[preview.state.tags?.regulation, preview.state.tags?.tournamentDate, preview.state.tags?.tournamentRegion, preview.state.tags?.tournamentPlayers ? `${preview.state.tags.tournamentPlayers} players` : ""].filter(Boolean).join(" · ")}</p>
         <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-alt p-3 text-sm">{preview.paste}</pre>
-        <p className="text-sm text-text-secondary">Open team sheets may omit EVs, IVs, or natures. Missing spreads stay uninvested; check those fields before using the stats or calculator. Importing starts a new report.</p>
+        <p className="text-base text-text-secondary">Open team sheets may omit EVs, IVs, or natures. Missing spreads stay uninvested; check those fields before using the stats or calculator. Importing starts a new report.</p>
         <button type="button" disabled={busy || !!error} onClick={() => onImport(preview.state)} className="min-h-11 rounded-lg bg-text-primary px-4 py-2 font-bold text-background cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">Create report from this team</button>
       </div>}
     </details>

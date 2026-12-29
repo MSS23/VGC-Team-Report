@@ -6,6 +6,7 @@ import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { generateAlphanumericId, generateEditToken, ShareIdSchema } from "@/lib/api/ids";
+import { reportJson } from "@/lib/api/report-json";
 import { weightedSearchVector } from "@/lib/api/search-vector";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
@@ -119,6 +120,11 @@ export async function POST(
       delete forkedData.privateFields;
     }
 
+    // Checked after redaction, which can make a paste longer (it joins split EV
+    // lines). Refused, never cut: a cut could split a set.
+    const stored = reportJson(forkedData);
+    if ("error" in stored) return stored.error;
+
     const newId = generateAlphanumericId(8);
     const newEditToken = generateEditToken();
 
@@ -134,7 +140,7 @@ export async function POST(
       VALUES (
         ${newId},
         ${newEditToken},
-        ${JSON.stringify(forkedData)}::jsonb,
+        ${stored.json}::jsonb,
         1,
         FALSE,
         ${userId},

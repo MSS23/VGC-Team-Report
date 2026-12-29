@@ -30,7 +30,14 @@ vi.mock("next/server", async (importOriginal) => ({
 vi.mock("@vercel/blob", () => ({ put: hoisted.put, del: hoisted.del }));
 vi.mock("@/lib/sharing/team-graphic-image", () => ({
   WIDE_GRAPHIC_SIZE: { width: 1200, height: 630 },
-  renderTeamGraphic: vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })),
+  renderTeamGraphic: vi.fn(async () => {
+    // The header of a 1200x630 PNG: anything else is refused before upload.
+    const png = Buffer.alloc(24);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    png.writeUInt32BE(1200, 16);
+    png.writeUInt32BE(630, 20);
+    return new Response(png);
+  }),
 }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn(), currentUser: vi.fn(async () => null) }));
 vi.mock("@/lib/security/api-guard", () => ({ apiGuard: vi.fn(async () => null) }));

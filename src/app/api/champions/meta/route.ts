@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
 import { cacheGet, cacheSet } from "@/lib/cache";
+import { isKnownSpeciesSlug, speciesSlug } from "@/lib/spreads/species-spreads";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -135,7 +136,10 @@ export async function GET(request: Request) {
     const hasEnoughData = totalReports >= MIN_REPORTS;
 
     const entries: MetaEntry[] = hasEnoughData
-      ? (rows as Array<{ name: string; count: string; total_reports: string }>).map(r => ({
+      ? (rows as Array<{ name: string; count: string; total_reports: string }>)
+        // The query reads raw pastes. A header it cannot split still holds the item, which can be hidden.
+        .filter(r => isKnownSpeciesSlug(speciesSlug(r.name)))
+        .map(r => ({
           name: r.name,
           count: Number(r.count),
           percentage: totalReports > 0 ? Math.round((Number(r.count) / totalReports) * 100) : 0,

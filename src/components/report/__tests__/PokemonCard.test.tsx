@@ -9,7 +9,7 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { analyzeTeam, parseShowdownPaste } from "@/lib/analysis/analyze-team";
 import { FormPreview } from "../FormPreview";
-import { ReportUnits } from "../ReportUnits";
+import { ReportUnits, ReportUnitsBar } from "../ReportUnits";
 import { PokemonCard } from "../PokemonCard";
 
 const BADGE = "Auto-converted from EVs";
@@ -49,18 +49,20 @@ describe("PokemonCard Champions spread warnings", () => {
 describe("Report EV/SP controls", () => {
   it.each([
     ["Reg M-D", "Stat Points: 65 of 66", "SP"],
-    ["Reg J", "Effort Values: 508 of 510", "EV"],
-  ])("shows the native investment budget by default in %s", (regulation, budget, unit) => {
+    ["Reg J", "Effort Values: 508 of 508", "EV"],
+  ])("shows the native budget in %s, with one toggle for the whole report", (regulation, budget, unit) => {
     const [pokemon] = analyzeTeam(parseShowdownPaste("Heatran\nEVs: 252 HP / 4 Def / 252 SpA\n- Protect")).pokemon;
     const html = renderToStaticMarkup(
       <ReportUnits>
+        <ReportUnitsBar champions={unit === "SP"} />
+        <PokemonCard pokemon={pokemon} creatorMode={false} isReadOnly regulation={regulation} />
         <PokemonCard pokemon={pokemon} creatorMode={false} isReadOnly regulation={regulation} />
       </ReportUnits>,
     );
     expect(html).toContain(budget);
     expect(html).toContain(`aria-pressed="true" aria-label="${unit} —`);
-    expect(html).toContain("Show Effort Values");
-    expect(html).toContain("Show Stat Points");
+    expect(html.match(/Show Effort Values/g)).toHaveLength(1);
+    expect(html.match(/Show Stat Points/g)).toHaveLength(1);
     expect(pokemon.parsed.evs.hp).toBe(252);
   });
 });

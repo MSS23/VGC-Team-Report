@@ -39,6 +39,7 @@ vi.mock("@/components/providers/PostHogProvider", () => ({
 }));
 
 import { useShareFlow } from "@/hooks/useShareFlow";
+import { PASTE_TOO_LONG, pasteLengthError } from "@/lib/sharing/paste-limit";
 
 const t = { copying: "…", copied: "Copied", updated: "Updated", failed: "Failed", share: "Share" };
 const analysis = { pokemon: [{ parsed: { species: "Garchomp" } }] };
@@ -126,5 +127,47 @@ describe("useShareFlow", () => {
       vi.advanceTimersByTime(3000);
     });
     expect(shareUrl.autoSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the reason when a share is refused, and drops it on the next try", async () => {
+    shareUrl.copyShareUrl.mockResolvedValueOnce({ ok: false, error: PASTE_TOO_LONG } as never);
+    const hook = mount();
+    await act(async () => { await hook.current.handleShareClick(); });
+    expect(hook.current.publishError).toBe(PASTE_TOO_LONG);
+    await act(async () => { await hook.current.handleShareClick(); });
+    expect(hook.current.publishError).toBeNull();
+  });
+
+  it("says why when an update or autosave is refused for a long paste", async () => {
+    shareUrl.copyShareUrl.mockResolvedValueOnce({ ok: false, error: PASTE_TOO_LONG } as never);
+    const hook = mount();
+    await act(async () => { await hook.current.handleReshare(); });
+    expect(hook.current.publishError).toBe(PASTE_TOO_LONG);
+
+    vi.useFakeTimers();
+    shareUrl.isEditingUnlocked = true;
+    shareUrl.autoSave.mockResolvedValueOnce({ ok: false, error: PASTE_TOO_LONG } as never);
+    const editing = mount();
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(editing.current.publishError).toBe(PASTE_TOO_LONG);
+  });
+
+  // Regression (critic pass 3, review 3): the message stayed after the paste was short enough.
+  it("drops a length error after an autosave that works, and keeps any other error", async () => {
+    vi.useFakeTimers();
+    shareUrl.isEditingUnlocked = true;
+    const tooLong = pasteLengthError({ matchupPlans: [{ opponentLabel: "A", opponentPaste: "x".repeat(16_001) }] });
+    for (const [error, after] of [[tooLong, null], ["Could not share report.", "Could not share report."]]) {
+      shareUrl.copyShareUrl.mockResolvedValueOnce({ ok: false, error } as never);
+      const hook = mount();
+      await act(async () => { await hook.current.handleReshare(); });
+      expect(hook.current.publishError).toBe(error);
+      shareUrl.autoSave.mockResolvedValueOnce({ ok: false, error: "Network error" } as never);
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(hook.current.publishError).toBe(error);
+      act(() => hook.current.setAllowComments(true)); // an edit, so it saves again
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(hook.current.publishError).toBe(after);
+    }
   });
 });

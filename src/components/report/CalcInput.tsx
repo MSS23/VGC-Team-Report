@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import type { CalcCategory } from "@/hooks/useDamageCalcs";
 import { useTranslation } from "@/lib/i18n";
 
@@ -10,14 +11,14 @@ const CATEGORY_CONFIG = {
     icon: (<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/></svg>),
     borderClass: "border-red-400/30",
     tagBg: "bg-red-500/20",
-    tagText: "text-red-400",
+    tagText: "text-danger",
   },
   defensive: {
     label: "Defensive",
     icon: (<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>),
     borderClass: "border-emerald-400/30",
     tagBg: "bg-emerald-500/20",
-    tagText: "text-emerald-400",
+    tagText: "text-success",
   },
   speed: {
     label: "Speed Tier",
@@ -194,20 +195,20 @@ export function CalcInput({ pokemonSpecies, onAddCalc }: CalcInputProps) {
     return (
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-text-tertiary">
               {t.pasteCalcs}
             </span>
-            <span className="text-[11px] text-text-secondary leading-snug">
-              Paste <span className="text-red-500 dark:text-red-400 font-semibold">offensive</span> and{" "}
-              <span className="text-emerald-500 dark:text-emerald-400 font-semibold">defensive</span> calcs
+            <span className="text-xs text-text-secondary leading-snug">
+              Paste <span className="text-danger font-semibold">offensive</span> and{" "}
+              <span className="text-success font-semibold">defensive</span> calcs
               together — we&apos;ll auto-sort them. Multi-line or all on one line both work.
             </span>
           </div>
           <button
             type="button"
             onClick={() => { setMode("single"); setPasteInput(""); setParsedLines([]); }}
-            className="text-xs text-text-tertiary hover:text-text-secondary transition-colors flex-shrink-0"
+            className="min-h-11 sm:min-h-9 text-sm text-text-tertiary hover:text-text-secondary transition-colors flex-shrink-0"
           >
             {t.cancel}
           </button>
@@ -232,10 +233,10 @@ Examples:
         {parsedLines.length > 0 && (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-text-tertiary">
+              <span className="text-xs text-text-tertiary">
                 {parsedLines.length} {t.calcsDetected}
               </span>
-              <span className="text-[10px] text-text-tertiary italic">
+              <span className="text-xs text-text-tertiary italic">
                 Tap &#9876; &#128737; &#9889; to fix a wrong category
               </span>
             </div>
@@ -244,14 +245,14 @@ Examples:
               return (
                 <div
                   key={i}
-                  className={`flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-2.5 bg-surface-alt border ${cfg.borderClass} rounded-lg`}
+                  className={`flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-3 bg-surface-alt border ${cfg.borderClass} rounded-lg`}
                 >
                   <span className="flex-1 text-xs text-text-primary leading-snug break-words">
                     {line.text}
                   </span>
                   <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
                     {/* Segmented category switcher */}
-                    <div className="flex items-center gap-0.5 rounded-lg bg-surface border border-border p-0.5">
+                    <div className="flex items-center gap-1 rounded-lg bg-surface border border-border p-1">
                       {(["offensive", "defensive", "speed"] as const).map((cat) => {
                         const catCfg = CATEGORY_CONFIG[cat];
                         const isActive = line.category === cat;
@@ -264,7 +265,7 @@ Examples:
                             aria-label={`${t.changeCategory}: ${label}`}
                             aria-pressed={isActive}
                             title={label}
-                            className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md text-sm transition-all duration-150 ${
+                            className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-sm transition-all duration-150 ${
                               isActive
                                 ? `${catCfg.tagBg} ${catCfg.tagText} shadow-sm`
                                 : "text-text-tertiary hover:text-text-primary hover:bg-surface-alt"
@@ -278,14 +279,14 @@ Examples:
                     <button
                       type="button"
                       onClick={() => handleAddSingle(i)}
-                      className="text-accent text-xs font-semibold hover:text-accent/80"
+                      className="min-h-11 sm:min-h-9 text-accent text-sm font-semibold hover:text-accent"
                     >
                       {t.add}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRemoveParsed(i)}
-                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md text-text-tertiary hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-text-tertiary hover:text-danger hover:bg-red-500/10 transition-colors"
                       aria-label="Remove calc"
                     >
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -297,7 +298,7 @@ Examples:
             <button
               type="button"
               onClick={handleAddAll}
-              className="self-end px-4 py-2 bg-accent text-accent-foreground text-sm font-medium rounded-xl hover:bg-accent/90 transition-colors"
+              className={buttonClass({ className: "self-end" })}
             >
               {t.addAll} ({parsedLines.length})
             </button>
@@ -312,7 +313,7 @@ Examples:
     <div className="flex flex-col gap-2">
       {/* Category selector + paste mode toggle */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex gap-1 sm:gap-1.5 flex-wrap">
+        <div className="flex gap-1 sm:gap-2 flex-wrap">
           {(["offensive", "defensive", "speed"] as const).map((cat) => {
             const cfg = CATEGORY_CONFIG[cat];
             const isActive = calcCategory === cat;
@@ -323,7 +324,7 @@ Examples:
                 onClick={() => setCalcCategory(cat)}
                 aria-label={catLabelMap[cfg.label] ?? cfg.label}
                 aria-pressed={isActive}
-                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors min-h-[32px] ${
+                className={`min-h-11 sm:min-h-9 min-w-11 flex items-center gap-1 sm:gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   isActive
                     ? `${cfg.tagBg} ${cfg.tagText} border ${cfg.borderClass}`
                     : "bg-surface border border-border text-text-tertiary hover:text-text-secondary"
@@ -338,7 +339,7 @@ Examples:
         <button
           type="button"
           onClick={() => setMode("paste")}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-accent/10 text-accent hover:bg-accent/15 text-xs font-semibold transition-colors flex-shrink-0 min-h-[32px] border border-accent/20"
+          className="min-h-11 sm:min-h-9 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-accent/10 text-accent hover:bg-accent/15 text-sm font-semibold transition-colors flex-shrink-0 border border-accent/20"
           title="Paste multiple offensive and defensive calcs at once"
         >
           <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -346,7 +347,7 @@ Examples:
             <path d="M8 4V3a1 1 0 011-1h2a1 1 0 011 1v1" />
           </svg>
           <span>{t.paste}</span>
-          <span className="hidden sm:inline text-accent/70 font-normal">· bulk</span>
+          <span className="hidden sm:inline text-accent font-normal">· bulk</span>
         </button>
       </div>
       {/* Input */}
@@ -368,12 +369,12 @@ Examples:
                 ? "e.g. 252 SpA Moonblast: 42-50% (lives)"
                 : "e.g. 140 Spe outruns max Rillaboom"
           }
-          className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+          className="flex-1 min-w-0 px-3 sm:px-4 py-3 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
         />
         <button
           type="submit"
           disabled={!calcInput.trim()}
-          className="px-3 sm:px-4 py-2.5 bg-accent text-accent-foreground text-sm font-medium rounded-xl hover:bg-accent/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0 min-h-[40px]"
+          className={buttonClass({ className: "flex-shrink-0" })}
         >
           {t.add}
         </button>

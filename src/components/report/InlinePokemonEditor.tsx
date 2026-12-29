@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { allSpecies } from "@/lib/data/dex-subset";
 import type { TeraType } from "@/lib/types/pokemon";
-import { TYPE_COLORS } from "@/lib/utils/type-colors";
+import { TypeBadge } from "./TypeBadge";
 import { PokemonSprite } from "./PokemonSprite";
 
 interface InlinePokemonEditorProps {
@@ -74,20 +74,6 @@ function searchSpecies(query: string, currentName: string): SpeciesSuggestion[] 
   return remaining > 0 ? [...prefixSlice, ...contains.slice(0, remaining)] : prefixSlice;
 }
 
-// The type pills take their colours from the canonical palette rather than a
-// local copy. The copy that used to live here held the same backgrounds but
-// paired them with a hardcoded `text-white`, which measured 1.50:1 (Electric)
-// against the 4.5:1 AA floor for this 10px text — 13 of 18 types failed
-// (VGC-344). `TYPE_COLORS` ships the readable ink colour with each background.
-// `types` comes from the generated dex subset, so an unknown string (e.g.
-// "Bird") degrades to the neutral pill; white on #4B5563 is 7.56:1.
-const NEUTRAL_TYPE = { bg: "#4B5563", text: "#FFFFFF" };
-
-function typePillStyle(type: string): { backgroundColor: string; color: string } {
-  const { bg, text } = TYPE_COLORS[type as TeraType] ?? NEUTRAL_TYPE;
-  return { backgroundColor: bg, color: text };
-}
-
 export function InlinePokemonEditor({
   currentSpecies,
   onReplace,
@@ -139,7 +125,7 @@ export function InlinePokemonEditor({
       aria-label="Replace Pokemon"
     >
       <div className="bg-surface border border-border rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden animate-fade-in">
-        <div className="px-5 pt-5 pb-3 border-b border-border-subtle">
+        <div className="px-4 pt-4 pb-3 border-b border-border-subtle">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-extrabold text-text-primary tracking-tight">
               Replace Pokemon
@@ -155,7 +141,7 @@ export function InlinePokemonEditor({
               </svg>
             </button>
           </div>
-          <p className="text-xs text-text-tertiary mb-3">
+          <p className="text-base text-text-tertiary mb-3">
             Currently <span className="font-bold text-text-secondary">{currentSpecies}</span> — search for a replacement. Item, ability, moves, EVs and IVs are preserved (you can fix any mismatches after).
           </p>
           <div className="relative">
@@ -171,7 +157,7 @@ export function InlinePokemonEditor({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search any Pokemon (e.g. Iron Hands, Mega Manectric...)"
-              className="w-full pl-9 pr-3 py-2.5 bg-surface-alt border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
+              className="w-full pl-12 pr-3 py-3 bg-surface-alt border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
               autoComplete="off"
               spellCheck={false}
             />
@@ -180,12 +166,12 @@ export function InlinePokemonEditor({
 
         <ul className="max-h-[60vh] sm:max-h-[400px] overflow-y-auto" role="listbox">
           {results.length === 0 && query.trim() && (
-            <li className="px-5 py-6 text-center text-sm text-text-tertiary">
+            <li className="px-4 py-6 text-center text-sm text-text-tertiary">
               No Pokemon matches &ldquo;{query}&rdquo;.
             </li>
           )}
           {results.length === 0 && !query.trim() && (
-            <li className="px-5 py-6 text-center text-sm text-text-tertiary">
+            <li className="px-4 py-6 text-center text-sm text-text-tertiary">
               Start typing a Pokemon name…
             </li>
           )}
@@ -195,24 +181,18 @@ export function InlinePokemonEditor({
                 type="button"
                 onClick={() => onReplace(s.name)}
                 onMouseEnter={() => setHighlighted(i)}
-                className={`w-full flex items-center gap-3 px-5 py-2.5 text-left transition-colors cursor-pointer ${
+                className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
                   i === activeIndex ? "bg-accent-surface/40" : "hover:bg-surface-alt"
                 }`}
               >
                 <PokemonSprite species={s.name} size={36} animated={false} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-bold text-text-primary truncate">{s.name}</div>
-                  <div className="flex items-center gap-1 mt-0.5">
+                  <div className="text-sm font-bold text-text-primary leading-tight">{s.name}</div>
+                  <div className="flex items-center gap-1 mt-1">
                     {s.types.map((t) => (
-                      <span
-                        key={t}
-                        className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-px rounded"
-                        style={typePillStyle(t)}
-                      >
-                        {t}
-                      </span>
+                      <TypeBadge key={t} type={t as TeraType} />
                     ))}
-                    <span className="text-[10px] text-text-tertiary ml-1 tabular-nums">BST {s.baseStatTotal}</span>
+                    <span className="text-xs text-text-tertiary ml-1 tabular-nums">BST {s.baseStatTotal}</span>
                   </div>
                 </div>
                 <svg
@@ -226,8 +206,8 @@ export function InlinePokemonEditor({
           ))}
         </ul>
 
-        <div className="px-5 py-3 bg-surface-alt/40 border-t border-border-subtle flex items-center justify-between text-[11px] text-text-tertiary">
-          <span><kbd className="px-1.5 py-0.5 rounded bg-surface border border-border text-[10px] font-mono">↑↓</kbd> navigate · <kbd className="px-1.5 py-0.5 rounded bg-surface border border-border text-[10px] font-mono">Enter</kbd> pick · <kbd className="px-1.5 py-0.5 rounded bg-surface border border-border text-[10px] font-mono">Esc</kbd> close</span>
+        <div className="px-4 py-3 bg-surface-alt/40 border-t border-border-subtle flex items-center justify-between text-xs text-text-tertiary">
+          <span><kbd className="px-2 py-1 rounded-lg bg-surface border border-border text-xs font-mono">↑↓</kbd> navigate · <kbd className="px-2 py-1 rounded-lg bg-surface border border-border text-xs font-mono">Enter</kbd> pick · <kbd className="px-2 py-1 rounded-lg bg-surface border border-border text-xs font-mono">Esc</kbd> close</span>
         </div>
       </div>
     </div>,

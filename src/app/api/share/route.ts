@@ -11,6 +11,9 @@ import { generateAlphanumericId, generateEditToken } from "@/lib/api/ids";
 import { clerkDisplayName } from "@/lib/api/display-name";
 import { weightedSearchVector } from "@/lib/api/search-vector";
 import { readJsonBody } from "@/lib/api/json-body";
+import { reportJson } from "@/lib/api/report-json";
+import { isLongDraft, keepHistory } from "@/lib/api/report-history";
+import { isSamplePaste } from "@/lib/parser/sample-paste";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
@@ -141,6 +144,8 @@ export async function POST(request: Request) {
       );
     }
     const { state, existingId, editToken, draftId, isPublic, isUnlisted, isPublish, expectedVersion } = parsed.data;
+    const stored = reportJson(state);
+    if ("error" in stored) return stored.error;
 
     // Require authentication for ALL writes — both create and update. An edit
     // token in localStorage alone must never grant mutation rights to an
@@ -160,7 +165,7 @@ export async function POST(request: Request) {
     }
 
     // Never save sample teams
-    if (state.paste.trimStart().startsWith("Kangaskhan-Mega @ Kangaskhanite\nAbility: Parental Bond")) {
+    if (isSamplePaste(state.paste)) {
       return NextResponse.json({ error: "Sample teams cannot be saved" }, { status: 400 });
     }
 
@@ -219,93 +224,9 @@ export async function POST(request: Request) {
       const sections = detectChangedSections(oldState, state);
       const hasDataChanges = sections.length > 0;
 
-      // Only snapshot and increment version when data actually changed
-      if (hasDataChanges && oldRows.length > 0) {
-        const oldVersion = Number(oldRows[0].version);
-        const oldData = oldRows[0].data;
-
-        // ── Snapshot coalescing (§1-B) ──────────────────────────────────────
-        // Writing a full-report JSONB blob into share_versions on every
-        // 3-second autosave is what ballooned that table to 447MB / 131k rows
-        // for 119 shares. Only take a fresh snapshot when EITHER this is an
-        // explicit publish, OR the newest existing snapshot for this share is
-        // older than the coalescing window. Otherwise skip the blob write and
-        // let the version bump / changelog below carry the change.
-        // The check is a single cheap indexed lookup (idx_share_versions_share).
-        const COALESCE_WINDOW_MINUTES = 10;
-        let shouldSnapshot = isPublish === true;
-        if (!shouldSnapshot) {
-          try {
-            const latest = await sql`
-              SELECT MAX(created_at) AS latest FROM share_versions WHERE share_id = ${existingId}
-            `;
-            const latestAt = latest.length > 0 ? latest[0].latest : null;
-            // No prior snapshot, or the newest is older than the window → snapshot.
-            shouldSnapshot =
-              !latestAt ||
-              Date.now() - new Date(latestAt as string).getTime() >
-                COALESCE_WINDOW_MINUTES * 60_000;
-          } catch (err) {
-            // Fail open — a missed snapshot loses revert history; better to write.
-            console.error("share_versions coalesce check failed:", err);
-            shouldSnapshot = true;
-          }
-        }
-
-        if (shouldSnapshot) {
-          let snapshotInserted = false;
-          try {
-            const { userId } = await auth();
-            const user = userId ? await currentUser() : null;
-            const editorName = clerkDisplayName(user, null);
-            // Awaited so the snapshot actually completes before the Vercel lambda freezes
-            // after responding (bare .catch() on Neon HTTP queries can be cancelled).
-            // Non-fatal — log on failure but don't break the main update.
-            try {
-              await sql`
-                INSERT INTO share_versions (share_id, version, data, editor_id, editor_name)
-                VALUES (${existingId}, ${oldVersion}, ${JSON.stringify(oldData)}::jsonb, ${userId ?? null}, ${editorName})
-                ON CONFLICT (share_id, version) DO NOTHING
-              `;
-              snapshotInserted = true;
-            } catch (err) {
-              console.error("share_versions snapshot failed (with editor):", err);
-            }
-          } catch {
-            // Auth not available — snapshot without editor info
-            try {
-              await sql`
-                INSERT INTO share_versions (share_id, version, data)
-                VALUES (${existingId}, ${oldVersion}, ${JSON.stringify(oldData)}::jsonb)
-                ON CONFLICT (share_id, version) DO NOTHING
-              `;
-              snapshotInserted = true;
-            } catch (err) {
-              console.error("share_versions snapshot failed (anon):", err);
-            }
-          }
-
-          // ── Self-cleaning retention (§1-B) ──────────────────────────────
-          // The versions UI only ever shows the newest 50, so anything beyond
-          // that is invisible dead weight. Trim inline right after each insert
-          // so the table can never regrow unbounded. Keyed to this share_id.
-          if (snapshotInserted) {
-            try {
-              await sql`
-                DELETE FROM share_versions
-                WHERE share_id = ${existingId}
-                  AND id NOT IN (
-                    SELECT id FROM share_versions
-                    WHERE share_id = ${existingId}
-                    ORDER BY version DESC
-                    LIMIT 50
-                  )
-              `;
-            } catch (err) {
-              console.error("share_versions retention trim failed:", err);
-            }
-          }
-        }
+      if (hasDataChanges) {
+        const stopped = await keepHistory(sql, { id: existingId, version: observedVersion, data: oldState }, { editorId: authedUserId, isPublish });
+        if (stopped) return stopped;
       }
 
       // Preserve the report's current visibility whenever the client doesn't
@@ -361,7 +282,7 @@ export async function POST(request: Request) {
         effectiveIsPublic !== currentIsPublic || effectiveIsUnlisted !== currentIsUnlisted;
       const rows = await sql`
         UPDATE shares
-        SET data = ${JSON.stringify(state)}::jsonb, updated_at = NOW(),
+        SET data = ${stored.json}::jsonb, updated_at = NOW(),
             version = COALESCE(version, 1) + ${reportFingerprint(oldState) !== reportFingerprint(state) || visibilityChanged ? 1 : 0},
             is_public = ${effectiveIsPublic},
             is_unlisted = ${effectiveIsUnlisted},
@@ -457,7 +378,7 @@ export async function POST(request: Request) {
     // This prevents duplicate public reports when a user navigates away from
     // /s/{id} (clearing the client-side session refs) and clicks Share again.
     const existingDup = await sql`
-      SELECT id, edit_token, COALESCE(version, 1) AS version, is_public, is_unlisted
+      SELECT id, edit_token, data, COALESCE(version, 1) AS version, is_public, is_unlisted
       FROM shares
       WHERE owner_id = ${ownerId}
         AND deleted_at IS NULL
@@ -470,13 +391,17 @@ export async function POST(request: Request) {
     if (existingDup.length > 0) {
       // Update the existing share instead of creating a duplicate
       const dup = existingDup[0];
+      if (detectChangedSections(dup.data as Record<string, unknown>, state).length > 0) {
+        const stopped = await keepHistory(sql, { id: dup.id, version: Number(dup.version), data: dup.data }, { editorId: ownerId, isPublish });
+        if (stopped) return stopped;
+      }
       const effectiveIsPublic = isPublic ?? !!dup.is_public;
       // Preserve existing unlisted state when the client doesn't explicitly
       // pass isUnlisted — otherwise a re-share silently flips unlisted → private.
       const effectiveIsUnlistedDup = isUnlisted ?? !!dup.is_unlisted;
       await sql`
         UPDATE shares
-        SET data = ${JSON.stringify(state)}::jsonb, updated_at = NOW(),
+        SET data = ${stored.json}::jsonb, updated_at = NOW(),
             version = COALESCE(version, 1) + 1,
             is_public = ${effectiveIsPublic},
             is_unlisted = ${effectiveIsUnlistedDup},
@@ -491,7 +416,7 @@ export async function POST(request: Request) {
       // may have several other works in progress in their dashboard.
       if (draftId) {
         try {
-          await sql`
+          if (!(await isLongDraft(sql, draftId, ownerId))) await sql`
             DELETE FROM shares
             WHERE id = ${draftId} AND owner_id = ${ownerId} AND is_draft = TRUE
           `;
@@ -523,7 +448,7 @@ export async function POST(request: Request) {
     await sql`
       INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, search_vector)
       VALUES (
-        ${id}, ${newEditToken}, ${JSON.stringify(state)}::jsonb, 1, ${isPublic ?? false}, ${isUnlisted ?? false}, ${ownerId},
+        ${id}, ${newEditToken}, ${stored.json}::jsonb, 1, ${isPublic ?? false}, ${isUnlisted ?? false}, ${ownerId},
         ${weightedSearchVector(sql, searchFields)}
       )
     `;
@@ -549,7 +474,7 @@ export async function POST(request: Request) {
     // works in progress available in the dashboard.
     if (draftId) {
       try {
-        await sql`
+        if (!(await isLongDraft(sql, draftId, ownerId))) await sql`
           DELETE FROM shares
           WHERE id = ${draftId} AND owner_id = ${ownerId} AND is_draft = TRUE
         `;

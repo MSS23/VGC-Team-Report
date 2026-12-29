@@ -135,11 +135,11 @@ export default async function BlogPostPage({
       />
 
       <div className="min-h-screen bg-background">
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 sm:pb-12">
+        <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
           <nav aria-label="Breadcrumb" className="mb-6">
             <Link
               href="/blog"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-md"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-lg"
             >
               <svg
                 aria-hidden="true"
@@ -176,7 +176,7 @@ export default async function BlogPostPage({
                 </span>
                 <span className="text-xs text-text-tertiary">{post.author.name}</span>
                 {post.isStarterPost && (
-                  <span className="rounded-full bg-surface-alt px-2 py-0.5 text-[11px] font-semibold text-text-primary ring-1 ring-accent/40">
+                  <span className="rounded-full bg-surface-alt px-2 py-1 text-xs font-semibold text-text-primary ring-1 ring-accent/40">
                     Starter post
                   </span>
                 )}
@@ -184,7 +184,7 @@ export default async function BlogPostPage({
               <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
                 {post.title}
               </h1>
-              <p className="mt-3 text-sm sm:text-base text-text-secondary leading-relaxed">
+              <p className="mt-3 text-base text-text-secondary leading-relaxed">
                 {post.description}
               </p>
             </header>

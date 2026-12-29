@@ -37,33 +37,33 @@ export function CollabReportCard({
   return (
     <div className={`bg-surface rounded-xl border shadow-sm overflow-hidden ${isPending ? "border-accent/40" : "border-border"}`}>
       <a href={isPending ? undefined : `/s/${report.id}`} className={`block ${isPending ? "" : "hover:bg-surface-alt/30"} transition-colors`}>
-        <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-1.5">
-          <div className="flex items-center justify-center gap-0.5">
+        <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-2">
+          <div className="flex items-center justify-center gap-1">
             {report.species.map((species, i) => (
               <DashboardSprite key={i} species={species} />
             ))}
           </div>
         </div>
         <div className="px-3 sm:px-4 pb-2">
-          <h3 className="text-xs sm:text-sm font-bold text-text-primary leading-tight line-clamp-1">
+          <h3 className="text-sm font-bold text-text-primary leading-tight line-clamp-1">
             {report.tournamentName || report.species.join(" / ")}
           </h3>
           {report.creatorName && (
-            <p className="text-[10px] text-text-secondary mt-0.5">by {report.creatorName}</p>
+            <p className="text-sm text-text-secondary mt-1">by {report.creatorName}</p>
           )}
         </div>
       </a>
 
-      <div className="px-2.5 sm:px-4 py-2 sm:py-3 border-t border-border bg-surface-alt/30">
+      <div className="px-3 sm:px-4 py-2 sm:py-3 border-t border-border bg-surface-alt/30">
         {isPending ? (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold text-accent uppercase tracking-wider">Pending invite</span>
-            <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-accent">Pending invite</span>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleAction("accept")}
                 disabled={acting !== null}
-                className="px-2.5 py-1 text-[10px] font-bold rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-all disabled:opacity-40"
+                className="min-h-11 sm:min-h-9 px-3 py-1 text-sm font-bold rounded-lg bg-emerald-500/10 text-success border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-all disabled:opacity-40"
               >
                 {acting === "accept" ? "..." : "Accept"}
               </button>
@@ -71,7 +71,7 @@ export function CollabReportCard({
                 type="button"
                 onClick={() => handleAction("decline")}
                 disabled={acting !== null}
-                className="px-2.5 py-1 text-[10px] font-bold rounded-md text-text-tertiary border border-border cursor-pointer hover:text-red-500 hover:border-red-500/20 transition-all disabled:opacity-40"
+                className="min-h-11 sm:min-h-9 px-3 py-1 text-sm font-bold rounded-lg text-text-tertiary border border-border cursor-pointer hover:text-danger hover:border-red-500/20 transition-all disabled:opacity-40"
               >
                 {acting === "decline" ? "..." : "Decline"}
               </button>
@@ -79,11 +79,11 @@ export function CollabReportCard({
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+            <span className="text-xs font-bold text-success flex items-center gap-1">
               <CheckIcon width="10" height="10" />
               Collaborator
             </span>
-            <a href={`/s/${report.id}`} className="text-[10px] font-bold text-accent hover:underline">
+            <a href={`/s/${report.id}`} className="text-sm font-bold text-accent hover:underline">
               View
             </a>
           </div>

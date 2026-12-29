@@ -66,7 +66,7 @@ export default function InlineDamageCalculator({ pokemon, team, regulation, onAd
   return (
     <section aria-label="Inline damage calculator" className="space-y-4 rounded-xl border border-border bg-surface-alt p-4">
       <h4 className="text-base font-bold">Damage calculator</h4>
-      <p className="text-sm text-text-secondary">Level 50 doubles. Your current set and displayed form are loaded automatically.</p>
+      <p className="text-base text-text-secondary">Level 50 doubles. Your current set and displayed form are loaded automatically.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label htmlFor={`${id}-direction`} className="space-y-1 text-sm text-text-secondary">
           <span>Calculation</span>
@@ -92,7 +92,7 @@ export default function InlineDamageCalculator({ pokemon, team, regulation, onAd
         <span>Opponent Showdown set</span>
         <textarea id={`${id}-paste`} className={`${control} min-h-32 font-mono`} value={paste} onChange={(e) => setPaste(e.target.value)} />
       </label>}
-      {opponent && <p className="text-sm text-text-secondary">Opponent: {opponent.nature}, {opponent.item ?? "no item"}, {opponent.ability ?? "default ability"}. Investment: {Object.entries(opponent.evs).filter(([, value]) => value > 0).map(([stat, value]) => `${value} ${stat.toUpperCase()}`).join(" / ") || "none"}{champions ? " (converted to Champions SP)" : " EVs"}.</p>}
+      {opponent && <p className="text-base text-text-secondary">Opponent: {opponent.nature}, {opponent.item ?? "no item"}, {opponent.ability ?? "default ability"}. Investment: {Object.entries(opponent.evs).filter(([, value]) => value > 0).map(([stat, value]) => `${value} ${stat.toUpperCase()}`).join(" / ") || "none"}{champions ? " (converted to Champions SP)" : " EVs"}.</p>}
       <label htmlFor={`${id}-move`} className="block space-y-1 text-sm text-text-secondary">
         <span>Attacking move</span>
         <select id={`${id}-move`} className={control} value={selectedMove} onChange={(e) => setMove(e.target.value)}>
@@ -120,7 +120,7 @@ export default function InlineDamageCalculator({ pokemon, team, regulation, onAd
         </>}
         <label className="flex min-h-11 cursor-pointer items-center gap-2"><input type="checkbox" checked={screen} onChange={(e) => setScreen(e.target.checked)} className="accent-accent focus-visible:ring-2 focus-visible:ring-accent" />Defender has screens</label>
       </div>
-      <p className="text-sm text-text-secondary">Full HP, no stat boosts or status conditions. Set weather and terrain for the battle you want to check.</p>
+      <p className="text-base text-text-secondary">Full HP, no stat boosts or status conditions. Set weather and terrain for the battle you want to check.</p>
       <div aria-live="polite" className="space-y-2">
         {outcome.error && <p role="alert" className="border-l-2 border-danger pl-3 text-sm text-text-primary">{outcome.error}</p>}
         {result && <>

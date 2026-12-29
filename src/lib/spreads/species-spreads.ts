@@ -39,6 +39,8 @@ import { POKEMON_DATA } from "@/lib/data/pokemon";
 import { isChampionsFormat } from "@/lib/data/tags";
 import { getDb } from "@/lib/db";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
+import { isPasteTooLong } from "@/lib/sharing/paste-limit";
+import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import type { StatName, StatSpread } from "@/lib/types/pokemon";
 import { extractSpecies } from "@/lib/utils/extract-species";
 
@@ -89,7 +91,7 @@ export interface SpeciesSpreadAggregate {
   species: string;
   /** URL slug, e.g. `calyrex-shadow`. */
   slug: string;
-  /** Public reports that actually field this species. The percentage base. */
+  /** Public reports that field this species and show its spread. The percentage base. */
   totalReports: number;
   /** Top groups, most used first. At most `TOP_SPREAD_COUNT`. */
   spreads: CommonSpread[];
@@ -216,7 +218,12 @@ export function aggregateSpeciesSpreads(
   let totalReports = 0;
 
   for (const row of rows) {
-    const paste = row.data?.paste;
+    // Saved before the cap. One page reads up to 400 pastes, so skip it before any parsing.
+    if (isPasteTooLong(row.data?.paste)) continue;
+    const { data, redactedFields } = applyPrivateFieldRedaction(row.data ?? {});
+    // A hidden spread is unknown, not "No investment", so it joins no group.
+    if (redactedFields.includes("evs")) continue;
+    const paste = data.paste;
     if (typeof paste !== "string" || !paste.trim()) continue;
 
     // Cheap reject before the full parse: `extractSpecies` already resolves
@@ -243,7 +250,10 @@ export function aggregateSpeciesSpreads(
       groups.set(key, group);
     }
     group.count++;
-    group.natures.set(mon.nature, (group.natures.get(mon.nature) ?? 0) + 1);
+    // Without its line, a hidden nature reads as the parser's default.
+    if (!redactedFields.includes("nature")) {
+      group.natures.set(mon.nature, (group.natures.get(mon.nature) ?? 0) + 1);
+    }
     if (mon.item) group.items.set(mon.item, (group.items.get(mon.item) ?? 0) + 1);
     if (group.examples.length < EXAMPLES_PER_SPREAD) {
       group.examples.push({
@@ -378,7 +388,7 @@ export function rankSpeciesUsage(
 ): SpeciesUsage[] {
   const counts = new Map<string, number>();
   for (const paste of pastes) {
-    if (typeof paste !== "string") continue;
+    if (typeof paste !== "string" || isPasteTooLong(paste)) continue;
     // De-dup within a team: a doubles team cannot field the same species
     // twice, and species clause aside, counting it twice would skew usage.
     const slugs = new Set(extractSpecies(paste).map(speciesSlug));

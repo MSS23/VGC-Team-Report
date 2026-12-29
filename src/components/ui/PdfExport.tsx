@@ -14,13 +14,13 @@ import { SpeedTierChart } from "@/components/report/SpeedTierChart";
 import { MatchupPlanSlide } from "@/components/report/MatchupPlanSlide";
 import { MatchupSheet } from "@/components/report/MatchupSheet";
 import { PrintableTournamentMode } from "@/components/report/TournamentMode";
-import type { StatView } from "@/components/report/TournamentMode";
+import type { StatView } from "@/components/report/ReportUnits";
 
 /* ------------------------------------------------------------------ */
 /*  Props                                                              */
 /* ------------------------------------------------------------------ */
 
-export type ExportMode = "all-slides" | "tournament-evs" | "tournament-stats";
+export type ExportMode = "all-slides" | `tournament-${StatView}`;
 
 export interface PdfExportProps {
   analysis: TeamAnalysis;
@@ -66,8 +66,8 @@ export function PrintableReport({
   const noop = () => {};
 
   // Tournament mode export
-  if (exportMode === "tournament-evs" || exportMode === "tournament-stats") {
-    const statView: StatView = exportMode === "tournament-stats" ? "stats" : "evs";
+  if (exportMode !== "all-slides") {
+    const statView = exportMode.slice("tournament-".length) as StatView;
     return (
       <PrintContext.Provider value={true}>
         <div className="print-slide">
@@ -111,7 +111,7 @@ export function PrintableReport({
       {analysis.pokemon.map((pokemon, i) => {
         const key = speciesKeys[i];
         return (
-          <div className="print-slide" key={`pokemon-${key}`}>
+          <div className="print-slide print-flow" key={`pokemon-${key}`}>
             <PokemonDetailSlide
               pokemon={pokemon}
               note={notes[key] ?? ""}
@@ -125,6 +125,7 @@ export function PrintableReport({
               animated={getSpriteConfig?.(key)?.animated}
               speciesKey={key}
               pokemonIndex={i}
+              regulation={tags?.regulation}
             />
           </div>
         );
@@ -137,6 +138,7 @@ export function PrintableReport({
           speciesKeys={speciesKeys}
           getSpriteConfig={getSpriteConfig}
           isPresentationMode={true}
+          regulation={tags?.regulation}
         />
       </div>
 
@@ -161,7 +163,7 @@ export function PrintableReport({
 
       {/* Matchup Sheet */}
       {plans.length > 0 && (
-        <div className="print-slide">
+        <div className="print-slide print-flow">
           <MatchupSheet
             plans={plans}
             yourPokemon={analysis.pokemon}

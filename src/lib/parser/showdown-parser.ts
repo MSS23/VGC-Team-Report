@@ -1,6 +1,7 @@
 import type { ParsedPokemon, ParsedTeam, PokemonType, StatSpread, TeraType } from "@/lib/types/pokemon";
 import { isSpFormSpread } from "@/lib/analysis/stat-calculator";
 import { isChampionsFormat } from "@/lib/data/tags";
+import { isTitleLine, namesPokemon, pasteBlocks, pasteLines, spreadField, splitItem } from "@/lib/parser/paste-lines";
 
 const POKEMON_TYPES: PokemonType[] = [
   "Normal", "Fire", "Water", "Electric", "Grass", "Ice",
@@ -25,12 +26,10 @@ function parseStatLine(line: string): Partial<StatSpread> {
   const statMap: Record<string, keyof StatSpread> = {
     hp: "hp", atk: "atk", def: "def", spa: "spa", spd: "spd", spe: "spe",
   };
-  // Normalize non-breaking spaces and other Unicode whitespace to regular spaces
-  const cleaned = line.replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, " ");
-  const parts = cleaned.split("/").map(s => s.trim());
+  const parts = line.split("/").map(s => s.trim());
   for (const part of parts) {
     // Case-insensitive matching with flexible whitespace
-    const match = part.match(/^(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)$/i);
+    const match = part.match(/^(\d+)\s*(HP|Atk|Def|SpA|SpD|Spe)$/i);
     if (match) {
       const value = parseInt(match[1], 10);
       const key = statMap[match[2].toLowerCase()];
@@ -38,6 +37,21 @@ function parseStatLine(line: string): Partial<StatSpread> {
     }
   }
   return stats;
+}
+
+/**
+ * Split `Nickname (Species)`. The species is all text from the first ` (` after
+ * the last earlier `)`. A regex for this takes quadratic time on a long run of
+ * spaces or open brackets, and the server parses pastes that strangers saved.
+ */
+function splitNickname(name: string): { nickname: string; species: string } | null {
+  const text = name.trimEnd();
+  const end = text.length - 1;
+  if (text[end] !== ")") return null;
+  for (let at = text.indexOf("(", text.lastIndexOf(")", end - 1) + 1); at >= 0 && at < end - 1; at = text.indexOf("(", at + 1)) {
+    if (at >= 2 && /\s/.test(text[at - 1])) return { nickname: text.slice(0, at).trim(), species: text.slice(at + 1, end).trim() };
+  }
+  return null;
 }
 
 type StatForm = NonNullable<ParsedPokemon["statForm"]>;
@@ -48,10 +62,9 @@ type StatForm = NonNullable<ParsedPokemon["statForm"]>;
  * shape, exactly as before — see `isSpFormSpread` (VGC-291).
  */
 function parsePokemonBlock(
-  block: string,
+  lines: string[],
   statForm?: StatForm
 ): { pokemon: ParsedPokemon; warnings: string[] } {
-  const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
   const warnings: string[] = [];
 
   if (lines.length === 0) {
@@ -78,34 +91,23 @@ function parsePokemonBlock(
   // Parse first line: Nickname (Species) (G) @ Item
   // or: Species (G) @ Item
   // or: Species @ Item
-  const firstLine = lines[0];
   let species = "";
   let nickname: string | null = null;
   let gender: "M" | "F" | null = null;
-  let item: string | null = null;
-
-  // Split by @ for item
-  const atSplit = firstLine.split(" @ ");
-  let namePart = atSplit[0].trim();
-  if (atSplit.length > 1) {
-    item = atSplit.slice(1).join(" @ ").trim();
-  }
+  const { name, item } = splitItem(lines[0]);
+  let namePart = name;
 
   // Check for gender at end: (M) or (F)
-  const genderMatch = namePart.match(/\s+\(([MF])\)\s*$/);
+  const genderMatch = namePart.match(/(?<!\s)\s*\(([MF])\)$/);
   if (genderMatch) {
     gender = genderMatch[1] as "M" | "F";
     namePart = namePart.slice(0, genderMatch.index).trim();
   }
 
   // Check for species in parentheses: Nickname (Species)
-  const speciesMatch = namePart.match(/^(.+?)\s+\(([^)]+)\)\s*$/);
-  if (speciesMatch) {
-    nickname = speciesMatch[1].trim();
-    species = speciesMatch[2].trim();
-  } else {
-    species = namePart.trim();
-  }
+  const nicknamed = splitNickname(namePart);
+  nickname = nicknamed?.nickname ?? null;
+  species = nicknamed?.species ?? namePart.trim();
 
   // Parse remaining lines
   let explicitSp = false;
@@ -115,13 +117,12 @@ function parsePokemonBlock(
   let shiny = false;
   const evs = defaultEvs();
   const ivs = defaultIvs();
-  let nature = "Serious";
+  let nature: string | null = null;
   const moves: string[] = [];
 
   for (let i = 1; i < lines.length; i++) {
-    const line = lines[i];
-    // Normalize non-breaking spaces for matching
-    const cleanLine = line.replace(/[\u00a0]/g, " ");
+    const cleanLine = lines[i];
+    const field = spreadField(cleanLine);
 
     if (/^Ability:\s*/i.test(cleanLine)) {
       ability = cleanLine.replace(/^Ability:\s*/i, "").trim();
@@ -134,15 +135,15 @@ function parsePokemonBlock(
       }
     } else if (/^Shiny:\s*/i.test(cleanLine)) {
       shiny = cleanLine.replace(/^Shiny:\s*/i, "").trim().toLowerCase() === "yes";
-    } else if (/^(EVs|SPs?|Stat Points):/i.test(cleanLine)) {
-      explicitSp = !/^EVs:/i.test(cleanLine);
+    } else if (field === "evs") {
+      explicitSp = !/^EVs/i.test(cleanLine);
       const parsed = parseStatLine(cleanLine.slice(cleanLine.indexOf(":") + 1).trim());
       Object.assign(evs, parsed);
-    } else if (/^IVs:\s*/i.test(cleanLine)) {
-      const parsed = parseStatLine(cleanLine.replace(/^IVs:\s*/i, "").trim());
+    } else if (field === "ivs") {
+      const parsed = parseStatLine(cleanLine.slice(cleanLine.indexOf(":") + 1).trim());
       Object.assign(ivs, parsed);
-    } else if (/Nature\s*$/i.test(cleanLine)) {
-      nature = cleanLine.replace(/\s*Nature\s*$/i, "").trim();
+    } else if (field === "nature") {
+      nature = cleanLine.replace(/\s*Nature(?!\w).*$/i, "").trim();
     } else if (cleanLine.startsWith("- ")) {
       moves.push(cleanLine.slice(2).trim());
     }
@@ -176,7 +177,8 @@ function parsePokemonBlock(
       shiny,
       evs,
       ivs,
-      nature,
+      nature: nature ?? "Serious",
+      ...(nature === null && { natureOmitted: true }),
       moves,
       statForm: explicitSp ? "sp" : statForm ?? (isSpFormSpread(evs) ? "sp" : "ev"),
       ...(explicitSp && { explicitSp: true }),
@@ -199,6 +201,15 @@ export function parseShowdownPaste(
   paste: string,
   options?: { regulation?: string }
 ): ParsedTeam {
+  const team = parseEveryPokemon(paste, options);
+  return { ...team, pokemon: team.pokemon.slice(0, 6) };
+}
+
+/** `parseShowdownPaste` without the limit of six, for callers that must see a seventh Pokemon. */
+export function parseEveryPokemon(
+  paste: string,
+  options?: { regulation?: string }
+): ParsedTeam {
   // An empty/absent regulation is "not supplied" — fall through to inference
   // rather than silently declaring the spread to be in EV units.
   const statForm: StatForm | undefined = !options?.regulation
@@ -208,29 +219,12 @@ export function parseShowdownPaste(
       : "ev";
 
   const allWarnings: string[] = [];
-  let teamName: string | undefined;
-
-  // Normalize all line endings: \r\n → \n, bare \r → \n
-  const normalized = paste.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 
   // Check for team name header: === [format] Team Name === or === Team Name ===
-  const headerMatch = normalized.match(/^===\s*(?:\[[^\]]*\]\s*)?(.+?)\s*===\s*$/m);
-  if (headerMatch) {
-    const name = headerMatch[1].trim();
-    if (name) teamName = name;
-  }
+  const title = pasteLines(paste).find((line) => isTitleLine(line) && line.length > "======".length);
+  const teamName = title?.slice(3, -3).replace(/^\s*\[[^\]]*\](?=.)/, "").trim() || undefined;
 
-  // Strip header lines BEFORE splitting into blocks. The old per-block filter
-  // only matched a header that was its own block — a header directly followed
-  // by a Pokemon (no blank line) became that block's first line and was
-  // parsed as the species, silently eating the real first Pokemon.
-  const withoutHeaders = normalized.replace(/^===.*===[ \t]*$/gm, "");
-
-  // Split into Pokemon blocks (double newline separated)
-  const blocks = withoutHeaders
-    .split(/\n\s*\n/)
-    .map(b => b.trim())
-    .filter(Boolean);
+  const blocks = pasteBlocks(paste);
 
   if (blocks.length === 0) {
     return { pokemon: [], warnings: ["No Pokemon found in paste"], teamName };
@@ -239,6 +233,10 @@ export function parseShowdownPaste(
   const pokemon: ParsedPokemon[] = [];
 
   for (const block of blocks) {
+    if (!namesPokemon(block[0])) {
+      allWarnings.push("Skipped part of the paste: it does not start with a Pokémon name");
+      continue;
+    }
     const { pokemon: parsed, warnings } = parsePokemonBlock(block, statForm);
     if (parsed.species !== "Unknown") {
       pokemon.push(parsed);
@@ -252,9 +250,5 @@ export function parseShowdownPaste(
     allWarnings.push(`Found ${pokemon.length} Pokemon, but a VGC team has 6. Showing first 6.`);
   }
 
-  return {
-    pokemon: pokemon.slice(0, 6),
-    warnings: allWarnings,
-    teamName,
-  };
+  return { pokemon, warnings: allWarnings, teamName };
 }

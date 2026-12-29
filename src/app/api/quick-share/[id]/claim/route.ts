@@ -3,6 +3,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { apiGuard } from "@/lib/security/api-guard";
 import { getDb } from "@/lib/db";
+import { reportJson } from "@/lib/api/report-json";
 import { newQuickToken, ownsQuickShare, quickOwnerToken, validQuickId } from "@/lib/sharing/quick-share";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -29,6 +30,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     const shareId = Array.from({ length: 8 }, () => chars[randomInt(chars.length)]).join("");
     const state = { paste: row.paste, notes: {}, matchupPlans: [], creatorName };
+    const stored = reportJson(state);
+    if ("error" in stored) return stored.error;
     // Claim and report insertion are a single atomic statement. Only one
     // caller can win; failed inserts roll the claim back automatically.
     const claimed = await sql`WITH claimed AS (
@@ -36,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       WHERE id = ${id} AND claimed_share_id IS NULL AND expires_at > NOW() AND owner_hash = ${row.owner_hash}
       RETURNING id
     ) INSERT INTO shares (id, edit_token, data, version, is_public, is_unlisted, owner_id, search_vector)
-      SELECT ${shareId}, ${newQuickToken()}, ${JSON.stringify(state)}::jsonb, 1, FALSE, TRUE, ${userId},
+      SELECT ${shareId}, ${newQuickToken()}, ${stored.json}::jsonb, 1, FALSE, TRUE, ${userId},
         to_tsvector('english', ${creatorName + " " + row.paste}) FROM claimed RETURNING id`;
     if (!claimed.length) return NextResponse.json({ error: "The report was claimed or expired. Reload the link." }, { status: 409 });
     return NextResponse.json({ url: `/s/${shareId}` }, { headers: { "Cache-Control": "no-store" } });

@@ -345,7 +345,7 @@ export function TeamCardExport({
 
       {/* Error message (only relevant when download button is rendered) */}
       {!compact && exportError && (
-        <p role="alert" className="text-xs text-red-500 mb-2 px-1">{exportError}</p>
+        <p role="alert" className="text-sm text-danger mb-2 px-1">{exportError}</p>
       )}
 
       {/* Export button — rendered in-flow (hidden in compact mode) */}
@@ -377,7 +377,7 @@ export function TeamCardExport({
           <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
             {exporting ? "Generating…" : "Download Team Card"}
           </div>
-          <div className="text-[11px] text-text-tertiary">
+          <div className="text-xs text-text-tertiary">
             {exporting ? "Please wait" : "Save as PNG image"}
           </div>
         </div>

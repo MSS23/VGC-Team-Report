@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/db";
-import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
+import { graphicCacheControl, renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
 import { apiGuard } from "@/lib/security/api-guard";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { STRICT_SHARE_ID_RE } from "@/lib/api/ids";
@@ -8,27 +8,6 @@ import { NextResponse } from "next/server";
 
 // Node, not edge: fetches to play.pokemonshowdown.com from edge functions time out in production.
 export const runtime = "nodejs";
-
-/**
- * Cache-Control for the generated PNG.
- *
- * - Public reports render identically for every viewer, so they keep the
- *   aggressive edge cache — unfurlers (Twitter/Discord/Slack/iMessage) hold
- *   OG images for hours-to-days anyway.
- * - Unlisted reports get the short edge window that GET /api/share/{id}
- *   uses. `cacheDel()` cannot purge Vercel's CDN, so a day-long `s-maxage`
- *   would keep handing out the graphic after the creator flips the report to
- *   private.
- * - A private report is only ever rendered for its owner or an accepted
- *   collaborator, so its PNG must never land in a shared cache.
- */
-function graphicCacheControl(isPublic: boolean, privileged: boolean): string {
-  if (isPublic) {
-    return "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
-  }
-  if (privileged) return "private, no-store";
-  return "public, max-age=0, s-maxage=30, must-revalidate";
-}
 
 /**
  * GET /api/team-graphic?id=SHARE_ID&style=compact|wide

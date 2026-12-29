@@ -1,7 +1,9 @@
 "use client";
 
 import type { RefObject } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import type { ExportMode } from "@/components/ui/PdfExport";
+import { STAT_VIEW_LABELS, type StatView } from "@/components/report/ReportUnits";
 
 interface ExportThemePickerModalProps {
   dialogRef: RefObject<HTMLDivElement | null>;
@@ -39,7 +41,7 @@ export function ExportThemePickerModal({
         aria-modal="true"
         aria-labelledby="export-theme-modal-title"
         tabIndex={-1}
-        className="bg-surface border border-border rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 space-y-5"
+        className="bg-surface border border-border rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 space-y-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="text-center">
@@ -49,7 +51,7 @@ export function ExportThemePickerModal({
           >
             Export Theme
           </h3>
-          <p className="text-xs text-text-tertiary mt-1">
+          <p className="text-sm text-text-tertiary mt-1">
             Choose how your team sheet looks
           </p>
         </div>
@@ -99,9 +101,9 @@ export function ExportThemePickerModal({
         <button
           type="button"
           onClick={onConfirm}
-          className="w-full py-2.5 rounded-xl bg-accent text-accent-foreground font-bold text-sm hover:bg-accent/90 transition-colors cursor-pointer"
+          className={buttonClass({ className: "w-full" })}
         >
-          Download PNG {pendingExportMode === "tournament-stats" ? "(Stats)" : "(EVs)"}
+          Download PNG ({STAT_VIEW_LABELS[pendingExportMode?.slice("tournament-".length) as StatView]})
         </button>
       </div>
     </div>

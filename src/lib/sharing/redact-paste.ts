@@ -10,13 +10,17 @@
  *   `IVs: 0 Spe`              → drop the line entirely when "ivs" is private
  *   `Adamant Nature`          → drop the line entirely when "nature" is private
  *
- * Moves, ability, tera type, level, shiny, and all other lines are
- * preserved — those are the "public shell" the ticket calls for.
+ * Moves, ability, tera type, level, shiny and the other labelled lines are
+ * preserved — those are the "public shell" the ticket calls for. A line the
+ * parser does not read is dropped, because it can hold a hidden value.
  *
- * Pokemon names are detected as paste-block headers — the first line of
- * each block. We also drop trailing-empty-line cruft to keep the output
- * tidy.
+ * The line rules are the parser's own (`paste-lines.ts`). Do not add a pattern
+ * here: anything the parser reads that this misses is a leak.
  */
+
+import { isNotedHeader, isReadLine, isTitleLine, mayHoldNature, mayHoldSpread, namesPokemon, openFieldValues, pasteLines, spreadField, startsBlock, withoutHidden, withoutItem, withoutItemHalf } from "@/lib/parser/paste-lines";
+import { isPasteTooLong, withinPasteLimit } from "@/lib/sharing/paste-limit";
+import { extractSpecies } from "@/lib/utils/extract-species";
 
 export type PrivateField = "evs" | "ivs" | "nature" | "item";
 
@@ -46,57 +50,33 @@ export function normalizePrivateFields(input: unknown): PrivateField[] {
   return Array.from(out);
 }
 
-const NATURE_LINE_RE = /\s+Nature\s*$/i;
-const EV_LINE_RE = /^\s*(?:EVs|SPs?|Stat Points)\s*:/i;
-const IV_LINE_RE = /^\s*IVs\s*:/i;
-
 export function redactPasteFields(paste: string, fields: readonly PrivateField[]): string {
   if (!paste || fields.length === 0) return paste;
-  const fieldSet = new Set(fields);
+  const hidden = new Set(fields);
+  const spread = hidden.has("evs") || hidden.has("ivs");
+  const nature = hidden.has("nature");
+  const item = hidden.has("item");
 
-  // We split on \n and rebuild line-by-line. Showdown pastes use \n
-  // canonically; \r\n round-trips fine because we don't insert \r anywhere.
-  const lines = paste.split("\n");
-  const out: string[] = [];
-
-  // The header line of a Pokemon block is the line after a blank line (or
-  // the very first non-empty line). Items live on that header line, after
-  // the @ separator. We need to track block boundaries to know which line
-  // is a header.
-  let atBlockStart = true;
-
-  for (const line of lines) {
-    if (line.trim() === "") {
-      out.push(line);
-      atBlockStart = true;
-      continue;
-    }
-
-    if (atBlockStart) {
-      // Header line. Strip "@ Item" suffix when item is private.
-      if (fieldSet.has("item")) {
-        const atIdx = line.indexOf("@");
-        if (atIdx >= 0) {
-          out.push(line.slice(0, atIdx).trimEnd());
-        } else {
-          out.push(line);
-        }
-      } else {
-        out.push(line);
-      }
-      atBlockStart = false;
-      continue;
-    }
-
-    // Body lines.
-    if (fieldSet.has("evs") && EV_LINE_RE.test(line)) continue;
-    if (fieldSet.has("ivs") && IV_LINE_RE.test(line)) continue;
-    if (fieldSet.has("nature") && NATURE_LINE_RE.test(line)) continue;
-
-    out.push(line);
-  }
-
-  return out.join("\n");
+  // Every line is checked, whatever its position: a missing or stray blank line
+  // must not let a hidden field through.
+  const all = pasteLines(paste);
+  const openValues = openFieldValues(all, { spread, nature, item });
+  return all
+    .flatMap((text, i, lines) => {
+      if (text === "" || isTitleLine(text)) return text;
+      const line = item ? withoutItemHalf(lines, i) : text;
+      if (line === "") return [];
+      const first = startsBlock(lines, i);
+      const field = spreadField(line);
+      // Fail closed: numbers with no label could be from either spread.
+      const secret = (field && hidden.has(field)) || (spread && mayHoldSpread(line)) || (nature && mayHoldNature(line, first));
+      const open = openValues[i];
+      if (first && namesPokemon(line)) return (secret || item || open || isNotedHeader(line) ? withoutHidden(line, { spread, nature, item }, open) : line) ?? [];
+      // Fail closed: text the parser does not read can be a hidden value without its label.
+      if (secret || !isReadLine(line) || (open && line.startsWith("-"))) return [];
+      return (item ? withoutItem(line) : line) || [];
+    })
+    .join("\n");
 }
 
 /**
@@ -133,3 +113,17 @@ export function applyPrivateFieldRedaction(data: Record<string, unknown>): {
     redactedFields: fields,
   };
 }
+
+/**
+ * The paste that a public page or image reads on the server: without the hidden
+ * fields, and never more than the paste limit. A longer paste with hidden fields
+ * gives nothing, because the text after the cut can be what marks a line as hidden.
+ */
+export function publicPaste(data: Record<string, unknown>): string {
+  if (isPasteTooLong(data.paste) && normalizePrivateFields(data.privateFields).length > 0) return "";
+  const { paste } = applyPrivateFieldRedaction(data).data;
+  return typeof paste === "string" ? withinPasteLimit(paste) : "";
+}
+
+/** The species that lists and pages show of a stored report. Never call `extractSpecies` on a stored paste: a header can hold a hidden item. */
+export const publicSpecies = (data: Record<string, unknown>): string[] => extractSpecies(publicPaste(data));

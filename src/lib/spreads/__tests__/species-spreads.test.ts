@@ -7,12 +7,14 @@ import {
   EXAMPLES_PER_SPREAD,
   formatSpread,
   isKnownSpeciesSlug,
+  rankSpeciesUsage,
   speciesDisplayName,
   speciesSlug,
   SPREAD_CANDIDATE_LIMIT,
   TOP_SPREAD_COUNT,
   type SpreadShareRow,
 } from "@/lib/spreads/species-spreads";
+import { MAX_PASTE_LENGTH } from "@/lib/sharing/paste-limit";
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -260,6 +262,45 @@ describe("aggregateSpeciesSpreads — what counts as a report for this species",
 
 // ── EV vs Champions SP units ────────────────────────────────────────────────
 
+describe("aggregateSpeciesSpreads — fields the creator hid", () => {
+  const pikachu = (id: string, paste: string, privateFields?: string[]) =>
+    row(id, `${paste}\n- Protect`, { creatorName: "Ada", ...(privateFields && { privateFields }) });
+
+  // Before the shared paste rules, the first shape matched no species and the
+  // second read as "No investment". Reading them must not publish them.
+  it.each(["Pikachu@Light Ball\nEVs: 252 Spe", "Pikachu\nEVs: 252Spe", "Pikachu @ Light Ball\nEVs: 252 Spe\nTimid Nature"])(
+    "publishes nothing about a hidden spread: %j",
+    (paste) => {
+      const hidden = aggregateSpeciesSpreads("pikachu", [pikachu("secret", paste, ["item", "evs"])]);
+      expect(hidden).toMatchObject({ totalReports: 0, spreads: [] });
+      expect(JSON.stringify(hidden)).not.toMatch(/252|Light Ball|secret|Ada/);
+      // The same report with nothing hidden still counts.
+      expect(aggregateSpeciesSpreads("pikachu", [pikachu("open", paste)]).spreads[0].label).toBe("252 Spe");
+    },
+  );
+
+  it("counts a public spread without its hidden item and nature", () => {
+    const paste = "Pikachu @ Light Ball\nEVs: 252 Spe\nTimid Nature";
+    const { totalReports, spreads } = aggregateSpeciesSpreads("pikachu", [pikachu("r1", paste, ["item", "nature"])]);
+    expect(totalReports).toBe(1);
+    expect(spreads[0]).toMatchObject({ label: "252 Spe", count: 1, nature: null, item: null });
+  });
+
+  it.each(["252 HP (Pikachu) @ Light Ball", ":) (Pikachu) @ Light Ball", "- Ace (Pikachu) @\u2028\u2028Light Ball", "Pikachu @\u2028Adamant\u2028Orb"])(
+    "counts %j without its hidden item",
+    (header) => {
+      const result = aggregateSpeciesSpreads("pikachu", [pikachu("r1", `${header}\nEVs: 252 Spe`, ["item"])]);
+      expect(result.spreads[0]).toMatchObject({ label: "252 Spe", count: 1, item: null });
+      expect(JSON.stringify(result)).not.toMatch(/Light|Ball|Adamant|Orb/);
+    },
+  );
+
+  it("does not let a hidden spread change the percentages", () => {
+    const rows = [...EV_ROWS, row("h1", incineroarPaste("4 HP"), { privateFields: ["evs"] }), row("h2", incineroarPaste("4 HP"), { privateFields: "evs" })];
+    expect(aggregateSpeciesSpreads("incineroar", rows)).toEqual(aggregateSpeciesSpreads("incineroar", EV_ROWS));
+  });
+});
+
 describe("aggregateSpeciesSpreads — EV and Champions SP never share a bucket", () => {
   const champions = { tags: { regulation: "Reg M-C" } };
 
@@ -506,4 +547,37 @@ describe("getSpeciesUsage — usage hub data", () => {
     vi.doUnmock("@/lib/db");
     vi.resetModules();
   });
+});
+
+/** Regression (critic pass 3): one hostile public report could stall the page for a minute. */
+describe("pastes over the size cap", () => {
+  const padded = (size: number) => {
+    const paste = incineroarPaste("252 HP / 4 Atk / 252 Def");
+    return paste + "\n" + " ".repeat(size - paste.length - 2) + "\n";
+  };
+
+  it("reads a paste at the cap and leaves out a longer one", () => {
+    expect(padded(MAX_PASTE_LENGTH)).toHaveLength(MAX_PASTE_LENGTH);
+    expect(aggregateSpeciesSpreads("incineroar", [row("at", padded(MAX_PASTE_LENGTH))]).totalReports).toBe(1);
+    const result = aggregateSpeciesSpreads("incineroar", [row("over", padded(MAX_PASTE_LENGTH + 1)), ...EV_ROWS]);
+    expect(result.totalReports).toBe(EV_ROWS.length);
+    expect(rankSpeciesUsage([padded(MAX_PASTE_LENGTH + 1)], 1)).toEqual([]);
+    expect(rankSpeciesUsage([padded(MAX_PASTE_LENGTH)], 1)).toMatchObject([{ slug: "incineroar", count: 1 }]);
+  });
+
+  it.each([
+    ["open brackets", (n: number) => "x" + "( ".repeat(n / 2)],
+    ["a long gap", (n: number) => "a" + " ".repeat(n) + "b"],
+  ])("stays fast with a page full of hostile reports: %s", (_name, shape) => {
+    const good = incineroarPaste("252 HP / 4 Atk / 252 Def");
+    // Below the cap each one is parsed in full. Above it none is.
+    for (const size of [MAX_PASTE_LENGTH - good.length - 10, 64_000, 250_000, 512_000]) {
+      const paste = `${good}\n\n${shape(size)}`;
+      const rows = Array.from({ length: size < MAX_PASTE_LENGTH ? 20 : SPREAD_CANDIDATE_LIMIT }, (_, i) => row(`h${i}`, paste));
+      const start = performance.now();
+      const { totalReports } = aggregateSpeciesSpreads("incineroar", rows);
+      expect(performance.now() - start).toBeLessThan(5_000);
+      expect(totalReports).toBe(size < MAX_PASTE_LENGTH ? 20 : 0);
+    }
+  }, 30_000);
 });

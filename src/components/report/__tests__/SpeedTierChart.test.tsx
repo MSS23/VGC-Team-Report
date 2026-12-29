@@ -75,7 +75,7 @@ function mount(props: Parameters<typeof SpeedTierChart>[0]): Mounted {
 
 /** Every rendered speed row, as { species, speed }, in displayed order. */
 function speedRows(container: HTMLElement): Array<{ species: string; speed: number }> {
-  return Array.from(container.querySelectorAll("span.truncate")).map((name) => {
+  return Array.from(container.querySelectorAll("[data-species-name]")).map((name) => {
     const row = name.parentElement!.parentElement!;
     const value = row.querySelector('span[class*="--font-mono"]');
     return {
@@ -89,9 +89,9 @@ function speedOf(container: HTMLElement, species: string): number | undefined {
   return speedRows(container).find((r) => r.species === species)?.speed;
 }
 
-/** The "Mega" badge tooltip for a row — the label half of this bug. */
+/** The Mega tooltip on the name of a row — the label half of this bug. */
 function megaBadgeTitle(container: HTMLElement, species: string): string | null {
-  const name = Array.from(container.querySelectorAll("span.truncate"))
+  const name = Array.from(container.querySelectorAll("[data-species-name]"))
     .find((n) => n.textContent === species);
   const row = name?.parentElement?.parentElement;
   return row?.querySelector('span[title^="Mega-evolved speed"]')?.getAttribute("title") ?? null;
@@ -145,7 +145,7 @@ function positionBadges(container: HTMLElement): string[] {
 
 /** The position-change badge on one row, or null when that row reports none. */
 function positionBadge(container: HTMLElement, species: string): string | null {
-  const name = Array.from(container.querySelectorAll("span.truncate"))
+  const name = Array.from(container.querySelectorAll("[data-species-name]"))
     .find((n) => n.textContent === species);
   const row = name?.parentElement?.parentElement;
   return row?.querySelector('span[title^="Moved "]')?.getAttribute("title") ?? null;

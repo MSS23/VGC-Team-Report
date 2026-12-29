@@ -42,7 +42,7 @@ const en = {
   rentalPlaceholder: "Rental",
   creatorNamePlaceholder: "Your name / alias (shown on report)",
   copy: "Copy",
-  teamSummary: "Team Summary",
+  teamSummary: "Team summary",
   noTeamSummary: "No team summary.",
   teamSummaryPlaceholder: "Summarize your team's overall strategy, win conditions, and key synergies...",
   teamMvp: "Team MVP",
@@ -56,33 +56,33 @@ const en = {
   stats: "Stats",
   ivs: "IVs",
   notes: "Notes",
-  aboutThisPokemon: "About This Pokemon",
-  yourExplanation: "Your Explanation",
-  noNotesYet: "No notes yet.",
+  aboutThisPokemon: "About this Pokemon",
+  yourExplanation: "Your explanation",
   notesPlaceholder: "Explain {species}'s role, key matchups, how to use it...",
-  notableCalcs: "Notable Calcs",
+  notableCalcs: "Notable calcs",
+  calcsTab: "Calcs",
   noNotableCalcs: "No notable calcs added.",
   addDamageCalcsHint: "Add damage calcs, speed benchmarks, and other key numbers.",
   offensive: "Offensive",
   defensive: "Defensive",
-  speedTier: "Speed Tier",
+  speedTier: "Speed tier",
 
   // Pokemon Card
   rolePlaceholder: "Role (e.g. Spread Attacker)",
 
   // Speed Tier Chart
-  teamAnalysis: "Team Analysis",
+  teamAnalysis: "Team analysis",
   speedTiersAndCoverage: "Speed tiers & type coverage",
-  speedTiers: "Speed Tiers",
+  speedTiers: "Speed tiers",
   itemBoosted: "Item boosted",
 
   // Matchup Sheet
-  matchupSheet: "Matchup Sheet",
+  matchupSheet: "Matchup sheet",
   matchup: "matchup",
   matchups: "matchups",
   noMatchupPlans: "No matchup plans yet",
   addOpponentHint: "Add an opponent team below to get started.",
-  addMatchupPlan: "Add Matchup Plan",
+  addMatchupPlan: "Add matchup plan",
   opponentLabelPlaceholder: 'Opponent label (e.g. "Round 1 - Sun Team")',
   pasteOpponentPlaceholder: "Paste opponent's Showdown team or a pokepast.es or pokebin.com URL...",
   addPlan: "Add Plan",
@@ -102,14 +102,14 @@ const en = {
   unexpectedError: "An unexpected error occurred. Try refreshing or go back to the home page.",
   tryAgain: "Try Again",
   goHome: "Go Home",
-  pageNotFound: "Page Not Found",
+  pageNotFound: "Page not found",
   pageNotFoundDesc: "This page doesn't exist. The link may be broken or the report may have been removed.",
   failedToLoadShared: "Failed to load shared team",
   sharedLinkCorrupt: "The link may be corrupted or expired. Ask the creator for a new link.",
   loadingSharedTeam: "Loading shared team...",
 
   // Shortcuts
-  keyboardShortcuts: "Keyboard Shortcuts",
+  keyboardShortcuts: "Keyboard shortcuts",
   navigateSlides: "Navigate slides",
   toggleDarkMode: "Toggle dark mode",
   showHideShortcuts: "Show / hide shortcuts",
@@ -134,7 +134,7 @@ const en = {
 
   // Overview label
   overview: "Overview",
-  teamAnalysisLabel: "Team Analysis",
+  teamAnalysisLabel: "Team analysis",
   matchupsLabel: "Matchups",
 
   // Stat labels (Pokemon abbreviations — keep as-is in most languages)
@@ -153,10 +153,10 @@ const en = {
 
   // MatchupPlanSlide
   remove: "Remove",
-  opponentTeam: "Opponent Team",
-  fullSpreads: "Full Spreads",
+  opponentTeam: "Opponent team",
+  fullSpreads: "Full spreads",
   noSpreadData: "No spread data",
-  gamePlans: "Game Plans",
+  gamePlans: "Game plans",
   addGamePlan: "Add Game Plan",
   gameN: "Game",
   lead: "Lead",
@@ -168,17 +168,17 @@ const en = {
   delete: "Delete",
 
   // Common Modes ("How to pilot this team")
-  commonModesTitle: "Common Modes",
+  commonModesTitle: "Common modes",
   strengths: "Strengths",
   weaknesses: "Weaknesses",
-  gameplan: "Game Plan",
+  gameplan: "Game plan",
   commonModesEmpty: "No pilot notes yet",
   strengthsPlaceholder: "What this team beats and what it does well.",
   weaknessesPlaceholder: "What gives this team trouble and how to play around it.",
   gameplanPlaceholder: "How to pilot the team to win — key sequencing, win conditions, and what to prioritize.",
 
   // Common Combinations (structured lead/back bring table)
-  commonCombinationsTitle: "Common Combinations",
+  commonCombinationsTitle: "Common combinations",
   commonCombinationsDesc: "Your go-to brings — pick two leads and two in the back from your six, then note when to bring it.",
   combinationLeads: "Leads",
   combinationBack: "Back",
@@ -188,8 +188,8 @@ const en = {
   addCombination: "Add combination",
   removeCombination: "Remove combination",
   legacyNotesTitle: "Legacy notes",
-  legacyLeadsLabel: "Common Leads (old)",
-  legacyModesLabel: "Common Modes (old)",
+  legacyLeadsLabel: "Common leads (old)",
+  legacyModesLabel: "Common modes (old)",
 
   // MatchupSheetRow
   plan: "plan",
@@ -295,9 +295,9 @@ const en = {
   shareModalGrowthNote: "The more you share, the more the VGC community grows.",
 
   // Social / Community
-  creatorProfile: "Creator Profile",
-  publicReports: "Public Reports",
-  totalReactions: "Total Reactions",
+  creatorProfile: "Creator profile",
+  publicReports: "Public reports",
+  totalReactions: "Total reactions",
   noCreatorReports: "This creator has no public reports yet.",
 
   // Coverage charts — shared chrome (VGC-361)
@@ -306,7 +306,7 @@ const en = {
   legendNeutral: "Neutral",
 
   // Offensive coverage chart (VGC-361)
-  offensiveProfile: "Offensive Profile",
+  offensiveProfile: "Offensive profile",
   offensiveCoverageDesc: "Best coverage each Pokémon has against every type based on their moves.",
   offensiveDescSuperEffective: "= super effective,",
   offensiveDescDoubleSe: "= double SE.",
@@ -319,7 +319,7 @@ const en = {
   legendNoEffect: "No effect",
 
   // Defensive coverage chart (VGC-361)
-  defensiveProfile: "Defensive Profile",
+  defensiveProfile: "Defensive profile",
   defensiveCoverageDesc: "How each Pokémon handles incoming attacks. Watch for",
   defensiveDescDoubleWeak: "double weaknesses.",
   weakCountBadge: "{count} weak",

@@ -88,4 +88,10 @@ describe("PersistentNavbar static prerendering", () => {
     expect(prerender("/s/abc123")).toBe("");
     expect(prerender("/embed/abc123")).toBe("");
   });
+
+  it("highlights Champions on its own pages, not on /tools", () => {
+    const current = (route: string) => prerender(route).match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
+    expect(current("/champions").join()).toContain('href="/champions"');
+    expect(current("/tools/ev-to-sp")).toEqual([]);
+  });
 });

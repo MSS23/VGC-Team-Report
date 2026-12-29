@@ -50,7 +50,7 @@ export function FollowButton({ creatorName }: FollowButtonProps) {
       type="button"
       onClick={toggle}
       disabled={loading}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border-2 transition-all cursor-pointer disabled:opacity-40 ${
+      className={`inline-flex items-center gap-2 px-3 py-2 text-sm font-bold rounded-lg border transition-all cursor-pointer disabled:opacity-40 ${
         following
           ? "bg-accent-surface border-accent/30 text-accent"
           : "bg-surface border-border text-text-secondary hover:border-accent/30 hover:text-accent"

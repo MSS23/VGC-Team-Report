@@ -4,7 +4,7 @@ import type { AnalyticsData } from "./dashboard-types";
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-xs font-bold uppercase tracking-wider text-text-tertiary">{children}</h3>;
+  return <h3 className="text-base font-semibold text-text-primary">{children}</h3>;
 }
 
 export function AnalyticsPanel({ data }: { data: AnalyticsData }) {
@@ -27,13 +27,13 @@ export function AnalyticsPanel({ data }: { data: AnalyticsData }) {
         <p className="mt-2 text-sm text-text-secondary">
           views across {plural(overview.totalReports, "report")} ({overview.publicReports} public, {overview.privateReports} private)
         </p>
-        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+        <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
           {counts.map(([label, value, sub]) => (
             <div key={label}>
-              <dt className="text-xs text-text-tertiary">{label}</dt>
+              <dt className="text-sm text-text-tertiary">{label}</dt>
               <dd className="text-lg font-extrabold text-text-primary tabular-nums">
                 {value.toLocaleString()}
-                {sub && <span className="ml-1.5 text-xs font-medium text-text-tertiary">{sub}</span>}
+                {sub && <span className="ml-2 text-xs font-medium text-text-tertiary">{sub}</span>}
               </dd>
             </div>
           ))}
@@ -46,12 +46,12 @@ export function AnalyticsPanel({ data }: { data: AnalyticsData }) {
           <div className="mt-4 flex items-end gap-2 h-24">
             {monthlyActivity.map((m) => (
               <div key={m.month} className="flex-1 flex h-full flex-col items-center justify-end gap-1">
-                <span className="text-[10px] font-bold text-text-secondary tabular-nums">{m.count}</span>
+                <span className="text-xs font-bold text-text-secondary tabular-nums">{m.count}</span>
                 <div
-                  className="w-full rounded-t-md bg-accent"
+                  className="w-full rounded-t-lg bg-accent"
                   style={{ height: `${Math.max((m.count / maxMonthCount) * 100, 4)}%` }}
                 />
-                <span className="text-[10px] text-text-tertiary font-bold">
+                <span className="text-xs text-text-tertiary font-bold">
                   {new Date(m.month + "-01").toLocaleDateString("en-GB", { month: "short" })}
                 </span>
               </div>
@@ -71,7 +71,7 @@ export function AnalyticsPanel({ data }: { data: AnalyticsData }) {
                   className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-surface-alt/60 transition-colors"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="hidden sm:flex items-center gap-0.5">
+                    <div className="hidden sm:flex items-center gap-1">
                       {report.species.slice(0, 6).map((s, j) => (
                         <DashboardSprite key={j} species={s} />
                       ))}
@@ -93,9 +93,9 @@ export function AnalyticsPanel({ data }: { data: AnalyticsData }) {
       {topReactions.length > 0 && (
         <section className="pt-6">
           <SectionTitle>Reactions</SectionTitle>
-          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+          <p className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
             {topReactions.map((r) => (
-              <span key={r.type} className="inline-flex items-center gap-1.5">
+              <span key={r.type} className="inline-flex items-center gap-2">
                 <span className="text-base">{r.type}</span>
                 <span className="text-sm font-extrabold text-text-secondary tabular-nums">{r.count}</span>
               </span>

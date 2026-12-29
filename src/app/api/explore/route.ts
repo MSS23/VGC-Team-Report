@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
 import { getClientIp } from "@/lib/security/input-validation";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { cacheGet, cacheSet, CacheKeys, CacheTTL } from "@/lib/cache";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { auth } from "@clerk/nextjs/server";
@@ -320,13 +320,12 @@ export async function GET(request: Request) {
 
     const reports = items.map((row) => {
       const data = row.data as Record<string, unknown>;
-      const paste = (data.paste as string) ?? "";
       const sid = row.id as string;
       const creatorNameStr = (data.creatorName as string) || undefined;
       const rentalCodeStr = (data.rentalCode as string) ?? "";
       return {
         id: sid,
-        species: extractSpecies(paste),
+        species: publicSpecies(data),
         tournamentName: (data.tournamentName as string) || undefined,
         creatorName: creatorNameStr,
         placement: (data.placement as string) || undefined,

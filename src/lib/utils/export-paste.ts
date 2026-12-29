@@ -59,8 +59,8 @@ export function pokemonToShowdown(mon: ParsedPokemon): string {
   const evLine = formatStatLine("EVs", mon.evs, 0);
   if (evLine) lines.push(evLine);
 
-  // Nature
-  lines.push(`${mon.nature} Nature`);
+  // Nature (without one in the paste, `nature` is only the parser's default)
+  if (!mon.natureOmitted) lines.push(`${mon.nature} Nature`);
 
   // IVs (only non-default)
   const ivLine = formatStatLine("IVs", mon.ivs, 31);

@@ -26,6 +26,20 @@ export function hasAnalyticsConsent(): boolean {
   }
 }
 
+/** On <html> while the cookie notice waits for an answer. Set before first paint in layout.tsx. */
+export const CONSENT_PENDING_ATTR = "data-consent-pending";
+
+export function isConsentPending(): boolean {
+  return document.documentElement.hasAttribute(CONSENT_PENDING_ATTR);
+}
+
+/** Calls `fn` whenever the cookie notice opens or closes. Returns an unsubscribe function. */
+export function onConsentPendingChange(fn: () => void): () => void {
+  const observer = new MutationObserver(fn);
+  observer.observe(document.documentElement, { attributeFilter: [CONSENT_PENDING_ATTR] });
+  return () => observer.disconnect();
+}
+
 type ConsentListener = (accepted: boolean) => void;
 const listeners = new Set<ConsentListener>();
 

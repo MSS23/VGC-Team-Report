@@ -1,5 +1,6 @@
 "use client";
 import { matchupSectionKey } from "@/lib/sharing/collaboration";
+import { buttonClass } from "@/components/ui/Button";
 import { LimitlessImport } from "@/components/input/LimitlessImport";
 import { PageFooter } from "@/components/layout/PageFooter";
 
@@ -9,11 +10,12 @@ import dynamic from "next/dynamic";
 import { useHomePage } from "@/hooks/useHomePage";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
+import { isPasteLengthError } from "@/lib/sharing/paste-limit";
 import { PasteInput } from "@/components/input/PasteInput";
 // Report-view components never render on the initial paste screen — lazy-load
 // them so first paint doesn't pay for the full report bundle.
 const TeamReport = dynamic(() => import("@/components/report/TeamReport").then(m => ({ default: m.TeamReport })), {
-  loading: () => <div className="animate-pulse bg-surface-alt rounded-xl h-64 max-w-5xl mx-auto" />,
+  loading: () => <div className="animate-pulse bg-surface-alt rounded-xl h-64 page-container" />,
 });
 const TeamPhotoImport = dynamic(() => import("@/components/input/TeamPhotoImport").then(m => ({ default: m.TeamPhotoImport })));
 const TeamCardCTA = dynamic(() => import("@/components/report/TeamCardCTA").then(m => ({ default: m.TeamCardCTA })));
@@ -24,21 +26,21 @@ import { isPhotoImportEnabled } from "@/lib/feature-flags";
 import { WalkthroughOverlay } from "@/components/ui/WalkthroughOverlay";
 import { ShortcutHintOverlay } from "@/components/ui/ShortcutHintOverlay";
 import { ShareViewCTA } from "@/components/ui/ShareViewCTA";
-import { SwipeHint } from "@/components/ui/SwipeHint";
 import { EditFab } from "@/components/ui/EditFab";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { Navbar } from "@/components/layout/Navbar";
 import { UsersIcon } from "@/components/ui/icons";
 import {
   WelcomeBackBanner,
-  SignedOutDraftBanner,
+  EditorNotice,
   UrlWarningBanner,
   NoVersionDiffToast,
   ForkAttributionBanner,
   HiddenSlideBanner,
-  TourOfferPrompt,
-  PokepasteErrorToast,
+  ErrorToast,
 } from "@/components/home/ReportNotices";
+import { GuestShareDialog } from "@/components/home/GuestShareDialog";
+import { useConsentDecided } from "@/hooks/useConsentDecided";
 import { SharedReportActions, EndOfReportCta, CommentsDisabledNotice } from "@/components/home/SharedReportSocial";
 import { ExportThemePickerModal } from "@/components/home/ExportThemePickerModal";
 import { SharedReportSkeletonCards } from "@/components/home/SharedReportSkeletonCards";
@@ -59,6 +61,7 @@ import { SignInButton, SignUpButton, useAuth } from "@clerk/nextjs";
 import { FormPreview } from "@/components/report/FormPreview";
 import type { AnalyzedPokemon as PreviewPokemon } from "@/lib/types/analysis";
 import { ReportUnits } from "@/components/report/ReportUnits";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { VersionDiffProvider } from "@/lib/contexts/VersionDiffContext";
 import { computeVersionDiff, getNavigableChanges, type VersionDiff, type DiffChange } from "@/lib/utils/version-diff";
 const DiffNavigator = dynamic(() => import("@/components/ui/DiffNavigator").then(m => ({ default: m.DiffNavigator })));
@@ -119,7 +122,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
     setAllowComments,
     autoSaveStatus,
     draftSaveStatus,
-    draftSaveError,
+    draftSaveError, clearDraftSaveError,
     saveDraft,
     collaboratorNames,
     collaborators,
@@ -221,12 +224,14 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const [showShareModal, setShowShareModal] = useState(false);
+  // A too long paste fails every autosave, so say so. The top bar shows other draft errors.
+  const saveError = publishError ?? (isPasteLengthError(draftSaveError) ? draftSaveError : null);
+  const [showGuestShare, setShowGuestShare] = useState(false);
+  const consentDecided = useConsentDecided();
   const [showOTSSheet, setShowOTSSheet] = useState(false);
   const [tournamentMode, setTournamentMode] = useState(false);
   // Tracks whether the shared-view "Duplicate this team" CTA has been
-  // dismissed. Hoisted here (instead of inside ShareViewCTA) so the
-  // floating Display pill can react to it and drop its lift offset the
-  // moment the CTA disappears, rather than staying artificially raised.
+  // dismissed.
   //
   // Dismissal is persisted in localStorage per share-id under the
   // SHARE_CTA_DISMISSED_KEY namespace, so a viewer who dismisses the
@@ -491,7 +496,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   const handleExportPdf = useCallback((mode: ExportMode = "all-slides") => {
     // Tournament exports get a theme picker; all-slides uses current theme
-    if (mode === "tournament-evs" || mode === "tournament-stats") {
+    if (mode !== "all-slides") {
       setPendingExportMode(mode);
       setExportTheme(darkMode ? "dark" : "light");
       setShowExportThemePicker(true);
@@ -513,19 +518,19 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
     if (!isPdfPrinting) return;
     // Wait for the print container to render, then either trigger the
     // browser print dialog (all-slides → PDF via window.print) or capture
-    // the container as a PNG (tournament-evs / tournament-stats).
+    // the container as a PNG (tournament-evs / tournament-sp / tournament-stats).
     let cancelled = false;
 
     const finish = async () => {
       if (cancelled) return;
       const container = document.getElementById("print-container");
       const mode = exportMode;
-      if (mode === "tournament-evs" || mode === "tournament-stats") {
+      if (mode !== "all-slides") {
         try {
           if (container) {
             const { exportAsImage } = await import("@/lib/utils/export-report");
             const stem = tournamentName || teamName || "vgc-team";
-            const suffix = mode === "tournament-stats" ? "team-sheet-stats" : "team-sheet-evs";
+            const suffix = mode.replace("tournament", "team-sheet");
             await exportAsImage(container, `${stem}-${suffix}`);
             posthog?.capture("report_exported", { format: mode });
           }
@@ -757,6 +762,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   // Fork: server-side copy linked back to the original via forked_from_id
   const [forkStatus, setForkStatus] = useState<"idle" | "forking" | "error">("idle");
+  const [forkError, setForkError] = useState<string | null>(null);
   const handleForkReport = useCallback(async () => {
     if (!activeShareId || forkStatus === "forking") return;
     if (!isSignedIn) {
@@ -766,10 +772,12 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
       return;
     }
     setForkStatus("forking");
+    setForkError(null);
     posthog?.capture("report_fork_clicked", { source_id: activeShareId });
     try {
       const result = await forkReport(activeShareId);
-      if (!result) {
+      if (!result || "error" in result) {
+        setForkError(result?.error ?? null);
         setForkStatus("error");
         setTimeout(() => setForkStatus("idle"), 3000);
         return;
@@ -809,18 +817,18 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
   if (!analysis && isSharePending && editKeyFromUrl && authLoaded && !isSignedIn) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-5 animate-fade-in text-center max-w-sm">
+        <div className="flex flex-col items-center gap-6 animate-fade-in text-center max-w-sm">
           <div className="w-14 h-14 rounded-full bg-accent/10 flex items-center justify-center">
             <UsersIcon width="28" height="28" className="text-accent" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-text-primary">Sign in to continue</h2>
-            <p className="text-sm text-text-secondary mt-1.5 leading-relaxed">
+            <p className="text-base text-text-secondary mt-2 leading-relaxed">
               Use the account that owns this report or has accepted a collaborator invitation. A link alone never grants edit access.
             </p>
           </div>
           <SignUpButton mode="modal">
-            <button className="w-full px-6 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 transition-all cursor-pointer shadow-md shadow-accent/25">
+            <button className={buttonClass({ className: "w-full" })}>
               Sign up to collaborate
             </button>
           </SignUpButton>
@@ -830,7 +838,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
             </button>
           </SignInButton>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- shared reports render on "/?s=…", so going home needs a full load to reset the report state */}
-          <a href="/" className="inline-flex min-h-11 items-center text-xs font-medium text-text-tertiary hover:text-text-primary transition-colors mt-1">
+          <a href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-text-tertiary hover:text-text-primary transition-colors mt-1">
             or go to home page
           </a>
         </div>
@@ -845,7 +853,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         {decodeFailed ? (
           <div className="flex flex-col items-center gap-4 animate-fade-in text-center">
             <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-400">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-danger">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="15" y1="9" x2="9" y2="15" />
                 <line x1="9" y1="9" x2="15" y2="15" />
@@ -855,13 +863,13 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
             <p className="text-text-secondary text-sm max-w-xs">{t.sharedLinkCorrupt}</p>
             <button
               onClick={handleDecodeFailed}
-              className="mt-2 px-5 py-2 bg-accent text-accent-foreground rounded-xl font-semibold text-sm hover:bg-accent/90 transition-colors"
+              className={buttonClass({ className: "mt-2" })}
             >
               {t.buildYourOwn}
             </button>
           </div>
         ) : (
-          <div className="w-full max-w-5xl animate-fade-in px-4">
+          <div className="page-container animate-fade-in">
             {/* Skeleton: Tournament info */}
             <div className="flex items-center gap-3 mb-6">
               <div className="skeleton h-7 w-48" />
@@ -889,16 +897,13 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
   // Show report
   return (
-    <>
+    <ReportUnits>
     <main className={`bg-background ${isPresentationStyle ? "h-dvh h-screen overflow-y-auto" : "min-h-dvh min-h-screen"}`} style={{ scrollPaddingTop: "var(--nav-height)" }}>
       <Navbar
         isPresentationStyle={isPresentationStyle}
         isSharedView={isSharedView}
         isEditingUnlocked={isEditingUnlocked}
         creatorMode={creatorMode}
-        currentSlide={currentSlide}
-        totalSlides={totalSlides}
-        slideLabels={slideLabels}
         tournamentName={tournamentName}
         placement={placement}
         record={record}
@@ -919,6 +924,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         shareButtonText={shareButtonText}
         lastShareResult={lastShareResult}
         onShareClick={handleShareClick}
+        onGuestShareClick={() => setShowGuestShare(true)}
         onReshare={handleReshare}
         onViewerShare={handleViewerShare}
         creatorRequired={creatorRequired}
@@ -934,6 +940,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         onClearCompareVersion={handleClearCompare}
         compareLoading={compareLoading}
         onExportPdf={analysis ? handleExportPdf : undefined}
+        regulation={tags?.regulation}
         onExportPokepaste={analysis ? handleExportTeam : undefined}
         onCreatePokepaste={analysis ? handleCreatePokepaste : undefined}
         pokepasteCreating={pokepasteCreating}
@@ -954,7 +961,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           setCreatorMode(true);
         }}
         onReset={handleReset}
-        onStartTour={!presentationMode ? startWalkthrough : undefined}
+        onStartTour={!presentationMode && !isViewerOnly ? startWalkthrough : undefined}
       />
 
       {/* Welcome-back banner — shown when paste was restored from localStorage.
@@ -966,13 +973,12 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         <WelcomeBackBanner onShare={handleShareClick} onDismiss={dismissRestoreBanner} />
       )}
 
-      {/* Logged-out banner — draft is local-only, signing in is required to publish.
-          Shown whenever there's an analysis but no authenticated user. Distinct
-          from the restore banner so the messaging is explicit about the local
-          nature of the draft and what sign-in unlocks. */}
-      {authLoaded && !isSignedIn && analysis && !isSharedView && (
-        <SignedOutDraftBanner />
-      )}
+      {/* One strip for the guest's draft notice and the first-visit tour offer.
+          The offer waits for the cookie choice: one prompt at a time. */}
+      <EditorNotice
+        signedOut={authLoaded && !isSignedIn && !!analysis && !isSharedView}
+        tour={walkthroughIsFirstTime && consentDecided ? { onStart: startWalkthrough, onDismiss: dismissWalkthroughPrompt } : undefined}
+      />
 
       {/* URL length warning */}
       {urlWarning && (
@@ -995,19 +1001,14 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
       {/* Report content */}
       <FormPreview.Provider value={formPreview}>
-      <ReportUnits>
       <VersionDiffProvider value={versionDiffContextValue}>
-      <div
+      <PageContainer
         ref={swipeRef}
         role="region"
         aria-roledescription="report slide"
         aria-label={`${slideLabels[currentSlide] ?? "Team report"}, slide ${currentSlide + 1} of ${totalSlides}`}
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
-        className={`max-w-5xl mx-auto slide-content overflow-x-hidden min-h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:overflow-y-auto sm:scrollbar-thin pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:pb-16 ${
-          isPresentationStyle
-            ? "px-3 sm:px-8 py-2 sm:py-4"
-            : "px-2 sm:px-6 lg:px-8 py-2 sm:py-6 creator:px-8 creator:py-6"
-        }`}
+        className="slide-content overflow-x-hidden min-h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:overflow-y-auto sm:scrollbar-thin pt-4 sm:pt-6 pb-[calc(var(--slide-bar-height)+1rem)]"
         key={tournamentMode ? "tournament" : physicalSlide}
         style={tournamentMode ? undefined : { viewTransitionName: "slide" }}
       >
@@ -1111,9 +1112,33 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         </>
         )}
 
+      {/* CTA banner for shared views (read-only viewers) — Notion-style
+          "Duplicate this team" prompt. Anonymous viewers see a sign-in
+          modal; signed-in viewers fork directly. (VGC-140) */}
+      {isSharedView && !isEditingUnlocked && !isPresentationStyle && !shareCtaDismissed && !isOwner && (
+        <ShareViewCTA
+          isSignedIn={!!isSignedIn}
+          onDuplicate={handleForkReport}
+          onAnonymousIntent={() => {
+            if (activeShareId) {
+              posthog?.capture("share_view_duplicate_anonymous", { source_id: activeShareId });
+            }
+          }}
+          onDismiss={() => {
+            setShareCtaDismissed(true);
+            if (activeShareId) {
+              // Storage may be blocked (private browsing, full disk, etc.);
+              // dismissal still applies in-session via React state.
+              writeStorage(STORAGE_KEY_BUILDERS.shareCtaDismissed(activeShareId), "1");
+            }
+          }}
+          busy={forkStatus === "forking"}
+        />
+      )}
+
       {/* Social engagement section for public shared reports — inside scroll container so desktop users can reach it */}
       {isSharedView && !isEditingUnlocked && !isPresentationStyle && activeShareId && (
-        <div className="relative z-40 max-w-5xl mx-auto px-2 sm:px-4 py-6 mb-24 sm:mb-16 space-y-4">
+        <div className="relative z-40 py-6 space-y-4">
           {/* Creator info + secondary actions */}
           <SharedReportActions
             creatorName={creatorName}
@@ -1148,9 +1173,8 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         </div>
       )}
 
-      </div>
+      </PageContainer>
       </VersionDiffProvider>
-      </ReportUnits>
       </FormPreview.Provider>
 
       {/* Slide navigation — hidden in tournament mode */}
@@ -1216,20 +1240,12 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         }}
       />
 
-      {/* Swipe hint for mobile (one-time) */}
-      <SwipeHint />
-
       {/* Collaborator management (owner only) + Edit changelog (all editors) */}
       {isSharedView && isEditingUnlocked && activeShareId && (
-        <div className="max-w-5xl mx-auto px-2 sm:px-4">
+        <div className="page-container">
           {isOwner && <CollaboratorPanel shareId={activeShareId} />}
           <EditChangelog shareId={activeShareId} />
         </div>
-      )}
-
-      {/* First-visit tour offer — non-blocking, clears the slide nav and swipe hint */}
-      {walkthroughIsFirstTime && (
-        <TourOfferPrompt onStart={startWalkthrough} onDismiss={dismissWalkthroughPrompt} />
       )}
 
       {/* Walkthrough overlay */}
@@ -1283,6 +1299,10 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         />
       )}
 
+      {showGuestShare && (
+        <GuestShareDialog paste={paste} privateFields={privateFields} onClose={() => setShowGuestShare(false)} />
+      )}
+
       {/* Visual OTS Sheet modal */}
       {showOTSSheet && analysis && (
         <OTSSheetModal
@@ -1307,30 +1327,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         />
       )}
 
-      {/* CTA banner for shared views (read-only viewers) — Notion-style
-          "Duplicate this team" prompt. Anonymous viewers see a sign-in
-          modal; signed-in viewers fork directly. (VGC-140) */}
-      {isSharedView && !isEditingUnlocked && !isPresentationStyle && !shareCtaDismissed && !isOwner && (
-        <ShareViewCTA
-          isSignedIn={!!isSignedIn}
-          onDuplicate={handleForkReport}
-          onAnonymousIntent={() => {
-            if (activeShareId) {
-              posthog?.capture("share_view_duplicate_anonymous", { source_id: activeShareId });
-            }
-          }}
-          onDismiss={() => {
-            setShareCtaDismissed(true);
-            if (activeShareId) {
-              // Storage may be blocked (private browsing, full disk, etc.);
-              // dismissal still applies in-session via React state.
-              writeStorage(STORAGE_KEY_BUILDERS.shareCtaDismissed(activeShareId), "1");
-            }
-          }}
-          busy={forkStatus === "forking"}
-        />
-      )}
-
     </main>
 
     {/* Export theme picker modal for tournament exports */}
@@ -1347,7 +1343,14 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
 
     {/* PokéPaste creation error toast */}
     {pokepasteError && (
-      <PokepasteErrorToast message={pokepasteError} onDismiss={() => setPokepasteError(null)} />
+      <ErrorToast message={`PokéPaste error: ${pokepasteError}`} onDismiss={() => setPokepasteError(null)} />
+    )}
+
+    {forkError && <ErrorToast aboveDuplicateBar message={forkError} onDismiss={() => setForkError(null)} />}
+
+    {/* The share dialog shows this itself, but it opens only after a share worked */}
+    {saveError && !showShareModal && (
+      <ErrorToast message={saveError} onDismiss={() => { clearPublishError(); clearDraftSaveError(); }} />
     )}
 
     {/* Portal print container to body so CSS selector body > *:not(#print-container) works */}
@@ -1380,6 +1383,6 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
       </div>,
       document.body
     )}
-    </>
+    </ReportUnits>
   );
 }

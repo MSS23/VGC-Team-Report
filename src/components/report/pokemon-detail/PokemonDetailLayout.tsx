@@ -4,12 +4,12 @@ import { useTranslation } from "@/lib/i18n";
 import { hapticLight } from "@/lib/utils/haptics";
 import { FieldDiffHighlight } from "../TeamReport";
 import { encodeSectionKey } from "@/lib/utils/version-diff";
-export function PokemonDetailLayout({ header, moves, stats, notes, calcs, pokemonIndex, initialMobileTab = "set" }: { header: ReactNode; moves: ReactNode; stats: ReactNode; notes: ReactNode; calcs: ReactNode; pokemonIndex?: number; initialMobileTab?: "set" | "notes" }) {
+export function PokemonDetailLayout({ header, moves, stats, notes, calcs, pokemonIndex }: { header: ReactNode; moves: ReactNode; stats: ReactNode; notes: ReactNode; calcs: ReactNode; pokemonIndex?: number }) {
 const { t } = useTranslation();
   // ── Mobile card tabs ──────────────────────────────────────────────
   const MOBILE_TABS = ["set", "stats", "notes", "calcs"] as const;
   type MobileTab = typeof MOBILE_TABS[number];
-  const [mobileTab, setMobileTab] = useState<MobileTab>(initialMobileTab);
+  const [mobileTab, setMobileTab] = useState<MobileTab>("set");
 
   const handleTabChange = useCallback((tab: MobileTab) => {
     setMobileTab(tab);
@@ -30,15 +30,13 @@ const { t } = useTranslation();
     set: t.moves ?? "Set",
     stats: t.stats ?? "Stats",
     notes: t.notes ?? "Notes",
-    calcs: t.notableCalcs ?? "Calcs",
+    // The panel has the full heading. Four tabs fit on one line at 390 px only with short names and no icons.
+    calcs: t.calcsTab,
   };
 
-  const mobileTabIcons: Record<MobileTab, React.ReactNode> = {
-    set: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>,
-    stats: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>,
-    notes: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>,
-    calcs: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" /><line x1="16" y1="14" x2="16" y2="18" /><line x1="8" y1="10" x2="8" y2="10.01" /><line x1="12" y1="10" x2="12" y2="10.01" /><line x1="16" y1="10" x2="16" y2="10.01" /><line x1="8" y1="14" x2="8" y2="14.01" /><line x1="12" y1="14" x2="12" y2="14.01" /><line x1="8" y1="18" x2="8" y2="18.01" /><line x1="12" y1="18" x2="12" y2="18.01" /></svg>,
-  };
+  const tabs = MOBILE_TABS.filter((tab) => tab !== "notes" || notes);
+  // The next Pokémon can have no note while the notes tab is open.
+  const activeTab = tabs.includes(mobileTab) ? mobileTab : "set";
 
   // ── Single return: mobile tabs + desktop two-column via CSS ─────
   return (
@@ -50,44 +48,46 @@ const { t } = useTranslation();
         </FieldDiffHighlight>
 
         {/* Tab bar */}
-        <div className="flex gap-1 bg-surface-alt/60 rounded-xl p-1" style={{ touchAction: "pan-x" }}>
-          {MOBILE_TABS.map((tab) => (
+        <div className="flex flex-wrap gap-1 bg-surface-alt/60 rounded-xl p-1" style={{ touchAction: "pan-x" }}>
+          {tabs.map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => handleTabChange(tab)}
-              aria-pressed={mobileTab === tab}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2 min-h-11 rounded-lg text-xs font-bold uppercase tracking-wide transition-all ${
-                mobileTab === tab
-                  ? "bg-surface text-accent shadow-sm"
-                  : "text-text-tertiary hover:text-text-secondary"
+              aria-pressed={activeTab === tab}
+              className={`flex-auto px-1 min-h-11 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
+                activeTab === tab
+                  ? "bg-surface text-text-primary shadow-sm"
+                  : "text-text-secondary hover:text-text-primary"
               }`}
             >
-              {mobileTabIcons[tab]}
-              <span>{mobileTabLabels[tab]}</span>
+              {mobileTabLabels[tab]}
             </button>
           ))}
         </div>
 
         <div className="min-h-[200px]">
-          {mobileTab === "set" && <div className="flex flex-col gap-3">{moves}</div>}
-          {mobileTab === "stats" && <div className="flex flex-col gap-3">{stats}</div>}
-          {mobileTab === "notes" && notes}
-          {mobileTab === "calcs" && <div className="pb-16">{calcs}</div>}
+          {activeTab === "set" && <div className="flex flex-col gap-3">{moves}</div>}
+          {activeTab === "stats" && <div className="flex flex-col gap-3">{stats}</div>}
+          {activeTab === "notes" && notes}
+          {activeTab === "calcs" && <div className="pb-16">{calcs}</div>}
         </div>
       </div>
 
-      {/* ── Desktop: two-column layout (>= 640px) ── */}
-      <div className="hidden sm:grid sm:grid-cols-[9fr_11fr] gap-6 lg:gap-10 items-start">
+      {/* ── Desktop: two-column layout (>= 640px). On paper the stats stand beside the moves
+          and the notes below, so two or three Pokémon share a page. ── */}
+      <div className="hidden sm:grid sm:grid-cols-[9fr_11fr] gap-6 lg:gap-12 items-start print:block">
         <FieldDiffHighlight field={pokemonIndex !== undefined ? [encodeSectionKey({ kind: "pokemon", index: pokemonIndex })] : []} label="Set changed">
-        <div className="flex flex-col gap-6 min-w-0">
-          {header}
-          {moves}
+        <div className="flex flex-col gap-6 min-w-0 print:grid print:grid-cols-2">
+          <div className="contents print:flex print:flex-col print:gap-4">
+            {header}
+            {moves}
+          </div>
           {stats}
         </div>
         </FieldDiffHighlight>
 
-        <div className="flex flex-col gap-6 min-w-0 sm:max-h-[calc(100dvh-12rem)] sm:overflow-y-auto sm:scrollbar-thin sm:pr-1">
+        <div className="flex flex-col gap-6 min-w-0 sm:max-h-[calc(100dvh-12rem)] sm:overflow-y-auto sm:scrollbar-thin sm:pr-1 print:mt-4 print:max-h-none print:overflow-visible">
           {notes}
           {calcs}
         </div>
@@ -95,5 +95,3 @@ const { t } = useTranslation();
     </div>
   );
 }
-
-

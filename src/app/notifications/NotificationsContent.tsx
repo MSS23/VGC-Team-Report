@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
 import { relativeTime } from "@/lib/utils/relative-time";
@@ -12,7 +13,7 @@ const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
         <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
       </svg>
     ),
-    color: "text-blue-500",
+    color: "text-blue-700 dark:text-blue-300",
   },
   reaction: {
     icon: (
@@ -20,7 +21,7 @@ const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
         <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
       </svg>
     ),
-    color: "text-red-500",
+    color: "text-danger",
   },
   new_report: {
     icon: (
@@ -40,7 +41,7 @@ const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
         <path d="M16 3.13a4 4 0 010 7.75" />
       </svg>
     ),
-    color: "text-purple-500",
+    color: "text-purple-700 dark:text-purple-300",
   },
 };
 
@@ -102,7 +103,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
         >
           {notification.message}
         </p>
-        <p className="text-xs text-text-tertiary mt-1">
+        <p className="text-sm text-text-tertiary mt-1">
           {relativeTime(notification.createdAt)}
         </p>
       </div>
@@ -125,7 +126,7 @@ function NotificationGroup({
   const headingId = `notif-group-${label.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     <section className="mb-6" aria-labelledby={headingId}>
-      <h2 id={headingId} className="text-[10px] font-extrabold text-text-tertiary uppercase tracking-widest mb-2 px-1">
+      <h2 id={headingId} className="text-base font-semibold text-text-primary mb-2 px-1">
         {label}
       </h2>
       <ul className="bg-surface border border-border rounded-2xl overflow-hidden divide-y divide-border/50 list-none p-0 m-0">
@@ -210,20 +211,20 @@ export function NotificationsContent() {
   return (
     <div className="min-h-screen bg-background text-text-primary">
       <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
-      <main className="max-w-5xl mx-auto px-4 py-8">
+      <main className="page-container py-8">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Notifications
             </h1>
-            <p className="text-sm text-text-secondary mt-0.5">
+            <p className="text-sm text-text-secondary mt-1">
               Your activity feed
             </p>
           </div>
           <div className="flex items-center gap-3">
             {unreadCount > 0 && (
-              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-accent/10 text-accent">
+              <span className="px-3 py-1 text-xs font-bold rounded-full bg-accent/10 text-accent">
                 {unreadCount} unread
               </span>
             )}
@@ -270,7 +271,7 @@ export function NotificationsContent() {
 
         {/* Empty state */}
         {isEmpty && (
-          <div className="text-center py-20">
+          <div className="text-center py-16">
             <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-surface-alt flex items-center justify-center">
               <svg
                 width="28"
@@ -290,12 +291,12 @@ export function NotificationsContent() {
             <p className="text-base font-bold text-text-primary mb-1">
               No notifications yet
             </p>
-            <p className="text-sm text-text-secondary max-w-sm mx-auto">
+            <p className="text-base text-text-secondary max-w-sm mx-auto">
               Share a report to get started! You&apos;ll see comments, reactions, and collaboration invites here.
             </p>
             <Link
               href="/"
-              className="mt-6 inline-flex min-h-11 items-center gap-2 px-5 py-2.5 bg-accent text-accent-foreground text-sm font-bold rounded-xl hover:brightness-110 active:scale-[0.97] shadow-md shadow-accent/30 transition-all tracking-wide"
+              className={buttonClass({ className: "mt-6" })}
             >
               Create a Report
             </Link>
@@ -317,7 +318,7 @@ export function NotificationsContent() {
                   onClick={loadMore}
                   disabled={loadingMore}
                   aria-busy={loadingMore}
-                  className="px-6 py-2.5 text-sm font-bold rounded-xl bg-surface border border-border text-text-secondary hover:text-accent hover:border-accent/30 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+                  className="px-6 py-3 text-sm font-bold rounded-xl bg-surface border border-border text-text-secondary hover:text-accent hover:border-accent/30 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait"
                 >
                   {loadingMore ? (
                     <span className="flex items-center gap-2">

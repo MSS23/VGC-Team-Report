@@ -1,3 +1,5 @@
+import { isTitleLine, namesPokemon, pasteLines, splitItem } from "@/lib/parser/paste-lines";
+
 /**
  * Surgical paste-edit helpers — modify a single Pokemon block inside a
  * Showdown paste without forcing the user to re-paste the whole team.
@@ -15,8 +17,8 @@
  * (split → join) is a no-op.
  */
 function splitPaste(paste: string): { header: string | null; blocks: string[] } {
-  const normalized = paste.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  const lines = normalized.split("\n");
+  // The parser's own lines, so block N here is Pokemon N there.
+  const lines = pasteLines(paste);
 
   // Header is the first non-empty line if it matches "===...==="
   let headerEnd = 0;
@@ -45,6 +47,15 @@ function joinPaste(header: string | null, blocks: string[]): string {
   return header ? `${header}\n\n${body}` : body;
 }
 
+/** Position in `blocks` of Pokemon N as the parser counts them, or -1. */
+function blockOfPokemon(blocks: string[], index: number): number {
+  const positions = blocks.flatMap((block, i) => {
+    const [line] = block.split("\n", 1);
+    return namesPokemon(line) && !isTitleLine(line) ? [i] : [];
+  });
+  return positions[index] ?? -1;
+}
+
 /**
  * Replace the species token on the first line of a block, preserving the
  * nickname (if any), gender suffix, and held item.
@@ -61,17 +72,17 @@ export function replaceSpeciesInBlock(block: string, newSpecies: string): string
   if (lines.length === 0) return `${newSpecies}`;
 
   const firstLine = lines[0];
-  const [namePart, ...rest] = firstLine.split(" @ ");
-  const itemSuffix = rest.length > 0 ? ` @ ${rest.join(" @ ")}` : "";
+  const { name: namePart, item } = splitItem(firstLine);
+  const itemSuffix = item ? ` @ ${item}` : "";
 
   // Strip and remember the trailing gender marker
-  const genderMatch = namePart.match(/\s*(\([MF]\))\s*$/);
+  const genderMatch = namePart.match(/(?<!\s)\s*(\([MF]\))\s*$/);
   const genderSuffix = genderMatch ? ` ${genderMatch[1]}` : "";
-  const stripped = namePart.replace(/\s*\([MF]\)\s*$/, "").trim();
+  const stripped = namePart.replace(/(?<!\s)\s*\([MF]\)\s*$/, "").trim();
 
   // If the stripped form is "Nickname (Species)", swap inside the parens.
   // Otherwise the whole stripped form IS the species.
-  const nicknameMatch = stripped.match(/^(.+?)\s*\((.+)\)\s*$/);
+  const nicknameMatch = stripped.match(/^(.+)\(([^()]+)\)$/);
   let newFirstLine: string;
   if (nicknameMatch) {
     newFirstLine = `${nicknameMatch[1].trim()} (${newSpecies})${genderSuffix}${itemSuffix}`;
@@ -92,22 +103,25 @@ export function replacePokemonSpecies(
   newSpecies: string,
 ): string {
   const { header, blocks } = splitPaste(paste);
-  if (index < 0 || index >= blocks.length) return paste;
+  const at = blockOfPokemon(blocks, index);
+  if (at < 0) return paste;
   const next = [...blocks];
-  next[index] = replaceSpeciesInBlock(blocks[index], newSpecies);
+  next[at] = replaceSpeciesInBlock(blocks[at], newSpecies);
   return joinPaste(header, next);
 }
 
 /** Update only one slot's investment line; preserve team header and all other fields. */
 export function replacePokemonSpread(paste: string, index: number, spread: import("@/lib/types/pokemon").StatSpread): string {
   const { header, blocks } = splitPaste(paste);
-  if (index < 0 || index >= blocks.length) return paste;
+  const at = blockOfPokemon(blocks, index);
+  if (at < 0) return paste;
   const labels = { hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe" };
   const line = Object.entries(spread).filter(([, value]) => value > 0).map(([stat, value]) => `${value} ${labels[stat as keyof typeof labels]}`).join(" / ");
-  const block = blocks[index].split("\n");
+  // The first line is the name, even when a nickname makes it look like a spread.
+  const [name, ...block] = blocks[at].split("\n");
   const label = block.some(value => /^\s*(?:SPs?|Stat Points):/i.test(value)) ? "SPs" : "EVs";
-  const lines = block.filter(value => !/^\s*(?:EVs|SPs?|Stat Points):/i.test(value));
+  const lines = [name, ...block.filter(value => !/^\s*(?:EVs|SPs?|Stat Points):/i.test(value))];
   if (line) lines.splice(1, 0, `${label}: ${line}`);
-  blocks[index] = lines.join("\n");
+  blocks[at] = lines.join("\n");
   return joinPaste(header, blocks);
 }

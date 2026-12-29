@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
+import { extractSpecies } from "@/lib/utils/extract-species";
+import { replacePokemonSpecies } from "@/lib/utils/paste-edit";
 
 const GARCHOMP_BLOCK = `Garchomp @ Life Orb
 Ability: Rough Skin
@@ -276,6 +278,69 @@ describe("parseShowdownPaste", () => {
   });
 });
 
+// Critic pass 2: a blank line inside a set made a Pokemon called "- Protect".
+describe("stray blank lines inside a set", () => {
+  const lines = GARCHOMP_BLOCK.split("\n");
+  const whole = parseShowdownPaste(GARCHOMP_BLOCK).pokemon;
+
+  it.each(lines.slice(1).map((line, i) => [line, i + 1] as const))("reads the same set with a blank line above %s", (_line, at) => {
+    const paste = [...lines.slice(0, at), "", ...lines.slice(at)].join("\n");
+    expect(parseShowdownPaste(paste)).toMatchObject({ pokemon: whole, warnings: [] });
+    expect(extractSpecies(paste)).toEqual(["Garchomp"]);
+  });
+
+  it("reads the same set when every line is followed by blank lines", () => {
+    expect(parseShowdownPaste(lines.join("\n\n")).pokemon).toEqual(whole);
+    expect(parseShowdownPaste(lines.join("\r\n \r\n\t\r\n")).pokemon).toEqual(whole);
+  });
+
+  it("keeps a full team of six when one set is split", () => {
+    const names = ["Garchomp", "Raichu", "Incineroar", "Amoonguss", "Rillaboom", "Pelipper"];
+    const sets = names.map((name) => `${name} @ Sitrus Berry\nAbility: Test\n- Fake Out\n- Protect`);
+    const normal = parseShowdownPaste(sets.join("\n\n"));
+    expect(normal.pokemon.map((p) => p.species)).toEqual(names);
+    sets[1] = sets[1].replace("\n- Protect", "\n\n- Protect");
+    expect(parseShowdownPaste(sets.join("\n\n"))).toEqual(normal);
+    expect(extractSpecies(sets.join("\n\n"))).toEqual(names);
+  });
+
+  it("still starts a new Pokemon for a name, a nickname or a bare species", () => {
+    const paste = "Raichu\n\nPikachu\n\n- Ace (Garchomp)\n- Protect\n\nEVs: lol (Dugtrio)\n- Dig\n\nAbility: As One (Glastrier)";
+    expect(parseShowdownPaste(paste).pokemon.map((p) => [p.species, p.ability, p.moves])).toEqual([
+      ["Raichu", null, []], ["Pikachu", null, []], ["Garchomp", null, ["Protect"]], ["Dugtrio", null, ["Dig"]], ["Glastrier", null, []],
+    ]);
+  });
+
+  it.each(["", " @ Light Ball"])("does not give the fields of a lower-case nickname header to the Pokemon above%s", (item) => {
+    const paste = `Raichu\n- Fake Out\n\nSP: 1 HP (pikachu)${item}\nAbility: Static\n- Protect`;
+    expect(parseShowdownPaste(paste).pokemon.map((p) => [p.species, p.nickname, p.ability, p.moves])).toEqual([
+      ["Raichu", null, null, ["Fake Out"]], ["pikachu", "SP: 1 HP", "Static", ["Protect"]],
+    ]);
+    expect(extractSpecies(paste)).toEqual(["Raichu", "pikachu"]);
+  });
+
+  it.each(["- Protect (optional)", "- Protect (Optional)", "- Protect (or Fake Out)"])("does not read the note in %s as a Pokemon", (move) => {
+    const paste = `Pikachu\n\n${move}`;
+    expect(parseShowdownPaste(paste).pokemon.map((p) => [p.species, p.moves])).toEqual([["Pikachu", [move.slice(2)]]]);
+    expect(extractSpecies(paste)).toEqual(["Pikachu"]);
+  });
+
+  it.each([
+    ["moves before any Pokemon", "- Protect\n\n"],
+    ["moves below a title", "=== Team ===\n\n- Protect\n\n"],
+    ["a move with no space", "-Protect\n\n"],
+    ["a set without its name", "Raichu\nAbility: Static\n- Fake Out\n\nAbility: Drought\n- Eruption\n\n"],
+    ["a fifth move", "Raichu\n- A\n- B\n- C\n- D\n\n- E\n\n"],
+  ])("makes no Pokemon from %s, and says so", (_name, before) => {
+    const paste = before + GARCHOMP_BLOCK;
+    const { pokemon, warnings } = parseShowdownPaste(paste);
+    expect(pokemon.map((p) => p.species)).toEqual(before.includes("Raichu") ? ["Raichu", "Garchomp"] : ["Garchomp"]);
+    expect(extractSpecies(paste)).toEqual(pokemon.map((p) => p.species));
+    expect(pokemon.at(-1)).toEqual(whole[0]);
+    expect(warnings.join()).toContain("Skipped part of the paste");
+  });
+});
+
 describe("parseShowdownPaste statForm (VGC-291)", () => {
   // EV-shaped spread: 252 > 32 per-stat, so shape inference reads it as EVs.
   const EV_SHAPED = `Garchomp @ Life Orb\nAbility: Rough Skin\nEVs: 4 HP / 252 Atk / 252 Spe\nJolly Nature\n- Earthquake`;
@@ -337,6 +402,24 @@ describe("parseShowdownPaste statForm (VGC-291)", () => {
     });
   });
 
+  describe("notes on a line", () => {
+    it.each(["Timid Nature (fast)", "Timid Nature # fast", "Timid\u2028Nature\u2028(fast)"])("reads the nature in %j", (line) => {
+      expect(parseShowdownPaste(`Pikachu\n${line}\n- Protect`).pokemon).toEqual([expect.objectContaining({ species: "Pikachu", nature: "Timid", moves: ["Protect"] })]);
+    });
+
+    it("keeps a move whose note names a species in the set above it", () => {
+      for (const gap of ["\n", "\n\n"]) {
+        const { pokemon } = parseShowdownPaste(`Pikachu\n- Fake Out${gap}- Protect (Miraidon)\n- Thunderbolt`);
+        expect(pokemon).toEqual([expect.objectContaining({ species: "Pikachu", moves: ["Fake Out", "Protect (Miraidon)", "Thunderbolt"] })]);
+      }
+    });
+
+    it("still reads a nickname that starts with a dash as a Pokemon", () => {
+      const { pokemon } = parseShowdownPaste("Pikachu\n- Fake Out\n\n- Ace (Miraidon)\nAbility: Hadron Engine\n- Thunderbolt");
+      expect(pokemon.map((p) => p.species)).toEqual(["Pikachu", "Miraidon"]);
+    });
+  });
+
   describe("one-argument call is unchanged", () => {
     it("parses identically with and without an empty options object", () => {
       expect(parseShowdownPaste(FULL_TEAM_PASTE)).toEqual(
@@ -357,4 +440,100 @@ describe("parseShowdownPaste statForm (VGC-291)", () => {
       expect(result.warnings).toEqual([]);
     });
   });
+});
+
+describe("an item apart from its @, or with a species in its note", () => {
+  it.each([
+    ["Pikachu @\nLight Ball (Pikachu)", { species: "Pikachu", nickname: null, item: "Light Ball (Pikachu)" }],
+    ["Pikachu (M)@Light Ball (Pikachu)", { species: "Pikachu", nickname: null, gender: "M", item: "Light Ball (Pikachu)" }],
+    ["Pikachu @\n- Light Ball", { species: "Pikachu", item: "Light Ball", moves: ["Protect"] }],
+    ["Pikachu@\n1. Never-Melt Ice (Raichu)", { species: "Pikachu", nickname: null, item: "1. Never-Melt Ice (Raichu)" }],
+    ["Pikachu @\n- Metronome", { species: "Pikachu", item: null, moves: ["Metronome", "Protect"] }],
+    ["S@sh (Pikachu)", { species: "Pikachu", nickname: "S@sh", item: null }],
+    ["Mew@Two (Mewtwo)", { species: "Mewtwo", nickname: "Mew@Two", item: null }],
+  ])("reads %j", (header, expected) => {
+    expect(parseShowdownPaste(`${header}\n- Protect`).pokemon).toEqual([expect.objectContaining(expected)]);
+  });
+});
+
+describe("a new Pokemon below a field with no value (review 7)", () => {
+  const HEADERS = [
+    ["Raichu (F)", { species: "Raichu", gender: "F" }],
+    ["Raichu (F) @ Sitrus Berry", { species: "Raichu", gender: "F", item: "Sitrus Berry" }],
+    ["Ace (Raichu) (F)", { species: "Raichu", nickname: "Ace", gender: "F" }],
+    ["Leftovers (Snorlax) @ Sitrus Berry", { species: "Snorlax", nickname: "Leftovers", item: "Sitrus Berry" }],
+    ["Leftovers (Snorlax)", { species: "Snorlax", nickname: "Leftovers" }],
+    ["Ace\v(Raichu)", { species: "Raichu", nickname: "Ace" }],
+  ] as const;
+  const OPEN = ["Item:", "Item: Focus", "@", "EVs:", "Nature:", "Ability:"];
+  it.each(OPEN.flatMap((open) => HEADERS.map(([header, expected]) => [open, header, expected] as const)))("%j, blank line, %j", (open, header, expected) => {
+    const { pokemon } = parseShowdownPaste(`Pikachu\n- Fake Out\n${open}\n\n${header}\nAbility: Static\n- Protect\n\nDitto\n\nMew\n\nAbra\n\nGengar`);
+    expect(pokemon).toHaveLength(6);
+    expect(pokemon[0].species).toBe("Pikachu");
+    expect(pokemon[0].moves.join()).toMatch(/^Fake Out/);
+    expect(pokemon[0].moves).not.toContain("Protect");
+    expect(pokemon[1]).toMatchObject({ ...expected, moves: ["Protect"] });
+  });
+
+  it("keeps a Pokemon that the species list does not know", () => {
+    const { pokemon } = parseShowdownPaste("Pikachu\nItem:\n\nRachu (F)\n- Protect");
+    expect(pokemon.map((mon) => [mon.species, mon.moves])).toEqual([["Pikachu", []], ["Rachu", ["Protect"]]]);
+  });
+});
+
+describe("Nickname (Species) headers", () => {
+  it.each([
+    ["Raichu", null, "Raichu", null],
+    ["Ace (Raichu)", "Ace", "Raichu", null],
+    ["Ace (Raichu) (F)", "Ace", "Raichu", "F"],
+    ["Raichu (M)", null, "Raichu", "M"],
+    ["Mr. X  (Urshifu-Rapid-Strike)  ", "Mr. X", "Urshifu-Rapid-Strike", null],
+    ["A (B) C (Raichu)", "A (B) C", "Raichu", null],
+    ["Ace\t( Raichu )", "Ace", "Raichu", null],
+    // Not a nickname: no space before the bracket, no text in it, or nothing before it.
+    ["Ace(Raichu)", null, "Ace(Raichu)", null],
+    ["Ace ()", null, "Ace ()", null],
+    ["(Raichu)", null, "(Raichu)", null],
+    // The species runs from the first open bracket after the last closed one.
+    ["A (B (Raichu)", "A", "B (Raichu", null],
+  ])("reads %j", (name, nickname, species, gender) => {
+    const [mon] = parseShowdownPaste(`${name} @ Life Orb\n- Protect`).pokemon;
+    expect(mon).toMatchObject({ nickname, species, gender, item: "Life Orb" });
+  });
+});
+
+describe("team titles", () => {
+  it.each([
+    ["=== Rain ===", "Rain"],
+    ["=== [gen9vgc2026] Rain ===", "Rain"],
+    ["=== [gen9vgc2026] Folder/Rain ===  ", "Folder/Rain"],
+    ["===Rain===", "Rain"],
+    ["=== ===", undefined],
+  ])("reads %j", (title, name) => {
+    expect(parseShowdownPaste(`${title}\n\nRaichu\n- Protect`).teamName).toBe(name);
+  });
+});
+
+/**
+ * Regression (critic pass 3): the header regex took 20 to 59 seconds on these at
+ * 250K. The share API accepted bodies up to 512,000 bytes.
+ */
+describe("time on hostile headers up to the body cap", () => {
+  const SHAPES: Record<string, (size: number) => string> = {
+    "open brackets": (n) => "x" + "( ".repeat(n / 2),
+    "a long gap": (n) => "a" + " ".repeat(n) + "b",
+    "a long gap in a title": (n) => "===" + " ".repeat(n) + "x",
+    "a long gap before a gender": (n) => "Ace" + " ".repeat(n) + "(F) x",
+  };
+  it.each(Object.keys(SHAPES))("stays fast at 64K, 250K and 512K: %s", (name) => {
+    for (const size of [64_000, 250_000, 512_000]) {
+      const paste = SHAPES[name](size);
+      const start = performance.now();
+      parseShowdownPaste(paste);
+      extractSpecies(paste);
+      replacePokemonSpecies(paste, 0, "Mew");
+      // About 0.5 s at 512K. Quadratic time is over a minute.
+      expect(performance.now() - start).toBeLessThan(5_000);
+    }
+  }, 30_000);
 });

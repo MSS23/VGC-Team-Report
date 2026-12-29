@@ -217,16 +217,16 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
   const strong = teamSummary.filter((s) => s.seCount >= 4);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <div>
-        <h3 className="text-sm font-semibold uppercase tracking-widest text-text-tertiary mb-1">
+        <h3 className="text-base font-semibold text-text-primary mb-1">
           {t.offensiveProfile}
         </h3>
-        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+        <p className="text-sm text-text-secondary leading-relaxed">
           {t.offensiveCoverageDesc}
-          <span className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold" style={{ backgroundColor: "var(--cell-se)", color: "var(--cell-se-text)" }}>2&times;</span>
+          <span className="inline-flex items-center mx-1 px-2 py-1 rounded-lg text-xs font-extrabold" style={{ backgroundColor: "var(--cell-se)", color: "var(--cell-se-text)" }}>2&times;</span>
           {t.offensiveDescSuperEffective}
-          <span className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded-md text-[10px] font-black ring-2 ring-cyan-400/80" style={{ backgroundColor: "var(--cell-dse)", color: "var(--cell-dse-text)" }}>4&times;</span>
+          <span className="inline-flex items-center mx-1 px-2 py-1 rounded-lg text-xs font-black ring-2 ring-cyan-400/80" style={{ backgroundColor: "var(--cell-dse)", color: "var(--cell-dse-text)" }}>4&times;</span>
           {t.offensiveDescDoubleSe}
         </p>
       </div>
@@ -239,14 +239,14 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
             return (
               <span
                 key={`gap-${type}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-500/10 border border-red-500/25 text-xs font-bold text-red-700 dark:text-red-400"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/25 text-xs font-bold text-danger"
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
                   <circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" />
                 </svg>
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: tc.bg }} />
                 {type}
-                <span className="text-red-700 dark:text-red-400/70">&mdash; {t.noSeCoverage}</span>
+                <span className="text-danger">&mdash; {t.noSeCoverage}</span>
               </span>
             );
           })}
@@ -255,14 +255,14 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
             return (
               <span
                 key={`strong-${type}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-xs font-bold text-emerald-700 dark:text-emerald-400"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-xs font-bold text-success"
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
                   <path d="M22 11.08V12a10 10 0 11-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
                 </svg>
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: tc.bg }} />
                 {type}
-                <span className="text-emerald-700 dark:text-emerald-400/70">&mdash; {t.hitSeCount.replace("{count}", String(seCount))}</span>
+                <span className="text-success">&mdash; {t.hitSeCount.replace("{count}", String(seCount))}</span>
               </span>
             );
           })}
@@ -271,16 +271,16 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
 
       {/* Heatmap grid */}
       <div className="overflow-x-auto -mx-2 px-2 scrollbar-none" style={{ touchAction: "pan-x" }}>
-        <table className="w-full table-fixed sm:table-auto border-collapse text-center min-w-[40rem]">
+        <table className="w-full table-fixed sm:table-auto border-collapse text-center min-w-[57.5rem] sm:min-w-[40rem]">
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 z-10 bg-background px-1.5 sm:px-2 py-2 text-left text-[10px] sm:text-xs font-bold text-text-tertiary uppercase tracking-wider w-14 sm:w-32">
+              <th scope="col" className="sticky left-0 z-10 bg-background px-2 py-2 text-left text-xs font-semibold text-text-tertiary w-14 sm:w-32">
                 {t.pokemonColumnHeader}
               </th>
               {ALL_TYPES.map((type) => {
                 const tc = TYPE_COLORS[type];
                 return (
-                  <th key={type} scope="col" className="px-0.5 py-2">
+                  <th key={type} scope="col" className="px-1 py-2">
                     {/* The highlight filter lives on a real <button> inside the
                         header cell (never on the <th> itself) so it is
                         keyboard-operable and exposes its on/off state. */}
@@ -292,10 +292,10 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
                         hapticLight();
                         setHighlightedType((prev) => (prev === type ? null : type));
                       }}
-                      className="block w-full rounded-md cursor-pointer select-none"
+                      className="flex w-full items-center rounded-lg cursor-pointer select-none max-sm:min-h-11"
                     >
                       <span
-                        className={`inline-block w-full px-0.5 sm:px-1 py-1 text-[10px] sm:text-[11px] font-bold uppercase rounded-md leading-tight transition-opacity ${highlightedType && highlightedType !== type ? "opacity-50" : ""}`}
+                        className={`inline-block w-full px-1 py-1 text-xs font-semibold rounded-lg leading-tight transition-opacity ${highlightedType && highlightedType !== type ? "opacity-50" : ""}`}
                         style={{ backgroundColor: tc.bg, color: tc.text }}
                         title={type}
                       >
@@ -310,7 +310,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
           <tbody>
             {profiles.map((p) => (
               <tr key={p.species} className="border-t border-border/30 hover:bg-surface-alt/40 transition-colors">
-                <td className="sticky left-0 z-10 bg-background px-1.5 sm:px-2 py-2 text-left text-[10px] sm:text-sm font-bold text-text-primary truncate max-w-[3.5rem] sm:max-w-[8rem]">
+                <td className="sticky left-0 z-10 bg-background px-2 py-2 text-left text-sm font-bold leading-tight text-text-primary max-w-[7.5rem] sm:max-w-[10rem]">
                   {p.species}
                 </td>
                 {ALL_TYPES.map((defType) => {
@@ -326,10 +326,10 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
                       : `${localizedMove} → ${defType}: ${mult}x`
                     : `vs ${defType}: ${mult}x`;
                   return (
-                    <td key={defType} className={`px-0.5 py-1 transition-opacity ${isDimmed ? "opacity-50" : ""}`}>
+                    <td key={defType} className={`px-1 py-1 transition-opacity ${isDimmed ? "opacity-50" : ""}`}>
                       <span
-                        className={`inline-flex items-center justify-center w-full h-8 rounded-lg text-[10px] sm:text-xs tabular-nums ${cell.bg} ${cell.text} ${cell.ring ?? ""} ${
-                          mult >= 4 ? "font-black text-[11px] sm:text-sm" : mult >= 2 ? "font-extrabold" : "font-bold"
+                        className={`inline-flex items-center justify-center w-full h-8 rounded-lg text-xs tabular-nums ${cell.bg} ${cell.text} ${cell.ring ?? ""} ${
+                          mult >= 4 ? "font-black text-sm" : mult >= 2 ? "font-extrabold" : "font-bold"
                         } ${isHighlighted ? "ring-2 ring-accent/40" : ""}`}
                         style={cell.style}
                         title={tooltipMove}
@@ -343,21 +343,21 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
             ))}
             {/* Team coverage summary row */}
             <tr className="border-t-2 border-border/60">
-              <td className="sticky left-0 z-10 bg-background px-1.5 sm:px-2 py-2 text-left text-[10px] sm:text-xs font-extrabold text-text-tertiary uppercase tracking-tight sm:tracking-wider">
+              <td className="sticky left-0 z-10 bg-background px-2 py-2 text-left text-sm font-semibold text-text-tertiary sm:tracking-wider">
                 {t.teamSeCoverageRow}
               </td>
               {teamSummary.map(({ type, seCount }) => {
                 const isHighlighted = highlightedType === type;
                 const isDimmed = highlightedType !== null && !isHighlighted;
                 return (
-                  <td key={type} className={`px-0.5 py-1 transition-opacity ${isDimmed ? "opacity-50" : ""}`}>
-                    <span className={`inline-flex items-center justify-center w-full h-8 rounded-md text-[10px] sm:text-xs font-extrabold tabular-nums ${
+                  <td key={type} className={`px-1 py-1 transition-opacity ${isDimmed ? "opacity-50" : ""}`}>
+                    <span className={`inline-flex items-center justify-center w-full h-8 rounded-lg text-xs font-extrabold tabular-nums ${
                       seCount === 0
-                        ? "bg-red-500/30 text-red-800 dark:text-red-300 ring-1 ring-red-500/40"
+                        ? "bg-red-500/30 text-danger ring-1 ring-red-500/40"
                         : seCount === 1
-                          ? "bg-amber-500/20 text-amber-800 dark:text-amber-400"
+                          ? "bg-amber-500/20 text-warning"
                           : seCount >= 4
-                            ? "bg-emerald-500/25 text-emerald-800 dark:text-emerald-300"
+                            ? "bg-emerald-500/25 text-success"
                             : "text-text-secondary"
                     } ${isHighlighted ? "ring-2 ring-accent/40" : ""}`}>
                       {seCount > 0 ? seCount : "\u2013"}
@@ -371,25 +371,25 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-text-secondary">
-        <span className="flex items-center gap-1.5">
-          <span className="w-7 h-6 rounded-lg ring-2 ring-cyan-400/80 inline-flex items-center justify-center text-[11px] font-black" style={{ backgroundColor: "var(--cell-dse)", color: "var(--cell-dse-text)" }}>4&times;</span>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-text-secondary">
+        <span className="flex items-center gap-2">
+          <span className="w-7 h-6 rounded-lg ring-2 ring-cyan-400/80 inline-flex items-center justify-center text-xs font-black" style={{ backgroundColor: "var(--cell-dse)", color: "var(--cell-dse-text)" }}>4&times;</span>
           {t.legendDoubleSe}
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-extrabold" style={{ backgroundColor: "var(--cell-se)", color: "var(--cell-se-text)" }}>2&times;</span>
+        <span className="flex items-center gap-2">
+          <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-xs font-extrabold" style={{ backgroundColor: "var(--cell-se)", color: "var(--cell-se-text)" }}>2&times;</span>
           {t.legendSuperEffective}
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-text-tertiary text-[11px] font-bold" style={{ opacity: 0.45 }}>&bull;</span>
+        <span className="flex items-center gap-2">
+          <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-text-tertiary text-xs font-bold" style={{ opacity: 0.45 }}>&bull;</span>
           {t.legendNeutral}
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-bold" style={{ backgroundColor: "var(--cell-nve)", color: "var(--cell-nve-text)" }}>&frac12;</span>
+        <span className="flex items-center gap-2">
+          <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-xs font-bold" style={{ backgroundColor: "var(--cell-nve)", color: "var(--cell-nve-text)" }}>&frac12;</span>
           {t.legendNotVeryEffective}
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-[11px] font-bold" style={{ backgroundColor: "var(--cell-immune)", color: "var(--cell-immune-text)" }}>0</span>
+        <span className="flex items-center gap-2">
+          <span className="w-7 h-6 rounded-lg inline-flex items-center justify-center text-xs font-bold" style={{ backgroundColor: "var(--cell-immune)", color: "var(--cell-immune-text)" }}>0</span>
           {t.legendNoEffect}
         </span>
       </div>

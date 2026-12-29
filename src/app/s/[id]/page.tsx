@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getDb } from "@/lib/db";
-import { extractSpecies } from "@/lib/utils/extract-species";
+import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { ShareRedirectClient } from "./redirect";
 import { ShareHero, buildShareHeroProps, type ShareHeroProps } from "./hero";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { STRICT_SHARE_ID_RE } from "@/lib/api/ids";
 import { getShareOgCard, ogCardFingerprint, scheduleOgImageBackfill, OG_IMAGE_SIZE } from "@/lib/sharing/og-image";
 
 /**
@@ -18,13 +19,16 @@ import { getShareOgCard, ogCardFingerprint, scheduleOgImageBackfill, OG_IMAGE_SI
  * metadata resolver is a `react.cache` for that reason), so a `cache()`
  * wrapper here is shared between the two and the pair runs once.
  *
- * Returns `null` for a deleted/unknown id. Only a genuinely unreachable
+ * Returns `null` for a deleted, unknown or malformed id. This route has no
+ * loading.tsx on purpose: its Suspense boundary sends a 200 before notFound()
+ * can set the 404 status. Only a genuinely unreachable
  * database throws, which both callers already degrade from.
  */
 const loadShare = cache(
   async (
     id: string,
   ): Promise<{ row: Record<string, unknown>; collabNames: string[] } | null> => {
+    if (!STRICT_SHARE_ID_RE.test(id)) return null;
     const sql = getDb();
     const [rows, collabRows] = await Promise.all([
       sql`SELECT data, is_public, is_unlisted, created_at, updated_at FROM shares WHERE id = ${id} AND deleted_at IS NULL`,
@@ -70,13 +74,12 @@ export async function generateMetadata({
 
     const data = row.data as Record<string, unknown>;
     const isPublic = row.is_public !== false;
-    const paste = (data.paste as string) ?? "";
     const tournamentName = (data.tournamentName as string) ?? "";
     const creatorName = (data.creatorName as string) ?? "";
     const teamSummary = (data.teamSummary as string) ?? "";
     const placement = (data.placement as string) ?? "";
     const record = (data.record as string) ?? "";
-    const species = extractSpecies(paste);
+    const species = publicSpecies(data);
 
     // ── Title: front-load the most compelling signal the user gave us.
     // Priority is tournament placement → tournament → species core →
@@ -138,24 +141,24 @@ export async function generateMetadata({
       ? undefined
       : { index: false as const, follow: false as const };
 
-    // Embed image: a card pre-rendered at save time and stored in Vercel Blob
-    // (see lib/sharing/og-image). Rendering it on demand — an
-    // opengraph-image.tsx convention file, then /api/team-graphic as og:image —
-    // produced "image failed to load" unfurls, so og:image only ever points at
-    // a static Blob URL. No card yet (older report, or no Blob token) means a
-    // text-only unfurl, and a backfill render is queued after the response.
-    //
-    // `images: []` stays load-bearing when there is no card: without it,
-    // Next.js falls back to the root /opengraph-image.tsx, which would show a
-    // generic site-wide image on every share link.
+    // Embed image: prefer the card pre-rendered at save time and stored in
+    // Vercel Blob (see lib/sharing/og-image), because unfurlers fetch a static
+    // file fastest. A missing card, or one drawn from older data (it may show an
+    // item the creator has since hidden), means the on-demand route beside
+    // this page, and a backfill render is queued after the response.
+    // `v` changes with the card, so an edit gets past caches.
     const visibility = { isPublic: isPublicRow, isUnlisted: isUnlistedRow };
-    const ogCard = await getShareOgCard(id);
-    if (!ogCard || ogCard.fp !== ogCardFingerprint(data)) {
+    const fingerprint = ogCardFingerprint(data);
+    const storedCard = await getShareOgCard(id);
+    const ogCard = storedCard?.fp === fingerprint ? storedCard : null;
+    if (!ogCard) {
       scheduleOgImageBackfill(id, data, visibility);
     }
-    const ogImages = ogCard
-      ? [{ url: ogCard.url, ...OG_IMAGE_SIZE, alt: `${title} — team preview` }]
-      : [];
+    const ogImages = [{
+      url: ogCard?.url ?? `https://pokemonvgcteamreport.com/s/${id}/opengraph-image?v=${fingerprint}`,
+      ...OG_IMAGE_SIZE,
+      alt: `${title} — team preview`,
+    }];
     return {
       title,
       description,
@@ -189,7 +192,7 @@ export async function generateMetadata({
         }),
       },
       twitter: {
-        card: ogCard ? "summary_large_image" : "summary",
+        card: "summary_large_image",
         title,
         description,
         images: ogImages,
@@ -230,7 +233,7 @@ export default async function SharePage({
     const visibleForLd = shareRow.is_public === true || shareRow.is_unlisted === true;
     if (visibleForLd) {
       const data = shareRow.data as Record<string, unknown>;
-      const species = extractSpecies((data.paste as string) ?? "");
+      const species = publicSpecies(data);
       const ldCreatorName = (data.creatorName as string) || undefined;
       const tournamentName = (data.tournamentName as string) || undefined;
       const ldCollabNames = jsonLdCollabNames;

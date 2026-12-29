@@ -51,11 +51,11 @@ export function PokemonDropdown({
 
   if (isReadOnly) {
     return (
-      <div className="flex flex-col items-center gap-1 w-[72px] sm:w-[88px] min-h-[60px] sm:min-h-[72px] justify-center" role="img" aria-label={selected ? `Bringing ${speciesLabels?.[selectedIndex!] ?? selected.parsed.species}` : "Empty bring slot"}>
+      <div className="flex flex-col items-center gap-1 w-20 sm:w-[88px] min-h-[60px] sm:min-h-[72px] justify-center" role="img" aria-label={selected ? `Bringing ${speciesLabels?.[selectedIndex!] ?? selected.parsed.species}` : "Empty bring slot"}>
         {selected ? (
           <>
             <PokemonSprite species={selected.parsed.species} size={44} />
-            <span className="text-xs text-text-secondary truncate w-full text-center leading-tight">
+            <span className="text-xs text-text-secondary break-words w-full text-center leading-tight">
               {speciesLabels?.[selectedIndex!] ?? selected.parsed.species}
             </span>
           </>
@@ -83,14 +83,14 @@ export function PokemonDropdown({
         aria-label={selected ? `${speciesLabels?.[selectedIndex!] ?? selected.parsed.species} selected — click to change` : "Select a Pokémon to bring"}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex flex-col items-center gap-1 w-[72px] sm:w-[88px] min-h-[60px] sm:min-h-[72px] justify-center rounded-xl border border-border-subtle hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-all bg-surface p-1.5 hover:shadow-sm ${
+        className={`flex flex-col items-center gap-1 w-20 sm:w-[88px] min-h-[60px] sm:min-h-[72px] justify-center rounded-xl border border-border-subtle hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-all bg-surface p-2 hover:shadow-sm ${
           draggable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
         }`}
       >
         {selected ? (
           <>
             <PokemonSprite species={selected.parsed.species} size={44} />
-            <span className="text-xs text-text-secondary truncate w-full text-center leading-tight">
+            <span className="text-xs text-text-secondary break-words w-full text-center leading-tight">
               {speciesLabels?.[selectedIndex!] ?? selected.parsed.species}
             </span>
           </>
@@ -119,7 +119,7 @@ export function PokemonDropdown({
                 onChange(null);
                 setOpen(false);
               }}
-              className="w-full px-3 py-2 text-left text-xs text-red-400 hover:bg-surface-alt transition-colors border-b border-border"
+              className="w-full px-3 py-2 text-left text-sm text-danger hover:bg-surface-alt transition-colors border-b border-border"
             >
               {t.clearSelection}
             </button>
@@ -137,7 +137,7 @@ export function PokemonDropdown({
                   onChange(index);
                   setOpen(false);
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors ${
+                className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors ${
                   isSelected
                     ? "bg-accent/10 cursor-default"
                     : isTaken
@@ -146,7 +146,7 @@ export function PokemonDropdown({
                 }`}
               >
                 <PokemonSprite species={mon.parsed.species} size={32} />
-                <span className={`text-sm truncate flex-1 ${
+                <span className={`min-w-0 text-sm flex-1 ${
                   isSelected ? "text-accent font-semibold" : "text-text-primary"
                 }`}>
                   {speciesLabels?.[index] ?? mon.parsed.species}

@@ -1,37 +1,30 @@
+import { pokemonBlocks, splitItem } from "@/lib/parser/paste-lines";
+import { withinPasteLimit } from "@/lib/sharing/paste-limit";
+
+/** The species in the name part of a header: `Ace (Raichu) (F)` is Raichu. */
+export function speciesOfName(name: string): string {
+  const text = name.replace(/(?<!\s)\s*\([MF]\)\s*$/, "");
+  // The last bracket with text in it. A regex tries every bracket up to the end of the line.
+  const open = text.length > 2 && text.endsWith(")") ? text.lastIndexOf("(", text.length - 3) : -1;
+  return open < 0 ? text : text.slice(open + 1, -1).trim();
+}
+
 /**
  * Extract species names from a Showdown paste string.
  *
- * Headers are stripped **before** the paste is split into blocks, mirroring
- * `showdown-parser.ts`. The old per-block `startsWith("===") → continue`
- * filter only worked when the "=== [format] Name ===" header stood in a block
- * of its own; a header followed immediately by the first Pokemon (Showdown
- * exports it with no blank line in some flows) made that header the block's
- * first line, so the whole block was skipped and the first team member went
- * missing — `['Rillaboom']` for a team whose first mon is Incineroar. Since
- * this list feeds `isDifferentTeam`, a species list missing its first entry
- * could declare an edit of the current team to be a brand-new team and
- * silently drop the user's draft, which is the exact loss this file exists to
- * prevent.
+ * Public pages show this list, so a set line must never pass as a species: a
+ * stray blank line above `EVs: 252 Spe` would publish a spread. The list also
+ * feeds `isDifferentTeam`, where a missing first entry would drop the user's
+ * draft, so a title directly above the first Pokemon must not hide it.
+ *
+ * Lists read many stored pastes in one request, so it stops at the paste limit.
  */
 export function extractSpecies(paste: string): string[] {
-  const blocks = paste
-    // CRLF first, so `[ \t]*$` below is not defeated by a trailing \r.
-    .replace(/\r\n?/g, "\n")
-    .replace(/^===.*===[ \t]*$/gm, "")
-    .trim()
-    .split(/\n\s*\n/);
-  const species: string[] = [];
-  for (const block of blocks) {
-    const firstLine = block.trim().split("\n")[0]?.trim();
-    if (!firstLine) continue;
-    // Defensive: a malformed header the strip above did not match.
-    if (firstLine.startsWith("===") && firstLine.endsWith("===")) continue;
-    let namePart = firstLine.split(" @ ")[0].trim();
-    namePart = namePart.replace(/\s*\([MF]\)\s*$/, "");
-    const nicknameMatch = namePart.match(/^.+\((.+)\)$/);
-    species.push(nicknameMatch ? nicknameMatch[1].trim() : namePart);
-  }
-  return species.slice(0, 6);
+  return speciesOf(withinPasteLimit(paste));
+}
+
+function speciesOf(paste: string): string[] {
+  return pokemonBlocks(paste).slice(0, 6).map(([firstLine]) => speciesOfName(splitItem(firstLine).name));
 }
 
 /**
@@ -39,10 +32,12 @@ export function extractSpecies(paste: string): string[] {
  * user is starting a different team, not editing the current one. Used to
  * decide whether the auto-draft should keep updating the active draft or
  * start a fresh one (overwriting the old draft would be silent data loss).
+ * It reads the whole paste: the user can shorten one over the limit later, and
+ * by then it must not belong to the draft of the previous team.
  */
 export function isDifferentTeam(prevSpecies: string[], nextPaste: string): boolean {
   if (prevSpecies.length === 0) return false;
-  const next = extractSpecies(nextPaste);
+  const next = speciesOf(nextPaste);
   if (next.length === 0) return false;
   const prev = new Set(prevSpecies);
   return !next.some((s) => prev.has(s));

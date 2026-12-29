@@ -71,6 +71,7 @@ export function applyAccentTheme(theme: AccentTheme): void {
   // --accent-foreground with this light accent — 3.42 : 1 on violet. White on
   // every theme.accent here is >= 4.75 : 1. (VGC-315)
   root.style.setProperty("--accent-foreground", "#FFFFFF");
+  root.style.setProperty("--accent-text", "var(--accent)");
   root.style.setProperty("--accent-dark", theme.darkAccent);
   root.style.setProperty("--accent-surface-dark", theme.darkSurface);
 }
