@@ -42,12 +42,14 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 - The EV/SP switch and the bar-colour note are shown once per report, above the team (`ReportUnitsBar`). Other slides follow it and print the unit.
 - One notice strip at most above the report (`NoticeStrip` in `ReportNotices.tsx`), with its actions inside.
 - Nothing floats over a report except the header and the bottom bar. A prompt such as "Like this team?" (`ShareViewCTA`) stands in the page flow, below the slide.
-- Reserve the height of anything that loads late (Explore spotlight, dashboard tabs, homepage navbar, cookie notice), so the page does not jump. The space stays reserved when nothing arrives: without a spotlight, Explore shows a card of the same height. When the text of the cookie notice changes, measure its heights again in `globals.css`.
+- Reserve the height of anything that loads late (dashboard tabs, homepage navbar, cookie notice), so the page does not jump. A section that can stay empty (the featured report on Explore, the meta snapshot on `/champions`) shows nothing at all until it has something, and stands below the first screen, so that it moves nothing in view. Never show an empty box for it. When the text of the cookie notice changes, measure its heights again in `globals.css`.
 - A reader does not see an empty team summary, an empty note or an empty list of calcs. The Notes and Calcs tabs are hidden too. A slide with neither puts the stats beside the moves, so no column is empty. On a phone, a Pokémon slide opens on Moves.
 - Site navbar: the links stand in the header from 1024 px. Below that the bottom tab bar has them, because the links and the account group do not fit on one line (`scripts/smoke.mjs` checks 360 to 1280 px).
 - Bottom bar of a report: the four section names (`overview`, `modesTab`, `teamTab`, `matchupsTab`) are short enough for one line at 360 px in every language. They are never cut with an ellipsis. Below 1024 px the bar has two rows: on one row labels in Latin script push the next button off the screen.
 - Report header: the title is never cut. In presentation mode it has its own row below 768 px. The logo always reads "VGC Team Report".
 - Dashboard: the tab area is at least one screen high, and everything that loads with a tab stands inside it, so a tab switch moves nothing.
+- Leaning type colours: `TypeLaneField` (`src/components/ui/`) draws them for the team card preview and for the tournament team cards. A tournament team card shows a result, not a report: player, place, event, "Official event" or "Community event", and its source links. It never shows an author, views, likes or a stat spread.
+- Never show a counter that reads zero (likes on a report card, for example). Leave it out.
 - Move pills: ink text on a faint type tint with an even type border, no one-sided stripe (`src/lib/utils/move-type-style.ts`). Never type-coloured text.
 - Report editor overview: team (stats + cards) first, then details in a card.
 

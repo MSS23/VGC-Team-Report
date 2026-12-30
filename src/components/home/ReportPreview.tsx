@@ -38,7 +38,7 @@ export function ReportPreview() {
           {/* Title block */}
           <div className="text-lg font-extrabold leading-tight tracking-tight text-text-primary">Kangaskhan Tailwind</div>
           <div className="mt-2 flex items-center gap-2">
-            <span className="rounded-lg bg-accent-surface px-2 py-[3px] text-xs font-bold leading-none text-accent">Top 8</span>
+            <span className="rounded-lg bg-accent-surface px-2 py-[3px] text-xs font-bold leading-none text-accent">Example</span>
             <span className="text-xs font-semibold leading-none text-text-tertiary">Reg M-D</span>
             <span className="ml-1"><Bar w="64px" /></span>
           </div>

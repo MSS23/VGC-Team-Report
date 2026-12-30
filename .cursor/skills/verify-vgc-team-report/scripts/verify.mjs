@@ -434,9 +434,9 @@ const JOURNEYS = {
     const third = await ctx.visitor();
     await open(third, "/");
     await ctx.step("sample card opens a report without pasting", async () => {
-      await third.getByRole("button", { name: "Try Primal Groudon Sun sample team" }).click();
+      await third.getByRole("button", { name: "Try Mega Charizard Y Sun sample team" }).click();
       await slideNav(third).waitFor();
-      await third.locator("[data-walkthrough='pokemon-grid']").getByText("Xerneas").first().waitFor();
+      await third.locator("[data-walkthrough='pokemon-grid']").getByText("Whimsicott").first().waitFor();
     });
 
     const returning = await ctx.visitor({ storage: { "vgc-has-visited": "1", "vgc-whats-new-v10": null } });

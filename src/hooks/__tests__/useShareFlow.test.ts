@@ -129,6 +129,15 @@ describe("useShareFlow", () => {
     expect(shareUrl.autoSave).toHaveBeenCalledTimes(1);
   });
 
+  it("saves the tag of the Explore offer in the same save, and takes the report back when it is refused", async () => {
+    shareUrl.autoSave.mockResolvedValueOnce({ ok: false, error: "No." } as never);
+    const hook = mount();
+    const tags = { regulation: "Reg M-D" };
+    await act(async () => { await hook.current.handleSetVisibility(true, false, tags as never); });
+    expect(shareUrl.autoSave).toHaveBeenCalledWith(expect.objectContaining({ creatorName: "Trainer", tags }), true, false);
+    expect([hook.current.isPublic, hook.current.publishError]).toEqual([false, "No."]);
+  });
+
   it("keeps the reason when a share is refused, and drops it on the next try", async () => {
     shareUrl.copyShareUrl.mockResolvedValueOnce({ ok: false, error: PASTE_TOO_LONG } as never);
     const hook = mount();

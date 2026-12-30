@@ -3,6 +3,19 @@ import { I18nProvider } from "@/lib/i18n";
 import HomePageClient from "./HomePageClient";
 import { LandingAbout, LandingShell, LandingSteps } from "./LandingShell";
 import { ReportPreview } from "./ReportPreview";
+import { TournamentTeamsPreview } from "@/components/tournaments/TournamentTeams";
+import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
+
+/** Real teams from public results, so that a first visitor sees the live format being played. */
+function HomeTournamentTeams() {
+  return (
+    <section aria-labelledby="home-tournament-teams" className="mt-12 sm:mt-16">
+      <TournamentTeamsPreview>
+        <h2 id="home-tournament-teams" className="text-base font-semibold text-text-primary">Recent {CURRENT_CHAMPIONS_REG} tournament teams</h2>
+      </TournamentTeamsPreview>
+    </section>
+  );
+}
 
 // These static sections travel as server-rendered slots. Locale-dependent copy,
 // form controls, draft recovery and the report editor remain interactive.
@@ -17,9 +30,10 @@ export function HomePageServer() {
   // prerender, so the fallback *is* the HTML a crawler receives for `/`. See
   // `LandingShell` for the full reasoning.
   return <I18nProvider>
-    <Suspense fallback={<LandingShell />}>
+    <Suspense fallback={<LandingShell tournamentTeams={<HomeTournamentTeams />} />}>
       <HomePageClient
         preview={<ReportPreview />}
+        tournamentTeams={<HomeTournamentTeams />}
         steps={<LandingSteps />}
         // `LandingAbout` rides its own slot so it renders after hydration on
         // the landing screen only — `/?s=…` renders a shared report and must

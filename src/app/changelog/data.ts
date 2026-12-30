@@ -17,6 +17,22 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.47",
+    title: "Real Reg M-D Tournament Teams",
+    emoji: "\u{1F3C6}",
+    highlight: true,
+    items: [
+      { type: "new", text: "Explore, the home page and the Champions page show teams from recent Reg M-D tournaments: the Singapore Premier Ball League and the largest community events. Each team names its player, event, place and source. One button copies the team." },
+      { type: "new", text: "After you share a report, one tap can show it on Explore. Your name and the regulation are already filled in. Without that tap, your report stays link-only." },
+      { type: "improved", text: "New Champions teams are labelled Reg M-D, the current regulation. The label of a saved report does not change by itself." },
+      { type: "improved", text: "Tournaments lists the 2027 season, with upcoming events first. It says so when a date or a regulation is not confirmed yet." },
+      { type: "improved", text: "Explore shows the newest reports first, and no longer shows an empty featured slot." },
+      { type: "fixed", text: "The sample teams are legal in Reg M-D. Two of them used Pokémon that no Champions regulation allows." },
+      { type: "fixed", text: "Floette-Eternal shows its picture on team cards and link previews, not a grey ball." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.46",
     title: "Team Cards in Type Colours",
     emoji: "\u{1F3A8}",

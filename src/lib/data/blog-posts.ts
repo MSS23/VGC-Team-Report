@@ -72,11 +72,6 @@ export interface BlogPost {
    * Draft copy lives in .swarm/drafts/, not here.
    */
   status: "published" | "draft";
-  /**
-   * Marks a scaffolding post that exists so the route has something real to
-   * render. Surfaced in the UI so readers aren't misled about its depth.
-   */
-  isStarterPost?: boolean;
   blocks: BlogBlock[];
 }
 
@@ -100,13 +95,7 @@ const STARTER_POST: BlogPost = {
   ],
   tags: ["Site news", "Pokemon Champions"],
   status: "published",
-  isStarterPost: true,
   blocks: [
-    {
-      kind: "callout",
-      text:
-        "Starter post. This is the first entry on the blog and exists so the feed has something real to render. Format guides and dated meta write-ups follow here.",
-    },
     {
       kind: "paragraph",
       text:

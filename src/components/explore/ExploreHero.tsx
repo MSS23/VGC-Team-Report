@@ -10,7 +10,7 @@ export function ExploreHero() {
     <header className="mb-4 sm:mb-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-          Best <span className="text-accent">VGC Teams</span> 2026
+          Best <span className="text-accent">VGC Teams</span>
         </h1>
         <p className="hidden sm:block mt-2 text-text-secondary text-sm">{t.exploreSubtitle}</p>
       </div>

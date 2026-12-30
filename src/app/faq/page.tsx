@@ -72,7 +72,7 @@ const FAQ_ITEMS = [
   {
     question: "What competitive Pokémon formats does VGC Team Report support?",
     answer:
-      "VGC Team Report supports Pokémon Champions 2026 (Regulations M-A, M-B, M-C and M-D with Mega Evolution), Pokémon Scarlet and Violet (all Regulation sets including H, I, and earlier), and standard Pokémon Showdown export format for any generation. When new regulation sets launch for Pokémon Champions, the tool is updated to recognize the expanded Pokédex and new mechanics.",
+      "VGC Team Report supports Pokémon Champions (Regulations M-A, M-B, M-C and M-D with Mega Evolution), Pokémon Scarlet and Violet (all Regulation sets including H, I, and earlier), and standard Pokémon Showdown export format for any generation. When new regulation sets launch for Pokémon Champions, the tool is updated to recognize the expanded Pokédex and new mechanics.",
   },
   {
     question: "What are damage calculations, and why do they belong in a team report?",
@@ -107,7 +107,7 @@ const FAQ_ITEMS = [
   {
     question: "How do I get my VGC team report discovered by other players?",
     answer:
-      "VGC Team Report has a public Explore page where published reports can be browsed and searched by Pokémon, format, or tournament. To get your report discovered: make it public when publishing (vs. link-only), fill in tournament context (event name, placement, and format), share the link on Reddit (r/VGC, r/stunfisk, r/pokemon), Discord community servers, and Twitter/X with relevant hashtags (#VGC2026, #PokémonChampions), and tag the Pokémon in your report so it appears in search results. High-quality public reports featuring top-cut Pokémon are also surfaced on the Champions format page.",
+      "VGC Team Report has a public Explore page where published reports can be browsed and searched by Pokémon, format, or tournament. To get your report discovered: make it public when publishing (vs. link-only), fill in tournament context (event name, placement, and format), share the link on Reddit (r/VGC, r/stunfisk, r/pokemon), Discord community servers, and Twitter/X with relevant hashtags (#VGC, #PokémonChampions), and tag the Pokémon in your report so it appears in search results. High-quality public reports featuring top-cut Pokémon are also surfaced on the Champions format page.",
   },
 ] as const;
 

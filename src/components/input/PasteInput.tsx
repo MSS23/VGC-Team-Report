@@ -14,6 +14,7 @@ import { FallbackSprite } from "@/components/report/FallbackSprite";
 import { useConsentDecided } from "@/hooks/useConsentDecided";
 import { readStorage, writeStorage, readSessionStorageJSON, writeSessionStorageJSON, STORAGE_KEYS, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
+import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
 import { QuickShare } from "./QuickShare";
 import { HeroEyebrow } from "@/components/home/LandingShell";
 
@@ -25,6 +26,7 @@ const WhatsNewModal = dynamic(
 
 interface PasteInputProps {
   preview: ReactNode;
+  tournamentTeams: ReactNode;
   steps: ReactNode;
   about: ReactNode;
   /** Other import paths (Limitless) shown beside the guest link. */
@@ -50,7 +52,7 @@ function PopularCardSprite({ species }: { species: string }) {
   return <FallbackSprite species={species} size={28} className="w-7 h-7 object-contain" loading="lazy" />;
 }
 
-export function PasteInput({ preview, steps, about, extraImports, paste, onPasteChange, onAnalyze }: PasteInputProps) {
+export function PasteInput({ preview, tournamentTeams, steps, about, extraImports, paste, onPasteChange, onAnalyze }: PasteInputProps) {
   const { t } = useTranslation();
   const posthog = usePostHog();
   const [isFetching, setIsFetching] = useState(false);
@@ -307,7 +309,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
                   <span className="text-sm font-bold text-text-primary">{team.name}</span>
                   <span aria-hidden="true" className="text-text-tertiary transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent">&rarr;</span>
                 </div>
-                <span className="mt-1 block text-xs text-text-tertiary">Pokémon {team.regulation}</span>
+                <span className="mt-1 block text-xs text-text-tertiary">Sample, legal in {CURRENT_CHAMPIONS_REG}</span>
               </button>
             ))}
           </div>
@@ -368,6 +370,7 @@ export function PasteInput({ preview, steps, about, extraImports, paste, onPaste
         </section>
       )}
 
+      {tournamentTeams}
       {steps}
       {about}
 

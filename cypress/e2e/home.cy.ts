@@ -23,9 +23,9 @@ describe("Home / Paste Input", () => {
   });
 
   it("loads a sample team from the sample picker", () => {
-    cy.get("button[aria-label='Try Mega Kangaskhan Goodstuffs sample team']").click();
+    cy.get("button[aria-label='Try Mega Kangaskhan Balance sample team']").click();
     cy.get("[data-walkthrough='slide-nav']", { timeout: 15000 }).should("be.visible");
-    cy.contains("Arcanine").should("be.visible");
+    cy.contains("Sinistcha").should("be.visible");
   });
 
   // Skipped: the "Load sample" button that filled the textarea without analyzing is gone;

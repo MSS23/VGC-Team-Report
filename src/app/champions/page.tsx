@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { ChampionsContent } from "./ChampionsContent";
 import { JsonLd, BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
+import { TournamentTeamsPreview } from "@/components/tournaments/TournamentTeams";
 import { getRegMDMegas } from "@/lib/data/mega-pokemon";
+import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
 
 // Metadata tracks the CURRENT Champions regulation. It used to be pinned to
 // "Regulation M-A", which went stale the moment the format rotated to M-B and
@@ -56,10 +58,12 @@ export const metadata: Metadata = {
     "Regulation M-A",
     "Mega Evolution VGC",
     "Pokemon Champions competitive",
-    "VGC 2026",
     "Pokemon Champions VGC",
   ],
 };
+
+/** Once a day, so that a finished event leaves the calendar. */
+export const revalidate = 86400;
 
 export default function ChampionsPage() {
   // Reg M-D is a superset of M-C, M-B and M-A, so this ItemList covers every
@@ -69,7 +73,7 @@ export default function ChampionsPage() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "VGC Champions Format Pokémon — Regulation M-D",
-    description: "All Mega Evolution Pokémon legal in the Pokemon Champions Regulation M-D competitive format (VGC 2026). Reg M-D is a superset of Reg M-C, M-B and M-A.",
+    description: "All Mega Evolution Pokémon legal in the Pokemon Champions Regulation M-D competitive format. Reg M-D is a superset of Reg M-C, M-B and M-A.",
     url: "https://pokemonvgcteamreport.com/champions",
     numberOfItems: champMegas.length,
     itemListElement: champMegas.map((mega, index) => ({
@@ -90,7 +94,14 @@ export default function ChampionsPage() {
         ]}
       />
       <JsonLd data={itemListSchema} />
-      <ChampionsContent />
+      <ChampionsContent
+        today={new Date().toISOString().slice(0, 10)}
+        tournamentTeams={
+          <TournamentTeamsPreview>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">Recent {CURRENT_CHAMPIONS_REG} tournament teams</h2>
+          </TournamentTeamsPreview>
+        }
+      />
     </>
   );
 }

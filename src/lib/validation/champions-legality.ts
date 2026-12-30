@@ -1,7 +1,7 @@
 /**
- * Champions format (Regulation M-A) legality validator.
+ * Champions format legality validator.
  *
- * Validates a parsed team against Reg M-A rules:
+ * Validates a parsed team against the rules of a Champions regulation:
  * - Species must be in the Champions dex
  * - Max 2 restricted Pokemon
  * - Any number of Mega Stones allowed on the team (only one Pokemon can
@@ -10,7 +10,7 @@
  * - Species Clause (no duplicates)
  * - Item Clause (no duplicate items)
  * - No Z-Crystals or Dynamax-related items
- * - Stat investment within bounds. Reg M-A uses Stat Points (66 total, 32
+ * - Stat investment within bounds. Champions uses Stat Points (66 total, 32
  *   per stat). Pastes that already contain SP in the EVs line are validated
  *   as SP; traditional EV spreads are validated against 512/252.
  * - Team size exactly 6
@@ -18,6 +18,7 @@
 
 import type { ParsedPokemon } from "@/lib/types/pokemon";
 import { championsSpeciesKey, getChampionsDex, requiresRegMD } from "@/lib/data/champions-dex";
+import { CURRENT_CHAMPIONS_REG, type ChampionsRegulation } from "@/lib/data/tags";
 import { getSpecies } from "@/lib/data/dex-subset";
 import { MEGA_POKEMON_LIST } from "@/lib/data/mega-pokemon";
 import { getRegulationLookupKey } from "@/lib/data/gen9-regulation-signals";
@@ -138,7 +139,7 @@ function getSpeciesClauseKey(species: string): string {
 
 export function validateChampionsTeam(
   pokemon: ParsedPokemon[],
-  regulation: "Reg M-A" | "Reg M-B" | "Reg M-C" | "Reg M-D" = "Reg M-A",
+  regulation: ChampionsRegulation = CURRENT_CHAMPIONS_REG,
 ): LegalityResult {
   const issues: LegalityIssue[] = [];
 

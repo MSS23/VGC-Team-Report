@@ -175,11 +175,6 @@ export default async function BlogPostPage({
                   &middot;
                 </span>
                 <span className="text-xs text-text-tertiary">{post.author.name}</span>
-                {post.isStarterPost && (
-                  <span className="rounded-full bg-surface-alt px-2 py-1 text-xs font-semibold text-text-primary ring-1 ring-accent/40">
-                    Starter post
-                  </span>
-                )}
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
                 {post.title}

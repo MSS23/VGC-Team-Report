@@ -393,13 +393,9 @@ function TeamOverviewBase({
 
   // Champions legality validation — runs for every Champions reg (M-A/B/C/D)
   const legality = useMemo(() => {
-    if (!isChampionsFormat(tags?.regulation)) return null;
-    return validateChampionsTeam(
-      pokemon.map((p) => p.parsed),
-      tags?.regulation === "Reg M-D" || tags?.regulation === "Reg M-C" || tags?.regulation === "Reg M-B"
-        ? tags.regulation
-        : "Reg M-A",
-    );
+    const regulation = tags?.regulation;
+    if (!isChampionsFormat(regulation)) return null;
+    return validateChampionsTeam(pokemon.map((p) => p.parsed), regulation);
   }, [tags?.regulation, pokemon]);
   const [rentalCopied, setRentalCopied] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);

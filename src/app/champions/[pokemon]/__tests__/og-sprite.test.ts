@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getRegMCMegasWithSprites } from "@/lib/data/mega-pokemon";
-import { INDY_TOP_CUT } from "@/data/indy-top-cut";
+import { TOURNAMENT_TEAMS } from "@/data/tournament-teams";
 import { homeSpriteUrl, resolveSlug } from "@/lib/utils/sprite-slug";
 import { megaGuideSpecies } from "../og-sprite";
 
@@ -34,17 +34,22 @@ describe("Mega guide og:image sprite (regression: route slug used as sprite name
   });
 });
 
-describe("Indy top-cut sprites (regression: tapu-fini.png 404)", () => {
+describe("Tournament team sprites (regression: tapu-fini.png 404)", () => {
   it("uses Showdown's joined names for the Tapus", () => {
     expect(homeSpriteUrl("Tapu Fini")).toBe(`${HOME}/tapufini.png`);
     expect(homeSpriteUrl("Tapu Koko")).toBe(`${HOME}/tapukoko.png`);
     expect(homeSpriteUrl("Tapu Lele")).toBe(`${HOME}/tapulele.png`);
   });
 
+  // Regression: home/floette-eternal.png is a grey ball with status 200, so the fallback never ran.
+  it("takes the Pokédex picture of Floette-Eternal", () => {
+    expect(homeSpriteUrl("Floette-Eternal")).toBe("https://play.pokemonshowdown.com/sprites/dex/floette-eternal.png");
+  });
+
   it("gives every listed species a sprite name with no space or tapu- hyphen", () => {
-    for (const species of new Set(INDY_TOP_CUT.flatMap((entry) => entry.species))) {
+    for (const species of new Set(TOURNAMENT_TEAMS.flatMap((team) => team.sets.map((set) => set.species)))) {
       const url = homeSpriteUrl(species);
-      expect(url, species).toMatch(/\/home\/[a-z0-9-]+\.png$/);
+      expect(url, species).toMatch(/\/(home|dex)\/[a-z0-9-]+\.png$/);
       expect(url, species).not.toContain("tapu-");
     }
   });

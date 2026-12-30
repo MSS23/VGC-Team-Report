@@ -1,7 +1,8 @@
 /**
- * Pre-built Champions format sample team archetypes (VGC-77).
- * These represent iconic archetypes from the Champions Series format
- * featuring Mega Evolutions and Primal Pokemon.
+ * Sample teams for a first look at a report. They are examples, legal in the current regulation
+ * (a test checks that), and not the team of a real player. The moves come from sets played in Reg M-D
+ * tournaments; the SP spreads are plain examples. When the regulation changes, move a sample that is
+ * no longer legal to `retired-sample-pastes.ts`: drafts can still hold it.
  */
 
 export interface ChampionsSampleTeam {
@@ -9,274 +10,203 @@ export interface ChampionsSampleTeam {
   name: string;
   description: string;
   pokemon: [string, string, string, string, string, string];
-  regulation: "Champions";
   paste: string;
 }
 
 export const CHAMPIONS_SAMPLE_TEAMS: ChampionsSampleTeam[] = [
   {
-    id: "sample-groudon-sun",
-    name: "Primal Groudon Sun",
-    description: "Hyper-offense built around Primal Groudon's Desolate Land, abusing sun-boosted Fire moves and a fast Mode-2 offense package.",
-    pokemon: ["groudon", "xerneas", "bronzong", "incineroar", "landorus-therian", "amoonguss"],
-    regulation: "Champions",
-    paste: `Groudon-Primal @ Red Orb
-Ability: Desolate Land
+    id: "sample-charizard-sun",
+    name: "Mega Charizard Y Sun",
+    description: "Mega Charizard Y sets the sun for Heat Wave and an instant Solar Beam, with Whimsicott for Tailwind.",
+    pokemon: ["charizard", "whimsicott", "garchomp", "venusaur", "incineroar", "kingambit"],
+    paste: `Charizard @ Charizardite Y
+Ability: Blaze
 Level: 50
-EVs: 4 HP / 252 Atk / 252 Spe
-Adamant Nature
-- Precipice Blades
-- Fire Punch
-- Rock Slide
-- Protect
-
-Xerneas @ Power Herb
-Ability: Fairy Aura
-Level: 50
-EVs: 4 HP / 252 SpA / 252 Spe
+SP: 2 HP / 32 SpA / 32 Spe
 Modest Nature
-- Geomancy
-- Moonblast
-- Dazzling Gleam
+- Heat Wave
+- Solar Beam
+- Weather Ball
 - Protect
 
-Bronzong @ Sitrus Berry
-Ability: Levitate
+Whimsicott @ Fairy Feather
+Ability: Prankster
 Level: 50
-EVs: 252 HP / 4 Def / 252 SpD
-Sassy Nature
-IVs: 0 Spe
-- Trick Room
-- Gyro Ball
-- Imprison
-- Safeguard
+SP: 32 HP / 2 Def / 32 Spe
+Timid Nature
+- Moonblast
+- Tailwind
+- Encore
+- Protect
 
-Incineroar @ Assault Vest
-Ability: Intimidate
+Garchomp @ Life Orb
+Ability: Rough Skin
 Level: 50
-EVs: 252 HP / 4 Atk / 76 Def / 108 SpD / 68 Spe
-Careful Nature
-- Fake Out
-- Knock Off
-- Flare Blitz
-- U-turn
-
-Landorus-Therian @ Choice Scarf
-Ability: Intimidate
-Level: 50
-EVs: 4 HP / 252 Atk / 252 Spe
+SP: 2 HP / 32 Atk / 32 Spe
 Jolly Nature
-- Earthquake
+- Dragon Claw
+- Stomping Tantrum
 - Rock Slide
-- U-turn
-- Superpower
-
-Amoonguss @ Sitrus Berry
-Ability: Regenerator
-Level: 50
-EVs: 252 HP / 148 Def / 108 SpD
-Relaxed Nature
-IVs: 0 Spe
-- Spore
-- Rage Powder
-- Giga Drain
-- Protect`,
-  },
-  {
-    id: "sample-kyogre-rain",
-    name: "Primal Kyogre Rain",
-    description: "Rain archetype anchored by Primal Kyogre's Primordial Sea, pairing Water Spout with speed control and defensive backbone.",
-    pokemon: ["kyogre", "lunala", "incineroar", "amoonguss", "bronzong", "tapu-fini"],
-    regulation: "Champions",
-    paste: `Kyogre-Primal @ Blue Orb
-Ability: Primordial Sea
-Level: 50
-EVs: 4 HP / 252 SpA / 252 Spe
-Timid Nature
-- Water Spout
-- Origin Pulse
-- Thunder
 - Protect
 
-Lunala @ Lunalium Z
-Ability: Shadow Shield
+Venusaur @ Focus Sash
+Ability: Chlorophyll
 Level: 50
-EVs: 4 HP / 252 SpA / 252 Spe
-Timid Nature
-- Moongeist Beam
-- Psyshock
-- Wide Guard
+SP: 2 HP / 32 SpA / 32 Spe
+Modest Nature
+- Leaf Storm
+- Sludge Bomb
+- Sleep Powder
 - Protect
 
-Incineroar @ Assault Vest
+Incineroar @ Sitrus Berry
 Ability: Intimidate
 Level: 50
-EVs: 252 HP / 4 Atk / 76 Def / 108 SpD / 68 Spe
+SP: 32 HP / 14 Def / 20 SpD
 Careful Nature
 - Fake Out
-- Knock Off
 - Flare Blitz
-- U-turn
+- Darkest Lariat
+- Parting Shot
 
-Amoonguss @ Rocky Helmet
-Ability: Regenerator
+Kingambit @ Black Glasses
+Ability: Defiant
 Level: 50
-EVs: 252 HP / 148 Def / 108 SpD
-Relaxed Nature
-IVs: 0 Spe
-- Spore
-- Rage Powder
-- Giga Drain
-- Protect
-
-Bronzong @ Sitrus Berry
-Ability: Levitate
-Level: 50
-EVs: 252 HP / 4 Def / 252 SpD
-Sassy Nature
-IVs: 0 Spe
-- Trick Room
-- Gyro Ball
-- Imprison
-- Safeguard
-
-Tapu Fini @ Leftovers
-Ability: Misty Surge
-Level: 50
-EVs: 252 HP / 4 Def / 68 SpA / 108 SpD / 76 Spe
-Calm Nature
-- Muddy Water
-- Moonblast
-- Calm Mind
-- Protect`,
-  },
-  {
-    id: "sample-kangaskhan-goodstuffs",
-    name: "Mega Kangaskhan Goodstuffs",
-    description: "Balanced goodstuffs team featuring Mega Kangaskhan's Parental Bond for consistent double-hit damage with flexible team support.",
-    pokemon: ["kangaskhan", "incineroar", "amoonguss", "landorus-therian", "tapu-koko", "arcanine"],
-    regulation: "Champions",
-    paste: `Kangaskhan-Mega @ Kangaskhanite
-Ability: Parental Bond
-Level: 50
-EVs: 4 HP / 252 Atk / 252 Spe
-Jolly Nature
-- Fake Out
-- Return
+SP: 32 HP / 32 Atk / 2 SpD
+Adamant Nature
+- Kowtow Cleave
 - Sucker Punch
-- Power-Up Punch
-
-Incineroar @ Assault Vest
-Ability: Intimidate
+- Iron Head
+- Protect`,
+  },
+  {
+    id: "sample-pelipper-rain",
+    name: "Pelipper Rain",
+    description: "Pelipper's Drizzle powers Archaludon's Electro Shot and a fast Swift Swim Basculegion.",
+    pokemon: ["pelipper", "archaludon", "basculegion", "salamence", "sneasler", "rillaboom"],
+    paste: `Pelipper @ Damp Rock
+Ability: Drizzle
 Level: 50
-EVs: 252 HP / 4 Atk / 76 Def / 108 SpD / 68 Spe
-Careful Nature
-- Fake Out
-- Knock Off
-- Flare Blitz
-- U-turn
+SP: 32 HP / 32 Def / 2 SpD
+Bold Nature
+- Hurricane
+- Weather Ball
+- Tailwind
+- Wide Guard
 
-Amoonguss @ Sitrus Berry
-Ability: Regenerator
+Archaludon @ Leftovers
+Ability: Stamina
 Level: 50
-EVs: 252 HP / 148 Def / 108 SpD
-Relaxed Nature
-IVs: 0 Spe
-- Spore
-- Rage Powder
-- Giga Drain
+SP: 32 HP / 24 SpA / 10 SpD
+Modest Nature
+- Electro Shot
+- Dragon Pulse
+- Snarl
 - Protect
 
-Landorus-Therian @ Choice Scarf
+Basculegion @ Choice Band
+Ability: Swift Swim
+Level: 50
+SP: 2 HP / 32 Atk / 32 Spe
+Adamant Nature
+- Wave Crash
+- Last Respects
+- Aqua Jet
+- Flip Turn
+
+Salamence @ Salamencite
 Ability: Intimidate
 Level: 50
-EVs: 4 HP / 252 Atk / 252 Spe
-Jolly Nature
-- Earthquake
-- Rock Slide
-- U-turn
-- Superpower
+SP: 2 HP / 32 SpA / 32 Spe
+Timid Nature
+- Hyper Voice
+- Draco Meteor
+- Tailwind
+- Protect
 
-Tapu Koko @ Life Orb
-Ability: Electric Surge
+Sneasler @ White Herb
+Ability: Unburden
 Level: 50
-EVs: 4 HP / 252 SpA / 252 Spe
+SP: 2 HP / 32 Atk / 32 Spe
+Adamant Nature
+- Close Combat
+- Gunk Shot
+- Fake Out
+- Protect
+
+Rillaboom @ Assault Vest
+Ability: Grassy Surge
+Level: 50
+SP: 32 HP / 24 Atk / 10 SpD
+Adamant Nature
+- Wood Hammer
+- Grassy Glide
+- High Horsepower
+- Fake Out`,
+  },
+  {
+    id: "sample-kangaskhan-balance",
+    name: "Mega Kangaskhan Balance",
+    description: "Mega Kangaskhan hits twice with Parental Bond, while Incineroar and Sinistcha keep it healthy.",
+    pokemon: ["kangaskhan", "incineroar", "sinistcha", "garchomp", "heatran", "regieleki"],
+    paste: `Kangaskhan @ Kangaskhanite
+Ability: Scrappy
+Level: 50
+SP: 2 HP / 32 Atk / 32 Spe
+Adamant Nature
+- Fake Out
+- Double-Edge
+- Hammer Arm
+- Sucker Punch
+
+Incineroar @ Sitrus Berry
+Ability: Intimidate
+Level: 50
+SP: 32 HP / 14 Def / 20 SpD
+Careful Nature
+- Fake Out
+- Flare Blitz
+- Throat Chop
+- Parting Shot
+
+Sinistcha @ Occa Berry
+Ability: Hospitality
+Level: 50
+SP: 32 HP / 32 Def / 2 SpD
+Bold Nature
+- Matcha Gotcha
+- Rage Powder
+- Trick Room
+- Protect
+
+Garchomp @ Life Orb
+Ability: Rough Skin
+Level: 50
+SP: 2 HP / 32 Atk / 32 Spe
+Jolly Nature
+- Dragon Claw
+- Stomping Tantrum
+- Rock Slide
+- Protect
+
+Heatran @ Shuca Berry
+Ability: Flash Fire
+Level: 50
+SP: 32 HP / 32 SpA / 2 SpD
+Modest Nature
+- Heat Wave
+- Earth Power
+- Flash Cannon
+- Protect
+
+Regieleki @ Focus Sash
+Ability: Transistor
+Level: 50
+SP: 2 HP / 32 SpA / 32 Spe
 Timid Nature
 - Thunderbolt
-- Dazzling Gleam
+- Electroweb
 - Volt Switch
-- Protect
-
-Arcanine @ Sitrus Berry
-Ability: Intimidate
-Level: 50
-EVs: 252 HP / 76 Atk / 4 Def / 124 SpD / 52 Spe
-Adamant Nature
-- Extreme Speed
-- Flare Blitz
-- Will-O-Wisp
 - Protect`,
   },
 ];
-
-/** The original sample team. Drafts and links from older versions can still hold it. */
-export const SAMPLE_PASTE = `Kangaskhan-Mega @ Kangaskhanite
-Ability: Parental Bond
-Level: 50
-EVs: 4 HP / 252 Atk / 252 Spe
-Jolly Nature
-- Fake Out
-- Return
-- Sucker Punch
-- Power-Up Punch
-
-Salamence-Mega @ Salamencite
-Ability: Aerilate
-Level: 50
-EVs: 4 Atk / 252 SpA / 252 Spe
-Naive Nature
-- Hyper Voice
-- Double-Edge
-- Flamethrower
-- Protect
-
-Incineroar @ Assault Vest
-Ability: Intimidate
-Level: 50
-EVs: 252 HP / 4 Atk / 76 Def / 108 SpD / 68 Spe
-Careful Nature
-- Fake Out
-- Knock Off
-- Flare Blitz
-- U-turn
-
-Tapu Fini @ Leftovers
-Ability: Misty Surge
-Level: 50
-EVs: 252 HP / 4 Def / 68 SpA / 108 SpD / 76 Spe
-Calm Nature
-- Muddy Water
-- Moonblast
-- Calm Mind
-- Protect
-
-Landorus-Therian @ Choice Scarf
-Ability: Intimidate
-Level: 50
-EVs: 4 HP / 252 Atk / 252 Spe
-Jolly Nature
-- Earthquake
-- Rock Slide
-- U-turn
-- Superpower
-
-Amoonguss @ Sitrus Berry
-Ability: Regenerator
-Level: 50
-EVs: 252 HP / 148 Def / 108 SpD
-Relaxed Nature
-IVs: 0 Spe
-- Spore
-- Rage Powder
-- Giga Drain
-- Protect`;

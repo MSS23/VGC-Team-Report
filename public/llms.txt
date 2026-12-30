@@ -10,14 +10,14 @@ Source: https://pokemonvgcteamreport.com
 - **Authored reports, not just pastes.** PokePaste shows raw Showdown text. VGC Team Report turns that text into a full team analysis with EVs, notes, calcs, and matchup sections.
 - **Built for sharing.** Every report gets a short public link (`/s/[id]`) and an embeddable widget.
 - **Champions format support.** Full support for Pokémon Champions Regulations M-A, M-B, M-C and the current M-D (Mega Evolutions incl. the Z Megas and Mega Latias/Latios/Heatran/Tatsugiri, Stat Points, auto-detected regulation and legality checks), in addition to all standard Scarlet & Violet regulation sets (Reg G, Reg H, etc.).
-- **Community explore feed.** Browse team reports from top finishers at VGC Regionals, Internationals, and World Championships at `/explore` and `/tournaments`.
+- **Community explore feed.** Browse reports that players published, and real teams from recent Regulation M-D tournaments with player, event, place and source, at `/explore`.
 - **Free.** No account required to build or view reports.
 
 ## Main URLs
 
 - https://pokemonvgcteamreport.com/ — Homepage / team report builder. Paste Showdown format or a PokePaste URL to generate a report.
-- https://pokemonvgcteamreport.com/explore — Community explore feed. Browse public team reports filtered by format, Pokémon, tournament, or player.
-- https://pokemonvgcteamreport.com/tournaments — Tournament archive. Team reports from VGC Regionals, North America/Europe/Latin America Internationals, and World Championships.
+- https://pokemonvgcteamreport.com/explore — Community explore feed. Browse public team reports filtered by format, Pokémon, tournament, or player, and teams from recent tournaments.
+- https://pokemonvgcteamreport.com/tournaments — Calendar of the 2027 VGC season: upcoming events and recent results with sources.
 - https://pokemonvgcteamreport.com/champions — Champions format hub. Teams, every legal Mega, and resources for Pokémon Champions Regulation M-D (and earlier M-A/M-B/M-C).
 - https://pokemonvgcteamreport.com/faq — Frequently asked questions about team reports, formats, importing, and sharing.
 - https://pokemonvgcteamreport.com/changelog — Product changelog — new features, format updates, bug fixes.

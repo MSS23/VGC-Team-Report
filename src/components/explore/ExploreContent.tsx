@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { motion } from "motion/react";
 import { useAuth } from "@clerk/nextjs";
@@ -18,15 +18,16 @@ import { ExploreEmpty } from "./ExploreEmpty";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { useExploreUrlSync } from "@/hooks/useExploreUrlSync";
 
-export function ExploreContent() {
+/** `tournamentTeams` is rendered on the server: its data never loads as JavaScript. */
+export function ExploreContent({ tournamentTeams }: { tournamentTeams: ReactNode }) {
   return (
     <I18nProvider>
-      <ExploreInner />
+      <ExploreInner tournamentTeams={tournamentTeams} />
     </I18nProvider>
   );
 }
 
-function ExploreInner() {
+function ExploreInner({ tournamentTeams }: { tournamentTeams: ReactNode }) {
   const { t } = useTranslation();
   const posthog = usePostHog();
   const motionSafe = useMotionSafe();
@@ -86,6 +87,7 @@ function ExploreInner() {
     followingOnly, setFollowingOnly,
     tournamentMode, setTournamentMode,
     hasRental, setHasRental,
+    ready,
   } = useExploreUrlSync();
 
   const fetchReports = useCallback(
@@ -93,7 +95,7 @@ function ExploreInner() {
       const params = new URLSearchParams();
       if (cursor) params.set("cursor", cursor);
       if (query) params.set("q", query);
-      if (sort !== "popular") params.set("sort", sort);
+      params.set("sort", sort);
       if (searchCategory !== "all") params.set("searchType", searchCategory);
       if (regulation) params.set("regulation", regulation);
       if (eventType) params.set("eventType", eventType);
@@ -118,6 +120,7 @@ function ExploreInner() {
   );
 
   useEffect(() => {
+    if (!ready) return;
     let cancelled = false;
     const requestVersion = ++listVersionRef.current;
     const load = async () => {
@@ -147,7 +150,7 @@ function ExploreInner() {
       cancelled = true;
       if (requestVersion === listVersionRef.current) listVersionRef.current += 1;
     };
-  }, [fetchReports, retryKey]);
+  }, [fetchReports, ready, retryKey]);
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore) return;
@@ -168,14 +171,13 @@ function ExploreInner() {
     }
   };
 
+  const hasActiveFilters = !!(query || regulation || eventType || archetype || species || excludeSpecies || placement || followingOnly || tournamentMode || hasRental);
+  // The filters are for the published reports. With one set, its results come first.
+
   return (
     <div className="min-h-screen bg-background text-text-primary" style={{ scrollPaddingTop: "8rem" }}>
       <main className="page-container pt-4 sm:pt-8 pb-8 sm:pb-12">
         <ExploreHero />
-
-        <div className="hidden sm:block">
-          <SpotlightSection />
-        </div>
 
         <ExploreFilters
           query={query}
@@ -203,6 +205,19 @@ function ExploreInner() {
           hasRental={hasRental}
           onHasRentalChange={setHasRental}
         />
+
+        {!hasActiveFilters && (
+          <>
+            {tournamentTeams}
+            <div className="hidden sm:block">
+              <SpotlightSection />
+            </div>
+          </>
+        )}
+
+        <h2 className="mb-4 mt-8 text-xl font-extrabold tracking-tight text-text-primary">
+          {hasActiveFilters ? "Matching published reports" : "Published reports"}
+        </h2>
 
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -244,7 +259,8 @@ function ExploreInner() {
         ) : reports.length === 0 ? (
           <ExploreEmpty
             hasSearch={!!query}
-            hasActiveFilters={!!(query || regulation || eventType || archetype || species || excludeSpecies || placement || followingOnly || tournamentMode || hasRental)}
+            hasActiveFilters={hasActiveFilters}
+            regulation={regulation}
             onSearch={setQuery}
             onClearFilters={() => {
               setQuery("");
@@ -295,6 +311,8 @@ function ExploreInner() {
             )}
           </>
         )}
+
+        {hasActiveFilters && tournamentTeams}
       </main>
 
       <PageFooter />

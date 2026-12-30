@@ -112,7 +112,6 @@ export async function generateMetadata({
       `${name} nature`,
       `best ${name} EV spread`,
       "VGC EV spreads",
-      "VGC 2026",
       "Pokemon VGC",
     ],
   };

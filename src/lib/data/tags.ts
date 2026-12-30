@@ -10,6 +10,12 @@ export const REGULATIONS = [
   "Custom",
 ] as const;
 
+const CHAMPIONS_REGULATIONS = ["Reg M-A", "Reg M-B", "Reg M-C", "Reg M-D"] as const;
+export type ChampionsRegulation = (typeof CHAMPIONS_REGULATIONS)[number];
+
+/** The live regulation, 2 Dec 2026 to 3 Mar 2027. New Champions teams get this tag. */
+export const CURRENT_CHAMPIONS_REG: ChampionsRegulation = "Reg M-D";
+
 /**
  * Pokémon Champions formats. Reg M-A, M-B, M-C and M-D share the same engine —
  * Mega Evolution, Stat Points (32/66) instead of EVs, IVs locked to 31, and
@@ -19,11 +25,8 @@ export const REGULATIONS = [
  * Use this everywhere instead of `regulation === "Reg M-A"` so both Champions
  * regs get the same Mega/SP/IV treatment in the report.
  */
-export function isChampionsFormat(regulation?: string | null): boolean {
-  return (
-    regulation === "Reg M-A" || regulation === "Reg M-B" ||
-    regulation === "Reg M-C" || regulation === "Reg M-D"
-  );
+export function isChampionsFormat(regulation?: string | null): regulation is ChampionsRegulation {
+  return CHAMPIONS_REGULATIONS.some((reg) => reg === regulation);
 }
 
 export const EVENT_TYPES = [

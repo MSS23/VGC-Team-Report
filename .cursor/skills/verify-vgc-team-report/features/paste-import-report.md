@@ -30,7 +30,7 @@ node .cursor/skills/verify-vgc-team-report/scripts/verify.mjs drive paste-import
 | Paste box | `textarea`, label "Paste your Showdown team export, PokéPaste URL, or replay URL" |
 | Submit | button `/Analyze Team/` |
 | Validation error | `p[role=alert]` |
-| Sample card | button "Try Primal Groudon Sun sample team" |
+| Sample card | button "Try Mega Charizard Y Sun sample team" |
 | Report is open | `[data-walkthrough='slide-nav']` |
 | Team cards | `[data-walkthrough='pokemon-grid']` |
 | Slide buttons | buttons "Next slide" and "Previous slide" |

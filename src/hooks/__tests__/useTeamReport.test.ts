@@ -3,7 +3,9 @@ import { act, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "./render-hook";
 import { useTeamReport, readRestorableDraft } from "@/hooks/useTeamReport";
-import { SAMPLE_PASTE } from "@/data/champions-sample-teams";
+import { RETIRED_SAMPLE_PASTES } from "@/data/retired-sample-pastes";
+
+const [SAMPLE_PASTE] = RETIRED_SAMPLE_PASTES;
 
 const PASTE = "Pikachu @ Light Ball\nAbility: Static\n- Protect";
 

@@ -5,7 +5,7 @@ describe("parseFiltersFromUrl", () => {
   it("returns default values when URL has no search params", () => {
     const result = parseFiltersFromUrl("");
     expect(result.query).toBe("");
-    expect(result.sort).toBe("popular");
+    expect(result.sort).toBe("newest");
     expect(result.searchCategory).toBe("all");
     expect(result.regulation).toBe("");
     expect(result.eventType).toBe("");
@@ -50,7 +50,7 @@ describe("buildUrlSearch", () => {
   it("returns empty string when all values are defaults", () => {
     const result = buildUrlSearch({
       query: "",
-      sort: "popular",
+      sort: "newest",
       searchCategory: "all",
       regulation: "",
       eventType: "",
@@ -68,7 +68,7 @@ describe("buildUrlSearch", () => {
   it("includes only non-default values in the URL", () => {
     const result = buildUrlSearch({
       query: "test",
-      sort: "popular",
+      sort: "newest",
       searchCategory: "pokemon",
       regulation: "Reg H",
       eventType: "",
@@ -82,12 +82,17 @@ describe("buildUrlSearch", () => {
     });
     const params = new URLSearchParams(result);
     expect(params.get("q")).toBe("test");
-    expect(params.has("sort")).toBe(false); // "popular" is the default — omitted from URL
+    expect(params.has("sort")).toBe(false); // "newest" is the default — omitted from URL
     expect(params.get("searchType")).toBe("pokemon");
     expect(params.get("regulation")).toBe("Reg H");
     expect(params.has("eventType")).toBe(false);
     expect(params.has("following")).toBe(false);
     expect(params.has("tournament")).toBe(false);
+  });
+
+  it("keeps the most liked order in the URL, because it is not the default", () => {
+    const filters = parseFiltersFromUrl("?sort=popular");
+    expect(new URLSearchParams(buildUrlSearch({ ...filters, hasRental: false })).get("sort")).toBe("popular");
   });
 
   it("encodes following as '1' when true", () => {

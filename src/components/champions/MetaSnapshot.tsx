@@ -15,42 +15,24 @@ interface ChampionsMetaResult {
   hasEnoughData: boolean;
 }
 
-function SkeletonBar() {
-  return (
-    <div className="flex items-center gap-3 py-2">
-      <div className="w-28 h-3.5 bg-surface-alt rounded-lg animate-pulse" />
-      <div className="flex-1 h-3 bg-surface-alt rounded-full animate-pulse" />
-      <div className="w-8 h-3 bg-surface-alt rounded-lg animate-pulse" />
-    </div>
-  );
-}
-
+/** The most used Pokémon of the public reports. Renders nothing until there are enough reports. */
 export function MetaSnapshot() {
   const [data, setData] = useState<ChampionsMetaResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    async function load() {
-      try {
-        const res = await fetch("/api/champions/meta");
-        if (!res.ok) throw new Error("Failed");
-        const json = await res.json() as ChampionsMetaResult;
-        if (!cancelled) setData(json);
-      } catch {
-        if (!cancelled) setError(true);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    void load();
+    fetch("/api/champions/meta")
+      .then((res) => (res.ok ? (res.json() as Promise<ChampionsMetaResult>) : null))
+      .then((json) => { if (!cancelled) setData(json); })
+      .catch(() => {});
     return () => { cancelled = true; };
   }, []);
 
+  if (!data?.hasEnoughData || data.entries.length === 0) return null;
+
   // The top 10 for the bar chart
-  const top10 = data?.entries.slice(0, 10) ?? [];
-  const maxPct = top10.length > 0 ? top10[0].percentage : 100;
+  const top10 = data.entries.slice(0, 10);
+  const maxPct = top10[0].percentage;
 
   return (
     <section className="page-container py-12">
@@ -59,127 +41,77 @@ export function MetaSnapshot() {
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">
             Champions meta snapshot
           </h2>
-          {!loading && data && (
-            <p className="text-base text-text-tertiary mt-1">
-              Based on{" "}
-              <span className="font-bold text-text-secondary">{data.totalReports}</span>{" "}
-              public Champions team report{data.totalReports !== 1 ? "s" : ""}
-            </p>
-          )}
+          <p className="text-base text-text-tertiary mt-1">
+            Based on{" "}
+            <span className="font-bold text-text-secondary">{data.totalReports}</span>{" "}
+            public Champions team report{data.totalReports !== 1 ? "s" : ""}
+          </p>
         </div>
       </div>
 
       <Card>
-        {/* Loading skeleton */}
-        {loading && (
-          <div className="space-y-2" aria-busy="true" aria-label="Loading Champions meta data">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <SkeletonBar key={i} />
-            ))}
-          </div>
-        )}
-
-        {/* Error state */}
-        {!loading && error && (
-          <p className="text-base text-text-tertiary text-center py-6">
-            Could not load meta data. Please try again later.
-          </p>
-        )}
-
-        {/* Not enough data */}
-        {!loading && !error && data && !data.hasEnoughData && (
-          <div className="text-center py-8 px-4">
-            <div className="w-12 h-12 rounded-full bg-accent-surface flex items-center justify-center mx-auto mb-3">
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-accent"
-                aria-hidden="true"
-              >
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
-            </div>
-            <p className="text-sm font-bold text-text-primary mb-1">Not enough data yet</p>
-            <p className="text-base text-text-secondary max-w-xs mx-auto">
-              Be the first to publish your Champions team! Once there are enough public reports,
-              the meta snapshot will appear here.
-            </p>
-          </div>
-        )}
-
-        {/* Usage bar chart */}
-        {!loading && !error && data && data.hasEnoughData && top10.length > 0 && (
-          <div role="list" aria-label="Top 10 most-used Pokémon in Champions format">
-            <div className="space-y-3">
-              {top10.map((entry, i) => {
-                const barWidth = maxPct > 0 ? (entry.percentage / maxPct) * 100 : 0;
-                return (
-                  <div
-                    key={entry.name}
-                    role="listitem"
-                    className="flex items-center gap-3 group"
+        <div role="list" aria-label="Top 10 most-used Pokémon in Champions format">
+          <div className="space-y-3">
+            {top10.map((entry, i) => {
+              const barWidth = maxPct > 0 ? (entry.percentage / maxPct) * 100 : 0;
+              return (
+                <div
+                  key={entry.name}
+                  role="listitem"
+                  className="flex items-center gap-3 group"
+                >
+                  {/* Rank */}
+                  <span
+                    className="text-xs font-bold text-text-tertiary w-5 text-right shrink-0"
+                    aria-label={`Rank ${i + 1}`}
                   >
-                    {/* Rank */}
-                    <span
-                      className="text-xs font-bold text-text-tertiary w-5 text-right shrink-0"
-                      aria-label={`Rank ${i + 1}`}
-                    >
-                      {i + 1}
-                    </span>
+                    {i + 1}
+                  </span>
 
-                    {/* Name */}
-                    <span
-                      className="text-sm font-semibold text-text-primary w-28 sm:w-40 shrink-0 break-words capitalize"
-                      title={entry.name}
-                    >
-                      {entry.name.replace(/-/g, " ")}
-                    </span>
+                  {/* Name */}
+                  <span
+                    className="text-sm font-semibold text-text-primary w-28 sm:w-40 shrink-0 break-words capitalize"
+                    title={entry.name}
+                  >
+                    {entry.name.replace(/-/g, " ")}
+                  </span>
 
-                    {/* Bar */}
+                  {/* Bar */}
+                  <div
+                    className="flex-1 h-3 bg-surface-alt rounded-full overflow-hidden"
+                    aria-hidden="true"
+                  >
                     <div
-                      className="flex-1 h-3 bg-surface-alt rounded-full overflow-hidden"
-                      aria-hidden="true"
-                    >
-                      <div
-                        className="h-full bg-accent/70 rounded-full transition-all duration-500"
-                        style={{ width: `${barWidth}%` }}
-                      />
-                    </div>
-
-                    {/* Percentage */}
-                    <span
-                      className="text-xs font-bold text-text-secondary w-10 text-right shrink-0 tabular-nums"
-                      aria-label={`${entry.percentage}% usage`}
-                    >
-                      {entry.percentage}%
-                    </span>
-
-                    {/* Count */}
-                    <span
-                      className="text-xs text-text-tertiary w-10 shrink-0 tabular-nums hidden sm:block"
-                      aria-label={`${entry.count} teams`}
-                    >
-                      {entry.count}×
-                    </span>
+                      className="h-full bg-accent/70 rounded-full transition-all duration-500"
+                      style={{ width: `${barWidth}%` }}
+                    />
                   </div>
-                );
-              })}
-            </div>
 
-            {/* Footer note */}
-            <p className="mt-4 text-base text-text-tertiary text-right">
-              Showing top 10 of {data.entries.length} Pokémon · updates every 5 min
-            </p>
+                  {/* Percentage */}
+                  <span
+                    className="text-xs font-bold text-text-secondary w-10 text-right shrink-0 tabular-nums"
+                    aria-label={`${entry.percentage}% usage`}
+                  >
+                    {entry.percentage}%
+                  </span>
+
+                  {/* Count */}
+                  <span
+                    className="text-xs text-text-tertiary w-10 shrink-0 tabular-nums hidden sm:block"
+                    aria-label={`${entry.count} teams`}
+                  >
+                    {entry.count}×
+                  </span>
+                </div>
+              );
+            })}
           </div>
-        )}
+
+          {/* Footer note */}
+          <p className="mt-4 text-base text-text-tertiary text-right">
+            Showing top 10 of {data.entries.length} Pokémon · updates every 5 min
+          </p>
+        </div>
       </Card>
     </section>
   );
