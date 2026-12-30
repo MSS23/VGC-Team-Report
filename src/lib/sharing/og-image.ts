@@ -3,7 +3,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { cacheGet, cacheSet, cacheDel, cacheSetIfAbsent } from "@/lib/cache";
 import { isPng } from "@/lib/sharing/og-sprite";
-import { renderTeamGraphic, WIDE_GRAPHIC_SIZE } from "@/lib/sharing/team-graphic-image";
+import { WIDE_GRAPHIC_SIZE } from "@/lib/sharing/link-preview-image";
+import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
 
 /**
  * Pre-rendered og:image cards for shared reports.
@@ -21,7 +22,7 @@ import { renderTeamGraphic, WIDE_GRAPHIC_SIZE } from "@/lib/sharing/team-graphic
  * function here is then a no-op), share links use /s/{id}/opengraph-image.
  */
 
-/** The card reuses the downloadable "wide" team graphic. */
+/** The card is the "wide" team graphic (`link-preview-image.tsx`). */
 export const OG_IMAGE_STYLE = "wide";
 export const OG_IMAGE_SIZE = WIDE_GRAPHIC_SIZE;
 
@@ -42,7 +43,8 @@ export function ogImageEnabled(): boolean {
 
 // Bump when stored cards must be redrawn for a reason the data does not show.
 // 2: cards stored before the sprite fix can have blank boxes instead of a team.
-const OG_CARD_VERSION = 2;
+// 3: the card has the look of the saved team card, with item icons, Megas and abilities.
+const OG_CARD_VERSION = 3;
 
 /** A PNG header with the size the metadata promises. */
 function isOgCard(bytes: Buffer): boolean {
@@ -50,7 +52,7 @@ function isOgCard(bytes: Buffer): boolean {
 }
 
 /**
- * FNV-1a over the fields renderTeamGraphic draws, so equal cards hash equal.
+ * FNV-1a over the fields the card draws, so equal cards hash equal.
  * The size is included so cards stored at an older size re-render (VGC-416).
  */
 export function ogCardFingerprint(data: Record<string, unknown>): string {
@@ -58,11 +60,11 @@ export function ogCardFingerprint(data: Record<string, unknown>): string {
     OG_CARD_VERSION,
     OG_IMAGE_SIZE,
     data.paste ?? "",
+    data.teamName ?? "",
     data.tournamentName ?? "",
     data.placement ?? "",
     data.creatorName ?? "",
-    data.record ?? "",
-    data.tags ?? null,
+    (data.tags as { regulation?: unknown } | null | undefined)?.regulation ?? "",
     data.privateFields ?? null,
   ]);
   let h = 0x811c9dc5;

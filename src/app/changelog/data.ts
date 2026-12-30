@@ -25,6 +25,8 @@ export const ENTRIES: ChangelogEntry[] = [
       { type: "new", text: "Each Pokémon card in a report now stands on its own type colours, with large art and the icon of its item." },
       { type: "new", text: "The team card you save from the Share menu has a new look: your title, the player, the event, and each Pokémon with its item in its type colours. It follows the Mega or battle form you picked." },
       { type: "improved", text: "The saved team card is sharper, at 1600 by 900 pixels. If you hide held items, the card hides them too." },
+      { type: "new", text: "A report link on X and Discord now shows the same picture as your team card: six Pokémon in their type colours, each with its ability, item and item icon." },
+      { type: "improved", text: "The saved team card and its preview in the Share menu show each Pokémon's ability. A Mega shows the ability of the Mega." },
     ],
   },
   {

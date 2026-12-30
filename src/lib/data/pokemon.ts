@@ -65,28 +65,28 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
     name: "Palkia",
     types: ["Water", "Dragon"],
     baseStats: { hp: 90, atk: 120, def: 100, spa: 150, spd: 120, spe: 100 },
-    abilities: ["Pressure"],
+    abilities: ["Pressure", "Telepathy"],
   },
 
   "palkia-origin": {
     name: "Palkia-Origin",
     types: ["Water", "Dragon"],
     baseStats: { hp: 90, atk: 120, def: 100, spa: 150, spd: 120, spe: 100 },
-    abilities: ["Pressure"],
+    abilities: ["Pressure", "Telepathy"],
   },
 
   "dialga": {
     name: "Dialga",
     types: ["Steel", "Dragon"],
     baseStats: { hp: 100, atk: 120, def: 120, spa: 150, spd: 100, spe: 90 },
-    abilities: ["Pressure"],
+    abilities: ["Pressure", "Telepathy"],
   },
 
   "dialga-origin": {
     name: "Dialga-Origin",
     types: ["Steel", "Dragon"],
     baseStats: { hp: 100, atk: 120, def: 120, spa: 150, spd: 100, spe: 90 },
-    abilities: ["Pressure"],
+    abilities: ["Pressure", "Telepathy"],
   },
 
   "giratina": {
@@ -482,7 +482,7 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
     name: "Pelipper",
     types: ["Water", "Flying"],
     baseStats: { hp: 60, atk: 50, def: 100, spa: 95, spd: 70, spe: 65 },
-    abilities: ["Drizzle", "Keen Eye"],
+    abilities: ["Drizzle", "Keen Eye", "Rain Dish"],
   },
 
   "torkoal": {
@@ -517,7 +517,7 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
     name: "Whimsicott",
     types: ["Grass", "Fairy"],
     baseStats: { hp: 60, atk: 67, def: 85, spa: 77, spd: 75, spe: 116 },
-    abilities: ["Prankster", "Infiltrator"],
+    abilities: ["Prankster", "Infiltrator", "Chlorophyll"],
   },
 
   "grimmsnarl": {
@@ -650,7 +650,7 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
     name: "Archaludon",
     types: ["Steel", "Dragon"],
     baseStats: { hp: 90, atk: 105, def: 130, spa: 125, spd: 65, spe: 85 },
-    abilities: ["Stamina", "Sand Rush", "Sturdy"],
+    abilities: ["Stamina", "Sand Rush", "Sturdy", "Stalwart"],
   },
 
   "bloodmoon-ursaluna": {
@@ -813,21 +813,21 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
     name: "Basculegion",
     types: ["Water", "Ghost"],
     baseStats: { hp: 120, atk: 112, def: 65, spa: 80, spd: 75, spe: 78 },
-    abilities: ["Swift Swim", "Adaptability"],
+    abilities: ["Swift Swim", "Adaptability", "Mold Breaker"],
   },
 
   "sneasler": {
     name: "Sneasler",
     types: ["Fighting", "Poison"],
     baseStats: { hp: 80, atk: 130, def: 60, spa: 40, spd: 80, spe: 120 },
-    abilities: ["Pressure", "Unburden"],
+    abilities: ["Pressure", "Unburden", "Poison Touch"],
   },
 
   "overqwil": {
     name: "Overqwil",
     types: ["Dark", "Poison"],
     baseStats: { hp: 85, atk: 115, def: 95, spa: 65, spd: 65, spe: 85 },
-    abilities: ["Poison Point", "Swift Swim"],
+    abilities: ["Poison Point", "Swift Swim", "Intimidate"],
   },
 
   "tsareena": {
@@ -1399,7 +1399,7 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
     name: "Kleavor",
     types: ["Bug", "Rock"],
     baseStats: { hp: 70, atk: 135, def: 95, spa: 45, spd: 70, spe: 85 },
-    abilities: ["Swarm", "Sheer Force", "Steadfast"],
+    abilities: ["Swarm", "Sheer Force", "Steadfast", "Sharpness"],
   },
 
   // ── Gen 1-4 VGC Staples ────────────────────────────────────────────────────
@@ -2288,7 +2288,7 @@ export const POKEMON_DATA: Record<string, PokemonData> = {
     name: "Empoleon",
     types: ["Water", "Steel"],
     baseStats: { hp: 84, atk: 86, def: 88, spa: 111, spd: 101, spe: 60 },
-    abilities: ["Torrent", "Defiant"],
+    abilities: ["Torrent", "Defiant", "Competitive"],
   },
 
   "skeledirge": {

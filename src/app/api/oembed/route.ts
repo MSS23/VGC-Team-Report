@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
 import { SHARE_URL_ID_RE } from "@/lib/api/ids";
-import { OG_IMAGE_SIZE } from "@/lib/sharing/og-image";
+import { ogCardFingerprint, OG_IMAGE_SIZE } from "@/lib/sharing/og-image";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
@@ -21,11 +21,11 @@ export async function GET(request: Request) {
   const shareId = match[1];
   const baseUrl = "https://pokemonvgcteamreport.com";
 
-  // Public-only, deliberately stricter than /api/team-graphic (which also
+  // Public-only, deliberately stricter than /s/{id}/opengraph-image (which also
   // renders unlisted reports by link). `thumbnail_url` below points at that
-  // graphic, so this predicate is load-bearing for privacy: widening it to
+  // image, so this predicate is load-bearing for privacy: widening it to
   // unlisted or private rows would publish a thumbnail through every unfurler
-  // that polls oEmbed. Keep it ≤ the graphic's own gate.
+  // that polls oEmbed. Keep it ≤ the image's own gate.
   const sql = getDb();
   const rows = await sql`SELECT data FROM shares WHERE id = ${shareId} AND is_public = TRUE AND deleted_at IS NULL`;
   if (rows.length === 0) {
@@ -45,7 +45,8 @@ export async function GET(request: Request) {
     html: `<iframe src="${baseUrl}/embed/${encodeURIComponent(shareId)}" width="100%" height="200" frameborder="0" style="border-radius:8px;overflow:hidden;"></iframe>`,
     width: 600,
     height: 200,
-    thumbnail_url: `${baseUrl}/api/team-graphic?id=${shareId}&style=wide`,
+    // Not /api/team-graphic: the proxy answers 403 to a bot on any /api path.
+    thumbnail_url: `${baseUrl}/s/${shareId}/opengraph-image?v=${ogCardFingerprint(data)}`,
     thumbnail_width: OG_IMAGE_SIZE.width,
     thumbnail_height: OG_IMAGE_SIZE.height,
   });

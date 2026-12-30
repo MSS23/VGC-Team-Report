@@ -11,7 +11,7 @@ const capture = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/dynamic-imports/html2canvas", () => ({ getHtml2Canvas: async () => capture }));
 
 const TEAM = ["Incineroar", "Tapu Fini", "Chien-Pao", "Flutter Mane", "Rillaboom", "Urshifu-Rapid-Strike"];
-const MEMBERS = TEAM.map((species, i) => ({ species, name: species.replace(/-/g, " "), types: i ? ["Water", "Fairy"] : ["Fire"], item: i ? "Assault Vest" : null }));
+const MEMBERS = TEAM.map((species, i) => ({ species, name: species.replace(/-/g, " "), types: i ? ["Water", "Fairy"] : ["Fire"], ability: i ? "Intimidate" : null, item: i ? "Assault Vest" : null }));
 
 const roots: Array<{ unmount: () => void; container: HTMLElement }> = [];
 
@@ -67,6 +67,15 @@ describe("TeamCardExport sprites", () => {
     const icons = [...container.querySelectorAll("img[alt='']")];
     expect(icons).toHaveLength(TEAM.length - 1);
     for (const icon of icons) expect(icon.getAttribute("src")).toMatch(/^\/api\/sprite\?u=/);
+  });
+
+  it("shows the ability and the item with its icon on the saved card and in the preview", () => {
+    for (const compact of [false, true]) {
+      const container = render(compact);
+      expect(container.textContent!.split("Intimidate")).toHaveLength(TEAM.length);
+      expect(container.textContent!.split("Assault Vest")).toHaveLength(TEAM.length);
+      expect(container.querySelectorAll("img[alt='']")).toHaveLength(TEAM.length - 1);
+    }
   });
 
   it("walks the proxied fallback chain when a sprite fails to load", () => {

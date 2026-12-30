@@ -46,6 +46,7 @@ const SHARE_DATA_READERS = [
   path.join("src", "app", "api", "share", "[id]", "fork", "route.ts"),
   path.join("src", "app", "s", "[id]", "hero.tsx"),
   path.join("src", "app", "s", "[id]", "page.tsx"),
+  path.join("src", "lib", "sharing", "link-preview-image.tsx"),
   path.join("src", "lib", "sharing", "team-graphic-image.tsx"),
   path.join("src", "lib", "spreads", "species-spreads.ts"),
 ];
