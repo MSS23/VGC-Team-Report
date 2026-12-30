@@ -19,6 +19,8 @@ const InlinePokemonEditor = dynamic(
   { ssr: false },
 );
 import { TypeBadge } from "./TypeBadge";
+import { ItemIcon } from "./ItemIcon";
+import { typeField } from "@/lib/utils/type-colors";
 import { getMoveTypeStyle } from "@/lib/utils/move-type-style";
 import { FormSelector } from "./FormPreview";
 import { usePokemonDetailModel } from "./pokemon-detail/usePokemonDetailModel";
@@ -31,14 +33,12 @@ const ICON_BUTTON = "inline-flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer 
 
 interface PokemonCardProps {
   pokemon: AnalyzedPokemon;
-  creatorMode: boolean;
   role?: string;
   onRoleChange?: (text: string) => void;
   isReadOnly?: boolean;
   isMvp?: boolean;
   onToggleMvp?: () => void;
   shiny?: boolean;
-  animated?: boolean;
   isMega?: boolean;
   onToggleMega?: () => void;
   regulation?: string;
@@ -49,7 +49,7 @@ interface PokemonCardProps {
   priority?: boolean;
 }
 
-export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOnly, isMvp, onToggleMvp, shiny = false, animated = true, isMega, onToggleMega, regulation, onReplaceSpecies, priority = false }: PokemonCardProps) {
+export function PokemonCard({ pokemon, role, onRoleChange, isReadOnly, isMvp, onToggleMvp, shiny = false, isMega, onToggleMega, regulation, onReplaceSpecies, priority = false }: PokemonCardProps) {
   const { t, language } = useTranslation();
   const { parsed, itemBoost, form, displaySpecies, displayTypes, displayAbility, displayStats,
     spriteSpecies, natureData, relevantStats, nonDefaultIvs, statLabels: ivLabels, isRegMA: isChampions,
@@ -62,95 +62,108 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
   const [editing, setEditing] = useState(false);
   const canReplace = !isReadOnly && !!onReplaceSpecies;
 
-  const spriteSizeLg = creatorMode ? 120 : 104;
+  const field = typeField(displayTypes);
   const visibleStats = useMemo(() => STATS.filter((stat) => relevantStats.has(stat)), [relevantStats]);
 
   return (
-    <Card className={cn("pokemon-card flex h-full flex-col gap-4 print:gap-3 print:p-4", isMvp && "border-amber-400 ring-1 ring-amber-400")}>
-      {isMvp && (
-        <p className="flex items-center gap-1 -mb-2 text-xs font-semibold text-warning">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
-          </svg>
-          {t.teamMvp}
-        </p>
-      )}
-
-      {/* Sprite and full name first. The name wraps between words and is never cut. */}
-      <div className="flex items-start gap-3 sm:gap-4">
-        <div className="flex-shrink-0">
-          <PokemonSprite
-            species={spriteSpecies}
-            size={64}
-            className="sm:hidden"
-            animated={animated}
-            shiny={shiny}
-            priority={priority}
-          />
-          <PokemonSprite
-            species={spriteSpecies}
-            size={spriteSizeLg}
-            className="hidden sm:block"
-            animated={animated}
-            shiny={shiny}
-            priority={priority}
-          />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h3 data-species-name className="text-lg sm:text-xl font-semibold text-text-primary tracking-tight text-balance">
-            {displaySpecies}
-            {parsed.gender && (
-              <span className={`ml-1 text-sm ${parsed.gender === "M" ? "text-blue-700 dark:text-blue-300" : "text-pink-700 dark:text-pink-300"}`}>
-                {parsed.gender === "M" ? "\u2642" : "\u2640"}
-              </span>
+    <Card className={cn("pokemon-card flex h-full flex-col p-0 sm:p-0", isMvp && "border-amber-400 ring-1 ring-amber-400")}>
+      {/* The type field. All text stands on the flat main colour, never on the seam or the art. */}
+      <div
+        className="@container relative overflow-hidden rounded-t-[calc(var(--radius-xl)-1px)] [print-color-adjust:exact]"
+        style={{ backgroundColor: field.ground, color: field.ink }}
+      >
+        <div className="flex min-h-36 @sm:min-h-44 @md:min-h-52 print:min-h-0">
+          <div className="pokemon-card-pad flex min-w-0 flex-1 flex-col items-start justify-center gap-2 p-4 pr-0 sm:pl-6 @md:py-5 print:gap-1 print:p-3">
+            {isMvp && (
+              <p className="flex items-center gap-1 rounded-lg bg-surface px-2 py-1 text-xs font-semibold text-warning">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+                </svg>
+                {t.teamMvp}
+              </p>
             )}
-          </h3>
 
-          {/* Types */}
-          <div className="flex items-center gap-1 mt-2 flex-wrap">
-            {displayTypes.map((type) => (
-              <TypeBadge key={type} type={type} />
-            ))}
-            {parsed.teraType && !isChampions && (
-              <span className="flex items-center gap-1 ml-1">
-                <span className="text-xs text-text-tertiary font-semibold">{t.tera}:</span>
-                <TypeBadge type={parsed.teraType} />
-              </span>
-            )}
-          </div>
+            {/* The name wraps between words and is never cut. */}
+            <h3 data-species-name className="max-w-full text-xl @md:text-2xl print:text-lg font-bold leading-tight tracking-tight text-balance">
+              {displaySpecies}
+              {parsed.gender && <span className="ml-1 text-sm">{parsed.gender === "M" ? "\u2642" : "\u2640"}</span>}
+            </h3>
 
-          {/* Item + Ability */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-base print:text-sm text-text-secondary">
-            {parsed.item && (
-              <span className="font-semibold text-text-primary">@ {parsed.item}</span>
-            )}
-            {displayAbility && <span>{displayAbility}</span>}
-          </div>
-
-          {form && !isPrint && (
-            <div className="mt-2"><FormSelector form={form} name={parsed.species} /></div>
-          )}
-
-          {/* Non-default IVs */}
-          {nonDefaultIvs.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 mt-2">
-              {nonDefaultIvs.map((stat) => (
-                <span
-                  key={stat}
-                  className="text-xs font-[family-name:var(--font-mono)] font-semibold text-text-tertiary bg-surface-alt px-2 py-1 rounded-lg"
-                >
-                  {parsed.ivs[stat]} {ivLabels[stat]}
-                </span>
+            {/* Types */}
+            <div className="flex flex-wrap items-center gap-1">
+              {displayTypes.map((type) => (
+                <span key={type} className="inline-flex rounded-lg bg-surface"><TypeBadge type={type} /></span>
               ))}
+              {parsed.teraType && !isChampions && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-surface pl-2">
+                  <span className="text-xs font-semibold text-text-secondary">{t.tera}:</span>
+                  <TypeBadge type={parsed.teraType} />
+                </span>
+              )}
             </div>
-          )}
 
-          {isReadOnly && role && (
-            <span className="mt-2 inline-block rounded-lg bg-accent-surface px-2 py-1 text-sm font-semibold text-accent">{role}</span>
-          )}
+            {/* Item + Ability */}
+            <div className="text-base leading-snug print:text-sm">
+              {parsed.item && (
+                <p className="flex items-center gap-2 font-semibold">
+                  <span className="flex rounded-full bg-surface p-0.5 empty:hidden"><ItemIcon item={parsed.item} /></span>
+                  {parsed.item}
+                </p>
+              )}
+              {displayAbility && <p className={cn(parsed.item && "mt-1")}>{displayAbility}</p>}
+            </div>
+
+            {/* The accent colour of the focus ring would vanish on some type colours. */}
+            {form && !isPrint && (
+              <div className="[&_button:focus-visible]:outline-(--field-ink)" style={{ "--field-ink": field.ink } as React.CSSProperties}>
+                <FormSelector form={form} name={parsed.species} />
+              </div>
+            )}
+
+            {/* Non-default IVs */}
+            {nonDefaultIvs.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1">
+                {nonDefaultIvs.map((stat) => (
+                  <span
+                    key={stat}
+                    className="rounded-lg bg-surface px-2 py-1 font-[family-name:var(--font-mono)] text-xs font-semibold text-text-secondary"
+                  >
+                    {parsed.ivs[stat]} {ivLabels[stat]}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {isReadOnly && role && (
+              <span className="rounded-lg bg-surface px-2 py-1 text-sm font-semibold text-text-primary">{role}</span>
+            )}
+          </div>
+
+          {/* The art column has a fixed width, so nothing moves when the picture loads. */}
+          <div className="relative w-26 flex-shrink-0 @2xs:w-32 @sm:w-44 @md:w-52 print:w-28">
+            <div aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: field.seam, clipPath: "polygon(38% 0, 100% 0, 100% 100%, 10% 100%)" }}>
+              {!isPrint && (
+                <PokemonSprite
+                  species={spriteSpecies}
+                  size={384}
+                  shiny={shiny}
+                  className={cn("absolute top-1/2 left-1/4 h-auto w-[190%] max-w-none! -translate-y-1/2 opacity-15 print:hidden", field.ink === "#FFFFFF" ? "brightness-0 invert" : "brightness-0")}
+                />
+              )}
+            </div>
+            <div aria-hidden="true" className="absolute inset-0 bg-surface" style={{ clipPath: "polygon(38% 0, calc(38% + 4px) 0, calc(10% + 4px) 100%, 10% 100%)" }} />
+            <PokemonSprite
+              species={spriteSpecies}
+              size={192}
+              shiny={shiny}
+              priority={priority}
+              className="absolute right-1 bottom-1 aspect-square h-auto w-[calc(100%-0.25rem)] motion-safe:transition-transform motion-safe:duration-200 group-hover/card:scale-105"
+            />
+          </div>
         </div>
       </div>
 
+      <div className="pokemon-card-pad flex flex-1 flex-col gap-4 p-4 sm:p-6 print:gap-3 print:p-4">
       {!isReadOnly && (onRoleChange || canReplace || onToggleMvp) && (
         <div className="flex items-center gap-1">
           {onRoleChange && (
@@ -303,6 +316,7 @@ export function PokemonCard({ pokemon, creatorMode, role, onRoleChange, isReadOn
         </div>
         );
       })()}
+      </div>
       {editing && onReplaceSpecies && (
         <InlinePokemonEditor
           currentSpecies={displaySpecies}

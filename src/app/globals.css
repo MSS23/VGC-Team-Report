@@ -870,7 +870,7 @@ html:not([data-consent-pending]) #cookie-banner #cc-main .cm-wrapper {
   }
 
   /* Reduce Pokemon card padding */
-  [data-presentation-mode] [data-walkthrough="pokemon-grid"] .pokemon-card {
+  [data-presentation-mode] [data-walkthrough="pokemon-grid"] .pokemon-card-pad {
     padding: 0.5rem !important;
   }
 }

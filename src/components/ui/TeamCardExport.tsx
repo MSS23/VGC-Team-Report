@@ -3,12 +3,18 @@
 import { useRef, useState } from "react";
 import { getHtml2Canvas } from "@/lib/dynamic-imports/html2canvas";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
+import { ItemIcon } from "@/components/report/ItemIcon";
+import type { TeamCardMember } from "@/lib/utils/team-card";
+import { typeField } from "@/lib/utils/type-colors";
 
 interface TeamCardExportProps {
-  teamName: string;
+  /** Report title. The tournament or the player stands in for it when there is none. */
+  teamName?: string;
   playerName?: string;
   tournamentName?: string;
-  teamSpecies: string[]; // max 6
+  placement?: string;
+  /** At most six, from `teamCardMembers`. */
+  team: TeamCardMember[];
   format?: string;
   onExported?: () => void;
   /**
@@ -20,7 +26,29 @@ interface TeamCardExportProps {
   compact?: boolean;
 }
 
-const CARD_BACKGROUND = "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)";
+// The picture is light in both modes: the brand's cream page and ink, as in globals.css.
+const GROUND = "#FAF9F6", INK = "#1A1A2E", QUIET = "#4A4A5E", ROSE = "#BE123C";
+
+/** Size of the saved card. Captured at 2x: 1600x900. */
+const CARD = { width: 800, height: 450, headerHeight: 122, laneHeight: 278, lean: 24 };
+
+/** Largest title size by length, so that a long one stays on two lines. Chinese, Japanese and Korean letters are wider. */
+const titleSize = (title: string) => {
+  const length = [...title].reduce((sum, letter) => sum + (letter > "\u2e7f" ? 1.8 : 1), 0);
+  return length <= 24 ? 38 : length <= 32 ? 30 : length <= 60 ? 23 : 18;
+};
+
+/**
+ * Makes the texts of the header smaller together until it is as high as planned. None goes below 12 px:
+ * the header, and the picture with it, grows for a text that is still too long then. Nothing is cut.
+ */
+function fitHeader(header: HTMLElement) {
+  const texts = [...header.querySelectorAll<HTMLElement>("[data-full-size]")];
+  for (let scale = 1; scale > 0.25; scale -= 0.04) {
+    for (const text of texts) text.style.fontSize = `${Math.max(12, Number(text.dataset.fullSize) * scale)}px`;
+    if (header.offsetHeight <= CARD.headerHeight) return;
+  }
+}
 
 /**
  * Team-card sprite. Goes through `FallbackSprite` with `proxied` so every URL
@@ -30,16 +58,37 @@ const CARD_BACKGROUND = "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f346
  * requested `/api/sprite?species=…`, a parameter that route never supported,
  * so every sprite 400'd and the exported card came out with six broken images.
  */
-function CardSprite({ species, preview = false }: { species: string; preview?: boolean }) {
+function CardSprite({ species, size, className }: { species: string; size: number; className: string }) {
+  return <FallbackSprite key={species} species={species} size={size} className={className} alt={species} crossOrigin="anonymous" proxied still />;
+}
+
+/** One Pokémon of the saved picture: a leaning lane in its type colour. Text stands on the flat colour below the seam. */
+function Lane({ mon, left, width, first, last }: { mon: TeamCardMember; left: number; width: number; first: boolean; last: boolean }) {
+  const field = typeField(mon.types);
+  const { lean } = CARD;
   return (
-    <FallbackSprite
-      species={species}
-      size={preview ? 48 : 88}
-      className={preview ? "size-12 object-contain" : "[image-rendering:pixelated]"}
-      alt={species}
-      crossOrigin="anonymous"
-      proxied
-    />
+    <>
+      <div style={{ position: "absolute", left, top: 0, width: width + lean, height: "100%", backgroundColor: field.ground, clipPath: `polygon(${first ? 0 : lean}px 0, 100% 0, ${last ? width + lean : width}px 100%, 0 100%)` }}>
+        <div style={{ position: "absolute", left: 0, top: 0, width: "100%", height: 164, backgroundColor: field.seam, clipPath: "polygon(0 0, 100% 0, 100% 60%, 0 100%)" }} />
+      </div>
+      <div style={{ position: "absolute", left: left + lean / 2, top: 0, zIndex: 1, width, height: "100%", color: field.ink }}>
+        <CardSprite species={mon.species} size={148} className="absolute left-1/2 top-6 size-[148px] max-w-none -translate-x-1/2 object-contain" />
+        {/* The space above the text shrinks for a name and an item of two lines each. */}
+        <div style={{ display: "flex", flexDirection: "column", height: 272, paddingTop: 172 }}>
+          <div style={{ flex: "0 1 14px" }} />
+          <div data-lane-text style={{ flexShrink: 0, paddingLeft: 4, width: width - lean / 2 - 2, fontSize: 14, lineHeight: 1.2, textWrap: "balance", overflowWrap: "break-word" }}>
+            <div style={{ fontWeight: 700 }}>{mon.name}</div>
+            {mon.item && (
+              // An item wraps between its words beside the icon. One with a word too long for that goes below the icon.
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 4px", marginTop: 7, fontSize: 12, fontWeight: 600 }}>
+                <span className="flex flex-shrink-0 rounded-full bg-white empty:hidden"><ItemIcon item={mon.item} proxied /></span>
+                <span style={{ flex: "1 1 min-content", minWidth: 0 }}>{mon.item}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -47,12 +96,17 @@ export function TeamCardExport({
   teamName,
   playerName,
   tournamentName,
-  teamSpecies,
+  placement,
+  team,
   format,
   onExported,
   compact = false,
 }: TeamCardExportProps) {
+  const title = teamName || tournamentName || playerName || "VGC team";
+  const credits = [playerName && playerName !== title && `by ${playerName}`, tournamentName !== title && tournamentName].filter(Boolean).join("  \u00b7  ");
+  const laneWidth = (CARD.width - CARD.lean / 2) / Math.max(team.length, 1);
   const cardRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -62,13 +116,14 @@ export function TeamCardExport({
     setExporting(true);
     try {
       const html2canvas = await getHtml2Canvas();
+      if (headerRef.current) fitHeader(headerRef.current);
       const canvas = await html2canvas(cardRef.current, {
         useCORS: true,
         scale: 2,
         backgroundColor: null,
       });
       const link = document.createElement("a");
-      link.download = `${teamName.toLowerCase().replace(/\s+/g, "-")}-team-card.png`;
+      link.download = `${(teamName || tournamentName || "vgc-team").toLowerCase().replace(/\s+/g, "-")}-team-card.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
       onExported?.();
@@ -90,151 +145,66 @@ export function TeamCardExport({
       {!compact && (
       <div
         ref={cardRef}
-        className="absolute -left-[9999px] top-0 w-[600px] h-[338px] rounded-2xl overflow-hidden"
-        style={{
-          background: CARD_BACKGROUND,
-        }}
+        className="absolute -left-[9999px] top-0 overflow-hidden text-left"
+        style={{ width: CARD.width, minHeight: CARD.height, background: GROUND, color: INK }}
         aria-hidden="true"
       >
-        {/* Header */}
-        <div className="px-8 pt-6 pb-3">
-          <div
-            style={{
-              color: "rgba(255,255,255,0.5)",
-              fontSize: "10px",
-              textTransform: "uppercase",
-              letterSpacing: "0.2em",
-              fontWeight: 700,
-            }}
-          >
-            VGC Team Report
+        <div ref={headerRef} data-card-header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, minHeight: CARD.headerHeight, padding: "8px 32px", overflowWrap: "anywhere" }}>
+          <div style={{ minWidth: 0 }}>
+            <div data-full-size={titleSize(title)} style={{ fontSize: titleSize(title), lineHeight: 1.15, fontWeight: 800, letterSpacing: "-0.02em" }}>{title}</div>
+            {credits && <div data-full-size={15} style={{ marginTop: 4, color: QUIET, fontSize: 15, lineHeight: 1.25, fontWeight: 500 }}>{credits}</div>}
           </div>
-          {playerName && (
-            <div
-              style={{
-                color: "#fff",
-                fontSize: "20px",
-                fontWeight: 800,
-                marginTop: "2px",
-              }}
-            >
-              {playerName}
-            </div>
-          )}
-          {tournamentName && (
-            <div
-              style={{
-                color: "rgba(255,255,255,0.7)",
-                fontSize: "14px",
-                marginTop: "2px",
-              }}
-            >
-              {tournamentName}
-            </div>
-          )}
-          {format && (
-            <div
-              style={{
-                display: "inline-block",
-                marginTop: "6px",
-                padding: "2px 8px",
-                borderRadius: "9999px",
-                background: "rgba(255,255,255,0.1)",
-                color: "rgba(255,255,255,0.8)",
-                fontSize: "10px",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-              }}
-            >
-              {format}
-            </div>
-          )}
+          <div data-full-size={14} style={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 8, maxWidth: 260, fontSize: 14, lineHeight: 1.2, fontWeight: 700 }}>
+            {placement && <span style={{ padding: "6px 12px", borderRadius: 8, background: ROSE, color: "#FFFFFF" }}>{placement}</span>}
+            {format && <span style={{ padding: "5px 11px", borderRadius: 8, border: `1px solid ${INK}` }}>{format}</span>}
+          </div>
         </div>
-
-        {/* Pokémon sprites */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-            padding: "8px 24px",
-          }}
-        >
-          {teamSpecies.slice(0, 6).map((species, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              <CardSprite species={species} />
-              <span
-                style={{
-                  color: "rgba(255,255,255,0.7)",
-                  fontSize: "9px",
-                  fontWeight: 700,
-                  textTransform: "capitalize",
-                  textAlign: "center",
-                  lineHeight: 1.2,
-                  maxWidth: "80px",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {species.replace(/-/g, " ")}
-              </span>
-            </div>
+        <div style={{ position: "relative", height: CARD.laneHeight, overflow: "hidden" }}>
+          {/* 4 px apart. The first and the last lane fill the corner at the edge of the picture. */}
+          {team.map((mon, i) => (
+            <Lane key={i} mon={mon} left={i * laneWidth} width={laneWidth - 4} first={i === 0} last={i === team.length - 1} />
           ))}
         </div>
-
-        {/* Footer watermark */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: "12px",
-            right: "20px",
-            color: "rgba(255,255,255,0.3)",
-            fontSize: "9px",
-            fontWeight: 500,
-          }}
-        >
-          pokemonvgcteamreport.com
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: CARD.height - CARD.headerHeight - CARD.laneHeight, padding: "0 32px", fontSize: 13 }}>
+          <span style={{ fontWeight: 700 }}>VGC Team Report</span>
+          <span style={{ color: QUIET, fontWeight: 500 }}>pokemonvgcteamreport.com</span>
         </div>
       </div>
       )}
 
       {/* Compact preview: the card's content laid out for the screen, not a scaled
-          copy of the 600px picture. Scaled down, its 9px names were 4px. */}
+          copy of the 800px picture. */}
       {compact && (
         <div
           role="group"
-          className="rounded-2xl p-4 text-xs text-white/70"
-          style={{ background: CARD_BACKGROUND }}
-          aria-label={`${teamName} team card preview`}
+          className="overflow-hidden rounded-xl border border-border text-xs"
+          style={{ background: GROUND, color: INK }}
+          aria-label={`${title} team card preview`}
         >
-          <div className="font-bold uppercase tracking-wider">VGC Team Report</div>
-          {playerName && (
-            <div className="text-base font-extrabold text-white wrap-anywhere">{playerName}</div>
-          )}
-          {tournamentName && <div className="text-sm wrap-anywhere">{tournamentName}</div>}
-          {format && <div className="font-bold uppercase">{format}</div>}
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {teamSpecies.slice(0, 6).map((species, i) => (
-              <div key={i} className="flex min-w-0 flex-col items-center gap-1">
-                <CardSprite species={species} preview />
-                <span className="max-w-full text-center font-bold capitalize wrap-break-word">
-                  {species.replace(/-/g, " ")}
-                </span>
-              </div>
-            ))}
+          <div className="flex items-start justify-between gap-3 p-4">
+            <div className="min-w-0">
+              <div className="text-lg font-bold leading-tight wrap-anywhere">{title}</div>
+              {credits && <div className="mt-1 text-sm wrap-anywhere" style={{ color: QUIET }}>{credits}</div>}
+            </div>
+            <div className="flex max-w-2/5 flex-shrink-0 flex-col items-end gap-1 font-semibold wrap-anywhere">
+              {placement && <span className="rounded-lg px-2 py-1 text-white" style={{ background: ROSE }}>{placement}</span>}
+              {format && <span className="rounded-lg border border-current px-2 py-1">{format}</span>}
+            </div>
           </div>
-          <div className="mt-3 text-right">pokemonvgcteamreport.com</div>
+          <div className="grid grid-cols-3 gap-0.5">
+            {team.map((mon, i) => {
+              const field = typeField(mon.types);
+              return (
+                <div key={i} className="relative flex min-w-0 flex-col items-start p-2" style={{ backgroundColor: field.ground, color: field.ink }}>
+                  <div aria-hidden="true" className="absolute inset-x-0 top-0 h-20" style={{ backgroundColor: field.seam, clipPath: "polygon(0 0, 100% 0, 100% 60%, 0 100%)" }} />
+                  <CardSprite species={mon.species} size={80} className="relative size-20 self-center object-contain" />
+                  <span className="mt-1 max-w-full font-bold wrap-break-word">{mon.name}</span>
+                  {mon.item && <span className="max-w-full wrap-break-word">{mon.item}</span>}
+                </div>
+              );
+            })}
+          </div>
+          <div className="px-4 py-2 text-right" style={{ color: QUIET }}>pokemonvgcteamreport.com</div>
         </div>
       )}
 

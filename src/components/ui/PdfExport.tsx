@@ -64,7 +64,7 @@ export function preloadPrintImages(
   });
   const opponents = plans.flatMap((plan) => parseShowdownPaste(plan.opponentPaste).pokemon);
   for (const { species } of opponents) sprite(species);
-  if (opponents.length > 0) pictures.push(preloadPrintImage([ITEM_ICON_SHEET]));
+  if (opponents.length > 0 || analysis.pokemon.some((mon) => mon.parsed.item)) pictures.push(preloadPrintImage([ITEM_ICON_SHEET]));
   return Promise.all(pictures);
 }
 

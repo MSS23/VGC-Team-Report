@@ -19,7 +19,7 @@ function views(paste: string) {
   const regulation = "Reg M-D";
   const slide = { pokemon: pokemon[0], speciesKey: "Pikachu", note: "", calcs: [], creatorMode: false, isReadOnly: true, regulation };
   return {
-    card: <PokemonCard pokemon={pokemon[0]} creatorMode={false} isReadOnly regulation={regulation} />,
+    card: <PokemonCard pokemon={pokemon[0]} isReadOnly regulation={regulation} />,
     slide: <PokemonDetailSlide {...(slide as unknown as ComponentProps<typeof PokemonDetailSlide>)} />,
     matchup: (
       <MatchupPlanSlide

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TYPE_COLORS } from "@/lib/utils/type-colors";
+import { TYPE_COLORS, typeField } from "@/lib/utils/type-colors";
 
 /**
  * Regression guard (A11Y-CONTRAST-BATCH / audit finding B3).
@@ -53,6 +53,13 @@ describe("TYPE_COLORS contrast", () => {
       ratio,
       `${type}: ${colors.text} on ${colors.bg} is ${ratio.toFixed(2)}:1, needs ${AA_SMALL_TEXT}:1`,
     ).toBeGreaterThanOrEqual(AA_SMALL_TEXT);
+  });
+
+  it.each([...entries.map(([type]) => [type]), ["Bird"]])("%s card field keeps AA text, alone or with a second type", (type) => {
+    for (const types of [[type], [type, "Dark"]]) {
+      const field = typeField(types);
+      expect(contrastRatio(field.ink, field.ground)).toBeGreaterThanOrEqual(AA_SMALL_TEXT);
+    }
   });
 
   it("sanity-checks the ratio maths against known WCAG reference pairs", () => {

@@ -1281,6 +1281,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           publicUrl={lastShareResult.publicUrl}
           reportId={activeShareId ?? sessionShareId ?? undefined}
           teamSpecies={teamSpecies}
+          teamCard={{ pokemon: analysis?.pokemon ?? [], regulation: tags?.regulation, megaStates: resolvedMegaStates, formChoices: previews, hideItems: privateFields.includes("item") }}
           showdownPaste={analysis ? teamToShowdown(analysis.pokemon.map((p) => p.parsed)) : undefined}
           rentalCode={rentalCode}
           teamName={teamName}

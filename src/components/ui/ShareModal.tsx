@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { createPortal } from "react-dom";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { TeamCardExport } from "@/components/ui/TeamCardExport";
+import { teamCardMembers, type TeamCardSource } from "@/lib/utils/team-card";
 import { CollaboratorPanel } from "@/components/social/CollaboratorPanel";
 import { useTranslation } from "@/lib/i18n";
 import en from "@/lib/i18n/translations/en";
@@ -25,6 +26,8 @@ interface ShareModalProps {
   /** Saved report ID used for account-based private collaboration. */
   reportId?: string;
   teamSpecies: string[];
+  /** The team as the report shows it, for the team card. */
+  teamCard: TeamCardSource;
   /** Raw Showdown-format paste text for the "Copy Paste" action. */
   showdownPaste?: string;
   /**
@@ -66,6 +69,7 @@ export function ShareModal({
   publicUrl,
   reportId,
   teamSpecies,
+  teamCard,
   showdownPaste,
   rentalCode,
   teamName,
@@ -87,6 +91,7 @@ export function ShareModal({
   onClearPublishError,
 }: ShareModalProps) {
   const posthog = usePostHog();
+  const team = teamCardMembers(teamCard);
   const { t: tRaw } = useTranslation();
   // Fall back to English for any untranslated (empty string) keys
   const t = new Proxy(tRaw, {
@@ -401,10 +406,12 @@ export function ShareModal({
           <div className="px-6 pb-4">
             <TeamCardExport
               compact
-              teamName={teamName || tournamentName || "vgc-team"}
+              teamName={teamName}
               playerName={creatorName}
               tournamentName={tournamentName}
-              teamSpecies={teamSpecies}
+              placement={placement}
+              format={tags?.regulation}
+              team={team}
             />
           </div>
         )}
@@ -628,10 +635,12 @@ export function ShareModal({
           {teamSpecies.length > 0 && (
             <div className="relative">
               <TeamCardExport
-                teamName={teamName || tournamentName || "vgc-team"}
+                teamName={teamName}
                 playerName={creatorName}
                 tournamentName={tournamentName}
-                teamSpecies={teamSpecies}
+                placement={placement}
+                format={tags?.regulation}
+                team={team}
                 onExported={() => posthog?.capture("team_card_downloaded", { has_tournament: !!tournamentName })}
               />
             </div>
