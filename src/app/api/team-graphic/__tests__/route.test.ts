@@ -34,7 +34,7 @@ vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/security/api-guard", () => ({ apiGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 // No network in tests: sprites resolve to null (no sprite) unless a test says otherwise.
-vi.mock("@/lib/sharing/og-sprite", () => ({ resolveOgSprite: vi.fn(async () => null) }));
+vi.mock("@/lib/sharing/og-sprite", () => ({ resolveOgSprite: vi.fn(async () => null), resolveOgPng: vi.fn(async () => null) }));
 
 import { auth } from "@clerk/nextjs/server";
 import { getDb } from "@/lib/db";
@@ -367,7 +367,7 @@ describe("GET /api/oembed — thumbnail_url stays inside the graphic's gate", ()
     const response = await OEMBED_GET(oembedRequest());
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
-      thumbnail_url: expect.stringContaining("/api/team-graphic?id=abcd1234"),
+      thumbnail_url: expect.stringMatching(/\/s\/abcd1234\/opengraph-image\?v=\w+$/),
       thumbnail_width: OG_IMAGE_SIZE.width,
       thumbnail_height: OG_IMAGE_SIZE.height,
     });

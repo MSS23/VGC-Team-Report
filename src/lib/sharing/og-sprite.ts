@@ -98,7 +98,13 @@ function remember(key: string, dataUrl: string): void {
  * is retried on the next render.
  */
 export function resolveOgSprite(species: string): Promise<string | null> {
-  const key = resolveSlug(species);
+  return resolvePng(resolveSlug(species), ogSpriteCandidates(species));
+}
+
+/** One picture of Showdown, such as the sheet of item icons, under the same rules. */
+export const resolveOgPng = (url: string): Promise<string | null> => resolvePng(url, [url]);
+
+function resolvePng(key: string, urls: string[]): Promise<string | null> {
   const hit = memo.get(key);
   if (hit) return Promise.resolve(hit);
   const pending = inflight.get(key);
@@ -106,7 +112,7 @@ export function resolveOgSprite(species: string): Promise<string | null> {
 
   const promise = (async () => {
     const deadline = Date.now() + DEADLINE_MS;
-    for (const url of ogSpriteCandidates(species)) {
+    for (const url of urls) {
       const left = deadline - Date.now();
       if (left <= 0) break;
       const dataUrl = await fetchSprite(url, Math.min(PER_FETCH_MS, left));

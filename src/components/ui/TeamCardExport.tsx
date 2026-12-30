@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { getHtml2Canvas } from "@/lib/dynamic-imports/html2canvas";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
 import { ItemIcon } from "@/components/report/ItemIcon";
-import type { TeamCardMember } from "@/lib/utils/team-card";
+import { CARD_COLORS, latinLength, teamCardHeader, type TeamCardMember } from "@/lib/utils/team-card";
 import { typeField } from "@/lib/utils/type-colors";
 
 interface TeamCardExportProps {
@@ -26,15 +26,14 @@ interface TeamCardExportProps {
   compact?: boolean;
 }
 
-// The picture is light in both modes: the brand's cream page and ink, as in globals.css.
-const GROUND = "#FAF9F6", INK = "#1A1A2E", QUIET = "#4A4A5E", ROSE = "#BE123C";
+const { ground: GROUND, ink: INK, quiet: QUIET, rose: ROSE } = CARD_COLORS;
 
 /** Size of the saved card. Captured at 2x: 1600x900. */
-const CARD = { width: 800, height: 450, headerHeight: 122, laneHeight: 278, lean: 24 };
+const CARD = { width: 800, height: 450, headerHeight: 122, laneHeight: 288, lean: 24 };
 
-/** Largest title size by length, so that a long one stays on two lines. Chinese, Japanese and Korean letters are wider. */
+/** Largest title size by length, so that a long one stays on two lines. */
 const titleSize = (title: string) => {
-  const length = [...title].reduce((sum, letter) => sum + (letter > "\u2e7f" ? 1.8 : 1), 0);
+  const length = latinLength(title);
   return length <= 24 ? 38 : length <= 32 ? 30 : length <= 60 ? 23 : 18;
 };
 
@@ -74,10 +73,12 @@ function Lane({ mon, left, width, first, last }: { mon: TeamCardMember; left: nu
       <div style={{ position: "absolute", left: left + lean / 2, top: 0, zIndex: 1, width, height: "100%", color: field.ink }}>
         <CardSprite species={mon.species} size={148} className="absolute left-1/2 top-6 size-[148px] max-w-none -translate-x-1/2 object-contain" />
         {/* The space above the text shrinks for a name and an item of two lines each. */}
-        <div style={{ display: "flex", flexDirection: "column", height: 272, paddingTop: 172 }}>
+        <div style={{ display: "flex", flexDirection: "column", height: 280, paddingTop: 172 }}>
           <div style={{ flex: "0 1 14px" }} />
           <div data-lane-text style={{ flexShrink: 0, paddingLeft: 4, width: width - lean / 2 - 2, fontSize: 14, lineHeight: 1.2, textWrap: "balance", overflowWrap: "break-word" }}>
             <div style={{ fontWeight: 700 }}>{mon.name}</div>
+            {/* Electromorphosis, the longest word of all abilities, fits a lane only with its letters closer. */}
+            {mon.ability && <div data-ability style={{ marginTop: 3, fontSize: 12, fontWeight: 500, letterSpacing: /\S{16}/.test(mon.ability) ? "-0.05em" : undefined }}>{mon.ability}</div>}
             {mon.item && (
               // An item wraps between its words beside the icon. One with a word too long for that goes below the icon.
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 4px", marginTop: 7, fontSize: 12, fontWeight: 600 }}>
@@ -92,6 +93,30 @@ function Lane({ mon, left, width, first, last }: { mon: TeamCardMember; left: nu
   );
 }
 
+/** One Pokémon of the preview: the same leaning lane, as high as its text needs. */
+function PreviewLane({ mon, first, last }: { mon: TeamCardMember; first: boolean; last: boolean }) {
+  const field = typeField(mon.types);
+  return (
+    <div className="relative min-w-0 flex-1 pb-3 pl-3 pt-28" style={{ color: field.ink }}>
+      {/* 16 px wider than its place: the lean. The first and the last lane fill the corner at the edge. */}
+      <div aria-hidden="true" className="absolute inset-y-0 -right-4 left-0" style={{ backgroundColor: field.ground, clipPath: `polygon(${first ? 0 : 16}px 0, 100% 0, ${last ? "100%" : "calc(100% - 16px)"} 100%, 0 100%)` }}>
+        <div className="absolute inset-x-0 top-0 h-27" style={{ backgroundColor: field.seam, clipPath: "polygon(0 0, 100% 0, 100% 60%, 0 100%)" }} />
+      </div>
+      <CardSprite species={mon.species} size={108} className="absolute left-[calc(50%+4px)] top-0.5 z-1 size-27 max-w-none -translate-x-1/2 object-contain" />
+      <div className="relative z-1 wrap-break-word">
+        <div className="text-sm font-extrabold leading-tight">{mon.name}</div>
+        {mon.ability && <div className="mt-0.5 font-medium">{mon.ability}</div>}
+        {mon.item && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1 font-semibold leading-tight">
+            <span className="flex flex-shrink-0 rounded-full bg-white empty:hidden"><ItemIcon item={mon.item} proxied /></span>
+            <span className="min-w-min flex-1">{mon.item}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function TeamCardExport({
   teamName,
   playerName,
@@ -102,9 +127,11 @@ export function TeamCardExport({
   onExported,
   compact = false,
 }: TeamCardExportProps) {
-  const title = teamName || tournamentName || playerName || "VGC team";
-  const credits = [playerName && playerName !== title && `by ${playerName}`, tournamentName !== title && tournamentName].filter(Boolean).join("  \u00b7  ");
+  const { title, credits } = teamCardHeader({ teamName, playerName, tournamentName });
   const laneWidth = (CARD.width - CARD.lean / 2) / Math.max(team.length, 1);
+  // The preview is narrow: more than three stand in two rows.
+  const perRow = team.length > 3 ? Math.ceil(team.length / 2) : 3;
+  const rows = [team.slice(0, perRow), team.slice(perRow)].filter((row) => row.length);
   const cardRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -183,7 +210,7 @@ export function TeamCardExport({
         >
           <div className="flex items-start justify-between gap-3 p-4">
             <div className="min-w-0">
-              <div className="text-lg font-bold leading-tight wrap-anywhere">{title}</div>
+              <div className="text-xl font-extrabold leading-tight tracking-tight wrap-anywhere">{title}</div>
               {credits && <div className="mt-1 text-sm wrap-anywhere" style={{ color: QUIET }}>{credits}</div>}
             </div>
             <div className="flex max-w-2/5 flex-shrink-0 flex-col items-end gap-1 font-semibold wrap-anywhere">
@@ -191,18 +218,12 @@ export function TeamCardExport({
               {format && <span className="rounded-lg border border-current px-2 py-1">{format}</span>}
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-0.5">
-            {team.map((mon, i) => {
-              const field = typeField(mon.types);
-              return (
-                <div key={i} className="relative flex min-w-0 flex-col items-start p-2" style={{ backgroundColor: field.ground, color: field.ink }}>
-                  <div aria-hidden="true" className="absolute inset-x-0 top-0 h-20" style={{ backgroundColor: field.seam, clipPath: "polygon(0 0, 100% 0, 100% 60%, 0 100%)" }} />
-                  <CardSprite species={mon.species} size={80} className="relative size-20 self-center object-contain" />
-                  <span className="mt-1 max-w-full font-bold wrap-break-word">{mon.name}</span>
-                  {mon.item && <span className="max-w-full wrap-break-word">{mon.item}</span>}
-                </div>
-              );
-            })}
+          <div className="flex flex-col gap-1">
+            {rows.map((row, r) => (
+              <div key={r} className="flex gap-1 overflow-hidden">
+                {row.map((mon, i) => <PreviewLane key={i} mon={mon} first={i === 0} last={i === row.length - 1} />)}
+              </div>
+            ))}
           </div>
           <div className="px-4 py-2 text-right" style={{ color: QUIET }}>pokemonvgcteamreport.com</div>
         </div>

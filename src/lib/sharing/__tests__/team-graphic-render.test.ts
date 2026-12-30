@@ -7,8 +7,11 @@ import { describe, expect, it, vi } from "vitest";
 const SPECIES = ["Garchomp", "Incineroar", "Rillaboom", "Urshifu-Rapid-Strike", "Amoonguss", "Flutter Mane"];
 const COLORS = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [255, 0, 255], [0, 255, 255]];
 
+const ICON = [1, 2, 3];
+
 vi.mock("@/lib/sharing/og-sprite", () => ({
   resolveOgSprite: vi.fn(async (species: string) => solidPng(COLORS[SPECIES.indexOf(species)])),
+  resolveOgPng: vi.fn(async () => solidPng(ICON)),
 }));
 
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
@@ -63,10 +66,10 @@ function decode(png: Buffer) {
   return { width, height, px };
 }
 
-/** Bounding box and pixel count of one exact colour. */
-function find({ width, height, px }: ReturnType<typeof decode>, [r, g, b]: number[]) {
+/** Bounding box and pixel count of one exact colour, from row `from` down. */
+function find({ width, height, px }: ReturnType<typeof decode>, [r, g, b]: number[], from = 0) {
   const box = { left: width, right: -1, top: height, bottom: -1, count: 0 };
-  for (let y = 0; y < height; y++) {
+  for (let y = from; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const at = (y * width + x) * 4;
       if (px[at] !== r || px[at + 1] !== g || px[at + 2] !== b) continue;
@@ -87,8 +90,6 @@ async function render(data: Record<string, unknown>, style: string = OG_IMAGE_ST
   return decode(png);
 }
 
-// The branding colour. Held items share it, but end within 70px of their sprite.
-const BRANDING = [0xa0, 0xa0, 0xc0];
 const paste = SPECIES.map((s) => `${s}\nAbility: Pressure`).join("\n\n");
 const pasteWithItems = SPECIES.map((s) => `${s} @ Covert Cloak\nAbility: Pressure`).join("\n\n");
 const long = (word: string) => Array.from({ length: 40 }, () => word).join(" ");
@@ -117,26 +118,24 @@ describe("share card PNG", () => {
       paste: pasteWithItems, tournamentName: long("Championship"), creatorName: long("Ash"), placement: long("1st"),
       tags: { regulation: long("Reg"), archetype: [long("Rain"), long("Sun")] },
     }],
-  ])("with %s is 1200x630 and a square centre crop keeps all six sprites and the branding", async (_, data) => {
+  ])("with %s is 1200x630 and has all six whole, side by side, above the footer", async (_, data) => {
     const card = await render(data);
     expect([card.width, card.height]).toEqual([1200, 630]);
     expect(OG_IMAGE_SIZE).toEqual({ width: 1200, height: 630 });
 
-    const cropLeft = (card.width - card.height) / 2;
-    const cropRight = card.width - cropLeft - 1;
     const sprites = COLORS.map((color) => find(card, color));
-    for (const sprite of sprites) {
+    sprites.forEach((sprite, i) => {
       expect(sprite.count).toBeGreaterThan(100 * 100); // whole, not cut by the canvas
-      expect(sprite.left).toBeGreaterThanOrEqual(cropLeft);
-      expect(sprite.right).toBeLessThanOrEqual(cropRight);
-    }
-
-    const branding = find(card, BRANDING);
-    expect(branding.count).toBeGreaterThan(0);
-    expect(branding.left).toBeGreaterThanOrEqual(cropLeft);
-    expect(branding.right).toBeLessThanOrEqual(cropRight);
-    expect(branding.bottom).toBeGreaterThan(Math.max(...sprites.map((s) => s.bottom)) + 70);
-    expect(branding.bottom).toBeLessThan(card.height - 10);
+      expect(sprite.top).toBeGreaterThan(128);
+      if (i) expect(sprite.left).toBeGreaterThan(sprites[i - 1].left + 150);
+    });
+    const footer = find(card, [0x1a, 0x1a, 0x2e], 590);
+    expect(footer.count).toBeGreaterThan(100);
+    expect(footer.bottom).toBeLessThan(card.height - 10);
+    // The icon of every item stands below the art.
+    const icons = find(card, ICON);
+    if (data.paste === pasteWithItems) expect(icons.top).toBeGreaterThan(Math.max(...sprites.map((s) => s.bottom)));
+    else expect(icons.count).toBe(0);
   }, 30_000);
 
   it.each([["compact", 800, 600], ["wrapped", 1080, 1920]])("leaves the %s graphic at %ix%i", async (style, width, height) => {
