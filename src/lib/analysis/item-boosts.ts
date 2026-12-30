@@ -1,59 +1,45 @@
 import type { StatSpread, StatName } from "@/lib/types/pokemon";
 
 export interface StatBoost {
-  stat: StatName;
+  stats: StatName[];
   multiplier: number;
-  boostedValue: number;
 }
 
 const BOOSTER_ABILITIES = ["protosynthesis", "quark drive"];
 
+/** Items that always multiply the same stats. */
+const FLAT_BOOSTS: Record<string, StatBoost> = {
+  "choice scarf": { stats: ["spe"], multiplier: 1.5 },
+  "choice band": { stats: ["atk"], multiplier: 1.5 },
+  "choice specs": { stats: ["spa"], multiplier: 1.5 },
+  "assault vest": { stats: ["spd"], multiplier: 1.5 },
+  // shortcut: a fully evolved holder gets no boost in the game, but the dex here does not record who can still evolve.
+  "eviolite": { stats: ["def", "spd"], multiplier: 1.5 },
+};
+
 /**
- * Returns the stat boost applied by the Pokémon's held item, if any.
- *
- * Handles:
- * - Choice Scarf (Spe ×1.5)
- * - Booster Energy with Protosynthesis/Quark Drive
- *   (highest non-HP stat: ×1.3, or ×1.5 if Speed)
+ * Returns the stat boost applied by the Pokémon's held item, if any: the items of FLAT_BOOSTS,
+ * Light Ball on Pikachu (Atk and SpA ×2), and Booster Energy with Protosynthesis or Quark Drive
+ * (highest non-HP stat ×1.3, or ×1.5 if that is Speed). Multiply the stat that is on screen, so
+ * that Champions SP and Mega forms give the item the right base.
  */
 export function getItemStatBoost(
   item: string | null,
   ability: string | null,
-  calculatedStats: StatSpread
+  calculatedStats: StatSpread,
+  species = "",
 ): StatBoost | null {
-  if (!item) return null;
+  const normalized = item?.toLowerCase().trim();
+  if (!normalized) return null;
 
-  const normalized = item.toLowerCase().trim();
+  if (Object.hasOwn(FLAT_BOOSTS, normalized)) return FLAT_BOOSTS[normalized];
 
-  if (normalized === "choice scarf") {
-    return {
-      stat: "spe",
-      multiplier: 1.5,
-      boostedValue: Math.floor(calculatedStats.spe * 1.5),
-    };
-  }
+  if (normalized === "light ball" && /^pikachu\b/i.test(species)) return { stats: ["atk", "spa"], multiplier: 2 };
 
   if (normalized === "booster energy" && ability && BOOSTER_ABILITIES.includes(ability.toLowerCase().trim())) {
-    // Find highest non-HP stat
     const battleStats: StatName[] = ["atk", "def", "spa", "spd", "spe"];
-    let highestStat: StatName = "atk";
-    let highestValue = 0;
-
-    for (const stat of battleStats) {
-      if (calculatedStats[stat] > highestValue) {
-        highestValue = calculatedStats[stat];
-        highestStat = stat;
-      }
-    }
-
-    // Speed gets ×1.5, all other stats get ×1.3
-    const multiplier = highestStat === "spe" ? 1.5 : 1.3;
-
-    return {
-      stat: highestStat,
-      multiplier,
-      boostedValue: Math.floor(highestValue * multiplier),
-    };
+    const highest = battleStats.reduce((best, stat) => (calculatedStats[stat] > calculatedStats[best] ? stat : best));
+    return { stats: [highest], multiplier: highest === "spe" ? 1.5 : 1.3 };
   }
 
   return null;

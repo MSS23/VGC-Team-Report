@@ -41,6 +41,7 @@ export function getHtml2Canvas(): Promise<Html2Canvas> {
         // A saved picture has the same size from every screen: the copy it is drawn from drops the TV zoom.
         onclone: (doc, copy) => {
           doc.querySelector("[data-shared-report]")?.removeAttribute("data-shared-report");
+          doc.documentElement.removeAttribute("data-presentation-mode");
           return options?.onclone?.(doc, copy);
         },
       });

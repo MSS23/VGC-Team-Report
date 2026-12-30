@@ -24,13 +24,12 @@
   /* 1% of the screen height. Use it, not dvh, for heights in a report (see TV). */
   --dvh: 1dvh;
   --nav-height: 6rem;
-  /* Height reserved for the fixed bottom slide-nav bar. Mobile uses the
-     two-row segmented bar (~3.5rem); the standalone override below adds the
+  /* Height reserved for the fixed bottom slide-nav bar. ~3.5rem; the standalone override below adds the
      iOS gesture-bar safe area. Consumers read it via
      var(--bottom-nav-height, 3.5rem). */
   --bottom-nav-height: 3.5rem;
   /* The real height of the slide bar, for the space below a slide. */
-  --slide-bar-height: calc(6.875rem + env(safe-area-inset-bottom, 0px));
+  --slide-bar-height: calc(4.0625rem + env(safe-area-inset-bottom, 0px));
   --background: #FAF9F6;
   --foreground: #1A1A2E;
   --surface: #FFFFFF;
@@ -199,7 +198,7 @@ body {
    Paper keeps its sizes (screen only), and so do saved pictures (html2canvas.ts).
    ==================================================================== */
 @media screen and (min-width: 1920px) {
-  html:has([data-shared-report]) {
+  html:is([data-presentation-mode], :has([data-shared-report])) {
     --tv-zoom: 1.5;
     --dvh: calc(1dvh / var(--tv-zoom));
     zoom: var(--tv-zoom);
@@ -209,23 +208,34 @@ body {
     --text-sm--line-height: 1.5rem;
   }
   /* These tables are almost only small text, so here it is as large as text-sm: 24 px at 1920. */
-  html:has([data-shared-report]) [data-coverage-chart] {
+  html:is([data-presentation-mode], :has([data-shared-report])) [data-coverage-chart] {
     --text-xs: 1rem;
     --text-xs--line-height: 1.5rem;
   }
   /* The hidden frame that html2canvas draws in. Zoomed, its 1 px borders would be saved as 0.67 px. */
-  html:has([data-shared-report]) .html2canvas-container {
+  html:is([data-presentation-mode], :has([data-shared-report])) .html2canvas-container {
     zoom: calc(1 / var(--tv-zoom));
   }
 }
 @media screen and (min-width: 2560px) and (min-height: 1200px) {
-  html:has([data-shared-report]) {
+  html:is([data-presentation-mode], :has([data-shared-report])) {
     --tv-zoom: 2;
   }
 }
 @media screen and (min-width: 3840px) and (min-height: 1800px) {
-  html:has([data-shared-report]) {
+  html:is([data-presentation-mode], :has([data-shared-report])) {
     --tv-zoom: 3;
+  }
+}
+
+/* While the owner presents, the audience sees the report only. The report's own header stays, with Edit,
+   share and export. Share pages have no site header, so readers lose nothing. */
+[data-presentation-mode] [data-site-nav] {
+  display: none;
+}
+@media (min-width: 768px) {
+  [data-presentation-mode] {
+    --nav-height: 3.875rem;
   }
 }
 
@@ -235,7 +245,7 @@ body {
 }
 @media (min-width: 1024px) {
   :root {
-    --slide-bar-height: calc(3.875rem + env(safe-area-inset-bottom, 0px));
+    --slide-bar-height: calc(3.3125rem + env(safe-area-inset-bottom, 0px));
   }
 }
 @media (min-width: 640px) {

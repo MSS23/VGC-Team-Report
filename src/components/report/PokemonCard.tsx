@@ -298,7 +298,7 @@ export function PokemonCard({ pokemon, role, onRoleChange, isReadOnly, isMvp, on
           <StatBars
             label={`${displaySpecies} stats`}
             bars={visibleStats.map((stat) => {
-              const itemBoosted = itemBoost?.stat === stat;
+              const itemBoosted = !!itemBoost?.stats.includes(stat);
               return {
                 stat,
                 label: ivLabels[stat],

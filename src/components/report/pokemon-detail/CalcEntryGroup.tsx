@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { useIsPrintMode } from "@/components/ui/print-context";
 import type { CalcEntry, CalcCategory } from "@/hooks/useDamageCalcs";
@@ -73,6 +73,19 @@ function EditableCalcEntry({
     }
   }, [editing]);
 
+  // The field is as tall as its text, also after the text wraps or the window gets narrower.
+  useLayoutEffect(() => {
+    const field = inputRef.current;
+    if (!editing || !field) return;
+    const fit = () => {
+      field.style.height = "auto";
+      field.style.height = `${field.scrollHeight}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [editing, editText]);
+
   const commitEdit = () => {
     const trimmed = editText.trim();
     if (trimmed && trimmed !== entry.text) {
@@ -83,7 +96,7 @@ function EditableCalcEntry({
 
   return (
     <div
-      className={`print-keep-together group flex items-start gap-3 px-3 py-3 sm:px-4 print:py-1 ${cfg.bgClass} ${cfg.presentBgClass} border ${cfg.borderClass} rounded-lg transition-all hover:shadow-sm presenting:px-6`}
+      className={`print-keep-together group flex flex-wrap items-start gap-x-3 gap-y-2 sm:flex-nowrap px-3 py-3 sm:px-4 print:py-1 ${cfg.bgClass} ${cfg.presentBgClass} border ${cfg.borderClass} rounded-lg transition-all hover:shadow-sm presenting:px-6`}
     >
       <span className={`${cfg.bulletColor} text-sm mt-px flex-shrink-0 presenting:text-base`}>&#9656;</span>
       {editing && !isReadOnly ? (
@@ -96,13 +109,13 @@ function EditableCalcEntry({
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitEdit(); }
             if (e.key === "Escape") { setEditText(entry.text); setEditing(false); }
           }}
-          className="flex-1 text-base text-text-primary leading-relaxed bg-transparent border-none resize-none min-h-[1.5em] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface rounded-lg"
+          className="min-w-0 flex-1 text-base text-text-primary leading-relaxed bg-transparent border-none resize-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface rounded-lg"
           rows={1}
           spellCheck={false}
         />
       ) : (
         <span
-          className={`flex-1 text-base print:text-sm text-text-primary leading-relaxed ${!isReadOnly ? "cursor-text" : ""}`}
+          className={`min-w-0 flex-1 text-base print:text-sm text-text-primary leading-relaxed ${!isReadOnly ? "cursor-text" : ""}`}
           onClick={() => {
             if (!isReadOnly && onEdit) {
               setEditText(entry.text);
@@ -115,7 +128,7 @@ function EditableCalcEntry({
       )}
       {!isReadOnly && (
         <div
-          className="flex items-center gap-1 shrink-0 self-start"
+          className="flex items-center gap-1 shrink-0 self-start max-sm:w-full max-sm:justify-end"
           role="group"
           aria-label={t.changeCategory}
         >
@@ -185,7 +198,6 @@ export function CollapsibleCalcGroup({
   entries,
   globalCalcs,
   isReadOnly,
-  isPresentationMode,
   onRemoveCalc,
   onEditCalc,
   categories,
@@ -195,15 +207,15 @@ export function CollapsibleCalcGroup({
   entries: CalcEntry[];
   globalCalcs: CalcEntry[];
   isReadOnly: boolean;
-  isPresentationMode: boolean;
   onRemoveCalc: (index: number) => void;
   onEditCalc?: (index: number, updates: Partial<CalcEntry>) => void;
   categories: CalcCategory[];
   translatedLabel: string;
 }) {
   const isPrint = useIsPrintMode();
-  const [isOpen, setIsOpen] = useState(!isPresentationMode);
-  // Force open in print mode so all calcs are visible; guests can still toggle
+  // Open for everyone: a reader or an audience must see the calcs without a tap.
+  const [isOpen, setIsOpen] = useState(true);
+  // Print always shows every calc, also in a group that was closed.
   const effectiveOpen = isPrint || isOpen;
 
   return (

@@ -473,7 +473,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
       try {
         const parsed = analysis.pokemon.map((p) => p.parsed);
         const pasteText =
-          mode === "ots" ? teamToOpenSheet(parsed) : teamToShowdown(parsed);
+          mode === "ots" ? teamToOpenSheet(parsed, tags?.regulation) : teamToShowdown(parsed);
         const baseTitle = tournamentName || teamName || "VGC Team";
         const title = mode === "ots" ? `${baseTitle} (Open Team Sheet)` : baseTitle;
         const url = await createPokePaste({
@@ -496,7 +496,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
         setPokepasteCreating(null);
       }
     },
-    [analysis, tournamentName, teamName, creatorName, pokepasteCreating, posthog],
+    [analysis, tournamentName, teamName, creatorName, pokepasteCreating, posthog, tags?.regulation],
   );
 
   const handleExportPdf = useCallback((mode: ExportMode = "all-slides") => {
@@ -989,16 +989,16 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
           hard-requires an account — for guests the button silently failed AND
           dismissed the banner, while the logged-out banner below simultaneously
           said publishing needs sign-in. Guests get that banner instead. */}
-      {wasRestored && !isSharedView && analysis && isSignedIn && (
+      {wasRestored && !isSharedView && !presentationMode && analysis && isSignedIn && (
         <WelcomeBackBanner onShare={handleShareClick} onDismiss={dismissRestoreBanner} />
       )}
 
-      {/* One strip for the guest's draft notice and the first-visit tour offer.
+      {/* One strip for the guest's draft notice and the first-visit tour offer. An audience sees neither.
           The offer waits for the cookie choice: one prompt at a time. */}
-      <EditorNotice
+      {!presentationMode && <EditorNotice
         signedOut={authLoaded && !isSignedIn && !!analysis && !isSharedView}
         tour={walkthroughIsFirstTime && consentDecided ? { onStart: startWalkthrough, onDismiss: dismissWalkthroughPrompt } : undefined}
-      />
+      />}
 
       {/* URL length warning */}
       {urlWarning && (

@@ -201,7 +201,7 @@ export function SpeedTierChart({ pokemon, speciesKeys, getSpriteConfig, isPresen
     } else if (form.data) {
       baseSpe = calculateStat("spe", form.data.baseStats.spe, mon.parsed.ivs.spe, mon.parsed.evs.spe, mon.parsed.level, mon.parsed.nature);
     }
-    const hasSpeedBoost = mon.itemBoost?.stat === "spe";
+    const hasSpeedBoost = !!mon.itemBoost?.stats.includes("spe");
     const boostMultiplier = hasSpeedBoost ? mon.itemBoost!.multiplier : 1;
 
     let speedBoostLabel = "";

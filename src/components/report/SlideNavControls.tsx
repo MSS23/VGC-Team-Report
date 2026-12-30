@@ -190,7 +190,7 @@ export function SlideNavControls({
     <div
       role="tablist"
       aria-label="Report sections"
-      className={`flex ${compact ? "" : "w-full min-w-0 overflow-hidden"} gap-1 rounded-full bg-surface-alt p-1`}
+      className={`flex ${compact ? "" : "min-w-0 flex-1 overflow-x-auto scrollbar-none"} rounded-full bg-surface-alt`}
     >
       {tabs.map((tab) => {
         const active = activeSection === tab.key;
@@ -203,7 +203,7 @@ export function SlideNavControls({
             aria-disabled={!tab.avail}
             disabled={!tab.avail}
             onClick={() => jumpToPhysical(tab.target)}
-            className={`${compact ? "px-4 text-sm" : "flex-auto px-2 text-sm"} min-h-[44px] rounded-full font-bold transition-colors active:scale-[0.97] ${
+            className={`${compact ? "px-4 text-sm" : "flex-auto min-w-11 px-1 text-xs"} min-h-[44px] rounded-full font-bold transition-colors active:scale-[0.97] ${
               active
                 ? "bg-accent text-accent-foreground shadow-sm shadow-accent/30"
                 : "text-text-secondary hover:text-text-primary"
@@ -459,32 +459,30 @@ export function SlideNavControls({
         }`}
       >
         <div className="page-container">
-          {/* ── Below lg: two rows. On one row, labels in Latin script push the next button off the screen. ── */}
+          {/* ── Below lg: one thin line that says where you are, then one row of controls. The tabs
+              scroll when a language needs more room, so the next button stays on the screen. ── */}
           <div className="lg:hidden">
             {/* Row 0 — within-section progress */}
-            <div className="h-1 w-full mt-1 rounded-full bg-text-tertiary/15 overflow-hidden">
+            <div className="h-0.5 w-full rounded-full bg-text-tertiary/15 overflow-hidden">
               <div
                 className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out"
                 style={{ width: `${sectionProgress * 100}%` }}
               />
             </div>
-            {/* Row 1: the section tabs get the full width, so no label is cut. */}
-            <div className="pt-1">{renderTabs()}</div>
-            {/* Row 2: where you are, and the step buttons. */}
-            <div className="flex items-center gap-1">
-              {prevButton}
-              <div className="flex min-w-0 flex-1 justify-center">
-                <SwipeHint>
-                  <span className="flex max-w-full items-center gap-2 text-xs font-semibold text-text-tertiary">
-                    {/* Two lines: only a very long opponent name, written by the author, is shortened. */}
-                    <span className="line-clamp-2 text-center text-text-secondary font-bold">{currentLabel}</span>
-                    {/* Same absolute count as the toolbar above, so the two never disagree. */}
-                    <span className="shrink-0 tabular-nums">
-                      {currentSlide + 1}/{totalSlides}
-                    </span>
+            <div className="flex h-4.5 items-center justify-center">
+              <SwipeHint>
+                <span className="flex min-w-0 max-w-full items-center gap-2 text-xs leading-4 font-semibold text-text-tertiary">
+                  <span className="truncate text-text-secondary font-bold">{currentLabel}</span>
+                  {/* Same absolute count as the toolbar above, so the two never disagree. */}
+                  <span className="shrink-0 tabular-nums">
+                    {currentSlide + 1}/{totalSlides}
                   </span>
-                </SwipeHint>
-              </div>
+                </span>
+              </SwipeHint>
+            </div>
+            <div className="-mx-3 flex items-center sm:mx-0 sm:gap-1">
+              {prevButton}
+              {renderTabs()}
               {nextButton}
               {overflowButton}
             </div>

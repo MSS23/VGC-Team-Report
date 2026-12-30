@@ -17,6 +17,23 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.48",
+    title: "Damage Calcs for Reg M-D",
+    emoji: "\u{1F9EE}",
+    highlight: true,
+    items: [
+      { type: "new", text: "The damage calculator knows the Pokémon, moves and items of Reg M-D, and counts a Mega Stone holder as its Mega. If it does not support something, it says so and shows no damage." },
+      { type: "new", text: "The example opponents are Reg M-D threats: Incineroar, Rillaboom, Kingambit, Latios, Heatran and Dondozo." },
+      { type: "improved", text: "Notable calcs are open on shared reports and when you present, also on a phone. Champions calcs name their Stat Points as SP." },
+      { type: "improved", text: "Presenting shows only your report, without the site menu and the draft notice. Each Pokémon stands on its type colour, and everything is larger on a big screen." },
+      { type: "improved", text: "The bar below a report is lower on phones, and the page footer is shorter." },
+      { type: "fixed", text: "Stat bars include Choice Band, Choice Specs, Assault Vest, Eviolite and Light Ball, as they did Choice Scarf." },
+      { type: "fixed", text: "The Open Team Sheet of a Champions team no longer mentions Tera, also in its PDF, image and text." },
+      { type: "fixed", text: "The text field for editing a calc is as tall as its text." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.47",
     title: "Real Reg M-D Tournament Teams",
     emoji: "\u{1F3C6}",

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import type { ParsedPokemon } from "@/lib/types/pokemon";
-import { teamToOpenSheet } from "@/lib/utils/export-paste";
+import { openSheetTeam, teamToOpenSheet } from "@/lib/utils/export-paste";
 import { resolveSlug } from "@/lib/utils/sprite-slug";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
 import { getHtml2Canvas } from "@/lib/dynamic-imports/html2canvas";
@@ -69,19 +69,21 @@ async function generateOtsPdf(
   const ROW_H = 11;  // data row height
   const NUM_ROWS = 6;
 
-  // Column definitions [label, widthMm] — total must equal PW (190mm)
-  // 7+32+9+27+26+17+18+18+18+18 = 190
+  // Column definitions [label, widthMm] — total must equal PW (190mm):
+  // 7+32+9+27+26+17+4*18, or 7+32+9+27+27+4*22 without a Tera column.
+  const showTera = pokemon.some((mon) => mon.teraType);
+  const MOVE_W = showTera ? 18 : 22;
   const COLS: [string, number][] = [
     ["#",          7],
     ["Pokemon",   32],
     ["Sex",        9],
     ["Held Item", 27],
-    ["Ability",   26],
-    ["Tera Type", 17],
-    ["Move 1",    18],
-    ["Move 2",    18],
-    ["Move 3",    18],
-    ["Move 4",    18],
+    ["Ability",   showTera ? 26 : 27],
+    ...(showTera ? [["Tera Type", 17] as [string, number]] : []),
+    ["Move 1",    MOVE_W],
+    ["Move 2",    MOVE_W],
+    ["Move 3",    MOVE_W],
+    ["Move 4",    MOVE_W],
   ];
 
   const TABLE_H = COL_H + NUM_ROWS * ROW_H;
@@ -152,14 +154,15 @@ async function generateOtsPdf(
     cx += COLS[3][1];
     pdf.text(trunc(mon.ability, COLS[4][1] - 2), cx + 1, midY);
     cx += COLS[4][1];
-    pdf.text(trunc(mon.teraType, COLS[5][1] - 2), cx + 1, midY);
-    cx += COLS[5][1];
+    if (showTera) {
+      pdf.text(trunc(mon.teraType, COLS[5][1] - 2), cx + 1, midY);
+      cx += COLS[5][1];
+    }
 
     // Moves 1-4
     for (let m = 0; m < 4; m++) {
-      const mw = COLS[6 + m][1];
-      pdf.text(trunc(mon.moves[m], mw - 2), cx + 1, midY);
-      cx += mw;
+      pdf.text(trunc(mon.moves[m], MOVE_W - 2), cx + 1, midY);
+      cx += MOVE_W;
     }
   }
 
@@ -231,7 +234,7 @@ function PokemonCard({ mon, language }: { mon: ParsedPokemon; language: Language
 }
 
 export function OTSSheetModal({
-  pokemon,
+  pokemon: team,
   shareUrl,
   tournamentName,
   teamName,
@@ -240,6 +243,8 @@ export function OTSSheetModal({
   onClose,
 }: OTSSheetModalProps) {
   const { language } = useTranslation();
+  // Everything below reads this, so the dialog, image, PDF and text agree.
+  const pokemon = useMemo(() => openSheetTeam(team, regulation), [team, regulation]);
   const posthog = usePostHog();
   const sheetRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -401,7 +406,7 @@ export function OTSSheetModal({
                     <p className="text-sm font-bold text-text-primary break-words">{teamName || tournamentName}</p>
                   )}
                 </div>
-                <p className="text-sm text-text-tertiary mt-1">Species · Item · Ability · Tera · Moves</p>
+                <p className="text-sm text-text-tertiary mt-1">{["Species", "Item", "Ability", ...(pokemon.some((mon) => mon.teraType) ? ["Tera"] : []), "Moves"].join(" · ")}</p>
               </div>
               {qrDataUrl && shareUrl && (
                 <div className="flex-shrink-0 flex flex-col items-center gap-1">

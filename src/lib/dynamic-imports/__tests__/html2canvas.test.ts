@@ -10,6 +10,7 @@ afterEach(() => vi.useRealTimers());
 
 it("draws a saved picture without the TV zoom, and still runs the caller's onclone", async () => {
   document.body.innerHTML = "<div data-shared-report><p id='sheet'></p></div>";
+  document.documentElement.setAttribute("data-presentation-mode", "");
   const copy = document.cloneNode(true) as Document;
   const sheet = copy.getElementById("sheet")!;
   render.mockImplementation(async (_, options) => options.onclone(copy, sheet));
@@ -20,6 +21,7 @@ it("draws a saved picture without the TV zoom, and still runs the caller's onclo
   expect(render.mock.calls[0][1].scale).toBe(2);
   expect(onclone).toHaveBeenCalledWith(copy, sheet);
   expect(copy.querySelector("[data-shared-report]")).toBeNull();
+  expect(copy.documentElement.hasAttribute("data-presentation-mode")).toBe(false);
   expect(document.querySelector("[data-shared-report]")).not.toBeNull();
 });
 

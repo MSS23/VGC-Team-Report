@@ -100,7 +100,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
 
   return (
     <>
-      <header className="sticky top-0 z-40 backdrop-blur-xl backdrop-saturate-150 bg-surface/85 border-b border-border/70 sticky-header-standalone">
+      <header data-site-nav className="sticky top-0 z-40 backdrop-blur-xl backdrop-saturate-150 bg-surface/85 border-b border-border/70 sticky-header-standalone">
         <PageContainer className="h-14 sm:h-16 flex items-center justify-between gap-1 min-[26.25rem]:gap-2 sm:gap-4">
           <Wordmark />
 
@@ -197,7 +197,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
       </header>
 
       {/* Bottom tab bar below 1024 px — always render all 5 tabs to prevent layout shift */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-xl backdrop-saturate-150 border-t border-border/70 safe-bottom safe-x" aria-label="Mobile navigation">
+      <nav data-site-nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-xl backdrop-saturate-150 border-t border-border/70 safe-bottom safe-x" aria-label="Mobile navigation">
         <div className="flex items-stretch justify-around px-1 pt-1 pb-1">
           {[...PRIMARY_LINKS, { href: "/dashboard", label: "You", key: "dashboard" as const, icon: ICONS.dashboard }].map((link) => {
             const isActive = activePage === link.key;
