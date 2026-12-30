@@ -27,7 +27,7 @@ export const ENTRIES: ChangelogEntry[] = [
       { type: "improved", text: "Notable calcs are open on shared reports and when you present, also on a phone. Champions calcs name their Stat Points as SP." },
       { type: "improved", text: "Presenting shows only your report, without the site menu and the draft notice. Each Pokémon stands on its type colour, and everything is larger on a big screen." },
       { type: "improved", text: "The bar below a report is lower on phones, and the page footer is shorter." },
-      { type: "fixed", text: "Stat bars include Choice Band, Choice Specs, Assault Vest, Eviolite and Light Ball, as they did Choice Scarf." },
+      { type: "fixed", text: "Stat bars include Choice Band, Choice Specs, Assault Vest and Light Ball, as they did Choice Scarf." },
       { type: "fixed", text: "The Open Team Sheet of a Champions team no longer mentions Tera, also in its PDF, image and text." },
       { type: "fixed", text: "The text field for editing a calc is as tall as its text." },
     ],

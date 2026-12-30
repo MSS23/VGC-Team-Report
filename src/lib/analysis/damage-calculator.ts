@@ -32,10 +32,17 @@ export function withMegaForm(parsed: ParsedPokemon, regulation?: string): Parsed
   return mega ? { ...parsed, species: mega.dataKey, ability: mega.ability } : parsed;
 }
 
+type MoveData = NonNullable<ReturnType<ReturnType<typeof generation>["moves"]["get"]>>;
+/** The Champions data gives some status moves, such as Tailwind, a type but no category. */
+const isStatus = (move: MoveData) => move.category === "Status" || (!move.category && !move.basePower && !!move.type);
+
 /** Status moves deal no damage, so they are not offered as an attack. Unknown moves stay, and explain themselves. */
 export function attackingMoves(moves: string[], regulation?: string): string[] {
   const gen = generation(regulation);
-  return moves.filter((move) => gen.moves.get(toID(move))?.category !== "Status");
+  return moves.filter((name) => {
+    const move = gen.moves.get(toID(name));
+    return !move || !isStatus(move);
+  });
 }
 
 export function createCalcPokemon(parsed: ParsedPokemon, regulation?: string, tera = false): Pokemon {
@@ -44,20 +51,24 @@ export function createCalcPokemon(parsed: ParsedPokemon, regulation?: string, te
   const id = toID(parsed.species);
   const species = gen.species.get(toID(CALC_SPECIES[id] ?? id));
   if (!species) throw unsupported(parsed.species);
-  if (!gen.natures.get(toID(parsed.nature))) throw unsupported(`The nature ${parsed.nature}`);
-  if (parsed.ability && !gen.abilities.get(toID(parsed.ability))) throw unsupported(`The ability ${parsed.ability}`);
-  if (parsed.item && !gen.items.get(toID(parsed.item))) throw unsupported(`The item ${parsed.item}`);
+  // The engine compares exact names, so it gets the names of its own data: `choice specs` would lose its boost.
+  const nature = gen.natures.get(toID(parsed.nature));
+  const ability = parsed.ability ? gen.abilities.get(toID(parsed.ability))?.name : species.abilities?.[0];
+  const item = parsed.item ? gen.items.get(toID(parsed.item))?.name : undefined;
+  if (!nature) throw unsupported(`The nature ${parsed.nature}`);
+  if (parsed.ability && !ability) throw unsupported(`The ability ${parsed.ability}`);
+  if (parsed.item && !item) throw unsupported(`The item ${parsed.item}`);
   return new Pokemon(gen, species.name, {
     level: 50,
-    nature: parsed.nature,
-    ability: parsed.ability ?? undefined,
+    nature: nature.name,
+    ability,
     // Slow Start lasts for the first five turns, so full-power Regigigas would be misleading. The description names it.
-    abilityOn: toID(parsed.ability ?? "") === "slowstart",
-    item: parsed.item ?? undefined,
+    abilityOn: ability === "Slow Start",
+    item,
     ivs: { ...parsed.ivs },
     // The calculator's Champions generation takes SP in its evs field.
     evs: champions ? convertToChampionsSp(parsed.evs, parsed.explicitSp) : { ...parsed.evs },
-    teraType: !champions && tera ? parsed.teraType ?? undefined : undefined,
+    teraType: !champions && tera && parsed.teraType ? gen.types.get(toID(parsed.teraType))?.name : undefined,
   });
 }
 
@@ -69,12 +80,22 @@ export function calculateReportDamage(attacker: ParsedPokemon, defender: ParsedP
   const gen = generation(options.regulation);
   const moveData = gen.moves.get(toID(moveName));
   if (!moveData) throw unsupported(`The move ${moveName}`);
-  if (moveData.category === "Status") throw new Error(`${moveName} does not deal direct damage.`);
+  if (isStatus(moveData)) throw new Error(`${moveName} does not deal direct damage.`);
+  if (!moveData.category || !moveData.type) throw unsupported(`The move ${moveName}`);
   const attack = createCalcPokemon(attacker, options.regulation, options.attackerTera);
   const defend = createCalcPokemon(defender, options.regulation, options.defenderTera);
+  if (champions && attack.hasAbility("Slow Start") && moveData.category === "Special") {
+    // The Champions engine also halves Sp. Atk. In the game only Attack and Speed are halved, and -2 stages is half the Speed.
+    attack.abilityOn = false;
+    attack.boosts.spe = -2;
+  }
   const move = new Move(gen, moveData.name, { ability: attack.ability, item: attack.item });
   const result = calculate(gen, attack, defend, move, new Field({ gameType: "Doubles", ...options.field }));
   const [min, max] = result.range();
+  // No damage is an immunity only if the move can hurt a target that has none. OHKO moves, Counter and others are not modelled.
+  if (max === 0 && calculate(gen, attack, new Pokemon(gen, "Rillaboom", { level: 50, ability: "Overgrow" }), move, new Field({ gameType: "Doubles" })).range()[1] === 0) {
+    throw new Error(`The calculator cannot work out the damage of ${moveName} here, so no damage is shown.`);
+  }
   const hp = result.defender.maxHP();
   const description = max === 0
     ? `${attack.name} ${moveName} vs. ${defend.name}: 0 (0%) — immune`

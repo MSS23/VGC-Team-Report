@@ -7,14 +7,12 @@ export interface StatBoost {
 
 const BOOSTER_ABILITIES = ["protosynthesis", "quark drive"];
 
-/** Items that always multiply the same stats. */
+/** Items that always multiply the same stats. Not Eviolite: it needs a holder that can still evolve, which the dex does not record. */
 const FLAT_BOOSTS: Record<string, StatBoost> = {
   "choice scarf": { stats: ["spe"], multiplier: 1.5 },
   "choice band": { stats: ["atk"], multiplier: 1.5 },
   "choice specs": { stats: ["spa"], multiplier: 1.5 },
   "assault vest": { stats: ["spd"], multiplier: 1.5 },
-  // shortcut: a fully evolved holder gets no boost in the game, but the dex here does not record who can still evolve.
-  "eviolite": { stats: ["def", "spd"], multiplier: 1.5 },
 };
 
 /**

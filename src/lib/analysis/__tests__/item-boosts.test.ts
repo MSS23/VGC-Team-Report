@@ -31,9 +31,12 @@ describe("getItemStatBoost", () => {
     ["Choice Band", ["atk"]],
     ["Choice Specs", ["spa"]],
     ["Assault Vest", ["spd"]],
-    ["Eviolite", ["def", "spd"]],
   ])("%s multiplies %j by 1.5", (item, stats) => {
     expect(getItemStatBoost(item, "Levitate", SAMPLE_STATS, "Latios")).toEqual({ stats, multiplier: 1.5 });
+  });
+
+  it.each(["Porygon2", "Garchomp"])("shows no Eviolite boost, because the dex does not say if %s can evolve", (species) => {
+    expect(getItemStatBoost("Eviolite", null, SAMPLE_STATS, species)).toBeNull();
   });
 
   it("doubles both attacks with Light Ball, only for Pikachu", () => {

@@ -7,11 +7,10 @@ export function usePresentationMode() {
 
   // Set data attribute on <html> for CSS variant
   useEffect(() => {
-    if (presentationMode) {
-      document.documentElement.setAttribute("data-presentation-mode", "");
-    } else {
-      document.documentElement.removeAttribute("data-presentation-mode");
-    }
+    if (!presentationMode) return;
+    document.documentElement.setAttribute("data-presentation-mode", "");
+    // Also when the report unmounts: the next page needs its site header.
+    return () => document.documentElement.removeAttribute("data-presentation-mode");
   }, [presentationMode]);
 
   // Fullscreen API integration

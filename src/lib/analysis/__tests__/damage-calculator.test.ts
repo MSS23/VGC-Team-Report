@@ -89,7 +89,8 @@ describe("Reg M-D", () => {
 
   it("supports every set of the recorded tournament teams", () => {
     for (const mon of TOURNAMENT_TEAMS.flatMap((team) => parseShowdownPaste(tournamentPaste(team)).pokemon).map((mon) => withMegaForm(mon, REG))) {
-      for (const move of attackingMoves(mon.moves, REG)) expect(() => calculateReportDamage(mon, TEAM.kingambit, move, { regulation: REG }), `${mon.species}: ${move}`).not.toThrow();
+      // Super Fang takes half of the HP that is left. The engine does not model it, and says so (below).
+      for (const move of attackingMoves(mon.moves, REG).filter((name) => name !== "Super Fang")) expect(() => calculateReportDamage(mon, TEAM.kingambit, move, { regulation: REG }), `${mon.species}: ${move}`).not.toThrow();
     }
   });
 
@@ -123,5 +124,39 @@ describe("Reg M-D", () => {
     expect(TEAM.salamence).toMatchObject({ species: "salamence-mega", ability: "Aerilate" });
     expect(TEAM.heatran.species).toBe("Heatran");
     expect(withMegaForm({ ...TEAM.heatran, item: "Heatranite" }, "Reg I").species).toBe("Heatran");
+  });
+
+  it("reads names in any case as the engine's own names", () => {
+    const latios = set("Latios @ choice specs\nAbility: levitate\nSP: 2 HP / 32 SpA / 32 Spe\nTimid Nature\n- thunderbolt");
+    expect(calculateReportDamage(latios, TEAM.kingambit, "thunderbolt", { regulation: REG })).toMatchObject({ min: 88, max: 104 });
+    expect(calculateReportDamage(TEAM.heatran, latios, "Earth Power", { regulation: REG }).max).toBe(0);
+    const vest = { ...TEAM.rillaboom, item: "ASSAULT VEST" };
+    expect(calculateReportDamage(OPPONENTS.latios, vest, "Ice Beam", { regulation: REG })).toMatchObject({ min: 130, max: 154 });
+  });
+
+  // By hand from the damage formula. Atk 212, halved to 106; SpA 132. Kingambit: 141 Def, 105 SpD.
+  it.each(["Ability: Slow Start\n", "Ability: slow start\n", ""])("halves the Attack of Regigigas, not its Sp. Atk (%j)", (ability) => {
+    const regigigas = set(`Regigigas\n${ability}SP: 2 HP / 32 Atk / 32 SpA\nHardy Nature\n- Body Slam\n- Thunderbolt`);
+    const damage = (move: string, regulation: string) => {
+      const { min, max } = calculateReportDamage(regigigas, TEAM.kingambit, move, { regulation });
+      return [min, max];
+    };
+    expect(damage("Body Slam", REG)).toEqual([18, 22]);
+    expect(damage("Thunderbolt", REG)).toEqual([43, 51]);
+  });
+
+  it.each(["Fissure", "Sheer Cold", "Counter", "Mirror Coat", "Metal Burst", "Super Fang", "Metal Claw"])("shows no result for %s, which the engine does not model", (move) => {
+    expect(() => calculateReportDamage(OPPONENTS.dondozo, TEAM.kingambit, move, { regulation: REG })).toThrow(/cannot work out|not supported/);
+  });
+
+  it("keeps fixed damage and real immunities", () => {
+    expect(calculateReportDamage(OPPONENTS.latios, TEAM.kingambit, "Night Shade", { regulation: REG })).toMatchObject({ min: 50, max: 50 });
+    for (const [from, to, move] of [[OPPONENTS.garchomp, OPPONENTS.latios, "Earthquake"], [OPPONENTS.latios, TEAM.kingambit, "Psychic"], [TEAM.kingambit, TEAM.basculegion, "Seismic Toss"]] as const) {
+      expect(calculateReportDamage(from, to, move, { regulation: REG }).description).toContain("immune");
+    }
+  });
+
+  it("offers no status move that the engine lists without a category", () => {
+    expect(attackingMoves(["Tailwind", "Trick Room", "Nasty Plot", ...TEAM.salamence.moves], REG)).toEqual(["Draco Meteor", "Hyper Voice"]);
   });
 });
