@@ -213,7 +213,7 @@ export function TournamentMode({ analysis, speciesKeys, getSpriteConfig, regulat
         <div className="ml-auto flex items-center bg-surface border border-border rounded-lg overflow-hidden">
           <button
             onClick={() => setShowStats(false)}
-            className={`min-h-11 px-3 text-sm font-semibold transition-colors sm:min-h-9 ${
+            className={`min-h-11 min-w-11 px-3 text-sm font-semibold transition-colors ${
               !showStats
                 ? "bg-amber-500/20 text-warning"
                 : "text-text-tertiary hover:text-text-secondary"
@@ -223,7 +223,7 @@ export function TournamentMode({ analysis, speciesKeys, getSpriteConfig, regulat
           </button>
           <button
             onClick={() => setShowStats(true)}
-            className={`min-h-11 px-3 text-sm font-semibold transition-colors sm:min-h-9 ${
+            className={`min-h-11 min-w-11 px-3 text-sm font-semibold transition-colors ${
               showStats
                 ? "bg-amber-500/20 text-warning"
                 : "text-text-tertiary hover:text-text-secondary"

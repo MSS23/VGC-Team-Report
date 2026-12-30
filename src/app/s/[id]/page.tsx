@@ -298,9 +298,12 @@ export default async function SharePage({
       {jsonLd && (
         <JsonLd data={jsonLd} />
       )}
-      <SharedReportClient>
-        {hero ? <ShareHero {...hero} /> : <ShareLoading heading={heading} />}
-      </SharedReportClient>
+      {/* globals.css enlarges the page on a TV by this marker, from the first paint. */}
+      <div data-shared-report>
+        <SharedReportClient>
+          {hero ? <ShareHero {...hero} /> : <ShareLoading heading={heading} />}
+        </SharedReportClient>
+      </div>
     </>
   );
 }

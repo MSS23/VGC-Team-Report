@@ -17,6 +17,18 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.46",
+    title: "Team Cards in Type Colours",
+    emoji: "\u{1F3A8}",
+    highlight: true,
+    items: [
+      { type: "new", text: "Each Pokémon card in a report now stands on its own type colours, with large art and the icon of its item." },
+      { type: "new", text: "The team card you save from the Share menu has a new look: your title, the player, the event, and each Pokémon with its item in its type colours. It follows the Mega or battle form you picked." },
+      { type: "improved", text: "The saved team card is sharper, at 1600 by 900 pixels. If you hide held items, the card hides them too." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.45",
     title: "Menus Fit on Tablets and in Every Language",
     emoji: "\u{1F4CF}",

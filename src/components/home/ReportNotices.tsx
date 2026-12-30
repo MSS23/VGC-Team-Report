@@ -147,7 +147,7 @@ export function ForkAttributionBanner({ forkedFrom }: { forkedFrom: ForkedFromMe
       {!forkedFrom.deleted && (
         <a
           href={`/s/${forkedFrom.id}`}
-          className="inline-flex items-center justify-center min-h-11 sm:min-h-9 flex-shrink-0 px-3 py-2 rounded-lg text-sm font-semibold bg-accent/15 text-accent hover:bg-accent/25 transition-colors border border-accent/20"
+          className="inline-flex items-center justify-center min-h-11 flex-shrink-0 px-3 py-2 rounded-lg text-sm font-semibold bg-accent/15 text-accent hover:bg-accent/25 transition-colors border border-accent/20"
         >
           View original
         </a>

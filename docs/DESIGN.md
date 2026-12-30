@@ -25,7 +25,7 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 | Spacing | 4, 8, 12, 16, 24, 32, 48, 64 px (`1 2 3 4 6 8 12 16`) |
 | Radius | 8 controls and badges (`rounded-lg`), 12 cards (`rounded-xl`), 16 dialogs (`rounded-2xl`), full for pills and avatars |
 | Width | content 1024 px (`page-container`), long text 68ch (`max-w-prose`) |
-| Controls | 44 px, large 48 px, compact 36 px from 640 px up (44 px on a phone) |
+| Controls | 44 px, large 48 px. In a report every control is at least 44x44 px at every width. Dashboard rows and editor forms still have compact 36 px controls from 640 px up |
 
 - The text and radius steps are set in the `@theme` block of `src/app/globals.css`. ESLint rejects `text-[13px]` and every other arbitrary font size in `src/` (`eslint.config.mjs`).
 - Body copy is 16 px on every width: sentences, notes, plans, calcs, abilities, items and moves. 14 px is for dense data only: stat rows, tables, badges, chart labels, meta lines, buttons, form fields, and text in menus, dialogs and notices. In print, moves and items go back to 14 px (`print:text-sm`).
@@ -33,11 +33,12 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 
 ## Layout patterns (Dec 2026 redesign)
 - Concept: the team sheet. Every main screen leads with the six Pokémon in a row, read like a tournament team sheet; type colours carry the colour and the speed line is the signature visual. No decorative gradients, glows or glass.
+- Type fields: the cards of the team and the saved team card stand on a flat colour of the main type, with a slanted seam in the second type behind the art (a lighter band for one type). `typeField` in `src/lib/utils/type-colors.ts` gives the colours. Text stands only on the main colour, in the ink that belongs to it, or on a `bg-surface` chip. Never put text on the seam or on the art. The colours are the same in dark mode.
 - Lead each view with the one thing the user came for (the team, the live format, the view count), not a grid of equal stat cards. Lists are plain divided rows (sprites, title, quiet meta line, chevron), not a card per row. Cards are for objects you open (a sample team, a report), not for every block.
 - Home: hero left (live-format chip, h1, one paragraph), composer card (label, paste box, footer bar with the one accent button), `ReportPreview` still on the right at `lg`. `LandingShell` must mirror `PasteInput` (prerender test).
 - Section labels: `text-base font-semibold text-text-primary` as `h2` or `h3`. Cards: the `Card` component (see "Surfaces"). Secondary blocks sit under a `border-t` instead of in a card.
 - A card that is not a link or a button has no hover or press effect.
-- Pokémon cards: one column below 640 px, two from there. Species names wrap at word boundaries and are never cut off, also in opponent names on the matchup sheet, where the name keeps a column of 160 px or more (`scripts/smoke.mjs` checks this from 390 to 1280 px).
+- Pokémon cards: one column below 640 px, two from there. The type field holds the MVP mark, name, types, Tera, item, ability, form switch, IVs and role; the editor row, moves and stats stand below it on the surface. The art is the 192 px HOME picture, the largest one Showdown has, in a column of fixed width. It does not animate here, only on the Pokémon slide. The sizes follow the width of the card (`@container`), not of the screen. Species names wrap at word boundaries and are never cut off, also in opponent names on the matchup sheet, where the name keeps a column of 160 px or more (`scripts/smoke.mjs` checks this from 390 to 1280 px).
 - The EV/SP switch and the bar-colour note are shown once per report, above the team (`ReportUnitsBar`). Other slides follow it and print the unit.
 - One notice strip at most above the report (`NoticeStrip` in `ReportNotices.tsx`), with its actions inside.
 - Nothing floats over a report except the header and the bottom bar. A prompt such as "Like this team?" (`ShareViewCTA`) stands in the page flow, below the slide.
@@ -50,11 +51,20 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 - Move pills: ink text on a faint type tint with an even type border, no one-sided stripe (`src/lib/utils/move-type-style.ts`). Never type-coloured text.
 - Report editor overview: team (stats + cards) first, then details in a card.
 
+## TV (a shared report from 1920 px)
+- `globals.css` enlarges `/s/<id>` with `zoom`: 1.5 times from 1920 px, 2 from 2560 px, 3 from 3840 px. It also raises `text-xs` to 14 px and `text-sm` to 16 px before the zoom, so nothing on a TV is under 21 px. In the two coverage charts (`data-coverage-chart`) `text-xs` is 16 px too, 24 px on the TV. A TV therefore shows the layout of a 1280x720 screen, so check a layout change at 1280 px first. Other pages keep their size. The marker is `data-shared-report` in `src/app/s/[id]/page.tsx`, in the server HTML.
+- `zoom` enlarges `dvh` too. For a height in a report, or in a dialog that opens over it, write `calc(100*var(--dvh))`, never `100dvh` or `h-screen`.
+- A size that JavaScript measures (`getBoundingClientRect`, `innerHeight`) is in screen pixels. Divide it by `element.currentCSSZoom` before you set it as a CSS size (the settings menu in `Navbar.tsx`, the tour, the double-tap heart).
+- Paper and saved pictures do not follow the zoom: the rule is for screens only, and `getHtml2Canvas` removes the marker from the copy that it draws. The hidden frame of the copy (`.html2canvas-container`) also cancels the zoom.
+- Never show text in a scaled copy (`transform: scale`): its real size is the font size times the scale. The team card preview in the Share dialog has its own layout with normal text sizes, and only the hidden 800x450 card is saved, at 1600x900 (`TeamCardExport.tsx`). Its header is made smaller before the capture until it fits, to 12 px at least; for a longer text the picture grows. Nothing on it is cut. `teamCardMembers` (`src/lib/utils/team-card.ts`) decides what both show: the form on screen, and when the author hides items, no item and no Mega that comes from a stone.
+- The slide dots are 44 px, so they do not all fit. The strip follows the current slide.
+
 ## Print
 - Slides follow each other on paper. Do not force a page per slide, and do not keep a large block whole: both leave near-empty pages. Every `.grid` and its cells stay whole. Add `print-split` to a grid that can be long (team grid, calcs, game plan), and `print-keep-together` to a small block that is not a grid. Text can break inside a card. On paper a Pokémon slide has its stats beside the moves, its notes and calcs below, and no empty calcs box.
 - Anything hidden behind a tab or below a width on screen needs `print:block` (game plans). `presenting:` styles are for the screen only.
 - The browser's own print (Ctrl+P) gives the same pages as Export All Slides (`src/hooks/useBrowserPrint.ts`). Nothing can load after `beforeprint`, so a shared report appears only when the printable report (`src/lib/utils/print-module.ts`) and its pictures are loaded. It waits at most 1.5 seconds for both together. If the printable report is not there, the browser prints the slide on screen. Add a new kind of picture to `preloadPrintImages`. A page without a report prints itself.
-- Item icons come from Showdown's one icon sheet (`ItemIcon`, `src/lib/data/item-icons.ts`), because most items have no icon file of their own.
+- Item icons come from Showdown's one icon sheet (`ItemIcon`, `src/lib/data/item-icons.ts`), because most items have no icon file of their own. The icon is moved inside a clipped box, because html2canvas does not draw `object-position`.
+- The type field prints with its colour (`print-color-adjust: exact`), because its text can be white. The large shadow behind the art is for the screen only.
 - Do not add padding below a slide. On a full page it made a blank page.
 - The page count depends on the content. The reference report (six Pokémon, one note, one matchup plan) prints on 7 pages, and on 5 without the plan. Each extra matchup plan with full spreads and two long game plans adds about three pages. Render the PDF again when a report slide changes.
 

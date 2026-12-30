@@ -5,7 +5,7 @@ type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonStyle {
   variant?: ButtonVariant;
-  /** sm: 44 px on a phone, 36 px from 640 px. md: 44 px. lg: 48 px. */
+  /** sm: 44 px, narrow. md: 44 px. lg: 48 px. */
   size?: ButtonSize;
   className?: string;
 }
@@ -19,7 +19,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "px-3 text-sm min-h-11 sm:min-h-9",
+  sm: "px-3 text-sm min-h-11",
   md: "px-4 py-2 text-sm min-h-11",
   lg: "px-6 py-3 text-base min-h-12",
 };

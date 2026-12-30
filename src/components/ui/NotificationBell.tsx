@@ -135,7 +135,7 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
                 type="button"
                 onClick={() => { markAllRead(); }}
                 aria-label="Mark all notifications as read"
-                className="text-sm font-bold text-accent hover:underline cursor-pointer"
+                className="min-h-11 text-sm font-bold text-accent hover:underline cursor-pointer"
               >
                 Mark all read
               </button>
@@ -181,7 +181,7 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
           <div className="px-4 py-3 border-t border-border flex items-center justify-end">
             <a
               href="/notifications"
-              className="text-sm text-accent hover:underline"
+              className="inline-flex min-h-11 items-center text-sm text-accent hover:underline"
               onClick={() => setOpen(false)}
             >
               View all notifications →

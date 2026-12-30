@@ -28,3 +28,16 @@ export const TYPE_COLORS: Record<TeraType, { bg: string; text: string; border: s
   // render it as the iridescent teal/gold Stellar crown (VGC-294).
   Stellar:  { bg: "#4FA89B", text: "#1A1A2E", border: "#439C8F" },
 };
+
+/**
+ * The flat type field behind a Pokémon on the team cards. Text stands only on `ground`, in `ink`
+ * (4.5:1 or more on every type). `seam` is the slanted band behind the art, so no text goes on it.
+ */
+export function typeField(types: readonly string[]): { ground: string; ink: string; seam: string } {
+  const [main, second] = types.map((type) => TYPE_COLORS[type as TeraType]);
+  return {
+    ground: main?.bg ?? "#4B5563",
+    ink: main?.text ?? "#FFFFFF",
+    seam: second?.bg ?? "rgba(255, 255, 255, 0.24)",
+  };
+}

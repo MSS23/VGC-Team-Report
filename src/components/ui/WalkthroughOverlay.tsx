@@ -79,12 +79,14 @@ export function WalkthroughOverlay({
     const tt = tooltipRef.current;
     if (!tt) return;
 
+    // Measured in screen pixels, set in CSS pixels: a TV shows a shared report enlarged.
+    const zoom = tt.currentCSSZoom || 1;
     let targetRect: Rect | null = null;
     if (!isVirtual) {
       const el = document.querySelector(`[data-walkthrough="${step.target}"]`);
       if (el) {
         const r = el.getBoundingClientRect();
-        targetRect = { top: r.top, left: r.left, width: r.width, height: r.height };
+        targetRect = { top: r.top / zoom, left: r.left / zoom, width: r.width / zoom, height: r.height / zoom };
       }
     }
 
@@ -93,9 +95,9 @@ export function WalkthroughOverlay({
     const ttW = tt.offsetWidth;
     const ttH = tt.offsetHeight;
     const vv = window.visualViewport;
-    const vw = vv?.width ?? window.innerWidth;
-    const vh = vv?.height ?? window.innerHeight;
-    const vvOffsetTop = vv?.offsetTop ?? 0;
+    const vw = (vv?.width ?? window.innerWidth) / zoom;
+    const vh = (vv?.height ?? window.innerHeight) / zoom;
+    const vvOffsetTop = (vv?.offsetTop ?? 0) / zoom;
     const isMobile = window.innerWidth < 640;
     const bottomPad = NAVBAR_HEIGHT + (isMobile ? MOBILE_BROWSER_CHROME_PAD : 0);
     const safeBottom = vvOffsetTop + vh - bottomPad;
@@ -208,8 +210,6 @@ export function WalkthroughOverlay({
 
   if (!mounted) return null;
 
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
   const spot = spotlightRect
     ? {
         top: spotlightRect.top - SPOTLIGHT_PAD,
@@ -218,7 +218,7 @@ export function WalkthroughOverlay({
         height: spotlightRect.height + SPOTLIGHT_PAD * 2,
         borderRadius: 12,
       }
-    : { top: vh / 2, left: vw / 2, width: 0, height: 0, borderRadius: 0 };
+    : { top: "50%", left: "50%", width: 0, height: 0, borderRadius: 0 };
 
   return createPortal(
     <>

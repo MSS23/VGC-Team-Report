@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getSpriteUrls } from "@/lib/utils/sprite-slug";
+import { getSpriteUrls, homeSpriteUrl } from "@/lib/utils/sprite-slug";
 
 // Kept apart from PokemonSprite.tsx on purpose: that module imports useTheme,
 // whose load registers a dark-mode watcher. Pages that only need this sprite
@@ -19,6 +19,8 @@ interface FallbackSpriteProps {
   crossOrigin?: "anonymous";
   /** Serve each URL through the same-origin /api/sprite proxy (for canvas capture). */
   proxied?: boolean;
+  /** Start with the 192 px HOME picture, the largest one there is. For large art. */
+  still?: boolean;
 }
 
 /**
@@ -36,8 +38,10 @@ export function FallbackSprite({
   fetchPriority,
   crossOrigin,
   proxied = false,
+  still = false,
 }: FallbackSpriteProps) {
-  const raw = getSpriteUrls(species);
+  const chain = getSpriteUrls(species);
+  const raw = still ? [...new Set([homeSpriteUrl(species), ...chain])] : chain;
   const urls = proxied ? raw.map((u) => `/api/sprite?u=${encodeURIComponent(u)}`) : raw;
   const [idx, setIdx] = useState(0);
   return (

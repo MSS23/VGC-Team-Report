@@ -217,7 +217,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
   const strong = teamSummary.filter((s) => s.seCount >= 4);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-coverage-chart className="flex flex-col gap-6">
       <div>
         <h3 className="text-base font-semibold text-text-primary mb-1">
           {t.offensiveProfile}
@@ -280,7 +280,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
               {ALL_TYPES.map((type) => {
                 const tc = TYPE_COLORS[type];
                 return (
-                  <th key={type} scope="col" className="px-1 py-2">
+                  <th key={type} scope="col" className="py-2">
                     {/* The highlight filter lives on a real <button> inside the
                         header cell (never on the <th> itself) so it is
                         keyboard-operable and exposes its on/off state. */}
@@ -292,7 +292,7 @@ export function OffensiveCoverageChart({ pokemon, speciesKeys, megaStates }: Off
                         hapticLight();
                         setHighlightedType((prev) => (prev === type ? null : type));
                       }}
-                      className="flex w-full items-center rounded-lg cursor-pointer select-none max-sm:min-h-11"
+                      className="flex min-h-11 w-full min-w-11 items-center rounded-lg px-1 cursor-pointer select-none print:min-h-0 print:min-w-0"
                     >
                       <span
                         className={`inline-block w-full px-1 py-1 text-xs font-semibold rounded-lg leading-tight transition-opacity ${highlightedType && highlightedType !== type ? "opacity-50" : ""}`}

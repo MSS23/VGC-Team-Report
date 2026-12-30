@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { createPortal } from "react-dom";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { TeamCardExport } from "@/components/ui/TeamCardExport";
+import { teamCardMembers, type TeamCardSource } from "@/lib/utils/team-card";
 import { CollaboratorPanel } from "@/components/social/CollaboratorPanel";
 import { useTranslation } from "@/lib/i18n";
 import en from "@/lib/i18n/translations/en";
@@ -25,6 +26,8 @@ interface ShareModalProps {
   /** Saved report ID used for account-based private collaboration. */
   reportId?: string;
   teamSpecies: string[];
+  /** The team as the report shows it, for the team card. */
+  teamCard: TeamCardSource;
   /** Raw Showdown-format paste text for the "Copy Paste" action. */
   showdownPaste?: string;
   /**
@@ -66,6 +69,7 @@ export function ShareModal({
   publicUrl,
   reportId,
   teamSpecies,
+  teamCard,
   showdownPaste,
   rentalCode,
   teamName,
@@ -87,6 +91,7 @@ export function ShareModal({
   onClearPublishError,
 }: ShareModalProps) {
   const posthog = usePostHog();
+  const team = teamCardMembers(teamCard);
   const { t: tRaw } = useTranslation();
   // Fall back to English for any untranslated (empty string) keys
   const t = new Proxy(tRaw, {
@@ -325,7 +330,7 @@ export function ShareModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-surface border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-md w-full sm:mx-4 animate-[sheet-up_0.3s_ease-out] sm:animate-fade-in overflow-hidden max-h-[90vh] overflow-y-auto"
+        className="bg-surface border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-md w-full sm:mx-4 animate-[sheet-up_0.3s_ease-out] sm:animate-fade-in overflow-hidden max-h-[calc(90*var(--dvh))] overflow-y-auto"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {/* Live region: announces copy confirmations to screen readers */}
@@ -401,10 +406,12 @@ export function ShareModal({
           <div className="px-6 pb-4">
             <TeamCardExport
               compact
-              teamName={teamName || tournamentName || "vgc-team"}
+              teamName={teamName}
               playerName={creatorName}
               tournamentName={tournamentName}
-              teamSpecies={teamSpecies}
+              placement={placement}
+              format={tags?.regulation}
+              team={team}
             />
           </div>
         )}
@@ -419,7 +426,7 @@ export function ShareModal({
             aria-label="Copy link"
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleCopyLink(); } }}
           >
-            <span className="text-sm text-text-secondary truncate flex-1 font-[family-name:var(--font-mono)]">
+            <span className="min-w-0 text-sm text-text-secondary break-all flex-1 font-[family-name:var(--font-mono)]">
               {displayUrl}
             </span>
             <span className="text-xs font-bold text-accent flex-shrink-0">
@@ -516,7 +523,7 @@ export function ShareModal({
               <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                 {t.shareModalPostOnTwitter}
               </div>
-              <div className="text-xs text-text-tertiary truncate">
+              <div className="text-xs text-text-tertiary">
                 {t.shareModalTwitterSubtitle}
               </div>
             </div>
@@ -542,7 +549,7 @@ export function ShareModal({
               <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                 {t.shareModalPostOnReddit}
               </div>
-              <div className="text-xs text-text-tertiary truncate">
+              <div className="text-xs text-text-tertiary">
                 {t.shareModalRedditSubtitle}
               </div>
             </div>
@@ -564,7 +571,7 @@ export function ShareModal({
               <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                 {discordCopied ? t.shareModalCopiedForDiscord : t.shareModalCopyForDiscord}
               </div>
-              <div className="text-xs text-text-tertiary truncate">
+              <div className="text-xs text-text-tertiary">
                 {t.shareModalDiscordSubtitle}
               </div>
             </div>
@@ -591,7 +598,7 @@ export function ShareModal({
                 <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                   {pasteCopied ? t.shareModalPasteCopied : t.shareModalCopyPaste}
                 </div>
-                <div className="text-xs text-text-tertiary truncate">
+                <div className="text-xs text-text-tertiary">
                   {t.shareModalPasteSubtitle}
                 </div>
               </div>
@@ -613,7 +620,7 @@ export function ShareModal({
                 <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                   {t.shareModalNativeShare}
                 </div>
-                <div className="text-xs text-text-tertiary truncate">
+                <div className="text-xs text-text-tertiary">
                   {t.shareModalNativeShareSubtitle}
                 </div>
               </div>
@@ -628,10 +635,12 @@ export function ShareModal({
           {teamSpecies.length > 0 && (
             <div className="relative">
               <TeamCardExport
-                teamName={teamName || tournamentName || "vgc-team"}
+                teamName={teamName}
                 playerName={creatorName}
                 tournamentName={tournamentName}
-                teamSpecies={teamSpecies}
+                placement={placement}
+                format={tags?.regulation}
+                team={team}
                 onExported={() => posthog?.capture("team_card_downloaded", { has_tournament: !!tournamentName })}
               />
             </div>

@@ -26,7 +26,7 @@ describe("Team Report", () => {
     });
 
     it("displays items and abilities", () => {
-      cy.contains("@ Sitrus Berry").should("be.visible");
+      cy.contains("Sitrus Berry").should("be.visible");
       cy.contains("Intimidate").should("be.visible");
     });
 
@@ -92,7 +92,7 @@ describe("Team Report", () => {
 
     it("shows ability and item", () => {
       cy.contains("Intimidate").should("be.visible");
-      cy.contains("@ Assault Vest").should("be.visible");
+      cy.contains("Assault Vest").should("be.visible");
     });
 
     it("shows stat bars with labels", () => {

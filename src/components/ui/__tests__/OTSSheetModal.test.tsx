@@ -37,6 +37,9 @@ it("keeps the title and team name in the downloaded image", async () => {
     return { toDataURL: () => "data:," };
   });
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  // jsdom loads no images, and a capture waits for them.
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(96);
   const button = [...document.querySelectorAll("button")].find((b) => /png/i.test(b.textContent ?? ""))!;
   await act(async () => { button.click(); });
   await vi.waitFor(() => expect(image).toBeDefined());

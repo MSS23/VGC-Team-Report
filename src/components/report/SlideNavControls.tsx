@@ -172,6 +172,11 @@ export function SlideNavControls({
     return () => document.removeEventListener("keydown", onKey);
   }, [sheetOpen]);
 
+  // The dots do not all fit beside the tabs, so the strip follows the current slide.
+  useEffect(() => {
+    document.querySelector(`[data-slide-dot="${currentSlide}"]`)?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  }, [currentSlide]);
+
   // Auto-close the sheet if everything that fed it disappears (e.g. leaving
   // creator mode while it's open).
   useEffect(() => {
@@ -198,7 +203,7 @@ export function SlideNavControls({
             aria-disabled={!tab.avail}
             disabled={!tab.avail}
             onClick={() => jumpToPhysical(tab.target)}
-            className={`${compact ? "px-4 text-sm" : "flex-auto px-2 text-sm"} min-h-[44px] sm:pointer-fine:min-h-0 sm:py-2 rounded-full font-bold transition-colors active:scale-[0.97] ${
+            className={`${compact ? "px-4 text-sm" : "flex-auto px-2 text-sm"} min-h-[44px] rounded-full font-bold transition-colors active:scale-[0.97] ${
               active
                 ? "bg-accent text-accent-foreground shadow-sm shadow-accent/30"
                 : "text-text-secondary hover:text-text-primary"
@@ -221,7 +226,7 @@ export function SlideNavControls({
       }}
       disabled={isFirst}
       aria-label="Previous slide"
-      className="ph-no-rageclick flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] sm:pointer-fine:min-w-0 sm:pointer-fine:min-h-0 sm:w-9 sm:h-9 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all"
+      className="ph-no-rageclick flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all"
     >
       <ChevronLeftIcon width="18" height="18" strokeWidth="2.5" />
     </button>
@@ -230,7 +235,7 @@ export function SlideNavControls({
   const nextButton = isLast ? (
     <span
       aria-label="End of report"
-      className="flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] sm:pointer-fine:min-w-0 sm:pointer-fine:min-h-0 sm:w-9 sm:h-9 rounded-full text-accent cursor-default select-none"
+      className="flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-accent cursor-default select-none"
     >
       <CheckIcon width="18" height="18" strokeWidth="2.5" />
     </span>
@@ -242,7 +247,7 @@ export function SlideNavControls({
         onNext();
       }}
       aria-label="Next slide"
-      className="ph-no-rageclick flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] sm:pointer-fine:min-w-0 sm:pointer-fine:min-h-0 sm:w-9 sm:h-9 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-95 transition-all"
+      className="ph-no-rageclick flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-alt active:scale-95 transition-all"
     >
       <ChevronRightIcon width="18" height="18" strokeWidth="2.5" />
     </button>
@@ -256,7 +261,7 @@ export function SlideNavControls({
       aria-haspopup="dialog"
       aria-expanded={sheetOpen}
       aria-label="More slide options"
-      className={`relative flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] sm:pointer-fine:min-w-0 sm:pointer-fine:min-h-0 sm:w-9 sm:h-9 rounded-full text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:scale-95 transition-all ${
+      className={`relative flex-shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-text-tertiary hover:text-text-primary hover:bg-surface-alt active:scale-95 transition-all ${
         hasSheetMobile ? "flex" : "hidden sm:flex"
       }`}
     >
@@ -300,14 +305,14 @@ export function SlideNavControls({
           <div
             role="radiogroup"
             aria-label="Mega Evolution form"
-            className="inline-flex w-full h-11 items-center rounded-lg bg-surface-alt border border-border p-1 gap-1"
+            className="inline-flex w-full items-center rounded-lg bg-surface-alt border border-border p-1 gap-1"
           >
             <button
               type="button"
               role="radio"
               aria-checked={displayToggle.mode === "base"}
               onClick={() => displayToggle.onChange("base")}
-              className={`flex-1 h-full rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              className={`flex-1 min-h-[44px] rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                 displayToggle.mode === "base"
                   ? "bg-accent text-accent-foreground shadow-sm"
                   : "text-text-secondary hover:text-text-primary"
@@ -320,7 +325,7 @@ export function SlideNavControls({
               role="radio"
               aria-checked={displayToggle.mode === "mega"}
               onClick={() => displayToggle.onChange("mega")}
-              className={`flex-1 h-full rounded-lg text-sm font-extrabold transition-colors cursor-pointer ${
+              className={`flex-1 min-h-[44px] rounded-lg text-sm font-extrabold transition-colors cursor-pointer ${
                 displayToggle.mode === "mega"
                   ? "bg-accent text-accent-foreground shadow-sm"
                   : "text-text-secondary hover:text-text-primary"
@@ -393,7 +398,7 @@ export function SlideNavControls({
             onShowShortcuts();
             setSheetOpen(false);
           }}
-          className="hidden sm:flex w-full items-center gap-3 min-h-[40px] px-3 rounded-lg text-sm font-semibold text-text-secondary hover:bg-surface-alt transition-colors"
+          className="hidden sm:flex w-full items-center gap-3 min-h-[44px] px-3 rounded-lg text-sm font-semibold text-text-secondary hover:bg-surface-alt transition-colors"
         >
           <KeyboardIcon width="16" height="16" />
           Keyboard shortcuts
@@ -486,7 +491,7 @@ export function SlideNavControls({
           </div>
 
           {/* ── lg and up: tabs + dots + counter ── */}
-          <div className="hidden lg:flex items-center gap-3 py-2">
+          <div className="hidden lg:flex items-center gap-3 py-1">
             {prevButton}
             {renderTabs(true)}
 
@@ -494,7 +499,7 @@ export function SlideNavControls({
             <div
               role="tablist"
               aria-label="Slides"
-              className="flex-1 flex items-center [justify-content:safe_center] gap-[5px] overflow-x-auto scrollbar-none"
+              className="flex-1 flex items-center [justify-content:safe_center] overflow-x-auto scrollbar-none"
             >
               {Array.from({ length: totalSlides }, (_, i) => {
                 const isHidden = hiddenStates?.[i] ?? false;
@@ -512,7 +517,7 @@ export function SlideNavControls({
                     onKeyDown={(event) => handleSlideTabKeyDown(event, i)}
                     title={`${slideLabels[i]}${isHidden ? ` ${t.hiddenFromViewers}` : ""}${hasChanges ? " (changed)" : ""}`}
                     aria-label={`Go to ${slideLabels[i]}`}
-                    className="relative flex items-center justify-center w-5 h-5 pointer-coarse:w-7 pointer-coarse:h-11 flex-shrink-0"
+                    className="relative flex items-center justify-center min-w-[44px] min-h-[44px] flex-shrink-0 focus-visible:-outline-offset-2"
                   >
                     <span
                       className={`block rounded-full transition-all duration-200 ${

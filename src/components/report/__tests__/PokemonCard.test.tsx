@@ -18,7 +18,7 @@ function renderCard(evLine: string, regulation = "Reg M-C") {
   const paste = `Incineroar @ Sitrus Berry\nAbility: Intimidate\nEVs: ${evLine}\nCareful Nature\n- Fake Out`;
   const [pokemon] = analyzeTeam(parseShowdownPaste(paste)).pokemon;
   return renderToStaticMarkup(
-    <PokemonCard pokemon={pokemon} creatorMode={false} isReadOnly regulation={regulation} />,
+    <PokemonCard pokemon={pokemon} isReadOnly regulation={regulation} />,
   );
 }
 
@@ -55,8 +55,8 @@ describe("Report EV/SP controls", () => {
     const html = renderToStaticMarkup(
       <ReportUnits>
         <ReportUnitsBar champions={unit === "SP"} />
-        <PokemonCard pokemon={pokemon} creatorMode={false} isReadOnly regulation={regulation} />
-        <PokemonCard pokemon={pokemon} creatorMode={false} isReadOnly regulation={regulation} />
+        <PokemonCard pokemon={pokemon} isReadOnly regulation={regulation} />
+        <PokemonCard pokemon={pokemon} isReadOnly regulation={regulation} />
       </ReportUnits>,
     );
     expect(html).toContain(budget);
@@ -73,7 +73,7 @@ describe("Report form previews", () => {
     const choices = new Map(selection ? [[pokemon, selection] as const] : []);
     const html = renderToStaticMarkup(
       <FormPreview.Provider value={{ choices, select: () => {} }}>
-        <PokemonCard pokemon={pokemon} creatorMode={false} isReadOnly regulation={regulation}
+        <PokemonCard pokemon={pokemon} isReadOnly regulation={regulation}
           isMega={selection !== "base"} onToggleMega={() => {}} />
       </FormPreview.Provider>,
     );
