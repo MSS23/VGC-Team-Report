@@ -811,7 +811,7 @@ function TeamOverviewBase({
             href="https://x.com/Manny64Official"
             target="_blank"
             rel="noopener noreferrer"
-            className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center text-text-tertiary hover:text-accent transition-colors font-bold"
+            className="inline-flex min-h-11 items-center print:inline text-text-tertiary hover:text-accent transition-colors font-bold"
           >
             @Manny64Official
           </a>

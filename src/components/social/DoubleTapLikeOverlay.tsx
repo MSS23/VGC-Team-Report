@@ -262,7 +262,9 @@ export function DoubleTapLikeOverlay({
       ) {
         // Double-tap detected. Clear the ref so a third tap doesn't chain.
         lastTapRef.current = null;
-        spawnHeart(x, y);
+        // The tap is in screen pixels, the heart in CSS pixels: a TV shows the report enlarged.
+        const zoom = document.documentElement.currentCSSZoom || 1;
+        spawnHeart(x / zoom, y / zoom);
         // Tiny haptic on supported devices. Optional chaining is intentional —
         // not all browsers expose vibrate(), and iOS Safari ignores it.
         try {

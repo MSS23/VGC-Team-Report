@@ -368,7 +368,7 @@ export function OTSSheetModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full max-w-2xl max-h-[95vh] sm:max-h-[90vh] flex flex-col bg-background rounded-2xl shadow-2xl overflow-hidden border border-border"
+        className="relative w-full max-w-2xl max-h-[calc(95*var(--dvh))] sm:max-h-[calc(90*var(--dvh))] flex flex-col bg-background rounded-2xl shadow-2xl overflow-hidden border border-border"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-border flex-shrink-0">

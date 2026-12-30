@@ -324,7 +324,7 @@ export function CommentSection({ shareId, canModerate = false }: CommentSectionP
               <button
                 type="button"
                 onClick={loadMore}
-                className="min-h-11 sm:min-h-9 text-sm font-bold text-accent hover:text-accent transition-colors cursor-pointer"
+                className="min-h-11 text-sm font-bold text-accent hover:text-accent transition-colors cursor-pointer"
               >
                 {t.loadMoreComments}
               </button>

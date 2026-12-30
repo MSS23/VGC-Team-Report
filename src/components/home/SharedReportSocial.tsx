@@ -49,7 +49,7 @@ export function SharedReportActions({
                   {i > 0 && <span className="text-xs text-text-tertiary">,</span>}
                   <a
                     href={`/creator/${encodeURIComponent(name)}`}
-                    className="text-sm font-semibold text-text-secondary hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-text-secondary hover:text-accent transition-colors"
                   >
                     {name}
                   </a>

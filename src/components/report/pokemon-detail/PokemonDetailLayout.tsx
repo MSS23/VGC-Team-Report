@@ -91,7 +91,7 @@ const { t } = useTranslation();
         </div>
         </FieldDiffHighlight>
 
-        {hasSide && <div className="flex flex-col gap-6 min-w-0 sm:max-h-[calc(100dvh-12rem)] sm:overflow-y-auto sm:scrollbar-thin sm:pr-1 print:mt-4 print:max-h-none print:overflow-visible">
+        {hasSide && <div className="flex flex-col gap-6 min-w-0 sm:max-h-[calc(100*var(--dvh)-12rem)] sm:overflow-y-auto sm:scrollbar-thin sm:pr-1 print:mt-4 print:max-h-none print:overflow-visible">
           {notes}
           {calcs}
         </div>}

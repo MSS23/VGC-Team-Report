@@ -211,7 +211,7 @@ export function CollapsibleCalcGroup({
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={effectiveOpen}
-        className="flex items-center gap-2 w-full mb-1 group/header cursor-pointer print:break-after-avoid"
+        className="flex min-h-11 items-center gap-2 w-full mb-1 print:min-h-0 group/header cursor-pointer print:break-after-avoid"
       >
         <span className="text-sm">{cfg.icon}</span>
         <span className={`text-xs font-semibold ${cfg.tagText}`}>

@@ -823,7 +823,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
   // to use the account that owns the report or has accepted an invitation.
   if (!analysis && isSharePending && editKeyFromUrl && authLoaded && !isSignedIn) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-6">
+      <main className="min-h-[calc(100*var(--dvh))] flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-6 animate-fade-in text-center max-w-sm">
           <div className="w-14 h-14 rounded-full bg-accent/10 flex items-center justify-center">
             <UsersIcon width="28" height="28" className="text-accent" />
@@ -856,7 +856,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
   // Loading / error state for shared view. The report appears when it can also be printed, or at the deadline of `useBrowserPrint`.
   if ((!analysis || !printReady) && (sharedState || isSharePending || decodeFailed)) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-6">
+      <main className="min-h-[calc(100*var(--dvh))] flex items-center justify-center p-6">
         {decodeFailed ? (
           <div className="flex flex-col items-center gap-4 animate-fade-in text-center">
             <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center">
@@ -905,7 +905,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
   // Show report
   return (
     <ReportUnits>
-    <main className={`bg-background ${isPresentationStyle ? "h-dvh h-screen overflow-y-auto" : "min-h-dvh min-h-screen"}`} style={{ scrollPaddingTop: "var(--nav-height)" }}>
+    <main className={`bg-background ${isPresentationStyle ? "h-[calc(100*var(--dvh))] overflow-y-auto" : "min-h-[calc(100*var(--dvh))]"}`} style={{ scrollPaddingTop: "var(--nav-height)" }}>
       <Navbar
         isPresentationStyle={isPresentationStyle}
         isSharedView={isSharedView}
@@ -1015,7 +1015,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         aria-roledescription="report slide"
         aria-label={`${slideLabels[currentSlide] ?? "Team report"}, slide ${currentSlide + 1} of ${totalSlides}`}
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
-        className="slide-content overflow-x-hidden min-h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100dvh-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:overflow-y-auto sm:scrollbar-thin pt-4 sm:pt-6 pb-[calc(var(--slide-bar-height)+1rem)]"
+        className="slide-content overflow-x-hidden min-h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:max-lg:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem)-1.25rem)] sm:overflow-y-auto sm:scrollbar-thin pt-4 sm:pt-6 pb-[calc(var(--slide-bar-height)+1rem)]"
         key={tournamentMode ? "tournament" : physicalSlide}
         style={tournamentMode ? undefined : { viewTransitionName: "slide" }}
       >

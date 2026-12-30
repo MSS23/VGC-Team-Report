@@ -72,3 +72,24 @@ describe("TeamCardExport sprites", () => {
     expect(img.getAttribute("src")).toBe(`/api/sprite?u=${encodeURIComponent(urls[1])}`);
   });
 });
+
+describe("TeamCardExport preview", () => {
+  // Regression: the preview was the 600px card scaled to 47%, so its names were
+  // 4px (6px on a TV) and "Tauros Paldea Blaze" ended in an ellipsis.
+  it("shows full names at a text size of the page, not in a scaled copy", () => {
+    const preview = render(true).querySelector("[role=group]")!;
+    expect(preview.textContent).toContain("Urshifu Rapid Strike");
+    for (const el of [preview, ...preview.querySelectorAll("*")]) {
+      expect(el.getAttribute("style") ?? "").not.toMatch(/transform|font-size|ellipsis|nowrap/);
+      expect(el.getAttribute("class") ?? "").not.toMatch(/scale-|truncate|line-clamp|whitespace-nowrap/);
+    }
+  });
+
+  it("keeps the saved card at 600x338 with its own small labels", () => {
+    const card = render(false).querySelector("[aria-hidden=true]")!;
+    expect(card.className).toContain("w-[600px] h-[338px]");
+    const names = [...card.querySelectorAll("span")];
+    expect(names).toHaveLength(TEAM.length);
+    for (const name of names) expect(name.style.cssText).toContain("font-size: 9px");
+  });
+});

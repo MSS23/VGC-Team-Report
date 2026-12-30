@@ -12,12 +12,15 @@ interface TeamCardExportProps {
   format?: string;
   onExported?: () => void;
   /**
-   * When true, renders only a scaled-down visual preview of the team card
+   * When true, renders only a readable on-screen preview of the team card
    * (no off-screen capture node, no download button). Useful for showing the
    * card at the top of the ShareModal so users see what they're about to share.
+   * It has its own layout: the saved picture comes from the capture node only.
    */
   compact?: boolean;
 }
+
+const CARD_BACKGROUND = "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)";
 
 /**
  * Team-card sprite. Goes through `FallbackSprite` with `proxied` so every URL
@@ -27,12 +30,12 @@ interface TeamCardExportProps {
  * requested `/api/sprite?species=…`, a parameter that route never supported,
  * so every sprite 400'd and the exported card came out with six broken images.
  */
-function CardSprite({ species }: { species: string }) {
+function CardSprite({ species, preview = false }: { species: string; preview?: boolean }) {
   return (
     <FallbackSprite
       species={species}
-      size={88}
-      className="[image-rendering:pixelated]"
+      size={preview ? 48 : 88}
+      className={preview ? "size-12 object-contain" : "[image-rendering:pixelated]"}
       alt={species}
       crossOrigin="anonymous"
       proxied
@@ -89,8 +92,7 @@ export function TeamCardExport({
         ref={cardRef}
         className="absolute -left-[9999px] top-0 w-[600px] h-[338px] rounded-2xl overflow-hidden"
         style={{
-          background:
-            "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
+          background: CARD_BACKGROUND,
         }}
         aria-hidden="true"
       >
@@ -207,139 +209,32 @@ export function TeamCardExport({
       </div>
       )}
 
-      {/* Compact visible preview — shown in-flow at ~280px wide.
-          Uses CSS transform-scale on the full 600px card so layout stays
-          identical to the exported image. No download button. */}
+      {/* Compact preview: the card's content laid out for the screen, not a scaled
+          copy of the 600px picture. Scaled down, its 9px names were 4px. */}
       {compact && (
         <div
-          className="mx-auto"
-          style={{ width: "280px", height: "158px" }}
+          role="group"
+          className="rounded-2xl p-4 text-xs text-white/70"
+          style={{ background: CARD_BACKGROUND }}
           aria-label={`${teamName} team card preview`}
         >
-          <div
-            style={{
-              width: "600px",
-              height: "338px",
-              borderRadius: "16px",
-              overflow: "hidden",
-              transform: "scale(0.4667)",
-              transformOrigin: "top left",
-              background:
-                "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
-              position: "relative",
-            }}
-          >
-            {/* Header */}
-            <div style={{ padding: "24px 32px 12px" }}>
-              <div
-                style={{
-                  color: "rgba(255,255,255,0.5)",
-                  fontSize: "10px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.2em",
-                  fontWeight: 700,
-                }}
-              >
-                VGC Team Report
+          <div className="font-bold uppercase tracking-wider">VGC Team Report</div>
+          {playerName && (
+            <div className="text-base font-extrabold text-white wrap-anywhere">{playerName}</div>
+          )}
+          {tournamentName && <div className="text-sm wrap-anywhere">{tournamentName}</div>}
+          {format && <div className="font-bold uppercase">{format}</div>}
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {teamSpecies.slice(0, 6).map((species, i) => (
+              <div key={i} className="flex min-w-0 flex-col items-center gap-1">
+                <CardSprite species={species} preview />
+                <span className="max-w-full text-center font-bold capitalize wrap-break-word">
+                  {species.replace(/-/g, " ")}
+                </span>
               </div>
-              {playerName && (
-                <div
-                  style={{
-                    color: "#fff",
-                    fontSize: "20px",
-                    fontWeight: 800,
-                    marginTop: "2px",
-                  }}
-                >
-                  {playerName}
-                </div>
-              )}
-              {tournamentName && (
-                <div
-                  style={{
-                    color: "rgba(255,255,255,0.7)",
-                    fontSize: "14px",
-                    marginTop: "2px",
-                  }}
-                >
-                  {tournamentName}
-                </div>
-              )}
-              {format && (
-                <div
-                  style={{
-                    display: "inline-block",
-                    marginTop: "6px",
-                    padding: "2px 8px",
-                    borderRadius: "9999px",
-                    background: "rgba(255,255,255,0.1)",
-                    color: "rgba(255,255,255,0.8)",
-                    fontSize: "10px",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                  }}
-                >
-                  {format}
-                </div>
-              )}
-            </div>
-
-            {/* Pokémon sprites */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                padding: "8px 24px",
-              }}
-            >
-              {teamSpecies.slice(0, 6).map((species, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <CardSprite species={species} />
-                  <span
-                    style={{
-                      color: "rgba(255,255,255,0.7)",
-                      fontSize: "9px",
-                      fontWeight: 700,
-                      textTransform: "capitalize",
-                      textAlign: "center",
-                      lineHeight: 1.2,
-                      maxWidth: "80px",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {species.replace(/-/g, " ")}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Footer watermark */}
-            <div
-              style={{
-                position: "absolute",
-                bottom: "12px",
-                right: "20px",
-                color: "rgba(255,255,255,0.3)",
-                fontSize: "9px",
-                fontWeight: 500,
-              }}
-            >
-              pokemonvgcteamreport.com
-            </div>
+            ))}
           </div>
+          <div className="mt-3 text-right">pokemonvgcteamreport.com</div>
         </div>
       )}
 

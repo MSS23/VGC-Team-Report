@@ -325,7 +325,7 @@ export function ShareModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-surface border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-md w-full sm:mx-4 animate-[sheet-up_0.3s_ease-out] sm:animate-fade-in overflow-hidden max-h-[90vh] overflow-y-auto"
+        className="bg-surface border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-md w-full sm:mx-4 animate-[sheet-up_0.3s_ease-out] sm:animate-fade-in overflow-hidden max-h-[calc(90*var(--dvh))] overflow-y-auto"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {/* Live region: announces copy confirmations to screen readers */}
@@ -419,7 +419,7 @@ export function ShareModal({
             aria-label="Copy link"
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleCopyLink(); } }}
           >
-            <span className="text-sm text-text-secondary truncate flex-1 font-[family-name:var(--font-mono)]">
+            <span className="min-w-0 text-sm text-text-secondary break-all flex-1 font-[family-name:var(--font-mono)]">
               {displayUrl}
             </span>
             <span className="text-xs font-bold text-accent flex-shrink-0">
@@ -516,7 +516,7 @@ export function ShareModal({
               <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                 {t.shareModalPostOnTwitter}
               </div>
-              <div className="text-xs text-text-tertiary truncate">
+              <div className="text-xs text-text-tertiary">
                 {t.shareModalTwitterSubtitle}
               </div>
             </div>
@@ -542,7 +542,7 @@ export function ShareModal({
               <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                 {t.shareModalPostOnReddit}
               </div>
-              <div className="text-xs text-text-tertiary truncate">
+              <div className="text-xs text-text-tertiary">
                 {t.shareModalRedditSubtitle}
               </div>
             </div>
@@ -564,7 +564,7 @@ export function ShareModal({
               <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                 {discordCopied ? t.shareModalCopiedForDiscord : t.shareModalCopyForDiscord}
               </div>
-              <div className="text-xs text-text-tertiary truncate">
+              <div className="text-xs text-text-tertiary">
                 {t.shareModalDiscordSubtitle}
               </div>
             </div>
@@ -591,7 +591,7 @@ export function ShareModal({
                 <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                   {pasteCopied ? t.shareModalPasteCopied : t.shareModalCopyPaste}
                 </div>
-                <div className="text-xs text-text-tertiary truncate">
+                <div className="text-xs text-text-tertiary">
                   {t.shareModalPasteSubtitle}
                 </div>
               </div>
@@ -613,7 +613,7 @@ export function ShareModal({
                 <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
                   {t.shareModalNativeShare}
                 </div>
-                <div className="text-xs text-text-tertiary truncate">
+                <div className="text-xs text-text-tertiary">
                   {t.shareModalNativeShareSubtitle}
                 </div>
               </div>

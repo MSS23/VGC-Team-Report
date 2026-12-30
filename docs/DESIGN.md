@@ -25,7 +25,7 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 | Spacing | 4, 8, 12, 16, 24, 32, 48, 64 px (`1 2 3 4 6 8 12 16`) |
 | Radius | 8 controls and badges (`rounded-lg`), 12 cards (`rounded-xl`), 16 dialogs (`rounded-2xl`), full for pills and avatars |
 | Width | content 1024 px (`page-container`), long text 68ch (`max-w-prose`) |
-| Controls | 44 px, large 48 px, compact 36 px from 640 px up (44 px on a phone) |
+| Controls | 44 px, large 48 px. In a report every control is at least 44x44 px at every width. Dashboard rows and editor forms still have compact 36 px controls from 640 px up |
 
 - The text and radius steps are set in the `@theme` block of `src/app/globals.css`. ESLint rejects `text-[13px]` and every other arbitrary font size in `src/` (`eslint.config.mjs`).
 - Body copy is 16 px on every width: sentences, notes, plans, calcs, abilities, items and moves. 14 px is for dense data only: stat rows, tables, badges, chart labels, meta lines, buttons, form fields, and text in menus, dialogs and notices. In print, moves and items go back to 14 px (`print:text-sm`).
@@ -49,6 +49,14 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 - Dashboard: the tab area is at least one screen high, and everything that loads with a tab stands inside it, so a tab switch moves nothing.
 - Move pills: ink text on a faint type tint with an even type border, no one-sided stripe (`src/lib/utils/move-type-style.ts`). Never type-coloured text.
 - Report editor overview: team (stats + cards) first, then details in a card.
+
+## TV (a shared report from 1920 px)
+- `globals.css` enlarges `/s/<id>` with `zoom`: 1.5 times from 1920 px, 2 from 2560 px, 3 from 3840 px. It also raises `text-xs` to 14 px and `text-sm` to 16 px before the zoom, so nothing on a TV is under 21 px. In the two coverage charts (`data-coverage-chart`) `text-xs` is 16 px too, 24 px on the TV. A TV therefore shows the layout of a 1280x720 screen, so check a layout change at 1280 px first. Other pages keep their size. The marker is `data-shared-report` in `src/app/s/[id]/page.tsx`, in the server HTML.
+- `zoom` enlarges `dvh` too. For a height in a report, or in a dialog that opens over it, write `calc(100*var(--dvh))`, never `100dvh` or `h-screen`.
+- A size that JavaScript measures (`getBoundingClientRect`, `innerHeight`) is in screen pixels. Divide it by `element.currentCSSZoom` before you set it as a CSS size (the settings menu in `Navbar.tsx`, the tour, the double-tap heart).
+- Paper and saved pictures do not follow the zoom: the rule is for screens only, and `getHtml2Canvas` removes the marker from the copy that it draws. The hidden frame of the copy (`.html2canvas-container`) also cancels the zoom.
+- Never show text in a scaled copy (`transform: scale`): its real size is the font size times the scale. The team card preview in the Share dialog has its own layout with normal text sizes, and only the hidden 600x338 card is saved (`TeamCardExport.tsx`).
+- The slide dots are 44 px, so they do not all fit. The strip follows the current slide.
 
 ## Print
 - Slides follow each other on paper. Do not force a page per slide, and do not keep a large block whole: both leave near-empty pages. Every `.grid` and its cells stay whole. Add `print-split` to a grid that can be long (team grid, calcs, game plan), and `print-keep-together` to a small block that is not a grid. Text can break inside a card. On paper a Pokémon slide has its stats beside the moves, its notes and calcs below, and no empty calcs box.

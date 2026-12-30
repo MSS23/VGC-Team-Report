@@ -21,6 +21,8 @@
 @custom-variant dark (&:where([data-dark-mode], [data-dark-mode] *));
 
 :root {
+  /* 1% of the screen height. Use it, not dvh, for heights in a report (see TV). */
+  --dvh: 1dvh;
   --nav-height: 6rem;
   /* Height reserved for the fixed bottom slide-nav bar. Mobile uses the
      two-row segmented bar (~3.5rem); the standalone override below adds the
@@ -186,6 +188,45 @@ body {
      on <html>. overflow-x: hidden already clips horizontal overflow. */
   /* Use dynamic viewport height for true full-screen on mobile */
   min-height: 100dvh;
+}
+
+/* ====================================================================
+   TV: a shared report on a screen that is read from a sofa.
+   `zoom` enlarges everything together, also the sprites and icons that are
+   sized in px, so 1920x1080 shows the 1280x720 layout at 1.5 times the size.
+   It enlarges dvh too, which --dvh undoes. The marker is in s/[id]/page.tsx.
+   The two smallest text steps also go up one, or badges would stay under 20 px.
+   Paper keeps its sizes (screen only), and so do saved pictures (html2canvas.ts).
+   ==================================================================== */
+@media screen and (min-width: 1920px) {
+  html:has([data-shared-report]) {
+    --tv-zoom: 1.5;
+    --dvh: calc(1dvh / var(--tv-zoom));
+    zoom: var(--tv-zoom);
+    --text-xs: 0.875rem;
+    --text-xs--line-height: 1.25rem;
+    --text-sm: 1rem;
+    --text-sm--line-height: 1.5rem;
+  }
+  /* These tables are almost only small text, so here it is as large as text-sm: 24 px at 1920. */
+  html:has([data-shared-report]) [data-coverage-chart] {
+    --text-xs: 1rem;
+    --text-xs--line-height: 1.5rem;
+  }
+  /* The hidden frame that html2canvas draws in. Zoomed, its 1 px borders would be saved as 0.67 px. */
+  html:has([data-shared-report]) .html2canvas-container {
+    zoom: calc(1 / var(--tv-zoom));
+  }
+}
+@media screen and (min-width: 2560px) and (min-height: 1200px) {
+  html:has([data-shared-report]) {
+    --tv-zoom: 2;
+  }
+}
+@media screen and (min-width: 3840px) and (min-height: 1800px) {
+  html:has([data-shared-report]) {
+    --tv-zoom: 3;
+  }
 }
 
 /* The homepage prerenders without the navbar (PersistentNavbar.tsx): hold its height. */
