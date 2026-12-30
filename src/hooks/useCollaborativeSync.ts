@@ -195,6 +195,7 @@ export function useCollaborativeSync({
 
     return () => {
       disposed = true;
+      pendingRemote.current = null; // a late save must not apply it to another report or account
       eventSource?.close();
       if (retryTimer) clearTimeout(retryTimer);
     };

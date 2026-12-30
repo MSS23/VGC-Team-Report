@@ -124,6 +124,12 @@ describe("POST /api/share/[id]/fork — tiered-publishing redaction", () => {
     expect(forkedData.privateFields).toBeUndefined();
   });
 
+  // Regression (review 2, sweep): the new owner never turned comments on.
+  it("starts without comments, whatever the source allows", async () => {
+    const { forkedData } = await fork(FORKER, { ...SOURCE_DATA, allowComments: true });
+    expect(forkedData.allowComments).toBe(false);
+  });
+
   it("keeps full fidelity when the owner forks their own report", async () => {
     const { res, forkedData } = await fork(SOURCE_OWNER);
     expect(res.status).toBe(200);

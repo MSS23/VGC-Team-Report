@@ -31,7 +31,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     isSharedView, isSharePending, sharedState, shareId: activeShareId,
     editKeyFromUrl, copyShareUrl, autoSave, shareStatus,
     urlWarning, decodeFailed, isEditingUnlocked, isOwner,
-    sessionShareId, lastShareResult, openShareSheetForUrl, hasExistingShare, clearStoredShare: clearShareSession,
+    session, sessionShareId, lastShareResult, openShareSheetForUrl, hasExistingShare, clearStoredShare,
     fetchedIsPublic, fetchedIsUnlisted, fetchedCollaborators, autoSaveStatus, forkedFrom, forkReport, redactedFields,
   } = useShareUrl();
 
@@ -49,8 +49,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
   // stop overwriting their choice. The fetch that populates fetchedIsPublic
   // can resolve AFTER an optimistic toggle, which would otherwise snap the
   // toggle back on screen (a visible flicker + UI disagreeing with the save).
-  // The ref resets when the values clear (fetchedIsPublic → null on navigating
-  // away), so the next report still seeds correctly.
+  // The ref resets when the report closes, so the next one still seeds correctly.
   const visibilityTouchedRef = useRef(false);
 
   // Monotonic token so that if two visibility changes overlap, a stale earlier
@@ -72,30 +71,31 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     setAllowCommentsState(v);
   }, []);
 
-  /** The choices of one report never carry over: the next one starts link-only, without comments. */
-  const resetReportChoices = useCallback(() => {
+  // The choices of one report or account never carry over: the next one starts
+  // link-only, without comments. This stands above the effects that read a
+  // fetched report, so that its own values win.
+  useEffect(() => {
     visibilityReqRef.current++;
     visibilityTouchedRef.current = false;
     setIsPublic(false);
     setIsUnlisted(true);
     setAllowComments(false);
-  }, [setAllowComments]);
+  }, [session, setAllowComments]);
 
   useEffect(() => {
-    if (fetchedIsPublic === null) resetReportChoices();
-    else if (!visibilityTouchedRef.current) setIsPublic(fetchedIsPublic);
-  }, [fetchedIsPublic, resetReportChoices]);
+    if (fetchedIsPublic === null) return;
+    if (!visibilityTouchedRef.current) setIsPublic(fetchedIsPublic);
+  }, [fetchedIsPublic, session]);
 
   useEffect(() => {
     if (fetchedIsUnlisted === null) return;
     if (!visibilityTouchedRef.current) setIsUnlisted(fetchedIsUnlisted);
-  }, [fetchedIsUnlisted]);
+  }, [fetchedIsUnlisted, session]);
 
-  /** For New Team and imports. */
-  const clearStoredShare = useCallback(() => {
-    clearShareSession();
-    resetReportChoices();
-  }, [clearShareSession, resetReportChoices]);
+  // Every fetch gives a new object, also one of the same report for another account.
+  useEffect(() => {
+    if (sharedState) setAllowComments(!!sharedState.allowComments);
+  }, [sharedState, setAllowComments]);
 
   const buildStateWithComments = useCallback(
     () => ({ ...buildShareState(), allowComments: allowCommentsRef.current }),

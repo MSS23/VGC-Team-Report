@@ -124,6 +124,20 @@ describe("useCollaborativeSync echo suppression", () => {
     expect(FakeEventSource.instances[0].url).not.toContain("key=");
   });
 
+  // Regression (review 2, sweep): the queued update, with its comments setting, reached the next account or report.
+  it("drops an update that waits for a save when editing ends", async () => {
+    const onRemoteUpdate = vi.fn();
+    let enabled = true;
+    const hook = renderHook(() => useCollaborativeSync({ shareId: "abcd1234", enabled, onRemoteUpdate }));
+    act(() => hook.current.markSaving());
+    await emitVersion(FakeEventSource.instances[0], { version: 2, state: VALID });
+    enabled = false;
+    hook.rerender();
+    act(() => hook.current.updateVersion());
+    expect(onRemoteUpdate).not.toHaveBeenCalled();
+    hook.unmount();
+  });
+
   it("applies a genuine remote update", async () => {
     const onRemoteUpdate = vi.fn();
     mountSync(onRemoteUpdate);

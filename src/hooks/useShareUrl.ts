@@ -186,9 +186,27 @@ export function useShareUrl() {
   // must not touch the next one: it would make the old share active again, and
   // the next Share would put the new team in it.
   const sessionRef = useRef(0);
+  /** The same count as state, for the choices of the report in `useShareFlow`. */
+  const [session, setSession] = useState(0);
   // Reactive state version of activeShareIdRef — tracks whether a share session exists
   // (set after sharing from home page, or when viewing own report at /s/{id})
   const [sessionShareId, setSessionShareId] = useState<string | null>(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const autoSaveResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** Leave the open report: another report, another address or another account. Nothing of it may reach the next one. */
+  const closeReport = useCallback(() => {
+    setSession(++sessionRef.current);
+    activeEditTokenRef.current = null;
+    activeShareIdRef.current = null;
+    versionRef.current = 0; baselineRef.current = null; setConflict(null);
+    setSessionShareId(null);
+    setLastShareResult(null);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (autoSaveResetRef.current) clearTimeout(autoSaveResetRef.current);
+    setShareStatus("idle");
+    setAutoSaveStatus("idle");
+  }, [setConflict]);
 
   // Remove token data written by older releases. It is never read by this
   // version, and clearing it avoids leaving obsolete edit credentials in a
@@ -197,7 +215,8 @@ export function useShareUrl() {
     removeStorage(SHARE_TOKENS_KEY); // storage may be unavailable
   }, []);
 
-  // Clear session state when URL no longer points at a share.
+  // Clear the shared report when URL no longer points at a share. The effect
+  // below runs in the same moment and closes its edit session.
   // Without this, navigating from /s/{id} back to / would leave
   // activeShareIdRef/activeEditTokenRef pointing at the old share, causing
   // the next Share click to silently overwrite that report with whatever
@@ -206,11 +225,6 @@ export function useShareUrl() {
   // is effectively free.
   useEffect(() => {
     if (shareId || inlineData) return;
-    sessionRef.current++;
-    activeEditTokenRef.current = null;
-    activeShareIdRef.current = null;
-    versionRef.current = 0; baselineRef.current = null; setConflict(null);
-    setSessionShareId(null);
     setSharedState(null);
     setIsSharedView(false);
     setIsEditingUnlocked(false);
@@ -228,11 +242,9 @@ export function useShareUrl() {
 
     // Auth changes must revoke the editable client state immediately. The
     // authenticated refetch below is the only path that can unlock it again.
-    sessionRef.current++;
-    activeEditTokenRef.current = null;
-    activeShareIdRef.current = null;
-    versionRef.current = 0; baselineRef.current = null; setConflict(null);
-    setSessionShareId(null);
+    closeReport();
+    setFetchedIsPublic(null);
+    setFetchedIsUnlisted(null);
     setIsEditingUnlocked(false);
     setIsOwner(false);
 
@@ -253,7 +265,7 @@ export function useShareUrl() {
     }, 15000); // 5s was too aggressive for Neon cold start + edge miss on slow networks
 
     const settle = (state: ShareableState | null, editable?: boolean) => {
-      if (settled) return;
+      if (settled || controller.signal.aborted) return;
       settled = true;
       clearTimeout(timeout);
       if (state) {
@@ -277,6 +289,7 @@ export function useShareUrl() {
       fetch(fetchUrl, { signal: controller.signal })
         .then((r) => (r.ok ? r.json() : null))
         .then(async (data) => {
+          if (controller.signal.aborted) return; // asked for another account or address
           if (!data || typeof data !== "object") return settle(null);
           const editable = data._editable === true;
           if (data._isPublic !== undefined) setFetchedIsPublic(!!data._isPublic);
@@ -293,6 +306,7 @@ export function useShareUrl() {
           // Runtime-validated instead of cast — a malformed body fails closed
           // into the same error screen a corrupt link already produces.
           const validated = await parseFetchedShareState(state);
+          if (controller.signal.aborted) return;
           // The conflict baseline is captured from the VALIDATED state, never
           // from `state` (the raw body). `ShareableStateSchema` is a
           // `z.object()`, so it strips unknown keys — a legacy `replays` array
@@ -430,6 +444,7 @@ export function useShareUrl() {
       }
 
       await navigator.clipboard.writeText(publicUrl);
+      if (session !== sessionRef.current) return { ok: true };
       setShareStatus("copied");
 
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -438,15 +453,13 @@ export function useShareUrl() {
       }, 5000);
       return { ok: true, version: versionRef.current };
     } catch {
+      if (session !== sessionRef.current) return { ok: true };
       setShareStatus("error");
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setShareStatus("idle"), 2000);
       return { ok: false, error: "Could not copy the share link." };
     }
   }, [getActiveShare, setConflict]);
-
-  const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const autoSaveResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
    * Silent auto-save: push current state to the server.
@@ -550,14 +563,8 @@ export function useShareUrl() {
   /** Clear active share session so the next Share creates a fresh link. */
   const clearStoredShare = useCallback(() => {
     removeStorage(SHARE_TOKENS_KEY);
-    sessionRef.current++;
-    setShareStatus("idle");
-    setAutoSaveStatus("idle");
-    activeEditTokenRef.current = null;
-    activeShareIdRef.current = null;
-    versionRef.current = 0; baselineRef.current = null; setConflict(null);
-    setSessionShareId(null);
-  }, []);
+    closeReport();
+  }, [closeReport]);
 
   return {
     conflict, getVersion, receiveRemote, resolveConflict,
@@ -573,6 +580,7 @@ export function useShareUrl() {
     decodeFailed,
     isEditingUnlocked,
     isOwner,
+    session,
     sessionShareId,
     lastShareResult,
     openShareSheetForUrl,

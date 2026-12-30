@@ -110,6 +110,8 @@ export async function POST(
       rentalCode: "",
       // Reset MVP since the new owner may pick a different one
       mvpIndex: null,
+      // Comments are a choice of the owner, and the fork has a new one
+      allowComments: false,
     };
 
     // The redacted values are gone from this copy, so there is nothing left to
