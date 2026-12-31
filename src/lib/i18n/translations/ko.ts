@@ -149,7 +149,8 @@ const ko: TranslationKeys = {
   copyRentalCode: "렌탈 코드 복사",
   copyForShowdown: "",
   copyForShowdownCopied: "",
-  copyForShowdownFailed: "",
+  copyFailed: "복사하지 못했습니다. 클립보드 접근을 허용하고 다시 시도하세요.",
+  exportFailed: "내보내지 못했습니다. 연결을 확인하고 다시 시도하세요.",
 
   remove: "삭제",
   opponentTeam: "상대 팀",

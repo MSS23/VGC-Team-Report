@@ -96,3 +96,45 @@ it("replaces the loading screen with the report at once when the print chunk fai
   await until(() => !loading()); // the fake clock has not moved, so this is not the deadline
   await until(reportShown);
 });
+
+const press = async (text: string) => {
+  const button = [...container.querySelectorAll<HTMLElement>("button")].find((el) => el.getAttribute("aria-label") === text || el.textContent === text)!;
+  await act(async () => button.click());
+};
+const exportAll = async () => { await press("Settings"); await press("Export All Slides"); };
+const message = () => container.querySelector("[role=alert]")?.textContent ?? "";
+
+// Regression (print gate review): Export All waited without an end or a word when the print chunk hung.
+it("stops Export All at the deadline when the print chunk hangs, and the next click exports", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  let arrive!: (part: object) => void;
+  await openReport(() => new Promise((resolve) => { arrive = resolve; }));
+  await act(async () => { vi.advanceTimersByTime(1500); });
+  await until(reportShown);
+
+  await exportAll();
+  await act(async () => { vi.advanceTimersByTime(1499); });
+  expect(message()).toBe("");
+  await act(async () => { vi.advanceTimersByTime(1); });
+  expect(message()).toContain("Couldn't export");
+
+  const { printModule } = await import("@/lib/utils/print-module");
+  arrive({ MatchupSheet: () => null });
+  await until(() => !!printModule());
+  await act(async () => { vi.advanceTimersByTime(10_000); });
+  expect(print).not.toHaveBeenCalled(); // the late chunk prints nothing by itself
+
+  await exportAll();
+  expect(message()).toBe("");
+  await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+  expect(print).toHaveBeenCalledOnce();
+  expect(message()).toBe("");
+});
+
+it("stops Export All at once when the print chunk fails", async () => {
+  await openReport(() => { throw new Error("ChunkLoadError"); });
+  await until(reportShown);
+  await exportAll();
+  await until(() => message().includes("Couldn't export")); // the fake clock has not moved
+});

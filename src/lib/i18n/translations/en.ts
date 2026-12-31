@@ -152,7 +152,8 @@ const en = {
   copyRentalCode: "Copy rental code",
   copyForShowdown: "Copy for Showdown",
   copyForShowdownCopied: "Copied",
-  copyForShowdownFailed: "Couldn't copy. Allow clipboard access and try again.",
+  copyFailed: "Couldn't copy. Allow clipboard access and try again.",
+  exportFailed: "Couldn't export. Check your connection and try again.",
 
   // MatchupPlanSlide
   remove: "Remove",

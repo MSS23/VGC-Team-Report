@@ -209,7 +209,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     shareStatus === "copying"
       ? t.copying
       : shareStatus === "copied"
-        ? lastShareResult?.updated ? t.updated : t.copied
+        ? lastShareResult?.updated ? t.updated : lastShareResult?.copied === false ? t.savedBang : t.copied
         : shareStatus === "error"
           ? t.failed
           : t.share;

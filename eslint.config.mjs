@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import { clipboard } from "./scripts/eslint-clipboard.mjs";
 
 // No script may open a browser window on the PC. scripts/browser.mjs is the one launcher.
 const visibleBrowser = {
@@ -13,7 +14,9 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    plugins: { local: { rules: { clipboard } } },
     rules: {
+      "local/clipboard": "error",
       "no-restricted-syntax": ["error", visibleBrowser],
       "no-restricted-properties": [
         "error",
@@ -21,6 +24,7 @@ const eslintConfig = defineConfig([
           property,
           message: "Start browsers with launchHeadless from scripts/browser.mjs.",
         })),
+        { property: "writeText", message: clipboard.meta.messages.write },
       ],
     },
   },

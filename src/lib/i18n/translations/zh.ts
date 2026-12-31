@@ -149,7 +149,8 @@ const zh: TranslationKeys = {
   copyRentalCode: "复制租赁码",
   copyForShowdown: "",
   copyForShowdownCopied: "",
-  copyForShowdownFailed: "",
+  copyFailed: "复制失败。请允许访问剪贴板后重试。",
+  exportFailed: "导出失败。请检查网络连接后重试。",
 
   remove: "删除",
   opponentTeam: "对手队伍",

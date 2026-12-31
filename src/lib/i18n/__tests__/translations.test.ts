@@ -98,6 +98,14 @@ describe("VGC-361 coverage-chart and comment keys", () => {
   });
 });
 
+// A message that asks the reader to act must be in their language.
+it.each(NON_ENGLISH)("%s translates the failure messages of copy and export", (locale) => {
+  for (const key of ["copyFailed", "exportFailed"] as const) {
+    expect(LOCALES[locale][key], key).toBeTruthy();
+    expect(LOCALES[locale][key], key).not.toBe(en[key]);
+  }
+});
+
 describe("components that used to hardcode English (VGC-361)", () => {
   const SOURCES = {
     "src/components/report/OffensiveCoverageChart.tsx": [

@@ -7,6 +7,8 @@ import { openSheetTeam, teamToOpenSheet } from "@/lib/utils/export-paste";
 import { resolveSlug } from "@/lib/utils/sprite-slug";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
 import { getHtml2Canvas } from "@/lib/dynamic-imports/html2canvas";
+import { CopyError } from "@/components/ui/CopyError";
+import { useCopy } from "@/hooks/useCopy";
 import { useTranslation } from "@/lib/i18n";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import type { LanguageCode } from "@/lib/i18n";
@@ -250,7 +252,7 @@ export function OTSSheetModal({
   const modalRef = useRef<HTMLDivElement>(null);
   const titleId = "ots-sheet-modal-title";
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { status: copyStatus, copy } = useCopy();
   const [downloading, setDownloading] = useState<"png" | "pdf" | false>(false);
   const [mounted, setMounted] = useState(false);
 
@@ -266,14 +268,6 @@ export function OTSSheetModal({
       }).then(setQrDataUrl),
     );
   }, [shareUrl]);
-
-  const handleCopyText = useCallback(() => {
-    const text = teamToOpenSheet(pokemon);
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }, [pokemon]);
 
   const handleDownloadPng = useCallback(async () => {
     if (!sheetRef.current) return;
@@ -435,6 +429,8 @@ export function OTSSheetModal({
           </div>
         </div>
 
+        <CopyError status={copyStatus} className="border-t border-border bg-surface px-4 py-3 sm:px-6" />
+
         {/* Action bar */}
         <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border flex-shrink-0 bg-surface">
           <button
@@ -469,14 +465,14 @@ export function OTSSheetModal({
           </button>
           <button
             type="button"
-            onClick={handleCopyText}
+            onClick={() => void copy(teamToOpenSheet(pokemon))}
             disabled={!!downloading}
             className="flex items-center justify-center gap-2 px-4 py-3 sm:py-2 min-h-[44px] rounded-xl border border-border bg-surface-alt text-sm font-semibold text-text-secondary hover:text-accent hover:border-accent/40 transition-all disabled:opacity-60"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
             </svg>
-            {copied ? "Copied!" : "Copy text OTS"}
+            {copyStatus === "copied" ? "Copied!" : "Copy text OTS"}
           </button>
         </div>
       </div>

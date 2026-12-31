@@ -67,7 +67,7 @@ Read `CLAUDE.md` ("UI standards" and "Design skills") first. It holds the rules.
 ## Print
 - Slides follow each other on paper. Do not force a page per slide, and do not keep a large block whole: both leave near-empty pages. Every `.grid` and its cells stay whole. Add `print-split` to a grid that can be long (team grid, calcs, game plan), and `print-keep-together` to a small block that is not a grid. Text can break inside a card. On paper a Pokémon slide has its stats beside the moves, its notes and calcs below, and no empty calcs box.
 - Anything hidden behind a tab or below a width on screen needs `print:block` (game plans). `presenting:` styles are for the screen only.
-- The browser's own print (Ctrl+P) gives the same pages as Export All Slides (`src/hooks/useBrowserPrint.ts`). Nothing can load after `beforeprint`, so a shared report appears only when the printable report (`src/lib/utils/print-module.ts`) and its pictures are loaded. It waits at most 1.5 seconds for both together. If the printable report is not there, the browser prints the slide on screen. Add a new kind of picture to `preloadPrintImages`. A page without a report prints itself.
+- The browser's own print (Ctrl+P) gives the same pages as Export All Slides (`src/hooks/useBrowserPrint.ts`). Nothing can load after `beforeprint`, so a shared report appears only when the printable report (`src/lib/utils/print-module.ts`) and its pictures are loaded. It waits at most 1.5 seconds for both together. If the printable report is not there, the browser prints the slide on screen, and Export All Slides stops after the same 1.5 seconds with a message that asks to try again. Add a new kind of picture to `preloadPrintImages`. A page without a report prints itself.
 - Item icons come from Showdown's one icon sheet (`ItemIcon`, `src/lib/data/item-icons.ts`), because most items have no icon file of their own. The icon is moved inside a clipped box, because html2canvas does not draw `object-position`.
 - The type field prints with its colour (`print-color-adjust: exact`), because its text can be white. The large shadow behind the art is for the screen only.
 - Do not add padding below a slide. On a full page it made a blank page.
@@ -86,6 +86,7 @@ Use `Card` for every static surface with a border. The `as` prop sets the elemen
 - Actions: `src/components/ui/Button.tsx` (primary, secondary, ghost; `sm`, `md`, `lg`). A link that looks like a button uses `buttonClass()` from the same file.
 - Surfaces: `Card.tsx` (16 px padding, 24 px from 640 px, `compact` 12 px). Also `Toggle.tsx`.
 - The content column: `src/components/layout/PageContainer.tsx`, or the `page-container` class on an element that is not a `div`. Do not write `max-w-5xl mx-auto px-*` again.
+- Copy buttons: `useCopy` and `CopyError` (`src/hooks/useCopy.ts`, `src/components/ui/CopyError.tsx`). A button says "Copied" only after a successful copy; a refused copy shows the message until the next try.
 - Joining classes: `cn` from `src/lib/utils/cn.ts`. The last class wins, so a `className` prop can override a default.
 - Stat rows: `src/components/report/StatBars.tsx`. The bar colour names the stat, the number stays `text-text-primary`.
 - Icons: `src/components/ui/icons.tsx`.

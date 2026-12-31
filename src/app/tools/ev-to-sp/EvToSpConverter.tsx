@@ -3,6 +3,7 @@
 import { Card } from "@/components/ui/Card";
 import { useEffect, useMemo, useState, useId } from "react";
 import { buttonClass } from "@/components/ui/Button";
+import { copyText } from "@/lib/utils/copy-text";
 import type { StatName } from "@/lib/types/pokemon";
 import {
   evToChampionsSp,
@@ -89,12 +90,7 @@ export function EvToSpConverter() {
 
   async function copy(text: string, done: string) {
     setNotedRows(rows);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyNote(done);
-    } catch {
-      setCopyNote(`Could not copy automatically. Copy this instead: ${text}`);
-    }
+    setCopyNote(await copyText(text) ? done : `Could not copy automatically. Copy this instead: ${text}`);
   }
 
   function setEv(stat: StatName, raw: string) {

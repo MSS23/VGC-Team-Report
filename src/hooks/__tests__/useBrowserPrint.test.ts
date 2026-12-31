@@ -49,6 +49,19 @@ it("is ready to print when every picture has loaded or has no source left", asyn
   expect(hook.current.browserPrinting).toBe(false);
 });
 
+it("keeps no timer once the report is ready to print, or gone", async () => {
+  const hook = report("Incineroar @ Sitrus Berry\n- Fake Out");
+  expect(vi.getTimerCount()).toBe(1);
+  await act(async () => pictures.forEach((picture) => picture.onload()));
+  expect(hook.current.printReady).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+
+  const gone = report("Incineroar @ Sitrus Berry\n- Fake Out");
+  expect(vi.getTimerCount()).toBe(1);
+  gone.unmount();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it("does not wait longer than the limit for a slow picture", () => {
   const hook = report("Incineroar @ Sitrus Berry\n- Fake Out");
   act(() => { vi.advanceTimersByTime(PRINT_WAIT_MS - 1); });

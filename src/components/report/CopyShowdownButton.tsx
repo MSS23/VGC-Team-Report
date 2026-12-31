@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import type { ParsedPokemon } from "@/lib/types/pokemon";
 import { Button } from "@/components/ui/Button";
 import { CheckIcon, CopyIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { useIsPrintMode } from "@/components/ui/print-context";
+import { useCopy } from "@/hooks/useCopy";
 import { useTranslation } from "@/lib/i18n";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { teamToShowdown } from "@/lib/utils/export-paste";
-
-type CopyStatus = "idle" | "copied" | "error";
 
 /**
  * Copies the team as a Showdown import paste. For viewers the server has already
@@ -18,29 +16,16 @@ type CopyStatus = "idle" | "copied" | "error";
 export function CopyShowdownButton({ pokemon, redactedFields }: { pokemon: ParsedPokemon[]; redactedFields?: string[] }) {
   const { t } = useTranslation();
   const isPrint = useIsPrintMode();
-  const [status, setStatus] = useState<CopyStatus>("idle");
-  const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(resetTimer.current), []);
+  const { status, copy } = useCopy();
 
   if (isPrint || pokemon.length === 0) return null;
 
-  const handleCopy = async () => {
-    clearTimeout(resetTimer.current);
+  const handleCopy = () => {
     const { data } = applyPrivateFieldRedaction({
       paste: teamToShowdown(pokemon),
       privateFields: redactedFields,
     });
-    try {
-      // Also throws when navigator.clipboard is missing (non-HTTPS, old browsers).
-      await navigator.clipboard.writeText(data.paste as string);
-      setStatus("copied");
-      clearTimeout(resetTimer.current);
-      resetTimer.current = setTimeout(() => setStatus("idle"), 2000);
-    } catch {
-      // Stays until the next attempt so the reader has time to act on it.
-      setStatus("error");
-    }
+    void copy(data.paste as string);
   };
 
   return (
@@ -55,7 +40,7 @@ export function CopyShowdownButton({ pokemon, redactedFields }: { pokemon: Parse
         className={`inline-flex items-center gap-2 text-sm font-semibold ${status === "error" ? "text-danger" : "text-text-primary"}`}
       >
         {status === "copied" && <><CheckIcon className="w-4 h-4 shrink-0 text-success" />{t.copyForShowdownCopied}</>}
-        {status === "error" && <><WarningTriangleIcon className="w-4 h-4 shrink-0" />{t.copyForShowdownFailed}</>}
+        {status === "error" && <><WarningTriangleIcon className="w-4 h-4 shrink-0" />{t.copyFailed}</>}
       </span>
     </div>
   );

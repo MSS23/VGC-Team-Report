@@ -34,10 +34,10 @@ export function useBrowserPrint(
   // One deadline from the moment there is a report. Edits and new plans do not start it again.
   const hasReport = !!analysis;
   useEffect(() => {
-    if (!hasReport) return;
+    if (!hasReport || printReady) return;
     const timer = setTimeout(() => setPrintReady(true), PRINT_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [hasReport]);
+  }, [hasReport, printReady]);
 
   useEffect(() => {
     if (!analysis) return;
