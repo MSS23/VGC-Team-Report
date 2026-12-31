@@ -49,7 +49,7 @@ async function openReport(chunk: () => Promise<object>) {
   const share = new Promise<Response>((resolve) => { answer = resolve; });
   vi.stubGlobal("fetch", async (url: string) => String(url) === "/api/share/abcd1234" ? share : new Response(null, { status: 404 }));
   vi.useFakeTimers();
-  await act(async () => root.render(<I18nProvider><HomePageClient preview={null} steps={null} about={null} /></I18nProvider>));
+  await act(async () => root.render(<I18nProvider><HomePageClient preview={null} tournamentTeams={null} steps={null} about={null} /></I18nProvider>));
   expect(loading()).toBe(true);
   expect(reportShown()).toBe(false);
   answer(Response.json({ paste: "Incineroar @ Sitrus Berry\n- Fake Out", notes: {}, matchupPlans: [], _version: 1 }));

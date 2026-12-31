@@ -17,31 +17,46 @@ describe("getItemStatBoost", () => {
   it("boosts Speed x1.5 for Choice Scarf", () => {
     const boost = getItemStatBoost("Choice Scarf", "Rough Skin", SAMPLE_STATS);
     expect(boost).not.toBeNull();
-    expect(boost!.stat).toBe("spe");
+    expect(boost!.stats).toEqual(["spe"]);
     expect(boost!.multiplier).toBe(1.5);
-    expect(boost!.boostedValue).toBe(Math.floor(169 * 1.5));
   });
 
   it("handles Choice Scarf case-insensitively", () => {
     const boost = getItemStatBoost("choice scarf", "Rough Skin", SAMPLE_STATS);
     expect(boost).not.toBeNull();
-    expect(boost!.stat).toBe("spe");
+    expect(boost!.stats).toEqual(["spe"]);
+  });
+
+  it.each([
+    ["Choice Band", ["atk"]],
+    ["Choice Specs", ["spa"]],
+    ["Assault Vest", ["spd"]],
+  ])("%s multiplies %j by 1.5", (item, stats) => {
+    expect(getItemStatBoost(item, "Levitate", SAMPLE_STATS, "Latios")).toEqual({ stats, multiplier: 1.5 });
+  });
+
+  it.each(["Porygon2", "Garchomp"])("shows no Eviolite boost, because the dex does not say if %s can evolve", (species) => {
+    expect(getItemStatBoost("Eviolite", null, SAMPLE_STATS, species)).toBeNull();
+  });
+
+  it("doubles both attacks with Light Ball, only for Pikachu", () => {
+    expect(getItemStatBoost("Light Ball", "Static", SAMPLE_STATS, "Pikachu")).toEqual({ stats: ["atk", "spa"], multiplier: 2 });
+    expect(getItemStatBoost("Light Ball", "Static", SAMPLE_STATS, "Raichu")).toBeNull();
   });
 
   it("boosts highest non-HP stat with Booster Energy + Protosynthesis", () => {
     const boost = getItemStatBoost("Booster Energy", "Protosynthesis", SAMPLE_STATS);
     expect(boost).not.toBeNull();
     // Highest non-HP stat is atk=182
-    expect(boost!.stat).toBe("atk");
+    expect(boost!.stats).toEqual(["atk"]);
     expect(boost!.multiplier).toBe(1.3); // non-Speed gets 1.3x
-    expect(boost!.boostedValue).toBe(Math.floor(182 * 1.3));
   });
 
   it("applies 1.5x when Speed is highest with Booster Energy", () => {
     const speedyStats: StatSpread = { hp: 150, atk: 100, def: 80, spa: 100, spd: 80, spe: 200 };
     const boost = getItemStatBoost("Booster Energy", "Quark Drive", speedyStats);
     expect(boost).not.toBeNull();
-    expect(boost!.stat).toBe("spe");
+    expect(boost!.stats).toEqual(["spe"]);
     expect(boost!.multiplier).toBe(1.5);
   });
 

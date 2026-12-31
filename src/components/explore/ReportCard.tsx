@@ -283,7 +283,7 @@ export function ReportCard({
                 <svg width="13" height="13" viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={liked ? "text-danger" : "text-text-tertiary hover:text-danger transition-colors"} aria-hidden="true">
                   <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
                 </svg>
-                <span className={`font-bold ${liked || likeCount > 0 ? "text-text-secondary" : "text-text-tertiary"}`} aria-hidden="true">{likeCount}</span>
+                {likeCount > 0 && <span className="font-bold text-text-secondary" aria-hidden="true">{likeCount}</span>}
               </button>
             ) : (
               <SignInButton mode="modal">
@@ -297,7 +297,7 @@ export function ReportCard({
                   <svg width="13" height="13" viewBox="0 0 24 24" fill={likeCount > 0 ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={likeCount > 0 ? "text-danger" : "text-text-tertiary hover:text-danger transition-colors"} aria-hidden="true">
                     <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
                   </svg>
-                  <span className={`font-bold ${likeCount > 0 ? "text-text-secondary" : "text-text-tertiary"}`} aria-hidden="true">{likeCount}</span>
+                  {likeCount > 0 && <span className="font-bold text-text-secondary" aria-hidden="true">{likeCount}</span>}
                 </button>
               </SignInButton>
             )}

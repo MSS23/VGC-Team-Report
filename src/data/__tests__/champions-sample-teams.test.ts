@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
-import { CHAMPIONS_SAMPLE_TEAMS, SAMPLE_PASTE } from "@/data/champions-sample-teams";
+import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
+import { RETIRED_SAMPLE_PASTES } from "@/data/retired-sample-pastes";
 import { isSamplePaste } from "@/lib/parser/sample-paste";
+import { CHAMPIONS_TOTAL_SP } from "@/lib/analysis/stat-calculator";
+import { validateChampionsTeam } from "@/lib/validation/champions-legality";
 
-const SAMPLES = [["the original sample", SAMPLE_PASTE], ...CHAMPIONS_SAMPLE_TEAMS.map((team) => [team.name, team.paste])];
+const [SAMPLE_PASTE] = RETIRED_SAMPLE_PASTES;
+
+const SAMPLES = [...RETIRED_SAMPLE_PASTES.map((paste, i) => [`retired sample ${i + 1}`, paste]), ...CHAMPIONS_SAMPLE_TEAMS.map((team) => [team.name, team.paste])];
 
 const parsed = (paste: string) => JSON.stringify(parseShowdownPaste(paste).pokemon);
 
@@ -131,5 +136,18 @@ Adamant Nature
     const copy = SAMPLE_PASTE.replaceAll(from, to);
     expect(parseShowdownPaste(copy).pokemon).toEqual(parseShowdownPaste(SAMPLE_PASTE).pokemon);
     expect(isSamplePaste(copy)).toBe(true);
+  });
+});
+
+describe("sample teams shown on the site", () => {
+  // Regression: the samples were Primal Groudon and Primal Kyogre teams, banned in every Champions regulation.
+  it.each(CHAMPIONS_SAMPLE_TEAMS.map((team) => [team.name, team] as const))("%s is legal in the current regulation, with full SP spreads", (_name, team) => {
+    const { pokemon, warnings } = parseShowdownPaste(team.paste);
+    expect(warnings).toEqual([]);
+    const { legal, issues } = validateChampionsTeam(pokemon);
+    expect(issues.filter((issue) => issue.severity !== "info")).toEqual([]);
+    expect(legal).toBe(true);
+    expect(pokemon.map((mon) => mon.species.toLowerCase())).toEqual(team.pokemon);
+    for (const mon of pokemon) expect(Object.values(mon.evs).reduce((sum, sp) => sum + sp, 0), mon.species).toBe(CHAMPIONS_TOTAL_SP);
   });
 });

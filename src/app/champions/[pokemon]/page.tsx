@@ -101,7 +101,6 @@ export async function generateMetadata({
       `${mega.baseName} SP spread`,
       "Pokemon Champions",
       ...reg.keywords,
-      "VGC 2026",
       mega.ability,
       mega.megaStone,
     ],

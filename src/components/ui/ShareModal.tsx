@@ -9,6 +9,7 @@ import { teamCardMembers, type TeamCardSource } from "@/lib/utils/team-card";
 import { CollaboratorPanel } from "@/components/social/CollaboratorPanel";
 import { useTranslation } from "@/lib/i18n";
 import en from "@/lib/i18n/translations/en";
+import type { ReportTags } from "@/lib/data/tags";
 import {
   CloseIcon,
   CheckIcon,
@@ -53,14 +54,17 @@ interface ShareModalProps {
   viewerMode?: boolean;
   onTogglePublic: (v: boolean) => void;
   /** Called when the user changes visibility to a specific (isPublic, isUnlisted) combo. */
-  onSetVisibility?: (isPublic: boolean, isUnlisted: boolean) => void;
+  /** `tags` is there only when the Explore offer adds the tag that the report did not have. */
+  onSetVisibility?: (isPublic: boolean, isUnlisted: boolean, tags?: ReportTags) => void;
   allowComments: boolean;
   onToggleComments: (v: boolean) => void;
   onClose: () => void;
-  tags?: { regulation?: string; eventType?: string; archetype?: string[] };
+  tags?: ReportTags;
   warnings?: string[];
   /** Error returned from the server when a visibility toggle fails (e.g. 403 owner mismatch). */
   publishError?: string | null;
+  /** The regulation that a report without a tag gets when the author shows it on Explore. */
+  suggestedRegulation?: string;
   /** Called after the user dismisses or the UI consumes a publishError. */
   onClearPublishError?: () => void;
 }
@@ -88,6 +92,7 @@ export function ShareModal({
   tags,
   warnings = [],
   publishError = null,
+  suggestedRegulation,
   onClearPublishError,
 }: ShareModalProps) {
   const posthog = usePostHog();
@@ -123,6 +128,8 @@ export function ShareModal({
   const modalRef = useRef<HTMLDivElement>(null);
   const titleId = "share-modal-title";
 
+  // A short URL is backed by the database. The long one carries the team itself.
+  const isShortUrl = publicUrl.includes("/s/") && !publicUrl.includes("#data=");
   const hasTags = !!(tags?.regulation || tags?.eventType || (tags?.archetype && tags.archetype.length > 0));
   const hasCreator = !!creatorName?.trim();
 
@@ -131,6 +138,24 @@ export function ShareModal({
   const showCreatorError = creatorError && !hasCreator;
 
   const hasWarnings = warnings.length > 0;
+
+  // Link-only stays the default. This only shortens the way to Explore: the name and the tag that the
+  // report needs are already filled in and shown, and nothing is published before the tap.
+  const showExploreOffer = isOwner && !viewerMode && !isPublic && isShortUrl && !!onSetVisibility;
+  const offerTag = tags?.regulation || tags?.eventType || tags?.archetype?.[0] || suggestedRegulation;
+  const offerBlocker = hasWarnings
+    ? "Fix the warnings on this report first. Then you can show it on Explore."
+    : !hasCreator ? "Add your name in the \"By\" field first. Then you can show this report on Explore."
+    : !offerTag ? "Add a tag to this report first. Then you can show it on Explore."
+    : null;
+  const showOnExplore = () => {
+    if (offerBlocker) return;
+    onClearPublishError?.();
+    setJustPublished(true);
+    setPublicConfirmDismissed(true);
+    onSetVisibility?.(true, false, hasTags ? undefined : { ...tags, regulation: offerTag, regulationAutoDetected: true });
+    posthog?.capture("share_explore_offer_accepted", { tag_prefilled: !hasTags });
+  };
 
   const handleTogglePublic = (v: boolean) => {
     // Block publishing to Explore when team has warnings/errors
@@ -225,8 +250,6 @@ export function ShareModal({
     }
   };
 
-  // Detect if this is a short DB-backed URL or the long fallback
-  const isShortUrl = publicUrl.includes("/s/") && !publicUrl.includes("#data=");
   const displayUrl = isShortUrl
     ? publicUrl
     : publicUrl.replace(/^https?:\/\//, "").split("#")[0] + "/...";
@@ -240,7 +263,7 @@ export function ShareModal({
     return speciesText;
   })();
 
-  const twitterText = `${achievementHeadline}\n\n${publicUrl}\n\n#PokemonChampions #VGC2026\nMade with @VGCTeamReport`;
+  const twitterText = `${achievementHeadline}\n\n${publicUrl}\n\n#PokemonChampions #VGC\nMade with @VGCTeamReport`;
 
   const redditTitle = tournamentName
     ? `[Team Report] ${tournamentName}${placement ? ` - ${placement}` : ""}: ${speciesText}`
@@ -364,7 +387,7 @@ export function ShareModal({
         </div>
 
         {/* Thank you banner — shown when user just published the team */}
-        {justPublished && (
+        {justPublished && isPublic && (
           <div className="mx-6 mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 animate-fade-in">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
@@ -447,6 +470,26 @@ export function ShareModal({
             </p>
           )}
         </div>
+
+        {showExploreOffer && (
+          <section aria-labelledby="explore-offer" className="mx-6 mb-4 rounded-xl border border-border bg-surface-alt p-4">
+            <h4 id="explore-offer" className="text-sm font-bold text-text-primary">Want other players to find this team?</h4>
+            {offerBlocker ? (
+              <p className="mt-1 text-sm leading-relaxed text-text-secondary">{offerBlocker}</p>
+            ) : (
+              <>
+                <p className="mt-1 wrap-break-word text-sm leading-relaxed text-text-secondary">
+                  Explore lists it under your name, <strong className="text-text-primary">{creatorName?.trim()}</strong>, with the tag <strong className="text-text-primary">{offerTag}</strong>. You can undo this below at any time.
+                </p>
+                <button type="button" onClick={showOnExplore} className={buttonClass({ variant: "secondary", className: "mt-3 w-full" })}>
+                  <GlobeIcon width="16" height="16" aria-hidden="true" />
+                  Show this report on Explore
+                </button>
+              </>
+            )}
+            {publishError && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{publishError}</p>}
+          </section>
+        )}
 
         {/* Rental code — surfaced prominently when present; the most viral
             sharing mechanic in VGC (paste + rental code together = instant
@@ -853,7 +896,7 @@ export function ShareModal({
           )}
 
           {/* Server-side publish error (e.g. 403 owner mismatch, 500, network) */}
-          {publishError && (
+          {publishError && !showExploreOffer && (
             <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-3">
               <WarningTriangleIcon width="14" height="14" className="text-danger flex-shrink-0 mt-1" />
               <div className="flex-1 min-w-0">

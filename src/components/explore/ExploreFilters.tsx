@@ -5,7 +5,7 @@ import { useUser } from "@clerk/nextjs";
 import { useTranslation } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
-import { ARCHETYPES, REGULATIONS, EVENT_TYPES } from "@/lib/data/tags";
+import { ARCHETYPES, CURRENT_CHAMPIONS_REG, REGULATIONS, EVENT_TYPES } from "@/lib/data/tags";
 import { SearchIcon, UserIcon, TrophyIcon, CloseIcon, ChevronDownIcon } from "@/components/ui/icons";
 
 export type SearchCategory = "all" | "pokemon" | "tournament" | "creator";
@@ -56,7 +56,7 @@ const CATEGORY_ICONS: Record<SearchCategory, React.ReactNode> = {
 
 const CATEGORY_KEYS: SearchCategory[] = ["all", "pokemon", "tournament", "creator"];
 
-const SORT_KEYS = ["popular", "newest", "views", "updated"] as const;
+const SORT_KEYS = ["newest", "popular", "views", "updated"] as const;
 
 const PLACEMENT_KEYS = ["1st", "Top 4", "Top 8", "Top 16"] as const;
 
@@ -253,7 +253,8 @@ export function ExploreFilters({
             className={filterSelect}
           >
             <option value="">Format</option>
-            {REGULATIONS.map((reg) => <option key={reg}>{reg}</option>)}
+            <option value={CURRENT_CHAMPIONS_REG}>{CURRENT_CHAMPIONS_REG} (current)</option>
+            {REGULATIONS.filter((reg) => reg !== CURRENT_CHAMPIONS_REG).map((reg) => <option key={reg}>{reg}</option>)}
           </select>
           <select
             aria-label="Placement"

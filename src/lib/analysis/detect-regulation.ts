@@ -8,11 +8,12 @@
  *
  * Signal hierarchy (highest priority first):
  *
- *   1. Mega / Primal / Champions-exclusive form → "Reg M-A" | "M-B" | "M-C" | "M-D"
+ *   1. Mega / Primal / Champions-exclusive form → CURRENT_CHAMPIONS_REG
  *      Pokémon Champions format. Catches Mega Stone held, Mega species,
  *      Primal Orb held, Primal species suffix, and event-only forms
- *      like Floette-Eternal that only exist in the Champions dex. Picks
- *      the earliest Champions reg whose dex fits the whole team.
+ *      like Floette-Eternal that only exist in the Champions dex. The regs are
+ *      nested, so the current one fits every legal team, and it is the one
+ *      a player builds for now. An older reg is a manual choice.
  *
  *   2. Restricted Legendary present → "Reg G"
  *      One restricted suggests Reg G, two suggest Reg I. Reg J can also
@@ -42,7 +43,7 @@
 
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import { detectMegaFromItem, isMegaForm } from "@/lib/utils/mega-detect";
-import { championsSpeciesKey, getChampionsDex, requiresRegMD } from "@/lib/data/champions-dex";
+import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
 import {
   RESTRICTED_LEGENDARIES,
   PARADOX_POKEMON,
@@ -59,18 +60,6 @@ const REG_J_MYTHICALS = new Set([
 ]);
 
 const PRIMAL_ORB_ITEMS = new Set(["red orb", "blue orb"]);
-
-const CHAMPIONS_REGS = ["Reg M-A", "Reg M-B", "Reg M-C", "Reg M-D"] as const;
-
-function teamFitsDex(pokemon: AnalyzedPokemon[], reg: typeof CHAMPIONS_REGS[number]): boolean {
-  const dex = getChampionsDex(reg);
-  return pokemon.every(({ parsed }) => {
-    if (reg !== "Reg M-D" && requiresRegMD(parsed.item)) return false;
-    const key = championsSpeciesKey(parsed.species, parsed.ability);
-    const stone = detectMegaFromItem(parsed.item, parsed.species);
-    return dex.has(key) && (!stone || dex.has(stone.dataKey));
-  });
-}
 
 /**
  * Detection result. Callers can use `regulation` for the tag and
@@ -95,12 +84,11 @@ function detectRegulationWithSignals(
 
   const signals: string[] = [];
 
-  // ── Signal 1: Pokémon Champions (Reg M-A / M-B / M-C / M-D) ──────
+  // ── Signal 1: Pokémon Champions ────────────────────────────
   // Any Mega Stone, Mega form, Primal Orb, Primal species, or
   // Champions-exclusive event form (e.g. Floette-Eternal) means the team
-  // is a Champions team. The regs are nested (M-A ⊂ M-B ⊂ M-C ⊂ M-D), so tag the
-  // EARLIEST reg whose dex fits every species and held Mega Stone — a
-  // Mega Kangaskhan + Rillaboom team is M-C, not an "illegal" M-A team.
+  // is a Champions team. New teams are for the current regulation. The
+  // legality check names a Pokémon that is not in its dex.
   let championsSignal: string | null = null;
   for (const p of pokemon) {
     const species = p.parsed.species;
@@ -115,11 +103,7 @@ function detectRegulationWithSignals(
     if (championsSignal) break;
   }
   if (championsSignal) {
-    const regulation = CHAMPIONS_REGS.find((reg) => teamFitsDex(pokemon, reg));
-    if (!regulation) {
-      return { regulation: "Reg M-D", signals: [championsSignal, "No matching Champions roster. Check legality in M-D."] };
-    }
-    return { regulation, signals: [`${championsSignal} (Pokémon Champions — earliest fitting reg: ${regulation})`] };
+    return { regulation: CURRENT_CHAMPIONS_REG, signals: [championsSignal] };
   }
 
   // These Mythicals are available in Scarlet/Violet ranked Regulation J.

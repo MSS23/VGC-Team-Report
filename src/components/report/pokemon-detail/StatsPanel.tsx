@@ -26,11 +26,10 @@ const { parsed, displayData, relevantStats, displayStats, itemBoost, natureData,
       <StatBars
         label={`${model.displaySpecies} stats`}
         bars={STATS.filter((stat) => relevantStats.has(stat)).map((stat) => {
-          const itemBoosted = itemBoost?.stat === stat;
+          const itemBoosted = !!itemBoost?.stats.includes(stat);
           return {
             stat,
             label: statLabels[stat],
-            // From displayStats: itemBoost.boostedValue uses the EV formula and goes stale for Champions and Mega forms.
             value: itemBoosted && itemBoost ? Math.floor(displayStats[stat] * itemBoost.multiplier) : displayStats[stat],
             invested: spread.values[stat],
             unit: spread.unit === "SP" ? "SP" : "",

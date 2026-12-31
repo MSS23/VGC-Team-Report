@@ -599,7 +599,6 @@ export function useHomePage() {
       })),
     );
     if (Array.isArray(share.sharedState.hiddenSlides)) setHiddenFull(share.sharedState.hiddenSlides);
-    if (share.sharedState.allowComments) share.setAllowComments(true);
   }, [share.sharedState, analysis, speciesKeys, setNotesFull, setCalcsFull, setMetaFull, setPlansFull, setHiddenFull]);
 
   // Auto-enter presentation mode when a viewer opens a shared team report.

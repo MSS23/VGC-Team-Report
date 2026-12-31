@@ -7,11 +7,12 @@ import { buttonClass } from "@/components/ui/Button";
 
 import { PageFooter } from "@/components/layout/PageFooter";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
-import { INDY_TOP_CUT } from "@/data/indy-top-cut";
-import { homeSpriteUrl } from "@/lib/utils/sprite-slug";
+import { eventsByDate } from "@/data/vgc-events";
+import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
+import { formatEventDates } from "@/lib/utils/event-dates";
 
 import {
   CHAMPIONS_REG_MB_ONLY_MEGAS,
@@ -100,7 +101,8 @@ const MEGA_GROUPS: {
 
 const TOTAL_MEGAS = MEGA_GROUPS.reduce((n, g) => n + g.megas.length, 0);
 
-export function ChampionsContent() {
+/** `today` is an ISO day from the server. `tournamentTeams` is rendered there too. */
+export function ChampionsContent({ today, tournamentTeams }: { today: string; tournamentTeams: ReactNode }) {
   const posthog = usePostHog();
   useEffect(() => {
     posthog?.capture("champions_page_visited");
@@ -140,7 +142,7 @@ export function ChampionsContent() {
                 Build a team report
               </Link>
               <Link
-                href="/explore?regulation=Reg+M-A"
+                href="/explore"
                 className={buttonClass({ variant: "secondary" })}
               >
                 Explore Champions teams
@@ -153,9 +155,9 @@ export function ChampionsContent() {
         <nav aria-label="On this page" className="sticky top-14 sm:top-16 z-30 border-y border-border/70 bg-background/90 backdrop-blur-xl">
           <ul className="page-container flex gap-1 overflow-x-auto scrollbar-none">
             {[
+              ["#top-teams", "Tournament teams"],
               ["#megas", "Megas"],
               ["#sample-teams", "Sample teams"],
-              ["#top-cut", "Top cut"],
               ["#sp-guide", "EVs to SP"],
               ["#how-to", "Build a report"],
               ["#calendar", "Calendar"],
@@ -169,6 +171,8 @@ export function ChampionsContent() {
           </ul>
         </nav>
 
+        <section id="top-teams" className="page-container py-12 scroll-mt-32">{tournamentTeams}</section>
+
         {/* What is Pokemon Champions */}
         <section className="page-container py-12">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
@@ -177,7 +181,7 @@ export function ChampionsContent() {
           <div className="max-w-prose space-y-4 text-base leading-relaxed text-text-secondary">
             <p>
               Pokemon Champions is the new competitive Pokemon battle game and the official platform
-              for the 2026 Play! Pokemon Championship Series. It replaces Pokemon Scarlet &amp; Violet
+              for the Play! Pokemon Championship Series. It replaces Pokemon Scarlet &amp; Violet
               as the VGC format, with <strong className="text-text-primary">Mega Evolution</strong> returning
               as the headline mechanic.
             </p>
@@ -290,7 +294,7 @@ export function ChampionsContent() {
             Sample teams to get you started
           </h2>
           <p className="text-base text-text-secondary mb-6">
-            New to Champions format? Try one of these classic archetypes and build your first report in seconds.
+            New to the format? These are examples, legal in {CURRENT_CHAMPIONS_REG}, not teams of real players. Open one to see a full report.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {CHAMPIONS_SAMPLE_TEAMS.map((team) => (
@@ -318,127 +322,6 @@ export function ChampionsContent() {
 
         {/* Champions Meta Snapshot */}
         <MetaSnapshot />
-
-        {/* Indy Regionals Top Cut */}
-        <section id="top-cut" className="page-container py-12 scroll-mt-32">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-2 mb-2">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">
-              Indianapolis Regionals top cut
-            </h2>
-            <span className="text-xs font-bold text-warning bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded-full self-start sm:self-auto mb-1">
-              Sample — May 29-31, 2026
-            </span>
-          </div>
-          <p className="text-base text-text-secondary mb-1">
-            The inaugural Champions format Regional Championship. These are representative archetypes from the Regulation M-A meta.
-          </p>
-          <p className="text-base text-text-tertiary mb-6">
-            Real results will be published on{" "}
-            <a
-              href="https://play.limitlesstcg.com/tournaments"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent underline underline-offset-2"
-            >
-              Limitless TCG
-            </a>{" "}
-            once the tournament concludes.
-          </p>
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-sm border-collapse" aria-label="Indianapolis Regionals top cut teams">
-              <caption className="sr-only">
-                Indianapolis Regionals Top Cut — Sample representatives from the Regulation M-A meta. Columns: placement, player, team Pokémon, and Limitless link.
-              </caption>
-              <thead>
-                <tr className="bg-surface-alt border-b border-border">
-                  <th scope="col" className="text-left text-xs font-semibold text-text-tertiary px-4 py-3 w-16">
-                    Place
-                  </th>
-                  <th scope="col" className="text-left text-xs font-semibold text-text-tertiary px-4 py-3">
-                    Player
-                  </th>
-                  <th scope="col" className="text-left text-xs font-semibold text-text-tertiary px-4 py-3">
-                    Team
-                  </th>
-                  <th scope="col" className="text-xs font-semibold text-text-tertiary px-4 py-3 w-20">
-                    Details
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {INDY_TOP_CUT.map((entry, idx) => (
-                  <tr
-                    key={`${entry.placement}-${idx}`}
-                    className="border-b border-border last:border-0 bg-surface hover:bg-surface-alt transition-colors"
-                  >
-                    <td className="px-4 py-3 font-extrabold text-accent whitespace-nowrap">
-                      {entry.placement}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="text-sm font-bold text-text-primary">
-                        {entry.country} {entry.player}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 items-center">
-                        {entry.species.map((name) => {
-                          return (
-                            <span
-                              key={name}
-                              className="inline-flex items-center gap-1 text-sm text-text-secondary"
-                            >
-                              <img
-                                src={homeSpriteUrl(name)}
-                                alt={name}
-                                width={20}
-                                height={20}
-                                loading="lazy"
-                                className="object-contain"
-                                style={{ maxWidth: 20, maxHeight: 20 }}
-                              />
-                              {name}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      {entry.limitlessUrl ? (
-                        <a
-                          href={entry.limitlessUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                           className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-bold text-accent hover:underline "
-                          aria-label={`View ${entry.player} team on Limitless`}
-                        >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                            <polyline points="15 3 21 3 21 9" />
-                            <line x1="10" y1="14" x2="21" y2="3" />
-                          </svg>
-                          View
-                        </a>
-                      ) : (
-                        <span className="text-xs text-text-tertiary">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-base text-text-tertiary mt-3 text-center">
-            Full bracket and team lists:{" "}
-            <a
-              href="https://play.limitlesstcg.com/tournaments"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center text-accent underline underline-offset-2"
-            >
-              play.limitlesstcg.com/tournaments
-            </a>
-          </p>
-        </section>
 
         {/* How it works */}
         <section id="how-to" className="page-container py-12 scroll-mt-32">
@@ -486,29 +369,20 @@ export function ChampionsContent() {
         {/* Key Events */}
         <section id="calendar" className="page-container py-12 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
-            2026 Champions tournament calendar
+            Upcoming Champions tournaments
           </h2>
-          <div className="space-y-3">
-            {[
-              { date: "April 8", event: "Pokemon Champions Launch", tag: "Release" },
-              { date: "May 1-4", event: "Global Challenge 2026 I", tag: "Online" },
-              { date: "May 29-31", event: "Indianapolis Regionals", tag: "Regional" },
-              { date: "June 12-14", event: "NA International Championships", tag: "International" },
-              { date: "August 28-30", event: "2026 World Championships", tag: "Worlds" },
-            ].map((e) => (
-              <Card compact
-                key={e.event} className="flex items-center gap-4"
-              >
-                <span className="w-24 whitespace-nowrap text-sm font-semibold text-text-secondary">
-                  {e.date}
-                </span>
-                <span className="text-sm font-bold text-text-primary flex-1">{e.event}</span>
-                <span className="text-sm text-text-tertiary">
-                  {e.tag}
-                </span>
+          <ul className="space-y-3">
+            {eventsByDate(today).upcoming.slice(0, 6).map((event) => (
+              <Card as="li" compact key={event.name} className="flex flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center">
+                <span className="text-sm font-semibold text-text-secondary sm:w-44 sm:flex-none">{formatEventDates(event.start, event.end)}</span>
+                <span className="text-sm font-bold text-text-primary flex-1">{event.name}</span>
+                <span className="text-sm text-text-secondary">{event.regulation ?? "Regulation to be confirmed"}</span>
               </Card>
             ))}
-          </div>
+          </ul>
+          <Link href="/tournaments" className={buttonClass({ variant: "secondary", className: "mt-6" })}>
+            Full calendar and results
+          </Link>
         </section>
 
         {/* CTA */}

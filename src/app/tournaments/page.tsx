@@ -5,18 +5,18 @@ import {
   BreadcrumbListJsonLd,
   type SportsEventData,
 } from "@/components/seo/JsonLd";
+import { VGC_EVENTS } from "@/data/vgc-events";
 
 export const metadata: Metadata = {
   // <= 60 chars including the 18-char " | VGC Team Report" template suffix.
-  // No year: a hardcoded year ages badly on an evergreen archive page.
-  title: "VGC Tournament Results Archive",
+  title: "VGC Tournament Calendar and Results",
   description:
-    "Find team reports from top finishers at VGC Regionals, Internationals, and World Championships. Browse winning strategies and Pokémon usage from every major competitive event.",
+    "Upcoming Pokémon Champions Regionals, Internationals and Premier Ball League events with dates and regulation, plus recent VGC results and winners.",
   alternates: { canonical: "https://pokemonvgcteamreport.com/tournaments" },
   openGraph: {
-    title: "VGC Tournament Results Archive | Team Reports 2026",
+    title: "VGC Tournament Calendar and Results",
     description:
-      "Browse team reports from top VGC tournament finishers. Regionals, Internationals, and World Championships — all in one place.",
+      "Upcoming Pokémon Champions events with dates and regulation, plus recent results and winners.",
     type: "website",
     siteName: "VGC Team Report",
     url: "https://pokemonvgcteamreport.com/tournaments",
@@ -24,52 +24,34 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "VGC Tournament Results Archive",
+    title: "VGC Tournament Calendar and Results",
     description:
-      "Discover team reports from top finishers at VGC Regionals, Internationals, and Worlds.",
+      "Upcoming Pokémon Champions events with dates and regulation, plus recent results and winners.",
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "VGC Team Report" }],
   },
   keywords: [
     "VGC tournament results",
     "VGC Regionals teams",
-    "VGC Worlds teams",
+    "VGC tournament calendar",
+    "VGC 2027 Regionals",
     "Pokemon VGC results",
     "competitive Pokemon teams",
     "VGC team reports",
-    "VGC top teams 2025",
-    "VGC top teams 2026",
+    "Regulation M-D tournaments",
   ],
 };
 
-/**
- * Majors this archive covers. These are historical records, not a schedule:
- * the list was called UPCOMING_TOURNAMENTS and every entry was published with
- * eventStatus EventScheduled, so the page kept advertising finished events as
- * upcoming months after they ended. `SportsEventJsonLd` now derives the status
- * from the dates (see eventStatusForDate), so nothing here claims to be
- * upcoming once it is in the past. Add an event only with confirmed dates.
- */
-const ARCHIVED_MAJORS: SportsEventData[] = [
-  {
-    name: "VGC Indianapolis Regionals 2026",
-    startDate: "2026-05-29",
-    endDate: "2026-05-31",
-    location: "Indianapolis, Indiana, USA",
-    url: "https://pokemonvgcteamreport.com/tournaments",
-    description: "The first Pokemon Champions Regulation M-A Regional Championship, held May 29-31, 2026 in Indianapolis.",
-  },
-  {
-    // The 2026 World Championships ran 28-30 August 2026 at the Moscone Center
-    // in San Francisco, with the Grand Finals at the Chase Center. The repo
-    // previously published August 14-17, which was never a real Worlds date.
-    name: "2026 Pokemon World Championships",
-    startDate: "2026-08-28",
-    endDate: "2026-08-30",
-    location: "Moscone Center, San Francisco, California, USA",
-    url: "https://pokemonvgcteamreport.com/tournaments",
-    description: "The 2026 Pokemon World Championships, held August 28-30, 2026 at the Moscone Center in San Francisco with the Grand Finals at the Chase Center, the pinnacle of the VGC competitive season.",
-  },
-];
+/** Once a day, so that a finished event moves from the upcoming list to the results. */
+export const revalidate = 86400;
+
+/** eventStatus is not set here: SportsEventJsonLd derives it from the dates. */
+const EVENTS: SportsEventData[] = VGC_EVENTS.map((event) => ({
+  name: event.name,
+  startDate: event.start,
+  endDate: event.end,
+  location: event.location,
+  url: event.url,
+}));
 
 export default function TournamentsPage() {
   return (
@@ -80,8 +62,8 @@ export default function TournamentsPage() {
           { name: "Tournaments", url: "https://pokemonvgcteamreport.com/tournaments" },
         ]}
       />
-      <SportsEventJsonLd events={ARCHIVED_MAJORS} />
-      <TournamentsContent />
+      <SportsEventJsonLd events={EVENTS} />
+      <TournamentsContent today={new Date().toISOString().slice(0, 10)} />
     </>
   );
 }

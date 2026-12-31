@@ -78,7 +78,7 @@ import { useBrowserPrint } from "@/hooks/useBrowserPrint";
 import { loadPrintModule, printModule } from "@/lib/utils/print-module";
 const OTSSheetModal = dynamic(() => import("@/components/ui/OTSSheetModal").then(m => ({ default: m.OTSSheetModal })), { ssr: false });
 
-export default function HomePageClient({ preview, steps, about }: { preview: ReactNode; steps: ReactNode; about: ReactNode }) {
+export default function HomePageClient({ preview, tournamentTeams, steps, about }: { preview: ReactNode; tournamentTeams: ReactNode; steps: ReactNode; about: ReactNode }) {
   const posthog = usePostHog();
   const {
     t,
@@ -473,7 +473,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
       try {
         const parsed = analysis.pokemon.map((p) => p.parsed);
         const pasteText =
-          mode === "ots" ? teamToOpenSheet(parsed) : teamToShowdown(parsed);
+          mode === "ots" ? teamToOpenSheet(parsed, tags?.regulation) : teamToShowdown(parsed);
         const baseTitle = tournamentName || teamName || "VGC Team";
         const title = mode === "ots" ? `${baseTitle} (Open Team Sheet)` : baseTitle;
         const url = await createPokePaste({
@@ -496,7 +496,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
         setPokepasteCreating(null);
       }
     },
-    [analysis, tournamentName, teamName, creatorName, pokepasteCreating, posthog],
+    [analysis, tournamentName, teamName, creatorName, pokepasteCreating, posthog, tags?.regulation],
   );
 
   const handleExportPdf = useCallback((mode: ExportMode = "all-slides") => {
@@ -705,6 +705,18 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
     prevShareStatus.current = shareStatus;
   }, [shareStatus, lastShareResult]);
 
+  // A report needs a tag to be on Explore. For one without any, the share sheet offers the detected regulation.
+  const [suggestedRegulation, setSuggestedRegulation] = useState<string>();
+  const needsTag = showShareModal && !tags?.regulation && !tags?.eventType && !tags?.archetype?.length;
+  useEffect(() => {
+    if (!needsTag || !analysis) return;
+    let cancelled = false;
+    void import("@/lib/analysis/detect-regulation").then(({ detectRegulation }) => {
+      if (!cancelled) setSuggestedRegulation(detectRegulation(analysis.pokemon) ?? "Custom");
+    });
+    return () => { cancelled = true; };
+  }, [needsTag, analysis]);
+
   // Read-only viewers (guests or logged-in non-owners) can open the share sheet
   // for someone else's report without hitting the server. The URL comes from
   // the active share ID — no state is modified on the server.
@@ -804,6 +816,7 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
       <main className="min-h-screen">
         <PasteInput
           preview={preview}
+          tournamentTeams={tournamentTeams}
           steps={steps}
           about={about}
           extraImports={<LimitlessImport onImport={importTeam} />}
@@ -976,16 +989,16 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           hard-requires an account — for guests the button silently failed AND
           dismissed the banner, while the logged-out banner below simultaneously
           said publishing needs sign-in. Guests get that banner instead. */}
-      {wasRestored && !isSharedView && analysis && isSignedIn && (
+      {wasRestored && !isSharedView && !presentationMode && analysis && isSignedIn && (
         <WelcomeBackBanner onShare={handleShareClick} onDismiss={dismissRestoreBanner} />
       )}
 
-      {/* One strip for the guest's draft notice and the first-visit tour offer.
+      {/* One strip for the guest's draft notice and the first-visit tour offer. An audience sees neither.
           The offer waits for the cookie choice: one prompt at a time. */}
-      <EditorNotice
+      {!presentationMode && <EditorNotice
         signedOut={authLoaded && !isSignedIn && !!analysis && !isSharedView}
         tour={walkthroughIsFirstTime && consentDecided ? { onStart: startWalkthrough, onDismiss: dismissWalkthroughPrompt } : undefined}
-      />
+      />}
 
       {/* URL length warning */}
       {urlWarning && (
@@ -1293,7 +1306,11 @@ export default function HomePageClient({ preview, steps, about }: { preview: Rea
           isOwner={isOwner}
           viewerMode={isViewerOnly}
           onTogglePublic={handleSetPublic}
-          onSetVisibility={handleSetVisibility}
+          onSetVisibility={(isPublic, isUnlisted, newTags) => {
+            if (newTags) setTags(newTags);
+            void handleSetVisibility(isPublic, isUnlisted, newTags);
+          }}
+          suggestedRegulation={suggestedRegulation}
           allowComments={allowComments}
           onToggleComments={(v) => {
             setAllowComments(v);

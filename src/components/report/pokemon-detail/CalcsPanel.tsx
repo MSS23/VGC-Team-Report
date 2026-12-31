@@ -14,7 +14,7 @@ const InlineDamageCalculator = dynamic(() => import("../InlineDamageCalculator")
 });
 const SpreadBuilder = dynamic(() => import("../SpreadBuilder"));
 
-export function CalcsPanel({ showCalculator, setShowCalculator, showSpreadBuilder, setShowSpreadBuilder, model, team = [], regulation, onApplySpread, speciesKey, calcs, onAddCalc, onRemoveCalc, onEditCalc, isReadOnly = false, isPresentationMode = false }: Pick<PokemonDetailSlideProps, "team" | "regulation" | "onApplySpread" | "speciesKey" | "calcs" | "onAddCalc" | "onRemoveCalc" | "onEditCalc" | "isReadOnly" | "isPresentationMode"> & { model: PokemonDetailModel; showCalculator: boolean; setShowCalculator: Dispatch<SetStateAction<boolean>>; showSpreadBuilder: boolean; setShowSpreadBuilder: Dispatch<SetStateAction<boolean>> }) {
+export function CalcsPanel({ showCalculator, setShowCalculator, showSpreadBuilder, setShowSpreadBuilder, model, team = [], regulation, onApplySpread, speciesKey, calcs, onAddCalc, onRemoveCalc, onEditCalc, isReadOnly = false }: Pick<PokemonDetailSlideProps, "team" | "regulation" | "onApplySpread" | "speciesKey" | "calcs" | "onAddCalc" | "onRemoveCalc" | "onEditCalc" | "isReadOnly"> & { model: PokemonDetailModel; showCalculator: boolean; setShowCalculator: Dispatch<SetStateAction<boolean>>; showSpreadBuilder: boolean; setShowSpreadBuilder: Dispatch<SetStateAction<boolean>> }) {
 const { t } = useTranslation();
 const { parsed, spriteSpecies, displayAbility } = model;
   const offensiveCalcs = calcs.filter((c) => c.category === "offensive");
@@ -43,7 +43,6 @@ const { parsed, spriteSpecies, displayAbility } = model;
         entries={entries}
         globalCalcs={globalCalcs}
         isReadOnly={isReadOnly}
-        isPresentationMode={isPresentationMode}
         onRemoveCalc={onRemoveCalc}
         onEditCalc={onEditCalc}
         categories={CATEGORIES}

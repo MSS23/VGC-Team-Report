@@ -1,5 +1,6 @@
 import type { ParsedPokemon } from "@/lib/types/pokemon";
 import type { StatName } from "@/lib/types/pokemon";
+import { isChampionsFormat } from "@/lib/data/tags";
 
 const STAT_LABELS: Record<StatName, string> = {
   hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe",
@@ -123,6 +124,11 @@ function pokemonToOpenSheet(mon: ParsedPokemon): string {
   return lines.join("\n");
 }
 
-export function teamToOpenSheet(pokemon: ParsedPokemon[]): string {
-  return pokemon.map(pokemonToOpenSheet).join("\n\n");
+/** The team as an open sheet shows it: Champions has no Terastallization, so a pasted Tera Type is dropped. */
+export function openSheetTeam(pokemon: ParsedPokemon[], regulation?: string): ParsedPokemon[] {
+  return isChampionsFormat(regulation) ? pokemon.map((mon) => ({ ...mon, teraType: null })) : pokemon;
+}
+
+export function teamToOpenSheet(pokemon: ParsedPokemon[], regulation?: string): string {
+  return openSheetTeam(pokemon, regulation).map(pokemonToOpenSheet).join("\n\n");
 }

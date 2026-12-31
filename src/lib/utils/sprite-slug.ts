@@ -66,9 +66,13 @@ export const STATIC_ONLY_SLUGS = new Set<string>([
   "wochien",
 ]);
 
-/** Static HOME sprite URL for a species or form name. */
+/** The HOME picture of these is a grey ball that Showdown serves with status 200, so no fallback runs. */
+const PLACEHOLDER_HOME_SLUGS = new Set(["floette-eternal"]);
+
+/** Static HOME sprite URL for a species or form name, or the Pokédex one when HOME has no picture. */
 export function homeSpriteUrl(species: string): string {
-  return `${BASE}/home/${resolveSlug(species)}.png`;
+  const slug = resolveSlug(species);
+  return `${BASE}/${PLACEHOLDER_HOME_SLUGS.has(slug) ? "dex" : "home"}/${slug}.png`;
 }
 
 /** Ordered sprite URLs: animated GIF first, then static PNG fallbacks.
@@ -83,7 +87,7 @@ export function getSpriteUrls(species: string): string[] {
   return [
     `${BASE}/ani/${slug}.gif`,
     `${BASE}/gen5ani/${slug}.gif`,
-    `${BASE}/home/${slug}.png`,
+    homeSpriteUrl(species),
     `${BASE}/gen5/${slug}.png`,
   ];
 }

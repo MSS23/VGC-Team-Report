@@ -142,7 +142,7 @@ export default async function Image({
             textAlign: "center",
           }}
         >
-          VGC Team Report — Regulation M-A
+          VGC Team Report — Pokémon Champions
         </div>
 
         {/* Accent bar */}

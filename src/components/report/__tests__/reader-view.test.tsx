@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyzeTeam, parseShowdownPaste } from "@/lib/analysis/analyze-team";
 import type { CalcEntry } from "@/hooks/useDamageCalcs";
 import type { MatchupPlan } from "@/hooks/useMatchupPlans";
+import { MatchupSheet } from "../MatchupSheet";
 import { MatchupSheetRow } from "../MatchupSheetRow";
 import { PokemonDetailSlide } from "../PokemonDetailSlide";
 import { ReportUnits } from "../ReportUnits";
@@ -26,8 +27,8 @@ function mount(node: React.ReactNode) {
 }
 
 const CALC: CalcEntry = { text: "252 Atk Life Orb Garchomp Protect vs. 0 HP Pikachu: 100-118", category: "offensive" };
-const slide = (note: string, isReadOnly = true, calcs = [CALC]) => (
-  <PokemonDetailSlide pokemon={team[0]} team={team.map((mon) => mon.parsed)} speciesKey="Garchomp" note={note} onNoteChange={vi.fn()} calcs={calcs} onAddCalc={vi.fn()} onRemoveCalc={vi.fn()} isReadOnly={isReadOnly} />
+const slide = (note: string, isReadOnly = true, calcs = [CALC], isPresentationMode = false) => (
+  <PokemonDetailSlide pokemon={team[0]} team={team.map((mon) => mon.parsed)} speciesKey="Garchomp" note={note} onNoteChange={vi.fn()} calcs={calcs} onAddCalc={vi.fn()} onRemoveCalc={vi.fn()} isReadOnly={isReadOnly} isPresentationMode={isPresentationMode} />
 );
 const tabs = (box: HTMLElement) => [...box.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
 
@@ -73,7 +74,23 @@ describe("notable calcs on a Pokémon slide", () => {
   });
 });
 
+describe("notable calcs in presentation mode, which is how a shared report opens", () => {
+  it.each([true, false])("are open and outside the tabs (read only: %s)", (isReadOnly) => {
+    const { box } = mount(slide("", isReadOnly, [CALC], true));
+    expect(tabs(box).map((tab) => tab.textContent)).not.toContain("Calcs");
+    const groups = [...box.querySelectorAll("button[aria-expanded]")].filter((button) => /Offensive/.test(button.textContent ?? ""));
+    expect(groups).toHaveLength(2); // the phone layout and the wide layout
+    for (const group of groups) expect(group.getAttribute("aria-expanded")).toBe("true");
+    expect(box.textContent!.split(CALC.text)).toHaveLength(3);
+  });
+});
+
 describe("matchup sheet", () => {
+  it.each([[true, 0], [false, 1]])("without plans asks only the author to add an opponent (read only: %s)", (isReadOnly, count) => {
+    const { box } = mount(<MatchupSheet plans={[]} yourPokemon={team} isReadOnly={isReadOnly} onReorderPlans={vi.fn()} onRemovePlan={vi.fn()} onAddPlan={vi.fn()} />);
+    expect(box.textContent!.match(/Add an opponent/g) ?? []).toHaveLength(count);
+  });
+
   it("wraps a long opponent name", () => {
     const opponentLabel = "Tauros-Paldea-Blaze and Ninetales-Alola";
     const plan = { id: "a", opponentLabel, opponentPaste: "", gamePlans: [] } as unknown as MatchupPlan;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import type { SearchCategory } from "@/components/explore/ExploreFilters";
 
 export interface FilterState {
@@ -19,6 +19,8 @@ export interface FilterState {
 }
 
 interface ExploreUrlSyncResult extends FilterState {
+  /** False on the server and in the first render, which do not know the filters in the URL. */
+  ready: boolean;
   setQuery: (v: string) => void;
   setSort: (v: "newest" | "updated" | "popular" | "views") => void;
   setSearchCategory: (v: SearchCategory) => void;
@@ -35,7 +37,7 @@ interface ExploreUrlSyncResult extends FilterState {
 
 const DEFAULTS: FilterState = {
   query: "",
-  sort: "popular",
+  sort: "newest",
   searchCategory: "all",
   regulation: "",
   eventType: "",
@@ -79,7 +81,7 @@ export function buildUrlSearch(filters: FilterState): string {
   const params = new URLSearchParams();
 
   if (filters.query) params.set("q", filters.query);
-  if (filters.sort !== "popular") params.set("sort", filters.sort);
+  if (filters.sort !== DEFAULTS.sort) params.set("sort", filters.sort);
   if (filters.searchCategory !== DEFAULTS.searchCategory) params.set("searchType", filters.searchCategory);
   if (filters.regulation) params.set("regulation", filters.regulation);
   if (filters.eventType) params.set("eventType", filters.eventType);
@@ -94,17 +96,19 @@ export function buildUrlSearch(filters: FilterState): string {
   return params.toString();
 }
 
+const subscribe = () => () => {};
+
 /**
  * Bidirectionally syncs explore filter state with browser URL search params.
- * - On mount: reads initial state from window.location.search
+ * - After hydration: reads initial state from window.location.search. The first render must match the
+ *   HTML of the server, which has no filters.
  * - On every state change: updates URL via replaceState (no history pollution)
  * - Only non-default values are written to the URL (clean URLs)
  */
 export function useExploreUrlSync(): ExploreUrlSyncResult {
-  const [filters, setFilters] = useState<FilterState>(() => {
-    if (typeof window === "undefined") return DEFAULTS;
-    return parseFiltersFromUrl(window.location.search);
-  });
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  const [urlFilters, setFilters] = useState(() => (typeof window === "undefined" ? DEFAULTS : parseFiltersFromUrl(window.location.search)));
+  const filters = ready ? urlFilters : DEFAULTS;
 
   // Sync state -> URL on filter change.
   //
@@ -115,7 +119,7 @@ export function useExploreUrlSync(): ExploreUrlSyncResult {
   // writes when the URL already matches) keeps us well under the cap while
   // still landing on the correct shareable URL once the user pauses.
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!ready) return;
     const search = buildUrlSearch(filters);
     const newUrl = search ? `${window.location.pathname}?${search}` : window.location.pathname;
     if (newUrl === window.location.pathname + window.location.search) return;
@@ -126,7 +130,7 @@ export function useExploreUrlSync(): ExploreUrlSyncResult {
       }
     }, 300);
     return () => window.clearTimeout(id);
-  }, [filters]);
+  }, [filters, ready]);
 
   // Setters must be identity-stable AND bail out on no-op values. The old
   // plain arrows were recreated every render and always produced a new
@@ -152,6 +156,7 @@ export function useExploreUrlSync(): ExploreUrlSyncResult {
 
   return {
     ...filters,
+    ready,
     setQuery,
     setSort,
     setSearchCategory,

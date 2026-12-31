@@ -8,7 +8,10 @@ vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
 import { auth } from "@clerk/nextjs/server";
 import { getDb } from "@/lib/db";
 import { DELETE, POST } from "../route";
-import { CHAMPIONS_SAMPLE_TEAMS, SAMPLE_PASTE } from "@/data/champions-sample-teams";
+import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
+import { RETIRED_SAMPLE_PASTES } from "@/data/retired-sample-pastes";
+
+const [SAMPLE_PASTE] = RETIRED_SAMPLE_PASTES;
 
 const req = (body: string) => new NextRequest("https://x.test/api/user/drafts", { method: "POST", body });
 

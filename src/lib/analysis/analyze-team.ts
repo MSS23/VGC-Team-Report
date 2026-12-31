@@ -25,7 +25,7 @@ export function analyzeTeam(parsedTeam: ParsedTeam): TeamAnalysis {
         : calculateAllStats(data.baseStats, parsed.ivs, parsed.evs, parsed.level, parsed.nature)
       : { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
 
-    const itemBoost = getItemStatBoost(parsed.item, parsed.ability, calculatedStats);
+    const itemBoost = getItemStatBoost(parsed.item, parsed.ability, calculatedStats, parsed.species);
 
     return { parsed, data, calculatedStats, itemBoost };
   });

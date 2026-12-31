@@ -207,7 +207,7 @@ function analyzePaste(
     // what Booster Energy checks. Behaviourally identical today (a Mega holds
     // a Mega Stone, not Booster Energy, and no Mega has Protosynthesis or
     // Quark Drive) but it keeps one source of truth for "which ability".
-    const itemBoost = getItemStatBoost(p.item, displayAbility, calculatedStats);
+    const itemBoost = getItemStatBoost(p.item, displayAbility, calculatedStats, displaySpecies);
     return { parsed: p, data, calculatedStats, itemBoost, displaySpecies, displayTypes, spriteSpecies, displayAbility };
   });
 }
@@ -275,7 +275,7 @@ function TypeWeaknessGrid({ label, weakMap, resistMap, color }: { label: string;
 function SpeedComparison({ teamA, teamB }: { teamA: CompareAnalyzedPokemon[]; teamB: CompareAnalyzedPokemon[] }) {
   const effectiveSpeed = (m: CompareAnalyzedPokemon): number => {
     const base = m.calculatedStats.spe;
-    return m.itemBoost?.stat === "spe"
+    return m.itemBoost?.stats.includes("spe")
       ? Math.floor(base * m.itemBoost.multiplier)
       : base;
   };

@@ -5,15 +5,19 @@ import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
+import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
 
 const SUBSTITUTE_URL =
   "https://play.pokemonshowdown.com/sprites/gen5/substitute.png";
 
-const POPULAR_PILLS = ["Groudon Sun", "Calyrex Shadow", "Flutter Mane"];
+/** Common in the Reg M-D tournament teams of `src/data/tournament-teams.ts`. */
+const POPULAR_PILLS = ["Kingambit", "Sneasler", "Incineroar"];
 
 interface ExploreEmptyProps {
   hasSearch: boolean;
   hasActiveFilters?: boolean;
+  /** The regulation filter, if one is set. */
+  regulation?: string;
   onSearch?: (query: string) => void;
   onClearFilters?: () => void;
 }
@@ -21,6 +25,7 @@ interface ExploreEmptyProps {
 export function ExploreEmpty({
   hasSearch,
   hasActiveFilters = false,
+  regulation,
   onSearch,
   onClearFilters,
 }: ExploreEmptyProps) {
@@ -45,13 +50,19 @@ export function ExploreEmpty({
         style={{ imageRendering: "pixelated" }}
       />
       <h3 className="text-lg font-bold text-text-primary mb-2">
-        {hasSearch ? t.noSearchResults : t.noPublicReports}
+        {hasSearch ? t.noSearchResults
+          : regulation ? `No published ${regulation} reports match`
+          : hasActiveFilters ? "No published reports match these filters"
+          : t.noPublicReports}
       </h3>
       <p className="text-sm text-text-secondary max-w-sm">
-        {hasSearch
-          ? t.tryDifferentSearch
+        {hasSearch ? t.tryDifferentSearch
+          : hasActiveFilters ? "Nobody has published a report like this yet. You can clear the filters, or look at teams from recent tournaments."
           : t.beTheFirst}
       </p>
+      <a href="#tournament-teams" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-4 hover:underline">
+        See recent {CURRENT_CHAMPIONS_REG} tournament teams
+      </a>
 
       {/* Filtered search: clear filters + popular search pills */}
       {(hasSearch || hasActiveFilters) && (
@@ -95,7 +106,7 @@ export function ExploreEmpty({
             {t.buildYourOwn}
           </Link>
           <Link
-            href="/?sample=sample-groudon-sun"
+            href="/?sample=sample-charizard-sun"
             className="inline-flex min-h-11 items-center text-sm text-text-tertiary hover:text-accent transition-colors font-medium"
           >
             See how a report looks &rarr;

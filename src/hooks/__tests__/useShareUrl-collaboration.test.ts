@@ -61,3 +61,17 @@ it("sends the loaded version, pauses after 409, and retries only after explicit 
   expect(JSON.parse(vi.mocked(fetch).mock.calls.at(-1)![1]!.body as string).expectedVersion).toBe(2);
   expect(hook.current.getVersion()).toBe(3);
 });
+// Regression (review 1, P2): a reshare made an accepted collaborator look like the owner.
+it.each([["an accepted collaborator", false], ["the owner", true]])("keeps the owner flag when %s reshares", async (_name, owner) => {
+  hook.unmount();
+  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText: async () => {} } }));
+  vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ ...state, _editable: true, _isOwner: owner, _isUnlisted: true, _isPublic: false, _editToken: "token", _version: 1 })));
+  hook = renderHook(useShareUrl);
+  await vi.waitFor(async () => { await act(async () => {}); expect(hook.current.sessionShareId).toBe("abcd1234"); }, { timeout: 5000, interval: 10 });
+  vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ id: "abcd1234", editToken: "token", updated: true, version: 2 })));
+  let result;
+  await act(async () => { result = await hook.current.copyShareUrl(state, false, true); });
+  expect(result).toEqual({ ok: true, version: 2 });
+  expect(hook.current.lastShareResult?.updated).toBe(true);
+  expect(hook.current.isOwner).toBe(owner);
+});

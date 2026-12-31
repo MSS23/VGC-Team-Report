@@ -1,4 +1,4 @@
-import { resolveSlug } from "@/lib/utils/sprite-slug";
+import { homeSpriteUrl, resolveSlug } from "@/lib/utils/sprite-slug";
 
 const BASE = "https://play.pokemonshowdown.com/sprites";
 // One slow sprite must not stall an OG render: each fetch gets PER_FETCH_MS and
@@ -22,7 +22,7 @@ export const MEMO_MAX_BYTES = 8 * 1024 * 1024;
  */
 export function ogSpriteCandidates(species: string): string[] {
   const slug = resolveSlug(species);
-  return [`${BASE}/home/${slug}.png`, `${BASE}/dex/${slug}.png`, `${BASE}/gen5/${slug}.png`];
+  return [...new Set([homeSpriteUrl(species), `${BASE}/dex/${slug}.png`, `${BASE}/gen5/${slug}.png`])];
 }
 
 /**

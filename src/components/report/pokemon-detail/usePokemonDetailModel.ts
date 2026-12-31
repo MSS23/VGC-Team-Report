@@ -46,7 +46,7 @@ export function usePokemonDetailModel({ pokemon, regulation, isMega, onToggleMeg
     ? calculateAllChampionsStats(data.baseStats, sp, parsed.nature)
     : calculateAllStats(data.baseStats, parsed.ivs, parsed.evs, parsed.level, parsed.nature);
   const displayStats = displayData ? statsFor(displayData) : pokemon.calculatedStats;
-  const itemBoost = getItemStatBoost(parsed.item, displayAbility, displayStats);
+  const itemBoost = getItemStatBoost(parsed.item, displayAbility, displayStats, displaySpecies);
   const baseStatsForComparison = (showMega || alternate) && base ? statsFor(base) : null;
   const types = displayTypes;
   const natureData = NATURES[parsed.nature];

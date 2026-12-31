@@ -117,11 +117,6 @@ export default function BlogIndexPage() {
                       <span className="text-xs text-text-tertiary">
                         {blogReadingMinutes(post)} min read
                       </span>
-                      {post.isStarterPost && (
-                        <span className="rounded-full bg-surface-alt px-2 py-1 text-xs font-semibold text-text-primary ring-1 ring-accent/40">
-                          Starter post
-                        </span>
-                      )}
                     </div>
                     <h2 className="text-base sm:text-lg font-bold text-text-primary">
                       {post.title}

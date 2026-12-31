@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { getHtml2Canvas } from "@/lib/dynamic-imports/html2canvas";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
 import { ItemIcon } from "@/components/report/ItemIcon";
+import { TypeLaneField } from "@/components/ui/TypeLaneField";
 import { CARD_COLORS, latinLength, teamCardHeader, type TeamCardMember } from "@/lib/utils/team-card";
 import { typeField } from "@/lib/utils/type-colors";
 
@@ -95,13 +96,9 @@ function Lane({ mon, left, width, first, last }: { mon: TeamCardMember; left: nu
 
 /** One Pokémon of the preview: the same leaning lane, as high as its text needs. */
 function PreviewLane({ mon, first, last }: { mon: TeamCardMember; first: boolean; last: boolean }) {
-  const field = typeField(mon.types);
   return (
-    <div className="relative min-w-0 flex-1 pb-3 pl-3 pt-28" style={{ color: field.ink }}>
-      {/* 16 px wider than its place: the lean. The first and the last lane fill the corner at the edge. */}
-      <div aria-hidden="true" className="absolute inset-y-0 -right-4 left-0" style={{ backgroundColor: field.ground, clipPath: `polygon(${first ? 0 : 16}px 0, 100% 0, ${last ? "100%" : "calc(100% - 16px)"} 100%, 0 100%)` }}>
-        <div className="absolute inset-x-0 top-0 h-27" style={{ backgroundColor: field.seam, clipPath: "polygon(0 0, 100% 0, 100% 60%, 0 100%)" }} />
-      </div>
+    <div className="relative min-w-0 flex-1 pb-3 pl-3 pt-28" style={{ color: typeField(mon.types).ink }}>
+      <TypeLaneField types={mon.types} first={first} last={last} bandClassName="h-27" />
       <CardSprite species={mon.species} size={108} className="absolute left-[calc(50%+4px)] top-0.5 z-1 size-27 max-w-none -translate-x-1/2 object-contain" />
       <div className="relative z-1 wrap-break-word">
         <div className="text-sm font-extrabold leading-tight">{mon.name}</div>

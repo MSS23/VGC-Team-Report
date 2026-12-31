@@ -31,7 +31,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     isSharedView, isSharePending, sharedState, shareId: activeShareId,
     editKeyFromUrl, copyShareUrl, autoSave, shareStatus,
     urlWarning, decodeFailed, isEditingUnlocked, isOwner,
-    sessionShareId, lastShareResult, openShareSheetForUrl, hasExistingShare, clearStoredShare,
+    session, sessionShareId, lastShareResult, openShareSheetForUrl, hasExistingShare, clearStoredShare,
     fetchedIsPublic, fetchedIsUnlisted, fetchedCollaborators, autoSaveStatus, forkedFrom, forkReport, redactedFields,
   } = useShareUrl();
 
@@ -49,18 +49,12 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
   // stop overwriting their choice. The fetch that populates fetchedIsPublic
   // can resolve AFTER an optimistic toggle, which would otherwise snap the
   // toggle back on screen (a visible flicker + UI disagreeing with the save).
-  // The ref resets when the values clear (fetchedIsPublic → null on navigating
-  // away), so the next report still seeds correctly.
+  // The ref resets when the report closes, so the next one still seeds correctly.
   const visibilityTouchedRef = useRef(false);
-  useEffect(() => {
-    if (fetchedIsPublic === null) { visibilityTouchedRef.current = false; return; }
-    if (!visibilityTouchedRef.current) setIsPublic(fetchedIsPublic);
-  }, [fetchedIsPublic]);
 
-  useEffect(() => {
-    if (fetchedIsUnlisted === null) return;
-    if (!visibilityTouchedRef.current) setIsUnlisted(fetchedIsUnlisted);
-  }, [fetchedIsUnlisted]);
+  // Monotonic token so that if two visibility changes overlap, a stale earlier
+  // response can't revert the UI to a value the user has since moved past.
+  const visibilityReqRef = useRef(0);
   const [allowComments, setAllowCommentsState] = useState(false);
 
   // allowComments lives in THIS hook, not in useHomePage's buildShareState —
@@ -76,6 +70,33 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     allowCommentsRef.current = v;
     setAllowCommentsState(v);
   }, []);
+
+  // The choices of one report or account never carry over: the next one starts
+  // link-only, without comments. This stands above the effects that read a
+  // fetched report, so that its own values win.
+  useEffect(() => {
+    visibilityReqRef.current++;
+    visibilityTouchedRef.current = false;
+    setIsPublic(false);
+    setIsUnlisted(true);
+    setAllowComments(false);
+  }, [session, setAllowComments]);
+
+  useEffect(() => {
+    if (fetchedIsPublic === null) return;
+    if (!visibilityTouchedRef.current) setIsPublic(fetchedIsPublic);
+  }, [fetchedIsPublic, session]);
+
+  useEffect(() => {
+    if (fetchedIsUnlisted === null) return;
+    if (!visibilityTouchedRef.current) setIsUnlisted(fetchedIsUnlisted);
+  }, [fetchedIsUnlisted, session]);
+
+  // Every fetch gives a new object, also one of the same report for another account.
+  useEffect(() => {
+    if (sharedState) setAllowComments(!!sharedState.allowComments);
+  }, [sharedState, setAllowComments]);
+
   const buildStateWithComments = useCallback(
     () => ({ ...buildShareState(), allowComments: allowCommentsRef.current }),
     [buildShareState],
@@ -150,10 +171,6 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     };
   }, [analysis, isEditingUnlocked, isSignedIn, conflict, buildStateWithComments, autoSave, isPublic, isUnlisted, withSaveSuppression, clearLengthError]);
 
-  // Monotonic token so that if two visibility changes overlap, a stale earlier
-  // response can't revert the UI to a value the user has since moved past.
-  const visibilityReqRef = useRef(0);
-
   const handleSetPublic = useCallback(async (v: boolean) => {
     visibilityTouchedRef.current = true;
     const reqId = ++visibilityReqRef.current;
@@ -168,7 +185,8 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     }
   }, [autoSave, buildStateWithComments, isPublic, isUnlisted, withSaveSuppression]);
 
-  const handleSetVisibility = useCallback(async (newIsPublic: boolean, newIsUnlisted: boolean) => {
+  /** `tags` replaces those of the report for this save: a tag set in the same tap is not in the state yet. */
+  const handleSetVisibility = useCallback(async (newIsPublic: boolean, newIsUnlisted: boolean, tags?: ShareableState["tags"]) => {
     visibilityTouchedRef.current = true;
     const reqId = ++visibilityReqRef.current;
     const prevPublic = isPublic;
@@ -176,7 +194,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     setIsPublic(newIsPublic);
     setIsUnlisted(newIsUnlisted);
     setPublishError(null);
-    const result = await withSaveSuppression(() => autoSave(buildStateWithComments(), newIsPublic, newIsUnlisted));
+    const result = await withSaveSuppression(() => autoSave({ ...buildStateWithComments(), ...(tags && { tags }) }, newIsPublic, newIsUnlisted));
     if (reqId !== visibilityReqRef.current) return; // superseded by a newer toggle
     if (!result.ok) {
       setIsPublic(prevPublic);

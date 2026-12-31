@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import en from "@/lib/i18n/translations/en";
 import { ReportPreview } from "./ReportPreview";
@@ -152,7 +153,7 @@ export function LandingAbout() {
  * The static HTML for `/`. Served as the Suspense fallback while the team
  * builder hydrates, and the only version of the page a non-JS crawler sees.
  */
-export function LandingShell() {
+export function LandingShell({ tournamentTeams }: { tournamentTeams?: ReactNode }) {
   return (
     <div className="page-container pt-8 sm:pt-16 pb-8">
       <p role="status" className="sr-only">Loading team builder...</p>
@@ -165,6 +166,7 @@ export function LandingShell() {
           <ReportPreview />
         </div>
       </div>
+      {tournamentTeams}
       <LandingSteps />
       <LandingAbout />
     </div>

@@ -22,7 +22,7 @@ export function SharedReportClient({ children }: { children: ReactNode }) {
   if (!hydrated) return children;
   return (
     <I18nProvider>
-      <HomePageClient preview={null} steps={null} about={null} />
+      <HomePageClient preview={null} tournamentTeams={null} steps={null} about={null} />
     </I18nProvider>
   );
 }

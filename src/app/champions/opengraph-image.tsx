@@ -144,7 +144,7 @@ export default function Image() {
         >
           <span>pokemonvgcteamreport.com/champions</span>
           <span style={{ color: "#E11D48" }}>|</span>
-          <span>Regulation M-A</span>
+          <span>Regulation M-D</span>
         </div>
       </div>
     ),

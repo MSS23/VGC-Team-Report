@@ -8,6 +8,7 @@ const capture = vi.hoisted(() => vi.fn());
 vi.mock("html2canvas-pro", () => ({ default: capture }));
 
 import { OTSSheetModal } from "@/components/ui/OTSSheetModal";
+import { teamToOpenSheet } from "@/lib/utils/export-paste";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -27,6 +28,18 @@ it("shows its title once and uses it as the dialog's name", () => {
   const dialog = document.querySelector("[role=dialog]")!;
   expect(titles(dialog)).toHaveLength(1);
   expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toBe("Open Team Sheet");
+});
+
+it("names Tera only when the format has it", () => {
+  const { pokemon } = parseShowdownPaste("Raichu @ Life Orb\nAbility: Static\nTera Type: Fire\n- Protect");
+  const text = (regulation?: string) => {
+    act(() => root.render(createElement(OTSSheetModal, { pokemon, regulation, onClose: () => {} } as never)));
+    return document.querySelector("[role=dialog]")!.textContent;
+  };
+  expect(text("Reg I")).toMatch(/Ability · Tera · Moves.*Tera: Fire/);
+  expect(text("Reg M-D")).not.toMatch(/Tera/);
+  expect(teamToOpenSheet(pokemon, "Reg M-D")).not.toMatch(/Tera/);
+  expect(teamToOpenSheet(pokemon, "Reg I")).toContain("Tera Type: Fire");
 });
 
 it("keeps the title and team name in the downloaded image", async () => {
