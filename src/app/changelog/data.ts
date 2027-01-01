@@ -17,6 +17,16 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "December 2026",
+    version: "5.49",
+    title: "Honest Copy and Export Buttons",
+    emoji: "\u{1F4CB}",
+    items: [
+      { type: "fixed", text: "Copy buttons say \"Copied\" only when the text was copied. If your browser blocks the copy, a message tells you." },
+      { type: "fixed", text: "Export All Slides no longer waits forever on a bad connection. It stops, tells you, and you can try again." },
+    ],
+  },
+  {
+    date: "December 2026",
     version: "5.48",
     title: "Damage Calcs for Reg M-D",
     emoji: "\u{1F9EE}",

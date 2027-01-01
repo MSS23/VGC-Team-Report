@@ -25,7 +25,7 @@ async function render(props: Partial<ComponentProps<typeof Navbar>>) {
       genTheme={"default" as never} onGenThemeChange={noop} warnings={[]} saveFlash={false}
       shareStatus="idle" shareButtonText="Share" onShareClick={noop} onGuestShareClick={noop} onReshare={noop}
       isOwner={false} onShowShortcuts={noop} onSetCreatorMode={noop} onSetPresentationMode={noop} onReset={noop}
-      onExportPdf={noop} onExportPokepaste={noop} onCreatePokepaste={noop} onOpenOTSSheet={noop} onSetTournamentMode={noop}
+      onExportPdf={noop} getTeamPaste={() => ""} onCreatePokepaste={noop} onOpenOTSSheet={noop} onSetTournamentMode={noop}
       {...props}
     />,
   ));

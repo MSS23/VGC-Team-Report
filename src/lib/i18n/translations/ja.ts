@@ -149,7 +149,8 @@ const ja: TranslationKeys = {
   copyRentalCode: "レンタルコードをコピー",
   copyForShowdown: "",
   copyForShowdownCopied: "",
-  copyForShowdownFailed: "",
+  copyFailed: "コピーできませんでした。クリップボードへのアクセスを許可して、もう一度お試しください。",
+  exportFailed: "エクスポートできませんでした。接続を確認して、もう一度お試しください。",
 
   remove: "削除",
   opponentTeam: "相手のチーム",

@@ -10,6 +10,8 @@ import { PokemonCard } from "./PokemonCard";
 import { ReportUnitsBar } from "./ReportUnits";
 import { TeamStats } from "./TeamStats";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { CopyError } from "@/components/ui/CopyError";
+import { useCopy } from "@/hooks/useCopy";
 import { cn } from "@/lib/utils/cn";
 import { useTranslation } from "@/lib/i18n";
 import { ARCHETYPES, REGULATIONS, EVENT_TYPES, isChampionsFormat } from "@/lib/data/tags";
@@ -397,7 +399,7 @@ function TeamOverviewBase({
     if (!isChampionsFormat(regulation)) return null;
     return validateChampionsTeam(pokemon.map((p) => p.parsed), regulation);
   }, [tags?.regulation, pokemon]);
-  const [rentalCopied, setRentalCopied] = useState(false);
+  const rental = useCopy();
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const isLongSummary = summary.length > 200;
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -414,13 +416,6 @@ function TeamOverviewBase({
         .catch(() => setQrDataUrl(null))
     ).catch(() => setQrDataUrl(null));
   }, [rentalCode]);
-
-  const copyRentalCode = () => {
-    if (!rentalCode) return;
-    navigator.clipboard.writeText(rentalCode);
-    setRentalCopied(true);
-    setTimeout(() => setRentalCopied(false), 2000);
-  };
 
   // Pokemon grid and stats, rendered at the top while editing (the team is the
   // "aha", the form comes after) and in their usual place when reading.
@@ -719,12 +714,13 @@ function TeamOverviewBase({
         <CopyShowdownButton pokemon={pokemon.map((p) => p.parsed)} redactedFields={redactedFields} />
         {isReadOnly && rentalCode && (
           <>
-            <Button variant="secondary" onClick={copyRentalCode} title={t.copyRentalCode}>
+            <Button variant="secondary" onClick={() => void rental.copy(rentalCode)} title={t.copyRentalCode}>
               <span className="font-[family-name:var(--font-mono)] tracking-widest">{rentalCode}</span>
-              <span className={rentalCopied ? "text-success" : "text-text-secondary"}>
-                {rentalCopied ? "\u2713 " + t.copied : t.copy}
+              <span className={rental.status === "copied" ? "text-success" : "text-text-secondary"}>
+                {rental.status === "copied" ? "\u2713 " + t.copied : t.copy}
               </span>
             </Button>
+            <CopyError status={rental.status} />
             {/* A phone cannot scan its own screen. */}
             {qrDataUrl && (
               <img

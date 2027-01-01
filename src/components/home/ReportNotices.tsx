@@ -185,7 +185,7 @@ export function ErrorToast({ message, onDismiss, aboveDuplicateBar }: { message:
       role="alert"
       className={`fixed ${aboveDuplicateBar ? "bottom-[calc(var(--slide-bar-height)+5.5rem)]" : "bottom-[calc(var(--slide-bar-height)+1rem)]"} left-1/2 -translate-x-1/2 z-[110] w-max max-w-[min(24rem,calc(100vw-2rem))] pl-4 pr-2 py-2 flex items-center gap-2 rounded-xl bg-danger text-white dark:text-background text-sm font-bold shadow-2xl animate-fade-in`}
     >
-      <span>{message}</span>
+      <span className="min-w-0 break-words">{message}</span>
       <button
         type="button"
         onClick={onDismiss}

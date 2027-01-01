@@ -9,6 +9,7 @@ import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { Toggle } from "@/components/ui/Toggle";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import { useTranslation } from "@/lib/i18n";
+import { useCopy } from "@/hooks/useCopy";
 import { GEN_THEMES } from "@/hooks/useTheme";
 import type { GenTheme } from "@/hooks/useTheme";
 import type { DraftSaveStatus } from "@/hooks/useAutoDraft";
@@ -73,7 +74,7 @@ interface NavbarProps {
   isSampleTeam?: boolean;
   shareStatus: string;
   shareButtonText: string;
-  lastShareResult?: { updated?: boolean; publicUrl?: string } | null;
+  lastShareResult?: { updated?: boolean; publicUrl?: string; copied?: boolean } | null;
   onShareClick: () => void;
   /** Signed-out users: offer a 30-day guest link. */
   onGuestShareClick: () => void;
@@ -102,7 +103,7 @@ interface NavbarProps {
   onExportPdf?: (mode?: ExportMode) => void;
   /** Decides whether the tournament sheet lists EVs or SP. */
   regulation?: string;
-  onExportPokepaste?: () => void;
+  getTeamPaste?: () => string;
   onCreatePokepaste?: (mode: "ots" | "cts") => void;
   pokepasteCreating?: null | "ots" | "cts";
   onOpenOTSSheet?: () => void;
@@ -197,7 +198,7 @@ export function Navbar(props: NavbarProps) {
     isOwner, activeShareId, sessionShareId,
     onUndo, onRedo, canUndo, canRedo,
     comparingVersion, onCompareVersion, onClearCompareVersion, compareLoading,
-    onExportPdf, regulation, onExportPokepaste, onCreatePokepaste, pokepasteCreating, onOpenOTSSheet,
+    onExportPdf, regulation, getTeamPaste, onCreatePokepaste, pokepasteCreating, onOpenOTSSheet,
     tournamentMode, onSetTournamentMode,
     onShowShortcuts, onSetCreatorMode, onSetPresentationMode, onEditPresentation,
     onReset, onStartTour,
@@ -209,7 +210,7 @@ export function Navbar(props: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuMaxHeight, setMenuMaxHeight] = useState<number>();
   const [versionPanelOpen, setVersionPanelOpen] = useState(false);
-  const [pasteCopied, setPasteCopied] = useState(false);
+  const teamPaste = useCopy();
   const menuRef = useRef<HTMLDivElement>(null);
 
   // ── Save toggle for shared-view non-owner menu item ───────────────
@@ -557,7 +558,7 @@ export function Navbar(props: NavbarProps) {
           {isSharedView && isEditingUnlocked && (
             <>
               <Button variant="secondary" size="sm" onClick={onReshare} disabled={shareStatus === "copying"}>
-                {shareStatus === "copying" ? t.saving : shareStatus === "copied" ? (lastShareResult?.updated ? t.savedBang : t.copied) : shareStatus === "error" ? t.failed : t.reshare}
+                {shareStatus === "copying" ? t.saving : shareStatus === "copied" ? (lastShareResult?.updated || lastShareResult?.copied === false ? t.savedBang : t.copied) : shareStatus === "error" ? t.failed : t.reshare}
               </Button>
               {showSignIn && (
                 <SignInButton mode="modal">
@@ -862,20 +863,18 @@ export function Navbar(props: NavbarProps) {
                 )}
 
                 {/* Export Pokepaste */}
-                {onExportPokepaste && showReportTools && (
+                {getTeamPaste && showReportTools && (
                   <>
                     <div className="border-t border-border/50 mx-3 my-1" />
                     <button
                       type="button"
-                      onClick={() => {
-                        onExportPokepaste();
-                        setPasteCopied(true);
-                        setTimeout(() => setPasteCopied(false), 2000);
-                      }}
-                      className="w-full min-h-11 flex items-center gap-3 px-4 py-3 text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
+                      onClick={() => void teamPaste.copy(getTeamPaste())}
+                      className="w-full min-h-11 flex items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-text-secondary hover:text-accent hover:bg-surface-alt/50 transition-colors"
                     >
-                      <CopyIcon width="14" height="14" />
-                      {pasteCopied ? "Copied to Clipboard!" : "Copy Paste"}
+                      <CopyIcon width="14" height="14" className="shrink-0" />
+                      <span aria-live="polite" className={cn("min-w-0", teamPaste.status === "error" && "text-danger")}>
+                        {teamPaste.status === "copied" ? "Copied to Clipboard!" : teamPaste.status === "error" ? t.copyFailed : "Copy Paste"}
+                      </span>
                     </button>
                   </>
                 )}

@@ -149,7 +149,8 @@ const it: TranslationKeys = {
   copyRentalCode: "Copia codice noleggio",
   copyForShowdown: "",
   copyForShowdownCopied: "",
-  copyForShowdownFailed: "",
+  copyFailed: "Copia non riuscita. Consenti l'accesso agli appunti e riprova.",
+  exportFailed: "Esportazione non riuscita. Controlla la connessione e riprova.",
 
   remove: "Rimuovi",
   opponentTeam: "Squadra avversaria",

@@ -7,6 +7,8 @@ import { usePostHog } from "@/components/providers/PostHogProvider";
 import { TeamCardExport } from "@/components/ui/TeamCardExport";
 import { teamCardMembers, type TeamCardSource } from "@/lib/utils/team-card";
 import { CollaboratorPanel } from "@/components/social/CollaboratorPanel";
+import { CopyError } from "@/components/ui/CopyError";
+import { useCopy } from "@/hooks/useCopy";
 import { useTranslation } from "@/lib/i18n";
 import en from "@/lib/i18n/translations/en";
 import type { ReportTags } from "@/lib/data/tags";
@@ -52,6 +54,8 @@ interface ShareModalProps {
    * header copy so it doesn't imply the viewer just saved something.
    */
   viewerMode?: boolean;
+  /** The report was saved, but the browser refused to copy its link. */
+  linkCopyFailed?: boolean;
   onTogglePublic: (v: boolean) => void;
   /** Called when the user changes visibility to a specific (isPublic, isUnlisted) combo. */
   /** `tags` is there only when the Explore offer adds the tag that the report did not have. */
@@ -84,6 +88,7 @@ export function ShareModal({
   isUnlisted = false,
   isOwner = true,
   viewerMode = false,
+  linkCopyFailed = false,
   onTogglePublic,
   onSetVisibility,
   allowComments,
@@ -105,14 +110,16 @@ export function ShareModal({
       return val !== "" ? val : en[key as keyof typeof en];
     },
   }) as typeof en;
-  const [linkCopied, setLinkCopied] = useState(false);
-  const [discordCopied, setDiscordCopied] = useState(false);
-  const [embedCopied, setEmbedCopied] = useState(false);
-  const [pasteCopied, setPasteCopied] = useState(false);
-  const [rentalCopied, setRentalCopied] = useState(false);
+  const link = useCopy(linkCopyFailed ? "error" : "idle");
+  const discord = useCopy();
+  const embed = useCopy();
+  const teamPaste = useCopy();
+  const rental = useCopy();
   // Screen-reader announcement for copy actions — the visual "Copied!" flips
   // are invisible to assistive tech without a live region.
-  const [copyAnnouncement, setCopyAnnouncement] = useState("");
+  // It names the latest copy: an earlier button can still show its own.
+  const [lastCopy, setLastCopy] = useState<{ button: "link" | "discord" | "embed" | "teamPaste" | "rental"; text: string }>({ button: "link", text: "" });
+  const copyAnnouncement = { link, discord, embed, teamPaste, rental }[lastCopy.button].status === "copied" ? lastCopy.text : "";
   const [publicConfirmDismissed, setPublicConfirmDismissed] = useState(false);
   const [tagError, setTagError] = useState(false);
   const [creatorError, setCreatorError] = useState(false);
@@ -237,17 +244,9 @@ export function ShareModal({
     : null;
 
   const handleCopyEmbed = async () => {
-    if (!embedSnippet) return;
-    try {
-      await navigator.clipboard.writeText(embedSnippet);
-      setEmbedCopied(true);
-      setCopyAnnouncement("Embed code copied to clipboard");
-      setTimeout(() => { setEmbedCopied(false); setCopyAnnouncement(""); }, 2000);
-      posthog?.capture("share_embed_copied", { has_tournament: !!tournamentName });
-    } catch {
-      // Clipboard unavailable (non-HTTPS or permission denied) — no-op; the
-      // embed snippet is already visible in the UI and selectable by the user.
-    }
+    if (!embedSnippet || !(await embed.copy(embedSnippet))) return;
+    setLastCopy({ button: "embed", text: "Embed code copied to clipboard" });
+    posthog?.capture("share_embed_copied", { has_tournament: !!tournamentName });
   };
 
   const displayUrl = isShortUrl
@@ -275,58 +274,30 @@ export function ShareModal({
   const redditUrl = `https://www.reddit.com/r/VGC/submit?type=link&title=${encodeURIComponent(redditTitle)}&url=${encodeURIComponent(publicUrl)}`;
 
   const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      setLinkCopied(true);
-      setCopyAnnouncement("Link copied to clipboard");
-      setTimeout(() => { setLinkCopied(false); setCopyAnnouncement(""); }, 2000);
-      posthog?.capture("share_link_copied", { is_short_url: isShortUrl });
-    } catch {
-      // Clipboard unavailable (non-HTTPS or permission denied) — no-op; the
-      // URL is visible in the display row and the user can select it manually.
-    }
+    if (!(await link.copy(publicUrl))) return;
+    setLastCopy({ button: "link", text: "Link copied to clipboard" });
+    posthog?.capture("share_link_copied", { is_short_url: isShortUrl });
   };
 
   const handleCopyDiscord = async () => {
-    try {
-      await navigator.clipboard.writeText(discordText);
-      setDiscordCopied(true);
-      setCopyAnnouncement("Discord message copied to clipboard");
-      setTimeout(() => { setDiscordCopied(false); setCopyAnnouncement(""); }, 2000);
-      posthog?.capture("share_discord_copied", { has_tournament: !!tournamentName });
-    } catch {
-      // Clipboard unavailable (non-HTTPS or permission denied) — no-op.
-    }
+    if (!(await discord.copy(discordText))) return;
+    setLastCopy({ button: "discord", text: "Discord message copied to clipboard" });
+    posthog?.capture("share_discord_copied", { has_tournament: !!tournamentName });
   };
 
   const handleCopyPaste = async () => {
-    if (!showdownPaste) return;
-    try {
-      await navigator.clipboard.writeText(showdownPaste);
-      setPasteCopied(true);
-      setCopyAnnouncement("Team paste copied to clipboard");
-      setTimeout(() => { setPasteCopied(false); setCopyAnnouncement(""); }, 2000);
-      posthog?.capture("share_paste_copied", { has_tournament: !!tournamentName });
-    } catch {
-      // Clipboard unavailable (non-HTTPS or permission denied) — no-op.
-    }
+    if (!showdownPaste || !(await teamPaste.copy(showdownPaste))) return;
+    setLastCopy({ button: "teamPaste", text: "Team paste copied to clipboard" });
+    posthog?.capture("share_paste_copied", { has_tournament: !!tournamentName });
   };
 
   const trimmedRentalCode = rentalCode?.trim() ?? "";
   const hasRentalCode = trimmedRentalCode.length > 0;
 
   const handleCopyRental = async () => {
-    if (!hasRentalCode) return;
-    try {
-      await navigator.clipboard.writeText(trimmedRentalCode);
-      setRentalCopied(true);
-      setCopyAnnouncement("Rental code copied to clipboard");
-      setTimeout(() => { setRentalCopied(false); setCopyAnnouncement(""); }, 2000);
-      posthog?.capture("share_rental_code_copied", { has_tournament: !!tournamentName });
-    } catch {
-      // Clipboard unavailable (non-HTTPS or permission denied) — code is
-      // visible and selectable in the row above.
-    }
+    if (!hasRentalCode || !(await rental.copy(trimmedRentalCode))) return;
+    setLastCopy({ button: "rental", text: "Rental code copied to clipboard" });
+    posthog?.capture("share_rental_code_copied", { has_tournament: !!tournamentName });
   };
 
   const handleNativeShare = async () => {
@@ -380,7 +351,7 @@ export function ShareModal({
             </button>
           </div>
           <p className="text-sm text-text-secondary">
-            {viewerMode
+            {viewerMode || linkCopyFailed || link.status === "error"
               ? t.shareModalSubtitleViewer
               : t.shareModalSubtitleOwner}
           </p>
@@ -453,9 +424,10 @@ export function ShareModal({
               {displayUrl}
             </span>
             <span className="text-xs font-bold text-accent flex-shrink-0">
-              {linkCopied ? t.copied : t.copy}
+              {link.status === "copied" ? t.copied : t.copy}
             </span>
           </div>
+          <CopyError status={link.status} className="mt-2" />
           <p className="mt-2 text-sm leading-relaxed text-text-secondary" aria-live="polite">
             {isPublic
               ? t.shareModalVisibilityPublicActive
@@ -513,9 +485,9 @@ export function ShareModal({
                   type="button"
                   onClick={handleCopyRental}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-amber-500 text-[#0B0B1A] text-sm font-bold hover:bg-amber-600 active:scale-95 transition-all cursor-pointer flex-shrink-0 px-3"
-                  aria-label={rentalCopied ? "Rental code copied" : "Copy rental code"}
+                  aria-label={rental.status === "copied" ? "Rental code copied" : "Copy rental code"}
                 >
-                  {rentalCopied ? (
+                  {rental.status === "copied" ? (
                     <CheckIcon width="16" height="16" strokeWidth="2.5" aria-hidden="true" />
                   ) : (
                     <span>Copy</span>
@@ -523,6 +495,7 @@ export function ShareModal({
                 </button>
               </div>
             </div>
+            <CopyError status={rental.status} className="mt-2" />
           </div>
         )}
 
@@ -612,7 +585,7 @@ export function ShareModal({
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
-                {discordCopied ? t.shareModalCopiedForDiscord : t.shareModalCopyForDiscord}
+                {discord.status === "copied" ? t.shareModalCopiedForDiscord : t.shareModalCopyForDiscord}
               </div>
               <div className="text-xs text-text-tertiary">
                 {t.shareModalDiscordSubtitle}
@@ -623,6 +596,7 @@ export function ShareModal({
               <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
             </svg>
           </button>
+          <CopyError status={discord.status} />
 
           {/* Copy Paste — shown only when showdownPaste is available */}
           {showdownPaste && (
@@ -639,7 +613,7 @@ export function ShareModal({
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
-                  {pasteCopied ? t.shareModalPasteCopied : t.shareModalCopyPaste}
+                  {teamPaste.status === "copied" ? t.shareModalPasteCopied : t.shareModalCopyPaste}
                 </div>
                 <div className="text-xs text-text-tertiary">
                   {t.shareModalPasteSubtitle}
@@ -648,6 +622,7 @@ export function ShareModal({
               <CopyIcon width="14" height="14" className="text-text-tertiary group-hover:text-accent transition-colors flex-shrink-0" />
             </button>
           )}
+          <CopyError status={teamPaste.status} />
 
           {/* Native share — shown in the list on desktop only; on mobile the primary version is shown above */}
           {canNativeShare && (
@@ -708,9 +683,10 @@ export function ShareModal({
                 {embedSnippet}
               </code>
               <span className="text-xs font-bold text-accent flex-shrink-0 group-hover:text-accent transition-colors mt-1">
-                {embedCopied ? t.copied : t.copy}
+                {embed.status === "copied" ? t.copied : t.copy}
               </span>
             </div>
+            <CopyError status={embed.status} className="mt-2" />
             <p className="text-sm text-text-tertiary mt-2 leading-relaxed">
               {t.shareModalEmbedNote}
             </p>

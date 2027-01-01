@@ -55,6 +55,7 @@ import { readStorage, writeStorage, STORAGE_KEY_BUILDERS } from "@/lib/utils/saf
 import { clearRandomAccent } from "@/lib/utils/random-accent";
 import { setViewOverrideTheme, reapplyCurrentTheme, type GenTheme } from "@/hooks/useTheme";
 import { teamToShowdown, teamToOpenSheet } from "@/lib/utils/export-paste";
+import { copyText } from "@/lib/utils/copy-text";
 import { createPokePaste } from "@/lib/utils/pokepaste";
 import { replacePokemonSpecies, replacePokemonSpread } from "@/lib/utils/paste-edit";
 import { SignInButton, SignUpButton, useAuth } from "@clerk/nextjs";
@@ -74,7 +75,7 @@ const CommentSection = dynamic(() => import("@/components/social/CommentSection"
   loading: () => <div className="animate-pulse bg-surface-alt rounded-xl h-32" />,
 });
 import type { ExportMode } from "@/components/ui/PdfExport";
-import { useBrowserPrint } from "@/hooks/useBrowserPrint";
+import { PRINT_WAIT_MS, useBrowserPrint } from "@/hooks/useBrowserPrint";
 import { loadPrintModule, printModule } from "@/lib/utils/print-module";
 const OTSSheetModal = dynamic(() => import("@/components/ui/OTSSheetModal").then(m => ({ default: m.OTSSheetModal })), { ssr: false });
 
@@ -398,6 +399,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
 
   // ── PDF Export state ─────────────────────────────────────────
   const [isPdfPrinting, setIsPdfPrinting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
   const [exportMode, setExportMode] = useState<ExportMode>("all-slides");
   const [exportTheme, setExportTheme] = useState<"light" | "dark">(darkMode ? "dark" : "light");
   const [showExportThemePicker, setShowExportThemePicker] = useState(false);
@@ -453,12 +455,6 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
     };
   }, [showExportThemePicker]);
 
-  const handleExportTeam = useCallback(() => {
-    if (!analysis) return;
-    const pasteText = teamToShowdown(analysis.pokemon.map((p) => p.parsed));
-    navigator.clipboard.writeText(pasteText);
-  }, [analysis]);
-
   // ── PokéPaste creation: OTS (Open Team Sheet, no EVs/IVs/nature) and
   //    CTS (Closed Team Sheet, full spread). Both upload to pokepast.es
   //    via our API proxy and return a shareable URL.
@@ -482,11 +478,8 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
           author: creatorName || undefined,
         });
         posthog?.capture("report_exported", { format: `pokepaste_${mode}` });
-        try {
-          await navigator.clipboard.writeText(url);
-        } catch {
-          // Clipboard may be unavailable (iframe, insecure ctx) — still open tab
-        }
+        // The new tab can be blocked too, so the message holds the link.
+        if (!(await copyText(url))) setPokepasteError(`the link was not copied. Open ${url}`);
         window.open(url, "_blank", "noopener,noreferrer");
       } catch (err) {
         setPokepasteError(
@@ -500,6 +493,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
   );
 
   const handleExportPdf = useCallback((mode: ExportMode = "all-slides") => {
+    setExportFailed(false);
     // Tournament exports get a theme picker; all-slides uses current theme
     if (mode !== "all-slides") {
       setPendingExportMode(mode);
@@ -541,6 +535,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
           }
         } catch (err) {
           console.error("Failed to export tournament sheet as PNG", err);
+          if (!cancelled) setExportFailed(true);
         } finally {
           if (!cancelled) setIsPdfPrinting(false);
         }
@@ -581,10 +576,23 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
       }
     };
     requestAnimationFrame(waitForContent);
-    // The download failed again: stop, so that the next click can try once more.
-    void loadPrintModule().then(() => { if (!cancelled && !printModule()) setIsPdfPrinting(false); });
     return () => { cancelled = true; };
   }, [isPdfPrinting, exportMode, tournamentName, teamName, posthog]);
+
+  // Without the printable report the export stops with a message: at once when the download fails, or at the
+  // deadline. A download that ends later prints nothing by itself. The next click tries again.
+  useEffect(() => {
+    if (!isPdfPrinting) return;
+    let cancelled = false;
+    const stopWithoutModule = () => {
+      if (cancelled || printModule()) return;
+      setIsPdfPrinting(false);
+      setExportFailed(true);
+    };
+    const timer = setTimeout(stopWithoutModule, PRINT_WAIT_MS);
+    void loadPrintModule().then(stopWithoutModule);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [isPdfPrinting]);
 
   const versionDiffContextValue = useMemo(() => ({
     diff: versionDiff,
@@ -961,7 +969,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
         compareLoading={compareLoading}
         onExportPdf={analysis ? handleExportPdf : undefined}
         regulation={tags?.regulation}
-        onExportPokepaste={analysis ? handleExportTeam : undefined}
+        getTeamPaste={analysis ? () => teamToShowdown(analysis.pokemon.map((p) => p.parsed)) : undefined}
         onCreatePokepaste={analysis ? handleCreatePokepaste : undefined}
         pokepasteCreating={pokepasteCreating}
         onOpenOTSSheet={analysis ? () => setShowOTSSheet(true) : undefined}
@@ -1292,6 +1300,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
       {showShareModal && lastShareResult?.publicUrl && (
         <ShareModal
           publicUrl={lastShareResult.publicUrl}
+          linkCopyFailed={lastShareResult.copied === false}
           reportId={activeShareId ?? sessionShareId ?? undefined}
           teamSpecies={teamSpecies}
           teamCard={{ pokemon: analysis?.pokemon ?? [], regulation: tags?.regulation, megaStates: resolvedMegaStates, formChoices: previews, hideItems: privateFields.includes("item") }}
@@ -1370,6 +1379,8 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
     {pokepasteError && (
       <ErrorToast message={`PokéPaste error: ${pokepasteError}`} onDismiss={() => setPokepasteError(null)} />
     )}
+
+    {exportFailed && <ErrorToast message={t.exportFailed} onDismiss={() => setExportFailed(false)} />}
 
     {forkError && <ErrorToast aboveDuplicateBar message={forkError} onDismiss={() => setForkError(null)} />}
 

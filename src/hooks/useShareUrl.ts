@@ -8,6 +8,7 @@ import {
   decodeShareState,
   type ShareableState,
 } from "@/lib/sharing/url-codec";
+import { copyText } from "@/lib/utils/copy-text";
 import { removeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 type ShareStatus = "idle" | "copying" | "copied" | "error";
@@ -175,6 +176,8 @@ export function useShareUrl() {
   const [lastShareResult, setLastShareResult] = useState<{
     updated: boolean;
     publicUrl?: string;
+    /** False when the browser refused to copy the link. */
+    copied?: boolean;
   } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Active session refs — only set from a server response after account
@@ -443,8 +446,10 @@ export function useShareUrl() {
         return { ok: false, error: "Network error while sharing. Please try again." };
       }
 
-      await navigator.clipboard.writeText(publicUrl);
+      // The report is saved, so this is a success. The share dialog tells the author when the link was not copied.
+      const copied = await copyText(publicUrl);
       if (session !== sessionRef.current) return { ok: true };
+      setLastShareResult((result) => result && { ...result, copied });
       setShareStatus("copied");
 
       if (timerRef.current) clearTimeout(timerRef.current);
