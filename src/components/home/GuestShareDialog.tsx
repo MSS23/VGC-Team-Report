@@ -26,7 +26,8 @@ export function GuestShareDialog({ paste, privateFields, onClose }: { paste: str
       onClick={(e) => { if (e.target === e.currentTarget) close(); }}
       // The report listens for arrow keys and Escape on window.
       onKeyDown={(e) => e.stopPropagation()}
-      className="m-auto w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-black/50"
+      data-clarity-mask="true"
+      className="ph-mask m-auto w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-black/50"
     >
       <div className="space-y-4 p-4">
         <div className="flex items-start justify-between gap-3">

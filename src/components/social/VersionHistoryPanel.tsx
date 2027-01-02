@@ -159,8 +159,9 @@ export function VersionHistoryPanel({
       {/* Panel */}
       <div
         ref={panelRef}
-        className="fixed top-0 right-0 z-[71] h-full w-full sm:w-[340px] bg-surface border-l border-border shadow-[-8px_0_32px_rgba(0,0,0,0.1)] flex flex-col animate-slide-in-right"
+        className="ph-mask fixed top-0 right-0 z-[71] h-full w-full sm:w-[340px] bg-surface border-l border-border shadow-[-8px_0_32px_rgba(0,0,0,0.1)] flex flex-col animate-slide-in-right"
         role="dialog"
+        data-clarity-mask="true"
         aria-label="Version history"
       >
         {/* Header */}

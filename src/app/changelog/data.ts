@@ -17,6 +17,17 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "January 2027",
+    version: "5.52",
+    title: "Hidden Stays Hidden",
+    emoji: "\u{1F512}",
+    items: [
+      { type: "fixed", text: "When you hide items, natures or spreads, viewers no longer see your rental code, because it shows the whole team in the game. You and your collaborators still see it." },
+      { type: "improved", text: "Session recordings, which run only if you accept analytics cookies, no longer show the text you type or the text of an open report." },
+      { type: "improved", text: "Tournament team cards are easier to read: larger art, and an open team sheet with each Pokémon beside its moves, one per line and marked by type." },
+    ],
+  },
+  {
+    date: "January 2027",
     version: "5.51",
     title: "Sharing Made Clearer",
     emoji: "\u{1F517}",
@@ -28,7 +39,6 @@ export const ENTRIES: ChangelogEntry[] = [
       { type: "improved", text: "A phone reader can leave presentation mode from the report menu, and so reach the comments and Duplicate." },
       { type: "improved", text: "The Share dialog explains who can open a private report in all seven languages. Owners can let anyone with the link read it." },
       { type: "improved", text: "A report that does not load says why it may have failed and has a Try again button. Guest links have a copy button." },
-      { type: "improved", text: "Tournament team cards are easier to read: larger art, and an open team sheet with each Pokémon beside its moves, one per line and marked by type." },
       { type: "improved", text: "Shorter pages: Mega guides in two columns on a phone, FAQ answers that open on a tap, and one line per tournament. Readers no longer see an empty Modes slide." },
     ],
   },

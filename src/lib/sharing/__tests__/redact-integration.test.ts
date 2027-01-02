@@ -168,6 +168,16 @@ describe("share route redaction composition (applyPrivateFieldRedaction)", () =>
     expect(applyPrivateFieldRedaction({ ...data, privateFields: [] }).data).toMatchObject({ notes: data.notes, calcs: data.calcs });
   });
 
+  // Regression: the code opens the whole team in the game, hidden fields included.
+  it.each([[["evs"]], [["ivs"]], [["nature"]], [["item"]], ["malformed"]])("leaves out the rental code when %j is hidden", (privateFields) => {
+    const { data: viewable } = applyPrivateFieldRedaction({ paste: TEAM_PASTE, rentalCode: "ABC123", privateFields });
+    expect(JSON.stringify(viewable)).not.toContain("ABC123");
+  });
+
+  it("keeps the rental code when nothing is hidden", () => {
+    expect(applyPrivateFieldRedaction({ paste: TEAM_PASTE, rentalCode: "ABC123", privateFields: [] }).data.rentalCode).toBe("ABC123");
+  });
+
   it("handles a missing paste field without throwing (empty-string fallback)", () => {
     const data = { privateFields: ["evs"] };
     const { data: viewable, redactedFields } = applyPrivateFieldRedaction(data);

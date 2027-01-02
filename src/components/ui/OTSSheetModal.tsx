@@ -365,9 +365,10 @@ export function OTSSheetModal({
       <div
         ref={modalRef}
         role="dialog"
+        data-clarity-mask="true"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full max-w-2xl max-h-[calc(95*var(--dvh))] sm:max-h-[calc(90*var(--dvh))] flex flex-col bg-background rounded-2xl shadow-2xl overflow-hidden border border-border"
+        className="ph-mask relative w-full max-w-2xl max-h-[calc(95*var(--dvh))] sm:max-h-[calc(90*var(--dvh))] flex flex-col bg-background rounded-2xl shadow-2xl overflow-hidden border border-border"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-border flex-shrink-0">
@@ -409,7 +410,7 @@ export function OTSSheetModal({
                     alt="QR code for this team report"
                     width={96}
                     height={96}
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg border border-border"
+                    className="ph-no-capture w-20 h-20 sm:w-24 sm:h-24 rounded-lg border border-border"
                     crossOrigin="anonymous"
                   />
                   <p className="text-sm text-text-tertiary text-center max-w-[96px] leading-tight">Scan for full report</p>

@@ -160,7 +160,7 @@ const ja: TranslationKeys = {
   hideFieldsTitle: "閲覧者に見せない項目",
   hideFieldsCount: "{count}件を非表示",
   hideFieldsDesc: "あなたと共同編集者にはすべて表示されます。ほかの人に表示されるのは、ポケモンと技です。ここで選んだ項目と、保存したすべてのダメージ計算は、レポートを送信する前に取り除かれます。",
-  hideFieldsRentalWarning: "レンタルコードを使うと、ゲーム内でチーム全体が見えてしまいます。これらの項目を隠すには、コードを削除してください。",
+  hideFieldsRentalNote: "項目を非表示にしている間、ほかの人にレンタルコードは表示されません。コードを使うと、ゲーム内でチーム全体が見えてしまうためです。",
   hideFieldsSpreads: "EV / SP配分",
   hideFieldsNature: "性格",
   hideFieldsItems: "持ち物",

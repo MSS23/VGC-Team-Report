@@ -102,7 +102,8 @@ function withoutBuilderNotes(notes: unknown): unknown {
  * If the data declares `privateFields`, strip those fields from the paste so
  * callers who are not entitled to the full report never see hidden spreads or
  * items. Saved calcs are left out as a whole: their text names the spread, the
- * nature and the item, and the damage follows from them. Returns the (copied, never mutated) data plus the list of fields that
+ * nature and the item, and the damage follows from them. The rental code is left
+ * out too: it opens the whole team in the game. Returns the (copied, never mutated) data plus the list of fields that
  * were redacted, so the caller can show a "Some fields hidden by creator"
  * banner.
  *
@@ -132,6 +133,7 @@ export function applyPrivateFieldRedaction(data: Record<string, unknown>): {
       ...data,
       paste: redacted,
       ...(data.calcs !== undefined && { calcs: {} }),
+      ...(data.rentalCode !== undefined && { rentalCode: undefined }),
       ...(data.notes !== undefined && { notes: withoutBuilderNotes(data.notes) }),
     },
     redactedFields: fields,

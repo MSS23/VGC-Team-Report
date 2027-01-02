@@ -160,7 +160,7 @@ const es: TranslationKeys = {
   hideFieldsTitle: "Ocultar campos a los espectadores",
   hideFieldsCount: "Ocultos: {count}",
   hideFieldsDesc: "Tú y tus colaboradores lo ven todo. Los demás ven tus Pokémon y sus movimientos. Los campos que elijas aquí se eliminan antes de enviarles el reporte, igual que todos los cálculos guardados.",
-  hideFieldsRentalWarning: "Tu código de alquiler sigue mostrando todo el equipo en el juego. Elimínalo para mantener ocultos estos campos.",
+  hideFieldsRentalNote: "Los demás no ven tu código de alquiler mientras haya campos ocultos, porque muestra todo el equipo en el juego.",
   hideFieldsSpreads: "Spreads de EV / SP",
   hideFieldsNature: "Naturaleza",
   hideFieldsItems: "Objetos",

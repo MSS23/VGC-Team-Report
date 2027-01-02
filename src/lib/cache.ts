@@ -159,9 +159,11 @@ export async function cacheInvalidatePrefix(prefix: string): Promise<void> {
 
 // ── Cache key builders ─────────────────────────────────────────────
 
+// Raise the version when a cached response must not outlive a release, as when it holds a field that is now hidden.
+// Keep `explore:` and `share:<id>` in front: saves and account deletion clear by that prefix.
 export const CacheKeys = {
-  explore: (params: string) => `explore:${params}`,
-  share: (id: string) => `share:${id}`,
+  explore: (params: string) => `explore:v2:${params}`,
+  share: (id: string) => `share:${id}:v2`,
   spotlight: () => "spotlight",
   topPokemon: () => "top-pokemon",
 } as const;
