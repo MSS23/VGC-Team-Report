@@ -4,6 +4,9 @@ import { useState } from "react";
 import { FolderIcon, TrashIcon } from "@/components/ui/icons";
 import { DashboardSprite } from "./DashboardSprite";
 import type { CollectionData, DashboardReport } from "./dashboard-types";
+import { setVisibility } from "./set-visibility";
+
+type VisibilityChoice = "private" | "unlisted" | "public";
 
 /** Report card with edit/visibility/delete controls for owned reports */
 export function ManagedReportCard({
@@ -17,7 +20,8 @@ export function ManagedReportCard({
   onDelete: (id: string) => void;
   collections?: CollectionData[];
 }) {
-  const [toggling, setToggling] = useState(false);
+  const [saving, setSaving] = useState<VisibilityChoice | null>(null);
+  const [visibilityError, setVisibilityError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [showCollectionMenu, setShowCollectionMenu] = useState(false);
   const [addingTo, setAddingTo] = useState<string | null>(null);
@@ -36,36 +40,17 @@ export function ManagedReportCard({
     finally { setAddingTo(null); setShowCollectionMenu(false); }
   };
 
-  const toggleVisibility = async () => {
-    if (toggling) return;
-    setToggling(true);
-    // Cycle: private → unlisted → public → private
-    let nextIsPublic: boolean;
-    let nextIsUnlisted: boolean;
-    if (!report.isPublic && !report.isUnlisted) {
-      // private → unlisted
-      nextIsPublic = false;
-      nextIsUnlisted = true;
-    } else if (report.isUnlisted) {
-      // unlisted → public
-      nextIsPublic = true;
-      nextIsUnlisted = false;
-    } else {
-      // public → private
-      nextIsPublic = false;
-      nextIsUnlisted = false;
-    }
-    try {
-      const res = await fetch(`/api/user/reports/${report.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPublic: nextIsPublic, isUnlisted: nextIsUnlisted }),
-      });
-      if (res.ok) {
-        onUpdate(report.id, { isPublic: nextIsPublic, isUnlisted: nextIsUnlisted });
-      }
-    } catch { /* silent */ }
-    finally { setToggling(false); }
+  const visibility: VisibilityChoice = report.isPublic ? "public" : report.isUnlisted ? "unlisted" : "private";
+
+  const changeVisibility = async (next: VisibilityChoice) => {
+    if (saving) return;
+    setSaving(next);
+    setVisibilityError(null);
+    const updates = { isPublic: next === "public", isUnlisted: next === "unlisted" };
+    const error = await setVisibility(report.id, updates);
+    if (error) setVisibilityError(error);
+    else onUpdate(report.id, updates);
+    setSaving(null);
   };
 
   const handleDelete = async () => {
@@ -112,21 +97,17 @@ export function ManagedReportCard({
                 Collab
               </span>
             ) : (
-              <button
-                type="button"
-                onClick={toggleVisibility}
-                disabled={toggling}
-                title="Click to cycle: Private → Unlisted → Public"
-                className={`min-h-11 sm:min-h-9 inline-flex items-center gap-1 px-2 py-1 text-sm font-bold rounded-lg border transition-all cursor-pointer ${
-                  report.isPublic
-                    ? "bg-emerald-500/10 text-success border-emerald-500/20"
-                    : report.isUnlisted
-                    ? "bg-amber-500/10 text-warning border-amber-500/20"
-                    : "bg-surface-alt text-text-tertiary border-border"
-                }`}
+              <select
+                value={saving ?? visibility}
+                onChange={(e) => changeVisibility(e.target.value as VisibilityChoice)}
+                aria-busy={saving !== null}
+                aria-label="Who can see this report"
+                className="min-h-11 sm:min-h-9 px-2 py-1 bg-surface border border-border rounded-lg text-sm font-semibold text-text-primary cursor-pointer aria-busy:opacity-40"
               >
-                {report.isPublic ? "Public" : report.isUnlisted ? "Unlisted" : "Private"}
-              </button>
+                <option value="private">Private</option>
+                <option value="unlisted">Unlisted (link only)</option>
+                <option value="public">Public on Explore</option>
+              </select>
             )}
             <a
               href={editUrl}
@@ -214,6 +195,7 @@ export function ManagedReportCard({
             )
           )}
         </div>
+        {visibilityError && <p role="alert" className="mt-2 text-sm text-danger">{visibilityError}</p>}
       </div>
     </div>
   );

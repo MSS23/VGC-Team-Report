@@ -65,7 +65,6 @@ IVs: 0 Spe
 - Protect`;
 
 /** Fixed localStorage keys the specs seed (values from STORAGE_KEYS in src/lib/utils/safe-storage.ts). */
-const WHATS_NEW_SEEN_KEY = "vgc-whats-new-v10";
 const WALKTHROUGH_SEEN_KEY = "vgc-walkthrough-seen";
 
 declare global {
@@ -90,10 +89,9 @@ declare global {
 }
 
 Cypress.Commands.add("loadSampleTeam", () => {
-  // Skip the WhatsNew modal and the first-report walkthrough overlay
+  // Skip the first-report walkthrough overlay
   cy.visit("/", {
     onBeforeLoad(win) {
-      win.localStorage.setItem(WHATS_NEW_SEEN_KEY, "1");
       win.localStorage.setItem(WALKTHROUGH_SEEN_KEY, "true");
     },
   });

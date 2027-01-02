@@ -2,7 +2,9 @@ import { put, del } from "@vercel/blob";
 import { after } from "next/server";
 import { z } from "zod";
 import { cacheGet, cacheSet, cacheDel, cacheSetIfAbsent } from "@/lib/cache";
+import { getDb } from "@/lib/db";
 import { isPng } from "@/lib/sharing/og-sprite";
+import { publicPaste } from "@/lib/sharing/redact-paste";
 import { WIDE_GRAPHIC_SIZE } from "@/lib/sharing/link-preview-image";
 import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";
 
@@ -54,12 +56,14 @@ function isOgCard(bytes: Buffer): boolean {
 /**
  * FNV-1a over the fields the card draws, so equal cards hash equal.
  * The size is included so cards stored at an older size re-render (VGC-416).
+ * It is public (`?v=`), so it reads only what viewers can see: a hash of a
+ * hidden nature can be reversed by trying them all.
  */
 export function ogCardFingerprint(data: Record<string, unknown>): string {
   const input = JSON.stringify([
     OG_CARD_VERSION,
     OG_IMAGE_SIZE,
-    data.paste ?? "",
+    publicPaste(data),
     data.teamName ?? "",
     data.tournamentName ?? "",
     data.placement ?? "",
@@ -163,6 +167,24 @@ export async function publishShareOgImage(
     await cacheSet(cardKey(shareId), { url: `${url}?v=${fp}`, fp }, OG_TTL_SECONDS);
   } catch (err) {
     console.error("og image render/upload failed:", err);
+    return;
+  }
+  // The render takes seconds. When the report became private, was deleted or hid a
+  // field meanwhile, this card came after the removal and must go too.
+  if (!(await isCurrentCard(shareId, fp))) await removeShareOgImage(shareId);
+}
+
+/** Fails closed: without an answer the card is removed, and links use /s/{id}/opengraph-image. */
+async function isCurrentCard(shareId: string, fp: string): Promise<boolean> {
+  try {
+    const [row] = await getDb()`
+      SELECT data FROM shares
+      WHERE id = ${shareId} AND deleted_at IS NULL AND (is_public = TRUE OR is_unlisted = TRUE)
+    `;
+    return !!row && ogCardFingerprint(row.data as Record<string, unknown>) === fp;
+  } catch (err) {
+    console.error("og image visibility check failed:", err);
+    return false;
   }
 }
 

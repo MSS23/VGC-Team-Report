@@ -50,8 +50,8 @@ export async function GET(request: Request) {
     thumbnail_width: OG_IMAGE_SIZE.width,
     thumbnail_height: OG_IMAGE_SIZE.height,
   });
-  // oEmbed payloads are polled repeatedly by Discord/Slack unfurlers and change
-  // rarely — let the CDN serve them for an hour to keep the DB lookup cold.
-  res.headers.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  // Short, as every response with report data: nothing can purge the CDN when the
+  // owner makes the report private.
+  res.headers.set("Cache-Control", "public, s-maxage=30, must-revalidate");
   return res;
 }

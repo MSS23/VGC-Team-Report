@@ -154,6 +154,20 @@ describe("share route redaction composition (applyPrivateFieldRedaction)", () =>
     expect(data.paste).toContain("EVs:");
   });
 
+  // Regression: the calcs and the saved text of the spread builder named every hidden value.
+  it("leaves out saved calcs and the notes of the spread builder, and keeps what the author typed", () => {
+    const builder = "SP: 2 HP / 32 ATK / 0 DEF / 0 SPA / 0 SPD / 32 SPE (Jolly). 32 SP Atk Life Orb Garchomp Earthquake vs. Pikachu: 300% Level 50.";
+    const data = {
+      paste: TEAM_PASTE,
+      notes: { Garchomp: `Lead it.\n\n${builder}\n\nProtect turn one.`, Pikachu: "SP: see the video" },
+      calcs: { Garchomp: [{ id: "1", text: "252 Atk Life Orb Garchomp" }] },
+    };
+    const { data: viewable } = applyPrivateFieldRedaction({ ...data, privateFields: ["nature"] });
+    expect(viewable.calcs).toEqual({});
+    expect(viewable.notes).toEqual({ Garchomp: "Lead it.\n\nProtect turn one.", Pikachu: "SP: see the video" });
+    expect(applyPrivateFieldRedaction({ ...data, privateFields: [] }).data).toMatchObject({ notes: data.notes, calcs: data.calcs });
+  });
+
   it("handles a missing paste field without throwing (empty-string fallback)", () => {
     const data = { privateFields: ["evs"] };
     const { data: viewable, redactedFields } = applyPrivateFieldRedaction(data);

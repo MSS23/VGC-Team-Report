@@ -1,3 +1,4 @@
+import { canStillRead } from "@/lib/collaboration-access";
 import { getDb } from "@/lib/db";
 import { generateAlphanumericId, ShareIdSchema } from "@/lib/api/ids";
 import { readJsonBody } from "@/lib/api/json-body";
@@ -41,9 +42,11 @@ export async function GET(request: Request) {
              COALESCE(ci.item_count, 0)::int as item_count
       FROM collections c
       LEFT JOIN (
-        SELECT collection_id, COUNT(*)::int as item_count
-        FROM collection_items
-        GROUP BY collection_id
+        SELECT i.collection_id, COUNT(*)::int as item_count
+        FROM collection_items i
+        JOIN shares s ON s.id = i.share_id
+        WHERE s.deleted_at IS NULL AND ${canStillRead(sql, userId)}
+        GROUP BY i.collection_id
       ) ci ON ci.collection_id = c.id
       WHERE c.user_id = ${userId}
       ORDER BY c.updated_at DESC

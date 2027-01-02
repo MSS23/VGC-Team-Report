@@ -140,7 +140,6 @@ describe("storage key strings", () => {
         "displayName": "vgc-display-name",
         "draftId": "vgc-draft-id",
         "genTheme": "vgc-gen-theme",
-        "hasVisited": "vgc-has-visited",
         "hideStatColorNote": "vgc.display.hideStatColorNote",
         "installDismissed": "vgc-install-dismissed",
         "internalUser": "vgc-internal-user",
@@ -152,6 +151,7 @@ describe("storage key strings", () => {
         "shareTokens": "vgc-share-tokens",
         "signUpTracked": "vgc-sign-up-tracked",
         "swipeHintSeen": "vgc-swipe-hint-seen",
+        "teamOwner": "vgc-team-owner",
         "teamPaste": "vgc-team-paste-v2",
         "teamPastePublished": "vgc-team-paste-published-v2",
         "teamPasteSavedAt": "vgc-team-paste-saved-at-v2",
@@ -159,7 +159,6 @@ describe("storage key strings", () => {
         "utmAttribution": "vgc-utm-attribution",
         "visited": "vgc-visited",
         "walkthroughSeen": "vgc-walkthrough-seen",
-        "whatsNewSeen": "vgc-whats-new-v10",
       }
     `);
   });

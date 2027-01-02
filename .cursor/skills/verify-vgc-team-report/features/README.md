@@ -2,7 +2,7 @@
 
 | Feature | Covers | Local result |
 |---|---|---|
-| [paste-import-report](paste-import-report.md) | Paste on `/`, both submit routes, sample teams, What's new | passes |
+| [paste-import-report](paste-import-report.md) | Paste on `/`, both submit routes, sample teams | passes |
 | [report-export](report-export.md) | OTS sheet, PDF, PNG, clipboard, print | passes |
 | [champions-megas](champions-megas.md) | `/champions`, a Mega page, the regulation selector | passes |
 | [explore-spreads](explore-spreads.md) | `/explore`, `/explore/spreads` | fails two checks: no database |
@@ -12,7 +12,7 @@
 
 - `launch` has finished and `doctor` is all PASS.
 - The visitor is new and signed out.
-- `vgc-whats-new-v10` and `vgc-walkthrough-seen` are set in localStorage, so no overlay covers the page.
+- `vgc-walkthrough-seen` is set in localStorage, so no overlay covers the page.
 - The cookie banner has been answered with "Reject all". `consent-analytics` is the exception, because it tests the banner.
 - The machine is online. Sprites come from `play.pokemonshowdown.com`.
 

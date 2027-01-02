@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
+import { notificationHref, notificationMessage } from "./notification-display";
 import { relativeTime } from "@/lib/utils/relative-time";
 
 const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
@@ -70,18 +71,14 @@ function groupNotifications(notifications: Notification[]) {
   return { today, thisWeek, older };
 }
 
-function NotificationItem({ notification }: { notification: Notification }) {
+function NotificationItem({ notification, onOpen }: { notification: Notification; onOpen: (ids: number[]) => void }) {
   const typeInfo = TYPE_ICONS[notification.type] ?? TYPE_ICONS.comment;
-  const href = notification.sourceShareId
-    ? `/s/${notification.sourceShareId}`
-    : notification.sourceUserName
-    ? `/creator/${notification.sourceUserName}`
-    : "#";
 
   return (
     <li>
     <a
-      href={href}
+      href={notificationHref(notification)}
+      onClick={() => { if (!notification.read) onOpen([notification.id]); }}
       className={`flex items-start gap-4 px-4 py-4 rounded-xl transition-colors hover:bg-surface-alt/50 ${
         !notification.read
           ? "bg-accent/5"
@@ -101,7 +98,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
               : "text-text-secondary"
           }`}
         >
-          {notification.message}
+          {notificationMessage(notification)}
         </p>
         <p className="text-sm text-text-tertiary mt-1">
           {relativeTime(notification.createdAt)}
@@ -118,9 +115,11 @@ function NotificationItem({ notification }: { notification: Notification }) {
 function NotificationGroup({
   label,
   notifications,
+  onOpen,
 }: {
   label: string;
   notifications: Notification[];
+  onOpen: (ids: number[]) => void;
 }) {
   if (notifications.length === 0) return null;
   const headingId = `notif-group-${label.toLowerCase().replace(/\s+/g, "-")}`;
@@ -131,7 +130,7 @@ function NotificationGroup({
       </h2>
       <ul className="bg-surface border border-border rounded-2xl overflow-hidden divide-y divide-border/50 list-none p-0 m-0">
         {notifications.map((n) => (
-          <NotificationItem key={n.id} notification={n} />
+          <NotificationItem key={n.id} notification={n} onOpen={onOpen} />
         ))}
       </ul>
     </section>
@@ -139,7 +138,7 @@ function NotificationGroup({
 }
 
 export function NotificationsContent() {
-  const { notifications: realtimeNotifications, unreadCount, hasMore: hookHasMore, loading: hookLoading, markAllRead } =
+  const { notifications: realtimeNotifications, unreadCount, hasMore: hookHasMore, loading: hookLoading, markAllRead, markIdsRead } =
     useNotifications(true);
 
   const [allNotifications, setAllNotifications] = useState<Notification[]>([]);
@@ -306,9 +305,9 @@ export function NotificationsContent() {
         {/* Grouped notifications */}
         {initialLoaded && !isEmpty && (
           <>
-            <NotificationGroup label="Today" notifications={today} />
-            <NotificationGroup label="This Week" notifications={thisWeek} />
-            <NotificationGroup label="Older" notifications={older} />
+            <NotificationGroup label="Today" notifications={today} onOpen={markIdsRead} />
+            <NotificationGroup label="This Week" notifications={thisWeek} onOpen={markIdsRead} />
+            <NotificationGroup label="Older" notifications={older} onOpen={markIdsRead} />
 
             {/* Load more */}
             {hasMore && (

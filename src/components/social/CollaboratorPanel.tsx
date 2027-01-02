@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { buttonClass } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { useAuth } from "@clerk/nextjs";
+import { useTranslation } from "@/lib/i18n";
+import type { TranslationKeys } from "@/lib/i18n/translations/en";
 
 interface Collaborator {
   userId: string;
@@ -24,13 +26,16 @@ interface CollaboratorPanelProps {
 
 export function CollaboratorPanel({ shareId, panelId = "manage-access" }: CollaboratorPanelProps) {
   const { userId } = useAuth();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchNote, setSearchNote] = useState<keyof TranslationKeys | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -38,7 +43,7 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
   const fetchedRef = useRef(false);
   const collaboratorsRef = useRef<Collaborator[]>(collaborators);
 
-  const isOriginalOwner = userId === ownerId;
+  const isOriginalOwner = !!ownerId && userId === ownerId;
 
   // Keep a ref to the latest collaborators so the search effect can read it
   // without depending on the array (a new reference every fetch/add/remove
@@ -49,15 +54,17 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
 
   const fetchCollaborators = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const res = await fetch(`/api/share/${shareId}/collaborators`);
-      if (res.ok) {
+      if (!res.ok) setLoadFailed(true);
+      else {
         const data = await res.json();
         setCollaborators(data.collaborators ?? []);
         if (data.ownerId) setOwnerId(data.ownerId);
       }
     } catch {
-      /* silent */
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -78,34 +85,44 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
   // Debounced user search
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
+    setSearchNote(null);
     if (query.trim().length < 2) {
       setResults([]);
       return;
     }
+    let stale = false;
     searchTimer.current = setTimeout(async () => {
       setSearching(true);
       try {
         const res = await fetch(
           `/api/user/search?q=${encodeURIComponent(query.trim())}`,
         );
-        if (res.ok) {
+        if (stale) return;
+        if (!res.ok) {
+          setResults([]);
+          setSearchNote("collabSearchFailed");
+        } else {
           const data = await res.json();
+          if (stale) return;
+          const users: SearchResult[] = data.users ?? [];
           const existingIds = new Set(
             collaboratorsRef.current.map((c) => c.userId),
           );
-          setResults(
-            (data.users ?? []).filter(
-              (u: SearchResult) => !existingIds.has(u.id),
-            ),
-          );
+          const invitable = users.filter((u) => !existingIds.has(u.id));
+          setResults(invitable);
+          if (users.length === 0) setSearchNote("collabNoAccount");
+          else if (invitable.length === 0) setSearchNote("collabAllInvited");
         }
       } catch {
-        /* silent */
+        if (stale) return;
+        setResults([]);
+        setSearchNote("collabSearchFailed");
       } finally {
         setSearching(false);
       }
     }, 400);
     return () => {
+      stale = true;
       if (searchTimer.current) clearTimeout(searchTimer.current);
     };
   }, [query]);
@@ -127,16 +144,17 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
             userId: data.collaborator.userId,
             name: data.collaborator.name,
             addedAt: new Date().toISOString(),
+            status: "pending",
           },
         ]);
         setResults((prev) => prev.filter((r) => r.id !== user.id));
         setQuery("");
       } else {
         const data = await res.json().catch(() => null) as { error?: string } | null;
-        setActionError(data?.error ?? "Could not send this invitation. Try again.");
+        setActionError(data?.error ?? t.collabInviteFailed);
       }
     } catch {
-      setActionError("Could not send this invitation. Check your connection and try again.");
+      setActionError(t.collabInviteOffline);
     } finally {
       setAdding(null);
     }
@@ -156,10 +174,10 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
           prev.filter((c) => c.userId !== targetUserId),
         );
       } else {
-        setActionError("Could not remove this collaborator. Try again.");
+        setActionError(t.collabRemoveFailed);
       }
     } catch {
-      setActionError("Could not remove this collaborator. Check your connection and try again.");
+      setActionError(t.collabRemoveOffline);
     } finally {
       setRemoving(null);
     }
@@ -189,7 +207,7 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
           <path d="M23 21v-2a4 4 0 00-3-3.87" />
           <path d="M16 3.13a4 4 0 010 7.75" />
         </svg>
-        Manage Access
+        {t.collabManageAccess}
         {collaborators.length > 0 && (
           <span className="ml-1 px-2 py-1 text-xs font-extrabold bg-accent-surface text-accent rounded-full">
             {collaborators.length}
@@ -221,8 +239,8 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search users to invite..."
-                  aria-label="Search accounts to invite"
+                  placeholder={t.collabSearchPlaceholder}
+                  aria-label={t.collabSearchPlaceholder}
                   className="w-full min-h-11 pl-8 pr-3 py-2 text-sm bg-surface-alt border border-border rounded-lg text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
                 />
                 <svg
@@ -245,6 +263,10 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
                 )}
               </div>
 
+              {searchNote && (
+                <p role="status" className="mt-2 text-sm text-text-secondary">{t[searchNote]}</p>
+              )}
+
               {results.length > 0 && (
                 <div className="mt-2 space-y-1">
                   {results.map((user) => (
@@ -266,7 +288,7 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
                         disabled={adding === user.id}
                         className={buttonClass({ className: "min-w-14" })}
                       >
-                        {adding === user.id ? "..." : "Add"}
+                        {adding === user.id ? "..." : t.add}
                       </button>
                     </div>
                   ))}
@@ -279,6 +301,11 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
           {loading ? (
             <div className="px-4 py-6 text-center">
               <span className="inline-block w-4 h-4 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
+            </div>
+          ) : loadFailed ? (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+              <p className="text-sm text-text-secondary">{t.collabLoadFailed}</p>
+              <Button variant="secondary" size="sm" onClick={fetchCollaborators}>{t.tryAgain}</Button>
             </div>
           ) : (
             <div className="divide-y divide-border">
@@ -301,11 +328,13 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
                   </svg>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <span className="text-xs font-bold text-text-primary block">
-                    You
-                  </span>
+                  {isOriginalOwner && (
+                    <span className="text-xs font-bold text-text-primary block">
+                      {t.collabYou}
+                    </span>
+                  )}
                   <span className="text-xs text-accent font-semibold">
-                    Owner
+                    {t.collabOwner}
                   </span>
                 </div>
               </div>
@@ -330,17 +359,17 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
                       {collab.name}
                       {collab.status === "pending" && (
                         <span className="ml-2 px-2 py-1 text-xs font-semibold rounded-lg bg-amber-500/10 text-warning">
-                          Pending
+                          {t.collabPending}
                         </span>
                       )}
                     </span>
                     <span className="text-xs text-text-tertiary">
-                      {collab.status === "pending" ? "Invite sent" : "Can edit"}{" "}
-                      &middot; Added{" "}
-                      {new Date(collab.addedAt).toLocaleDateString(undefined, {
+                      {collab.status === "pending" ? t.collabInviteSent : t.collabCanEdit}{" "}
+                      &middot;{" "}
+                      {t.collabAdded.replace("{date}", new Date(collab.addedAt).toLocaleDateString(undefined, {
                         month: "short",
                         day: "numeric",
-                      })}
+                      }))}
                     </span>
                   </div>
                   {isOriginalOwner && (
@@ -348,10 +377,10 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
                       type="button"
                       onClick={() => handleRemove(collab.userId)}
                       disabled={removing === collab.userId}
-                      aria-label={`Remove ${collab.name}`}
+                      aria-label={t.collabRemove.replace("{name}", () => collab.name)}
                       className="min-h-11 px-3 py-2 text-sm font-bold text-danger hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      {removing === collab.userId ? "..." : "Remove"}
+                      {removing === collab.userId ? "..." : t.remove}
                     </button>
                   )}
                 </div>
@@ -359,8 +388,8 @@ export function CollaboratorPanel({ shareId, panelId = "manage-access" }: Collab
 
               {collaborators.length === 0 && (
                 <div className="px-4 py-4 text-center text-xs text-text-tertiary">
-                  No collaborators yet.
-                  {isOriginalOwner ? " Search above to invite people." : ""}
+                  {t.collabEmpty}
+                  {isOriginalOwner ? ` ${t.collabEmptyHint}` : ""}
                 </div>
               )}
             </div>

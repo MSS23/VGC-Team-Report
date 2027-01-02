@@ -26,6 +26,9 @@ vi.mock("@/lib/sharing/team-graphic-image", async (orig) => ({
   renderTeamGraphic: vi.fn(async () => new Response(pngHeader(1200, 630))),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
+/** The report as the database has it when the render is done. Null: private or deleted. */
+const stored = vi.hoisted(() => ({ data: null as Record<string, unknown> | null }));
+vi.mock("@/lib/db", () => ({ getDb: () => async () => (stored.data ? [{ data: stored.data }] : []) }));
 
 import { put, del } from "@vercel/blob";
 import { after } from "next/server";
@@ -46,6 +49,7 @@ beforeEach(() => {
   store.clear();
   vi.clearAllMocks();
   process.env.BLOB_READ_WRITE_TOKEN = "test-token";
+  stored.data = data;
 });
 afterEach(() => {
   delete process.env.BLOB_READ_WRITE_TOKEN;
@@ -64,8 +68,27 @@ describe("og image pre-render", () => {
     expect(put).toHaveBeenCalledTimes(1);
 
     // A change the card shows re-renders it.
+    stored.data = { ...data, placement: "1st" };
     await publishShareOgImage("abc", { ...data, placement: "1st" }, PUBLIC);
     expect(put).toHaveBeenCalledTimes(2);
+  });
+
+  // Regression: the render takes seconds. A card that landed after "make private" had
+  // removed the old one stayed on its public address.
+  it.each([
+    ["became private or was deleted", null],
+    ["hid its items", { ...data, privateFields: ["item"] }],
+  ])("removes the card again when the report %s during the render", async (_name, now) => {
+    stored.data = now;
+    await publishShareOgImage("abc", data, PUBLIC);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(await getShareOgCard("abc")).toBeNull();
+  });
+
+  it("gives the same version for every value of a hidden field", () => {
+    const hash = (item: string) => ogCardFingerprint({ paste: `Garchomp @ ${item}\n- Earthquake`, privateFields: ["item"] });
+    expect(hash("Life Orb")).toBe(hash("Choice Scarf"));
   });
 
   it("deletes the public Blob when a report goes private", async () => {

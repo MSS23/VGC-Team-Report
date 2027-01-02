@@ -7,6 +7,7 @@ import { PageFooter } from "@/components/layout/PageFooter";
 import { type ReactNode, useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useHomePage } from "@/hooks/useHomePage";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
@@ -41,7 +42,7 @@ import {
 } from "@/components/home/ReportNotices";
 import { GuestShareDialog } from "@/components/home/GuestShareDialog";
 import { useConsentDecided } from "@/hooks/useConsentDecided";
-import { SharedReportActions, EndOfReportCta, CommentsDisabledNotice } from "@/components/home/SharedReportSocial";
+import { SharedReportActions, CommentsDisabledNotice } from "@/components/home/SharedReportSocial";
 import { ExportThemePickerModal } from "@/components/home/ExportThemePickerModal";
 import { SharedReportSkeletonCards } from "@/components/home/SharedReportSkeletonCards";
 import { printContainerStyle } from "@/components/home/print-container-style";
@@ -121,7 +122,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
     clearPublishError,
     creatorRequired,
     allowComments,
-    setAllowComments,
+    handleSetAllowComments,
     autoSaveStatus,
     draftSaveStatus,
     draftSaveError, clearDraftSaveError,
@@ -224,7 +225,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
     forkReport,
   } = useHomePage();
 
-  const { isLoaded: authLoaded, isSignedIn } = useAuth();
+  const { isLoaded: authLoaded, isSignedIn, userId } = useAuth();
   const [showShareModal, setShowShareModal] = useState(false);
   // A too long paste fails every autosave, so say so. The top bar shows other draft errors.
   const saveError = publishError ?? (isPasteLengthError(draftSaveError) ? draftSaveError : null);
@@ -241,9 +242,6 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
   // Per-id keying matters: dismissing one team's CTA should NOT also
   // dismiss the next team you click through to.
   const [shareCtaDismissed, setShareCtaDismissed] = useState(false);
-  // Tracks whether the end-of-report contextual CTA (shown on the last slide)
-  // has been dismissed by the viewer.
-  const [endOfReportCtaDismissed, setEndOfReportCtaDismissed] = useState(false);
 
   // Resolve effective Mega state for every Pokemon index up front so the
   // existing TeamReport / TeamOverview / PokemonCard chain doesn't need
@@ -307,16 +305,25 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
   }, [analysis, tags?.regulation]);
 
   // ── Load draft from ?draft=ID ─────────────────────────────────────
+  // The team that this browser restores can be here first. The draft replaces it, so `analysis` is no guard.
   const draftLoaded = useRef(false);
   useEffect(() => {
-    if (draftLoaded.current || analysis || isSharePending) return;
+    if (draftLoaded.current || !authLoaded || isSharePending) return;
     const params = new URLSearchParams(window.location.search);
     const draftId = params.get("draft");
     if (!draftId) return;
-    draftLoaded.current = true;
-    fetch(`/api/user/drafts?id=${draftId}`)
+    if (!userId) {
+      draftLoaded.current = true; // a later sign-in must not replace the team that a guest made here
+      return;
+    }
+    // The answer belongs to this account. The cleanup drops it when the account changes.
+    const request = new AbortController();
+    fetch(`/api/user/drafts?id=${draftId}`, { signal: request.signal })
       .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
       .then((data) => {
+        if (request.signal.aborted) return;
+        draftLoaded.current = true;
         const draft = data?.drafts?.[0];
         if (draft?.data?.paste) {
           // Remove ?draft= from URL
@@ -327,10 +334,11 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
           // tournamentName + summary + notes + calcs + plans + tags + …),
           // not just the paste like the old handleAnalyze path did.
           loadDraft(draft.data as import("@/lib/sharing/url-codec").ShareableState, draft.id);
+          dismissRestoreBanner(); // it is about the team that the draft replaces
         }
-      })
-      .catch(() => {});
-  }, [analysis, isSharePending, loadDraft]);
+      });
+    return () => request.abort();
+  }, [authLoaded, userId, isSharePending, loadDraft, dismissRestoreBanner]);
 
   // ── Load Champions sample team from ?sample=ID ────────────────────
   // Triggered by "Try this team" buttons on the /champions page.
@@ -887,14 +895,27 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
                 <line x1="9" y1="9" x2="15" y2="15" />
               </svg>
             </div>
-            <p className="text-text-primary font-semibold">{t.failedToLoadShared}</p>
-            <p className="text-text-secondary text-sm max-w-xs">{t.sharedLinkCorrupt}</p>
-            <button
-              onClick={handleDecodeFailed}
-              className={buttonClass({ className: "mt-2" })}
-            >
-              {t.buildYourOwn}
-            </button>
+            {/* One text for a private, missing or deleted report: it must not confirm that a report exists. */}
+            <p className="text-text-primary font-semibold">{activeShareId ? t.sharedUnavailableTitle : t.failedToLoadShared}</p>
+            <p className="text-text-secondary text-sm max-w-xs">
+              {!activeShareId ? t.sharedLinkCorrupt : isSignedIn ? t.sharedUnavailableSignedIn : t.sharedUnavailableSignedOut}
+            </p>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              {activeShareId && (isSignedIn ? (
+                <Link href="/dashboard?tab=collab" className={buttonClass()}>{t.checkInvites}</Link>
+              ) : (
+                <SignInButton mode="modal" forceRedirectUrl={`/s/${activeShareId}`}>
+                  <button type="button" className={buttonClass()}>{t.signIn}</button>
+                </SignInButton>
+              ))}
+              <button
+                type="button"
+                onClick={handleDecodeFailed}
+                className={buttonClass({ variant: activeShareId ? "secondary" : "primary" })}
+              >
+                {t.buildYourOwn}
+              </button>
+            </div>
           </div>
         ) : (
           <div className="page-container animate-fade-in">
@@ -955,7 +976,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
         onGuestShareClick={() => setShowGuestShare(true)}
         onReshare={handleReshare}
         onViewerShare={handleViewerShare}
-        creatorRequired={creatorRequired}
+        creatorRequired={creatorRequired && !creatorName?.trim()}
         isOwner={isOwner}
         activeShareId={activeShareId}
         sessionShareId={sessionShareId}
@@ -1074,7 +1095,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
             onShow={handleToggleCurrentSlide}
           />
         )}
-        {isEditingUnlocked && activeShareId && <CollaborationWorkspace shareId={activeShareId} activeSection={activeCollaborationSection} sections={collaborationSections} />}
+        {isEditingUnlocked && activeShareId && (!isOwner || collaboratorNames.length > 0) && <CollaborationWorkspace shareId={activeShareId} activeSection={activeCollaborationSection} sections={collaborationSections} />}
         {collaborationConflict && <CollaborationConflict local={{ ...buildShareState(), allowComments }} remote={collaborationConflict.state} onResolve={resolveCollaborationConflict} />}
         <TeamReport
           analysis={analysis!}
@@ -1134,7 +1155,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
           megaStates={resolvedMegaStates}
           onToggleMega={previewMega}
           privateFields={privateFields}
-          onPrivateFieldsChange={isReadOnly ? undefined : setPrivateFields}
+          onPrivateFieldsChange={isReadOnly || (sessionShareId && !isOwner) ? undefined : setPrivateFields}
           redactedFields={isSharedView && !isOwner ? sharedRedactedFields : undefined}
         />
         </>
@@ -1142,8 +1163,9 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
 
       {/* CTA banner for shared views (read-only viewers) — Notion-style
           "Duplicate this team" prompt. Anonymous viewers see a sign-in
-          modal; signed-in viewers fork directly. (VGC-140) */}
-      {isSharedView && !isEditingUnlocked && !isPresentationStyle && !shareCtaDismissed && !isOwner && (
+          modal; signed-in viewers fork directly. (VGC-140)
+          Public only: the fork API refuses a link-only report. */}
+      {isSharedView && isPublic && !isEditingUnlocked && !isPresentationStyle && !shareCtaDismissed && !isOwner && (
         <ShareViewCTA
           isSignedIn={!!isSignedIn}
           onDuplicate={handleForkReport}
@@ -1174,9 +1196,6 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
             viewCount={viewCount}
             isOwner={isOwner}
             isPublic={isPublic}
-            isUnlisted={isUnlisted}
-            warnings={warnings}
-            onSetVisibility={handleSetVisibility}
             isSignedIn={isSignedIn}
             forkStatus={forkStatus}
             onFork={handleForkReport}
@@ -1191,13 +1210,6 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
               Placed at the emotional peak (after the team has been seen)
               rather than mid-scroll. (VGC-141) */}
           <TeamCardCTA shareId={activeShareId} hasTournament={!!(placement || tournamentName)} />
-
-          {/* End-of-report conversion CTA — fires after the user has seen all
-              slides (isLast) so they've already consumed the value. Only shown
-              to non-owner guests; owners see the creator toolbar instead. */}
-          {isLast && !isOwner && !endOfReportCtaDismissed && (
-            <EndOfReportCta isSignedIn={isSignedIn} onDismiss={() => setEndOfReportCtaDismissed(true)} />
-          )}
         </div>
       )}
 
@@ -1321,10 +1333,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
           }}
           suggestedRegulation={suggestedRegulation}
           allowComments={allowComments}
-          onToggleComments={(v) => {
-            setAllowComments(v);
-            handleSetPublic(isPublic); // trigger save to persist allowComments
-          }}
+          onToggleComments={handleSetAllowComments}
           onClose={() => setShowShareModal(false)}
           tags={tags}
           warnings={warnings}

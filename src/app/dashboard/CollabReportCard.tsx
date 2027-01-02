@@ -16,10 +16,14 @@ export function CollabReportCard({
   onDecline: (id: string) => void;
 }) {
   const [acting, setActing] = useState<"accept" | "decline" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const species = report.species ?? [];
   const isPending = report.collabStatus === "pending";
 
   const handleAction = async (action: "accept" | "decline") => {
     setActing(action);
+    setError(null);
+    const failed = `Could not ${action} this invite. Try again.`;
     try {
       const res = await fetch("/api/user/collaborations", {
         method: "POST",
@@ -29,24 +33,29 @@ export function CollabReportCard({
       if (res.ok) {
         if (action === "accept") onAccept(report.id);
         else onDecline(report.id);
+      } else {
+        const data = await res.json().catch(() => null) as { error?: string } | null;
+        setError(data?.error ?? failed);
       }
-    } catch { /* silent */ }
+    } catch { setError(failed); }
     finally { setActing(null); }
   };
 
   return (
     <div className={`bg-surface rounded-xl border shadow-sm overflow-hidden ${isPending ? "border-accent/40" : "border-border"}`}>
       <a href={isPending ? undefined : `/s/${report.id}`} className={`block ${isPending ? "" : "hover:bg-surface-alt/30"} transition-colors`}>
-        <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-2">
-          <div className="flex items-center justify-center gap-1">
-            {report.species.map((species, i) => (
-              <DashboardSprite key={i} species={species} />
-            ))}
+        {species.length > 0 && (
+          <div className="px-3 sm:px-4 pt-3 sm:pt-4">
+            <div className="flex items-center justify-center gap-1">
+              {species.map((name, i) => (
+                <DashboardSprite key={i} species={name} />
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="px-3 sm:px-4 pb-2">
+        )}
+        <div className="px-3 sm:px-4 pt-2 pb-2">
           <h3 className="text-sm font-bold text-text-primary leading-tight line-clamp-1">
-            {report.tournamentName || report.species.join(" / ")}
+            {report.tournamentName || species.join(" / ") || "Untitled team report"}
           </h3>
           {report.creatorName && (
             <p className="text-sm text-text-secondary mt-1">by {report.creatorName}</p>
@@ -88,6 +97,7 @@ export function CollabReportCard({
             </a>
           </div>
         )}
+        {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       </div>
     </div>
   );

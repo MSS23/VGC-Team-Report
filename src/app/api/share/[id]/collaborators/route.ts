@@ -130,7 +130,7 @@ export async function POST(
       "collab_invite",
       shareId,
       ownerName,
-      `${ownerName} invited you to collaborate on "${reportName}" — [View invite](/dashboard?tab=collab)`,
+      `${ownerName} invited you to edit "${reportName}".`,
     ).catch(() => {});
 
     captureServerEvent(userId, "collaborator_invited", {

@@ -5,11 +5,7 @@ describe("Privacy Page", () => {
   });
 
   it("navigates to privacy from home page", () => {
-    cy.visit("/", {
-      onBeforeLoad(win) {
-        win.localStorage.setItem("vgc-whats-new-v10", "1");
-      },
-    });
+    cy.visit("/");
     cy.contains("a", "Privacy").click();
     cy.url().should("include", "/privacy");
   });

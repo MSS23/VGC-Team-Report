@@ -121,6 +121,15 @@ function toExploreReport(row: ShareRow, likeMap: Record<string, number>): Explor
   };
 }
 
+/**
+ * A stone names the item, so it may pick only reports that show their items. A
+ * malformed `privateFields` hides everything, as in `normalizePrivateFields`.
+ */
+function itemsAreShown(sql: ReturnType<typeof getDb>) {
+  return sql`CASE COALESCE(jsonb_typeof(s.data->'privateFields'), 'null')
+    WHEN 'null' THEN TRUE WHEN 'array' THEN NOT (s.data->'privateFields' ? 'item') ELSE FALSE END`;
+}
+
 /** One batched `share_id -> like count` lookup for every row in the batch. */
 async function fetchLikeCounts(
   sql: ReturnType<typeof getDb>,
@@ -172,6 +181,7 @@ async function fetchBatch(): Promise<Map<string, ExploreReport[]>> {
         AND (
           (
             s.data->>'paste' ILIKE m.stone_pattern
+            AND ${itemsAreShown(sql)}
             AND (m.holder_pattern = '' OR s.data->>'paste' ~* m.holder_pattern)
           )
           OR s.data->>'paste' ILIKE m.species_pattern
@@ -264,6 +274,7 @@ async function fetchOneMega(dataKey: string, megaStone: string): Promise<Explore
         AND (
           (
             s.data->>'paste' ILIKE ${`%${megaStone}%`}
+            AND ${itemsAreShown(sql)}
             AND (${holder} = '' OR s.data->>'paste' ~* ${holder})
           )
           OR s.data->>'paste' ILIKE ${`%${megaSpeciesForm(dataKey)}%`}

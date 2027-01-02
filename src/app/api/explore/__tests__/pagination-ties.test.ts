@@ -27,55 +27,12 @@ vi.mock("@/lib/posthog-server", () => ({ captureServerEvent: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn(async () => ({ userId: null })) }));
 
 import { getDb } from "@/lib/db";
+import { pgliteSql } from "@/test-utils/pglite-sql";
 import { GET } from "../route";
 
 const db = new PGlite();
 
-/**
- * Tagged-template stand-in for `@neondatabase/serverless`. Unlike the simpler
- * shims elsewhere in the suite it must flatten NESTED fragments, because the
- * explore route composes its filters and cursor predicates as `sql` fragments.
- * Fragments are lazy — they only hit the database when awaited — so an
- * `AND …` fragment is never executed on its own.
- */
-type Fragment = { __chunks: string[]; __params: unknown[] };
-
-function isFragment(value: unknown): value is Fragment {
-  return typeof value === "object" && value !== null && "__chunks" in value;
-}
-
-function makeSql() {
-  const sql = (strings: TemplateStringsArray | readonly string[], ...values: unknown[]) => {
-    const chunks: string[] = [""];
-    const params: unknown[] = [];
-    const absorb = (parts: readonly string[], bound: unknown[]) => {
-      parts.forEach((part, i) => {
-        chunks[chunks.length - 1] += part;
-        if (i >= bound.length) return;
-        const value = bound[i];
-        if (isFragment(value)) absorb(value.__chunks, value.__params);
-        else {
-          params.push(value);
-          chunks.push("");
-        }
-      });
-    };
-    absorb(strings, values);
-
-    const text = chunks.reduce((acc, chunk, i) => acc + (i ? `$${i}` : "") + chunk, "");
-    let running: Promise<unknown[]> | undefined;
-    const run = () => (running ??= db.query(text, params).then((r) => r.rows as unknown[]));
-
-    return {
-      __chunks: chunks,
-      __params: params,
-      then: (onOk?: never, onErr?: never) => run().then(onOk, onErr),
-      catch: (onErr?: never) => run().catch(onErr),
-      finally: (onEnd?: never) => run().finally(onEnd),
-    };
-  };
-  return sql;
-}
+const makeSql = () => pgliteSql(db);
 
 beforeAll(async () => {
   await db.exec(`

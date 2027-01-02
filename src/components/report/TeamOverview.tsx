@@ -788,6 +788,7 @@ function TeamOverviewBase({
         <PrivateFieldsPanel
           value={privateFields ?? []}
           onChange={onPrivateFieldsChange}
+          hasRentalCode={!!rentalCode?.trim()}
         />
       )}
 
@@ -812,20 +813,23 @@ function TeamOverviewBase({
   );
 }
 
-const PRIVATE_FIELD_OPTIONS: { value: string; label: string }[] = [
-  { value: "evs", label: "EV / SP spreads" },
-  { value: "ivs", label: "IVs" },
-  { value: "nature", label: "Nature" },
-  { value: "item", label: "Held items" },
-];
+const PRIVATE_FIELD_OPTIONS = [
+  { value: "evs", label: "hideFieldsSpreads" },
+  { value: "ivs", label: "ivs" },
+  { value: "nature", label: "hideFieldsNature" },
+  { value: "item", label: "hideFieldsItems" },
+] as const;
 
 function PrivateFieldsPanel({
   value,
   onChange,
+  hasRentalCode,
 }: {
   value: string[];
   onChange: (fields: string[]) => void;
+  hasRentalCode: boolean;
 }) {
+  const { t } = useTranslation();
   const set = new Set(value);
   const anyOn = value.length > 0;
 
@@ -843,17 +847,22 @@ function PrivateFieldsPanel({
           <rect x="3" y="11" width="18" height="11" rx="2" />
           <path d="M7 11V7a5 5 0 0110 0v4" />
         </svg>
-        <span>Hide fields from public viewers</span>
+        <span>{t.hideFieldsTitle}</span>
         {anyOn && (
           <span className="ml-auto text-xs font-semibold px-2 py-1 rounded-lg bg-amber-500/15 text-warning">
-            {value.length} hidden
+            {t.hideFieldsCount.replace("{count}", String(value.length))}
           </span>
         )}
       </summary>
       <div className="mt-3 space-y-2">
         <p className="text-base text-text-secondary leading-relaxed">
-          Anyone you haven&apos;t added as a collaborator will see the public shell — your 6 Pokemon and their moves. Selected fields are stripped server-side before the report is sent.
+          {t.hideFieldsDesc}
         </p>
+        {anyOn && hasRentalCode && (
+          <p className="text-base text-warning leading-relaxed">
+            {t.hideFieldsRentalWarning}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           {PRIVATE_FIELD_OPTIONS.map((opt) => {
             const on = set.has(opt.value);
@@ -874,7 +883,7 @@ function PrivateFieldsPanel({
                     <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
                   </svg>
                 )}
-                {opt.label}
+                {t[opt.label]}
               </button>
             );
           })}

@@ -22,6 +22,7 @@ vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 
 import { getDb } from "@/lib/db";
 import { getFeaturedTeamsForMega, __resetFeaturedTeamsBatch } from "@/lib/data/featured-teams";
+import { pgliteSql } from "@/test-utils/pglite-sql";
 import { __resetDatabaseUnavailableWarning } from "@/lib/db-availability";
 import { getRegMCMegasWithSprites, getRegMDMegasWithSprites } from "@/lib/data/mega-pokemon";
 
@@ -32,19 +33,17 @@ let queries: string[] = [];
 
 /** `failBatch` makes the batched query throw, forcing the single-Mega fallback. */
 function sqlTag({ failBatch = false } = {}) {
-  return (async (strings: TemplateStringsArray, ...values: unknown[]) => {
-    const query = strings.reduce((acc, fragment, i) => acc + (i ? `$${i}` : "") + fragment, "");
+  return pgliteSql(db, (query) => {
     queries.push(query);
     if (failBatch && query.includes("CROSS JOIN LATERAL")) throw new Error("batch disabled for test");
-    return (await db.query(query, values)).rows;
   }) as never;
 }
 
-async function seed(rows: Array<{ id: string; paste: string; updatedAt: string }>) {
+async function seed(rows: Array<{ id: string; paste: string; updatedAt: string; privateFields?: unknown }>) {
   for (const r of rows) {
     await db.query(
       "INSERT INTO shares (id, data, created_at, updated_at, view_count, is_public) VALUES ($1, $2, $3, $3, 0, TRUE)",
-      [r.id, JSON.stringify({ paste: r.paste }), r.updatedAt],
+      [r.id, JSON.stringify({ paste: r.paste, privateFields: r.privateFields }), r.updatedAt],
     );
   }
 }
@@ -140,6 +139,22 @@ describe("getFeaturedTeamsForMega", () => {
     // Sanity: the Y page must not pick up the X paste, and vice versa.
     const y = (await getFeaturedTeamsForMega("charizard-mega-y", "Charizardite Y")).map((t) => t.id);
     expect(y).toEqual(["zard-y"]);
+  });
+
+  // Regression: a report that hides its items was listed on the guide of its Mega
+  // Stone, which told every reader the item.
+  it("does not match a Mega Stone that the author hid", async () => {
+    await seed([
+      { id: "shown", paste: "Scizor @ Scizorite", updatedAt: "2026-10-01T00:00:00Z", privateFields: ["evs"] },
+      { id: "hidden", paste: "Scizor @ Scizorite", updatedAt: "2026-10-02T00:00:00Z", privateFields: ["item"] },
+      { id: "broken", paste: "Scizor @ Scizorite", updatedAt: "2026-10-03T00:00:00Z", privateFields: "item" },
+    ]);
+    expect((await getFeaturedTeamsForMega("scizor-mega", "Scizorite")).map((t) => t.id)).toEqual(["shown"]);
+
+    __resetFeaturedTeamsBatch();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(getDb).mockReturnValue(sqlTag({ failBatch: true }));
+    expect((await getFeaturedTeamsForMega("scizor-mega", "Scizorite")).map((t) => t.id)).toEqual(["shown"]);
   });
 
   it("carries like counts through the batch", async () => {

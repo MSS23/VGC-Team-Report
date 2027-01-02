@@ -72,7 +72,7 @@ For clean screenshots of any routes:
 MSYS_NO_PATHCONV=1 node .cursor/skills/verify-vgc-team-report/scripts/verify.mjs shots / /champions
 ```
 
-`MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `/` to a Windows path. `shots` rejects the cookie banner, checks that the What's new dialog is closed, and then captures each route at 390, 768, 1024, 1280, 1440 and 1920 px (`SCREENSHOT_SIZES` in `scripts/browser.mjs`).
+`MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `/` to a Windows path. `shots` rejects the cookie banner, checks that no dialog is open, and then captures each route at 390, 768, 1024, 1280, 1440 and 1920 px (`SCREENSHOT_SIZES` in `scripts/browser.mjs`).
 
 What every browser visit does:
 

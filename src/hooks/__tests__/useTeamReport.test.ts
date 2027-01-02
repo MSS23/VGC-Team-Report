@@ -14,6 +14,20 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+// Regression: after a sign-out, a team that was still loading came back on screen.
+it("does not open a team that was closed while the parser loaded", async () => {
+  const hook = renderHook(() => useTeamReport());
+  const parsed = vi.fn();
+  await act(async () => {
+    hook.current.parseTeam(PASTE, parsed);
+    hook.current.reset();
+    await import("@/lib/analysis/analyze-team");
+    await new Promise((done) => { setTimeout(done, 20); });
+  });
+  expect(parsed).not.toHaveBeenCalled();
+  expect(hook.current.parsedTeam).toBeNull();
+});
+
 describe("useTeamReport paste persistence", () => {
   it("persists a parsed user paste with the 'user' source marker", async () => {
     const hook = renderHook(() => useTeamReport());

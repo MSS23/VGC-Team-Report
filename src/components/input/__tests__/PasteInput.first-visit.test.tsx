@@ -4,7 +4,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HomePageServer } from "@/components/home/HomePageServer";
 import { CONSENT_PENDING_ATTR } from "@/lib/consent";
-import { STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -65,10 +64,3 @@ it("never shows What's new on a first visit, even after the cookie answer and a 
   expect(modal()).toBeNull();
 });
 
-it("shows a returning visitor What's new only after the cookie notice is answered", async () => {
-  localStorage.setItem(STORAGE_KEYS.hasVisited, "1");
-  await visit();
-  expect(modal()).toBeNull();
-  await answerCookies();
-  expect(modal()).not.toBeNull();
-});

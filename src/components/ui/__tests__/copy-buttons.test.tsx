@@ -106,7 +106,7 @@ it.each(BUTTONS)("%s says when nothing was copied, and copies on the next try", 
 
 it("the share dialog does not say that the link was copied when it was not", async () => {
   await act(async () => root.render(
-    <ShareModal publicUrl="https://x.test/s/abcd1234" teamCard={{ pokemon: [] }} teamSpecies={[]} linkCopyFailed isPublic={false} onTogglePublic={noop} allowComments={false} onToggleComments={noop} onClose={noop} />,
+    <ShareModal publicUrl="https://x.test/s/abcd1234" teamCard={{ pokemon: [] }} teamSpecies={[]} linkCopyFailed isPublic={false} isUnlisted onTogglePublic={noop} allowComments={false} onToggleComments={noop} onClose={noop} />,
   ));
   expect(document.body.textContent).toContain("Couldn't copy");
   expect(document.body.textContent).not.toMatch(/copied/i);
@@ -115,7 +115,7 @@ it("the share dialog does not say that the link was copied when it was not", asy
 it("the share dialog stops saying that the link was copied when a second copy is refused", async () => {
   clipboard(() => Promise.reject(new Error("denied")));
   await act(async () => root.render(
-    <ShareModal publicUrl="https://x.test/s/abcd1234" teamCard={{ pokemon: [] }} teamSpecies={[]} isPublic={false} onTogglePublic={noop} allowComments={false} onToggleComments={noop} onClose={noop} />,
+    <ShareModal publicUrl="https://x.test/s/abcd1234" teamCard={{ pokemon: [] }} teamSpecies={[]} isPublic={false} isUnlisted onTogglePublic={noop} allowComments={false} onToggleComments={noop} onClose={noop} />,
   ));
   expect(document.body.textContent).toContain("Link copied");
   await press(/^copy( link)?$/i);
@@ -130,7 +130,7 @@ it("the share dialog announces the latest copy, also while an earlier button sti
   await press(/^copy link$/i);
   expect(live()).toBe("Link copied to clipboard");
   await press(/discord/i);
-  expect(live()).toBe("Discord message copied to clipboard");
+  expect(live()).toBe("Copied for Discord!");
   await press(/^copy link$/i);
   expect(live()).toBe("Link copied to clipboard");
 });

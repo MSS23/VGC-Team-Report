@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { buttonClass } from "@/components/ui/Button";
+import { useCallback, useState, useEffect } from "react";
+import { Button, buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { I18nProvider } from "@/lib/i18n";
 
@@ -13,11 +13,15 @@ import { ReportCard, type ExploreReport } from "@/components/explore/ReportCard"
 import { SpinnerIcon, UserIcon, ShieldIcon, BellIcon, PencilIcon } from "@/components/ui/icons";
 import type { AnalyticsData, CollabReport, CollectionData, DashboardReport } from "./dashboard-types";
 import { DraftReportCard } from "./DraftReportCard";
+import { BulkVisibility } from "./BulkVisibility";
 import { ManagedReportCard } from "./ManagedReportCard";
 import { TrashReportCard } from "./TrashReportCard";
 import { CollabReportCard } from "./CollabReportCard";
 import { AnalyticsPanel } from "./AnalyticsPanel";
 import { CollectionsPanel } from "./CollectionsPanel";
+
+const TABS = ["drafts", "my", "saved", "feed", "collab", "collections", "analytics", "trash"] as const;
+type Tab = (typeof TABS)[number];
 
 export function DashboardContent() {
   return (
@@ -30,7 +34,7 @@ export function DashboardContent() {
 function DashboardInner() {
   const { user, isLoaded } = useUser();
 
-  const [tab, setTab] = useState<"drafts" | "my" | "saved" | "feed" | "collab" | "collections" | "analytics" | "trash">("drafts");
+  const [tab, setTab] = useState<Tab>("drafts");
   const [draftReports, setDraftReports] = useState<DashboardReport[]>([]);
   const [myReports, setMyReports] = useState<DashboardReport[]>([]);
   const [savedReports, setSavedReports] = useState<ExploreReport[]>([]);
@@ -40,25 +44,45 @@ function DashboardInner() {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [collections, setCollections] = useState<CollectionData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [collabFailed, setCollabFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // Loading starts with the click: an effect would first paint the new tab with its old or empty list.
-  const openTab = (next: typeof tab) => {
+  const openTab = (next: Tab) => {
     if (next === tab) return;
     setTab(next);
     setLoading(true);
   };
 
+  const updateMyReport = (id: string, updates: Partial<DashboardReport>) =>
+    setMyReports((prev) => prev.map((r) => r.id === id ? { ...r, ...updates } : r));
+
+  // Read after mount: the page is static, so the server never sees the query.
+  useEffect(() => {
+    const wanted = TABS.find((t) => t === new URLSearchParams(window.location.search).get("tab"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (wanted) setTab(wanted);
+  }, []);
+
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "views" | "name">("newest");
 
 
-  // Eagerly load draft count on mount so the badge shows on all tabs
+  const loadInvites = useCallback(() => {
+    fetch("/api/user/collaborations")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data?.reports) setCollabReports(data.reports); })
+      .catch(() => {});
+  }, []);
+
+  // Eagerly load drafts and invites on mount so their badges show on all tabs
   useEffect(() => {
     if (!user) return;
     fetch("/api/user/drafts")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => { if (data?.drafts) setDraftReports(data.drafts); })
       .catch(() => {});
-  }, [user]);
+    loadInvites();
+  }, [user, loadInvites]);
 
   useEffect(() => {
     if (!user) return;
@@ -101,6 +125,7 @@ function DashboardInner() {
         .then(json)
         .then((data) => {
           if (cancelled) return;
+          if (tab === "collab") setCollabFailed(!data?.reports);
           if (data?.reports) {
             if (tab === "my") setMyReports(data.reports);
             else if (tab === "trash") setTrashReports(data.reports);
@@ -110,11 +135,11 @@ function DashboardInner() {
           }
           setLoading(false);
         })
-        .catch(stopLoading);
+        .catch(() => { if (!cancelled && tab === "collab") setCollabFailed(true); stopLoading(); });
     }
 
     return () => { cancelled = true; ac.abort(); };
-  }, [user, tab]);
+  }, [user, tab, attempt]);
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
@@ -164,7 +189,7 @@ function DashboardInner() {
             {/* Tabs */}
             <div className="mb-3 sm:mb-6">
               <div className="flex flex-wrap items-center gap-1 p-1 bg-surface-alt/50 rounded-xl">
-                {(["drafts", "my", "saved", "feed", "collab", "collections", "analytics", "trash"] as const).map((t) => {
+                {TABS.map((t) => {
                   const label = t === "drafts" ? "Drafts" : t === "my" ? "Reports" : t === "feed" ? "Feed" : t === "collab" ? "Shared" : t === "collections" ? "Collections" : t === "analytics" ? "Analytics" : t === "trash" ? "Trash" : "Saved";
                   return (
                     <button
@@ -230,35 +255,7 @@ function DashboardInner() {
 
                 {/* Bulk actions */}
                 {tab === "my" && myReports.length > 1 && (
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="text-xs font-semibold text-text-tertiary">Bulk:</span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        for (const r of myReports.filter((r) => !r.isPublic && !r.isCollab)) {
-                          await fetch(`/api/user/reports/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPublic: true, isUnlisted: false }) });
-                        }
-                        setMyReports((prev) => prev.map((r) => r.isCollab ? r : { ...r, isPublic: true, isUnlisted: false }));
-                      }}
-                      className="px-2 py-1 text-sm font-bold rounded-lg bg-emerald-500/10 text-success border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-all"
-                    >
-                      All Public
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        // Include Unlisted reports (isPublic === false) — they were
-                        // previously skipped, so "All Private" left them Unlisted.
-                        for (const r of myReports.filter((r) => (r.isPublic || r.isUnlisted) && !r.isCollab)) {
-                          await fetch(`/api/user/reports/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPublic: false, isUnlisted: false }) });
-                        }
-                        setMyReports((prev) => prev.map((r) => r.isCollab ? r : { ...r, isPublic: false, isUnlisted: false }));
-                      }}
-                      className="px-2 py-1 text-sm font-bold rounded-lg bg-surface-alt text-text-tertiary border border-border cursor-pointer hover:bg-surface transition-all"
-                    >
-                      All Private
-                    </button>
-                  </div>
+                  <BulkVisibility reports={myReports} onUpdate={updateMyReport} />
                 )}
                 {tab === "drafts" && draftReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
@@ -304,7 +301,15 @@ function DashboardInner() {
                     </a>
                   </div>
                 )}
-                {tab === "collab" && collabReports.length === 0 && (
+                {tab === "collab" && collabFailed && collabReports.length === 0 && (
+                  <div role="alert" className="text-center py-8 sm:py-16">
+                    <p className="text-base text-text-secondary mb-4">Could not load the reports shared with you.</p>
+                    <Button variant="secondary" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>
+                      Try again
+                    </Button>
+                  </div>
+                )}
+                {tab === "collab" && !collabFailed && collabReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-2">No collaboration invites yet.</p>
                     <p className="text-base text-text-tertiary max-w-sm mx-auto">When someone invites you to collaborate on a team report, it will appear here for you to accept or decline.</p>
@@ -368,9 +373,7 @@ function DashboardInner() {
                           key={report.id}
                           report={report}
                           collections={collections}
-                          onUpdate={(id, updates) => {
-                            setMyReports((prev) => prev.map((r) => r.id === id ? { ...r, ...updates } : r));
-                          }}
+                          onUpdate={updateMyReport}
                           onDelete={(id) => {
                             setMyReports((prev) => prev.filter((r) => r.id !== id));
                           }}
@@ -401,6 +404,7 @@ function DashboardInner() {
                           report={report}
                           onAccept={(id) => {
                             setCollabReports((prev) => prev.map((r) => r.id === id ? { ...r, collabStatus: "accepted" } : r));
+                            loadInvites(); // an invite comes without the team
                           }}
                           onDecline={(id) => {
                             setCollabReports((prev) => prev.filter((r) => r.id !== id));

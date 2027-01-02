@@ -427,15 +427,14 @@ export function Navbar(props: NavbarProps) {
                 outcomes — the visual indicators (desktop pill, mobile
                 spinner/check) carry no accessible text. Must live outside
                 the hidden/md:hidden responsive wrappers (display:none
-                silences live regions) and render whenever editing is
-                unlocked so the region exists before the status changes.
+                silences live regions) and render at all times, because the
+                region must exist before the status changes. The home page
+                saves too, after its team was shared.
                 Announces only terminal states to avoid chatter from the
                 debounced autosave. */}
-            {isSharedView && isEditingUnlocked && (
-              <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-                {autoSaveStatus === "saved" ? "Changes saved" : autoSaveStatus === "error" ? "Save failed" : ""}
-              </span>
-            )}
+            <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+              {autoSaveStatus === "saved" ? "Changes saved" : autoSaveStatus === "error" ? "Save failed" : ""}
+            </span>
             {isLocalDraft && showUser && (
               <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
                 {draftSaveStatus === "saved" ? "Draft saved for later" : draftSaveStatus === "error" ? `Draft save failed. ${draftSaveError ?? "Try again."}` : ""}
@@ -459,7 +458,7 @@ export function Navbar(props: NavbarProps) {
                   {t.editing}
                 </span>
               )}
-              {isSharedView && isEditingUnlocked && autoSaveStatus && autoSaveStatus !== "idle" && (
+              {autoSaveStatus && autoSaveStatus !== "idle" && (
                 <button
                   type="button"
                   onClick={canShowVersionHistory ? () => setVersionPanelOpen(true) : undefined}
@@ -489,12 +488,13 @@ export function Navbar(props: NavbarProps) {
 
             {/* Mobile center: save state only. The bottom bar names the slide. */}
             <div className="md:hidden flex items-center justify-center min-w-0 overflow-hidden flex-1 gap-2">
-              {isSharedView && isEditingUnlocked && autoSaveStatus === "saving" && (
+              {autoSaveStatus === "saving" && (
                 <span className="w-2 h-2 border-[1.5px] border-text-tertiary/30 border-t-text-tertiary rounded-full animate-spin flex-shrink-0" />
               )}
-              {isSharedView && isEditingUnlocked && autoSaveStatus === "saved" && (
+              {autoSaveStatus === "saved" && (
                 <CheckIcon width="10" height="10" strokeWidth="3" className="text-success flex-shrink-0" />
               )}
+              {autoSaveStatus === "error" && <span className="truncate text-xs font-bold text-danger">Save failed</span>}
               {isLocalDraft && showUser && draftSaveStatus === "saving" && (
                 <span className="w-2 h-2 border-[1.5px] border-text-tertiary/30 border-t-text-tertiary rounded-full animate-spin flex-shrink-0" />
               )}
@@ -543,7 +543,7 @@ export function Navbar(props: NavbarProps) {
                   {creatorRequired && (
                     <div className="absolute top-full right-0 mt-2 w-64 z-50 rounded-xl border border-red-500/30 bg-surface shadow-lg px-3 py-3 animate-fade-in">
                       <p className="text-sm font-semibold text-danger">
-                        Add your name in the &quot;By&quot; field before sharing.
+                        {t.addNameToShare}
                       </p>
                     </div>
                   )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { editorFingerprint } from "@/lib/sharing/collaboration";
+import { editorFingerprint, reportFingerprint } from "@/lib/sharing/collaboration";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import {
@@ -9,6 +9,7 @@ import {
   type ShareableState,
 } from "@/lib/sharing/url-codec";
 import { copyText } from "@/lib/utils/copy-text";
+import { extractSpecies } from "@/lib/utils/extract-species";
 import { removeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
 
 type ShareStatus = "idle" | "copying" | "copied" | "error";
@@ -194,12 +195,16 @@ export function useShareUrl() {
   // Reactive state version of activeShareIdRef — tracks whether a share session exists
   // (set after sharing from home page, or when viewing own report at /s/{id})
   const [sessionShareId, setSessionShareId] = useState<string | null>(null);
+  /** One save at a time: two at once carry the same version, and the server refuses the second as a conflict. */
+  const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const accountRef = useRef<string | null>(null);
   const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const autoSaveResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /** Leave the open report: another report, another address or another account. Nothing of it may reach the next one. */
   const closeReport = useCallback(() => {
     setSession(++sessionRef.current);
+    saveQueueRef.current = Promise.resolve(); // a save that hangs must not hold up the next report
     activeEditTokenRef.current = null;
     activeShareIdRef.current = null;
     versionRef.current = 0; baselineRef.current = null; setConflict(null);
@@ -246,6 +251,15 @@ export function useShareUrl() {
     // Auth changes must revoke the editable client state immediately. The
     // authenticated refetch below is the only path that can unlock it again.
     closeReport();
+    // What the last account could read may be private, or show fields hidden from the next one.
+    if (accountRef.current && accountRef.current !== userId) {
+      setSharedState(null);
+      setIsSharedView(false);
+      setFetchedCollaborators([]);
+      setForkedFrom(null);
+      setRedactedFields([]);
+    }
+    accountRef.current = userId ?? null;
     setFetchedIsPublic(null);
     setFetchedIsUnlisted(null);
     setIsEditingUnlocked(false);
@@ -376,12 +390,61 @@ export function useShareUrl() {
     return null;
   }, []);
 
+  /** Sends one save when the one before it has its answer. Gives null when the report was closed meanwhile, or when an autosave of an edit has nothing new. */
+  const postShare = useCallback((state: ShareableState, options: (active: StoredShareInfo | null) => Record<string, unknown>, autoSave?: "edit" | "visibility") => {
+    const session = sessionRef.current;
+    const run = async () => {
+      if (session !== sessionRef.current) return null;
+      const active = getActiveShare();
+      // The save before this one found a newer version. The author chooses first; the next edit saves again.
+      if (conflictRef.current) return { ok: false, status: 409, data: { error: "Resolve the collaboration conflict first." }, active };
+      const saved = autoSave ? baselineRef.current : null;
+      // On the home page, other species start with empty notes and no summary. Only Share puts that team in the report.
+      const other = saved && !isSharedView && extractSpecies(state.paste).sort().join() !== extractSpecies(saved.paste).sort().join();
+      const content = !other ? state : {
+        ...saved,
+        allowComments: state.allowComments,
+        ...(autoSave === "visibility" && { tags: { ...state.tags, ...saved.tags } }), // a public report needs one
+      };
+      // Not `editorFingerprint`: it ignores the theme, and a change of the theme is saved too.
+      if (autoSave === "edit" && saved && reportFingerprint(content) === reportFingerprint(saved)) return null;
+      const res = await fetch("/api/share", {
+        method: "POST",
+        signal: AbortSignal.timeout(30_000), // the next saves wait for this one
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          state: content,
+          expectedVersion: active ? versionRef.current || undefined : undefined,
+          existingId: active?.shareId,
+          editToken: active?.editToken,
+          ...options(active),
+        }),
+      });
+      const data = res.ok ? await res.json() : await res.json().catch(() => null);
+      if (session !== sessionRef.current) return null;
+      if (res.ok) {
+        const version = Number(data.version) || versionRef.current || 1;
+        if (version >= versionRef.current) { versionRef.current = version; baselineRef.current = content; }
+        if (!active) {
+          activeEditTokenRef.current = data.editToken;
+          activeShareIdRef.current = data.id;
+        }
+      } else if (res.status === 409 && data?.state && Number.isInteger(Number(data.version))) {
+        setConflict({ state: data.state, version: Number(data.version) });
+      }
+      return { ok: res.ok, status: res.status, data, active };
+    };
+    const result = saveQueueRef.current.then(run, run);
+    saveQueueRef.current = result;
+    return result;
+  }, [getActiveShare, setConflict, isSharedView]);
+
   const copyShareUrl = useCallback(async (
     state: ShareableState,
     isPublic?: boolean,
     isUnlisted?: boolean,
     draftId?: string | null,
-  ): Promise<{ ok: boolean; error?: string; version?: number }> => {
+  ): Promise<{ ok: boolean; error?: string; version?: number; isPublic?: boolean; isUnlisted?: boolean }> => {
     if (conflictRef.current) return { ok: false, error: "Resolve the collaboration conflict first." };
     setShareStatus("copying");
     setUrlWarning(null);
@@ -389,49 +452,31 @@ export function useShareUrl() {
     const session = sessionRef.current;
     try {
       let publicUrl: string;
-
-      // Only reuse an existing share if we have an active session with it
-      const active = getActiveShare();
+      let saved: { isPublic?: boolean; isUnlisted?: boolean };
 
       try {
-        const res = await fetch("/api/share", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            state,
-            expectedVersion: active ? versionRef.current || undefined : undefined,
-            existingId: active?.shareId,
-            editToken: active?.editToken,
-            draftId: draftId ?? undefined,
-            isPublic,
-            isUnlisted,
-            isPublish: true,
-          }),
-        });
-        if (!res.ok) {
+        const answer = await postShare(state, (active) => ({
+          draftId: draftId ?? undefined,
+          // Only for a new report. Sharing one again never changes who can see it:
+          // this page can be older than a change made on another device.
+          isPublic: active ? undefined : isPublic,
+          isUnlisted: active ? undefined : isUnlisted,
+          isPublish: true,
+        }));
+        if (!answer) return { ok: true }; // that report is closed
+        const { ok, status, data, active } = answer;
+        if (!ok) {
           // Surface the server's reason (e.g. "no tags on this report") so the
           // caller can show it, instead of swallowing it into a transient
           // "Failed" button label with no explanation.
-          let errorMessage: string | undefined;
-          try {
-            const body = await res.json();
-            if (session !== sessionRef.current) return { ok: true }; // that report is closed
-            if (res.status === 409 && body.state && Number.isInteger(Number(body.version))) setConflict({ state: body.state, version: Number(body.version) });
-            if (body && typeof body.error === "string") errorMessage = body.error;
-          } catch { /* non-JSON */ }
-          if (session !== sessionRef.current) return { ok: true };
           setShareStatus("error");
           if (timerRef.current) clearTimeout(timerRef.current);
           timerRef.current = setTimeout(() => setShareStatus("idle"), 3000);
-          return { ok: false, error: errorMessage ?? `Share failed (${res.status})` };
+          return { ok: false, error: typeof data?.error === "string" ? data.error : `Share failed (${status})` };
         }
-        const { id, editToken, updated, version } = await res.json();
-        if (session !== sessionRef.current) return { ok: true };
-        if ((Number(version) || 1) >= versionRef.current) { versionRef.current = Number(version) || 1; baselineRef.current = state; }
+        const { id, updated } = data;
+        saved = { isPublic: data.isPublic, isUnlisted: data.isUnlisted };
         publicUrl = `${window.location.origin}/s/${id}`;
-
-        activeEditTokenRef.current = editToken;
-        activeShareIdRef.current = id;
         setSessionShareId(id);
         setLastShareResult({ updated, publicUrl });
         // The server gives a new share to the caller, so the owner-only parts
@@ -456,7 +501,7 @@ export function useShareUrl() {
       timerRef.current = setTimeout(() => {
         setShareStatus("idle");
       }, 5000);
-      return { ok: true, version: versionRef.current };
+      return { ok: true, version: versionRef.current, ...saved };
     } catch {
       if (session !== sessionRef.current) return { ok: true };
       setShareStatus("error");
@@ -464,7 +509,7 @@ export function useShareUrl() {
       timerRef.current = setTimeout(() => setShareStatus("idle"), 2000);
       return { ok: false, error: "Could not copy the share link." };
     }
-  }, [getActiveShare, setConflict]);
+  }, [postShare]);
 
   /**
    * Silent auto-save: push current state to the server.
@@ -480,55 +525,35 @@ export function useShareUrl() {
     state: ShareableState,
     isPublic?: boolean,
     isUnlisted?: boolean
-  ): Promise<{ ok: boolean; error?: string; status?: number; version?: number }> => {
+  ): Promise<{ ok: boolean; error?: string; status?: number; version?: number; isPublic?: boolean; isUnlisted?: boolean }> => {
     if (conflictRef.current) return { ok: false, status: 409, error: "Resolve the collaboration conflict first." };
-    const active = getActiveShare();
-    if (!active) {
+    if (!getActiveShare()) {
       return { ok: false, error: "No active share session to update." };
     }
     const session = sessionRef.current;
-    setAutoSaveStatus("saving");
-    if (autoSaveResetRef.current) clearTimeout(autoSaveResetRef.current);
     try {
-      const res = await fetch("/api/share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          state,
-          expectedVersion: versionRef.current || undefined,
-          existingId: active.shareId,
-          editToken: active.editToken,
-          isPublic,
-          isUnlisted,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (session !== sessionRef.current) return { ok: true }; // that report is closed
-        if ((Number(data.version) || versionRef.current) >= versionRef.current) { versionRef.current = Number(data.version) || versionRef.current; baselineRef.current = state; }
+      const answer = await postShare(state, () => {
+        setAutoSaveStatus("saving");
+        if (autoSaveResetRef.current) clearTimeout(autoSaveResetRef.current);
+        return { isPublic, isUnlisted };
+      }, isPublic === undefined && isUnlisted === undefined ? "edit" : "visibility");
+      if (!answer) return { ok: true }; // that report is closed, or nothing changed
+      const { ok, status, data } = answer;
+      if (ok) {
         setAutoSaveStatus("saved");
         autoSaveResetRef.current = setTimeout(() => setAutoSaveStatus("idle"), 3000);
-        return { ok: true, status: res.status, version: versionRef.current };
+        return { ok: true, status, version: versionRef.current, isPublic: data.isPublic, isUnlisted: data.isUnlisted };
       }
-      // Parse server error message if provided so the UI can surface it
-      let errorMessage: string | undefined;
-      try {
-        const body = await res.json();
-        if (session !== sessionRef.current) return { ok: true };
-        if (res.status === 409 && body.state && Number.isInteger(Number(body.version))) setConflict({ state: body.state, version: Number(body.version) });
-        if (body && typeof body.error === "string") errorMessage = body.error;
-      } catch { /* non-JSON response */ }
-      if (session !== sessionRef.current) return { ok: true };
       setAutoSaveStatus("error");
       autoSaveResetRef.current = setTimeout(() => setAutoSaveStatus("idle"), 3000);
-      return { ok: false, status: res.status, error: errorMessage ?? `Save failed (${res.status})` };
+      return { ok: false, status, error: typeof data?.error === "string" ? data.error : `Save failed (${status})` };
     } catch (e) {
       if (session !== sessionRef.current) return { ok: true };
       setAutoSaveStatus("error");
       autoSaveResetRef.current = setTimeout(() => setAutoSaveStatus("idle"), 3000);
       return { ok: false, error: e instanceof Error ? e.message : "Network error" };
     }
-  }, [getActiveShare, setConflict]);
+  }, [getActiveShare, postShare]);
 
   /**
    * Pre-populate lastShareResult with a known URL so a caller can open the
@@ -542,7 +567,7 @@ export function useShareUrl() {
   /** Whether this session has an active share. */
   const hasExistingShare = useCallback((): boolean => {
     return !!getActiveShare();
-  }, [getActiveShare, setConflict]);
+  }, [getActiveShare]);
 
   /**
    * Fork an existing share: creates a new report owned by the current user
@@ -571,8 +596,11 @@ export function useShareUrl() {
     closeReport();
   }, [closeReport]);
 
+  /** The paste that the open report has on the server. */
+  const getSavedPaste = useCallback(() => baselineRef.current?.paste, []);
+
   return {
-    conflict, getVersion, receiveRemote, resolveConflict,
+    conflict, getVersion, receiveRemote, resolveConflict, getSavedPaste,
     isSharedView,
     isSharePending,
     sharedState,

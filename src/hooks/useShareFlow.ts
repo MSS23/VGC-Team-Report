@@ -27,7 +27,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
   const { isSignedIn } = useAuth();
   const posthog = usePostHog();
   const {
-    conflict, getVersion, receiveRemote, resolveConflict,
+    conflict, getVersion, receiveRemote, resolveConflict, getSavedPaste,
     isSharedView, isSharePending, sharedState, shareId: activeShareId,
     editKeyFromUrl, copyShareUrl, autoSave, shareStatus,
     urlWarning, decodeFailed, isEditingUnlocked, isOwner,
@@ -55,6 +55,12 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
   // Monotonic token so that if two visibility changes overlap, a stale earlier
   // response can't revert the UI to a value the user has since moved past.
   const visibilityReqRef = useRef(0);
+  /** What the server last said about this report. A refused change goes back to this. */
+  const savedVisibilityRef = useRef({ isPublic: false, isUnlisted: true });
+  /** A newer choice that arrives during a save replaces the ones that wait (`reqId`), so none of them is ever stored. */
+  const visibilityQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const [allowComments, setAllowCommentsState] = useState(false);
 
   // allowComments lives in THIS hook, not in useHomePage's buildShareState —
@@ -76,7 +82,9 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
   // fetched report, so that its own values win.
   useEffect(() => {
     visibilityReqRef.current++;
+    visibilityQueueRef.current = Promise.resolve(); // a save that hangs must not hold up the next report
     visibilityTouchedRef.current = false;
+    savedVisibilityRef.current = { isPublic: false, isUnlisted: true };
     setIsPublic(false);
     setIsUnlisted(true);
     setAllowComments(false);
@@ -84,11 +92,13 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
 
   useEffect(() => {
     if (fetchedIsPublic === null) return;
+    savedVisibilityRef.current.isPublic = fetchedIsPublic;
     if (!visibilityTouchedRef.current) setIsPublic(fetchedIsPublic);
   }, [fetchedIsPublic, session]);
 
   useEffect(() => {
     if (fetchedIsUnlisted === null) return;
+    savedVisibilityRef.current.isUnlisted = fetchedIsUnlisted;
     if (!visibilityTouchedRef.current) setIsUnlisted(fetchedIsUnlisted);
   }, [fetchedIsUnlisted, session]);
 
@@ -101,6 +111,10 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     () => ({ ...buildShareState(), allowComments: allowCommentsRef.current }),
     [buildShareState],
   );
+
+  /** The builder of the newest render: a save that waits for another must send the edits made meanwhile. */
+  const buildStateRef = useRef(buildStateWithComments);
+  buildStateRef.current = buildStateWithComments;
 
   // Wrap any client-initiated write so the collaborative-sync layer can
   // suppress the self-echo the server sends back for our own version bump.
@@ -121,6 +135,15 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     [onSaveStart, onSaveEnd],
   );
 
+  /** Show what the server stored. It can differ from the choice here: a team that was shared before keeps its visibility. */
+  const adoptVisibility = useCallback((result: { isPublic?: boolean; isUnlisted?: boolean }, reqId: number) => {
+    if (result.isPublic === undefined || result.isUnlisted === undefined) return;
+    savedVisibilityRef.current = { isPublic: result.isPublic, isUnlisted: result.isUnlisted };
+    if (reqId !== visibilityReqRef.current) return; // a newer choice is on screen
+    setIsPublic(result.isPublic);
+    setIsUnlisted(result.isUnlisted);
+  }, []);
+
   const handleShareClick = useCallback(async () => {
     if (!analysis || isSampleTeam) return;
     setPublishError(null);
@@ -134,31 +157,37 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
       return;
     }
     setCreatorRequired(false);
+    const reqId = visibilityReqRef.current;
     const result = await withSaveSuppression(() => copyShareUrl(state, isPublic, isUnlisted, getActiveDraftId?.()));
     if (result && !result.ok) {
       // Don't open the edit-link panel on a failed share — surface why instead.
       setPublishError(result.error ?? "Could not share report. Please try again.");
       return;
     }
+    if (result) adoptVisibility(result, reqId);
     const hasMega = analysis.pokemon.some((p) => p.parsed.species.includes("-Mega") || p.parsed.species.includes("-Primal"));
     posthog?.capture("report_shared", {
       regulation: (state.tags as Record<string, unknown>)?.regulation as string ?? "unknown",
       has_mega: hasMega,
-      is_public: isPublic,
+      is_public: result?.isPublic ?? isPublic,
       pokemon_count: analysis.pokemon.length,
     });
-  }, [analysis, isSampleTeam, copyShareUrl, buildStateWithComments, getActiveDraftId, isPublic, isUnlisted, isSignedIn, posthog, withSaveSuppression]);
+  }, [analysis, isSampleTeam, copyShareUrl, buildStateWithComments, getActiveDraftId, isPublic, isUnlisted, isSignedIn, posthog, withSaveSuppression, adoptVisibility]);
 
   const handleReshare = useCallback(async () => {
     if (!analysis) return;
     setPublishError(null);
+    const reqId = visibilityReqRef.current;
     const result = await withSaveSuppression(() => copyShareUrl(buildStateWithComments(), isPublic, isUnlisted));
     if (result && !result.ok) setPublishError(result.error ?? "Could not share report. Please try again.");
-  }, [analysis, copyShareUrl, buildStateWithComments, isPublic, isUnlisted, withSaveSuppression]);
+    else if (result) adoptVisibility(result, reqId);
+  }, [analysis, copyShareUrl, buildStateWithComments, isPublic, isUnlisted, withSaveSuppression, adoptVisibility]);
 
+  // A report shared from the home page has a session, but only the fetch of /s/{id} unlocks editing.
+  const canAutoSave = isEditingUnlocked || (!!sessionShareId && !isSampleTeam);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!analysis || !isEditingUnlocked || !isSignedIn || conflict) return;
+    if (!analysis || !canAutoSave || !isSignedIn || conflict) return;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(async () => {
       const result = await withSaveSuppression(() => autoSave(buildStateWithComments()));
@@ -169,39 +198,41 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-  }, [analysis, isEditingUnlocked, isSignedIn, conflict, buildStateWithComments, autoSave, isPublic, isUnlisted, withSaveSuppression, clearLengthError]);
-
-  const handleSetPublic = useCallback(async (v: boolean) => {
-    visibilityTouchedRef.current = true;
-    const reqId = ++visibilityReqRef.current;
-    const prevPublic = isPublic; // real previous value, not !v
-    setIsPublic(v);
-    setPublishError(null);
-    const result = await withSaveSuppression(() => autoSave(buildStateWithComments(), v, isUnlisted));
-    if (reqId !== visibilityReqRef.current) return; // superseded by a newer toggle
-    if (!result.ok) {
-      setIsPublic(prevPublic);
-      setPublishError(result.error ?? "Could not update visibility.");
-    }
-  }, [autoSave, buildStateWithComments, isPublic, isUnlisted, withSaveSuppression]);
+  }, [analysis, canAutoSave, isSignedIn, conflict, buildStateWithComments, autoSave, isPublic, isUnlisted, withSaveSuppression, clearLengthError]);
 
   /** `tags` replaces those of the report for this save: a tag set in the same tap is not in the state yet. */
-  const handleSetVisibility = useCallback(async (newIsPublic: boolean, newIsUnlisted: boolean, tags?: ShareableState["tags"]) => {
+  const handleSetVisibility = useCallback((newIsPublic: boolean, newIsUnlisted: boolean, tags?: ShareableState["tags"]): Promise<void> => {
     visibilityTouchedRef.current = true;
     const reqId = ++visibilityReqRef.current;
-    const prevPublic = isPublic;
-    const prevUnlisted = isUnlisted;
     setIsPublic(newIsPublic);
     setIsUnlisted(newIsUnlisted);
     setPublishError(null);
-    const result = await withSaveSuppression(() => autoSave({ ...buildStateWithComments(), ...(tags && { tags }) }, newIsPublic, newIsUnlisted));
-    if (reqId !== visibilityReqRef.current) return; // superseded by a newer toggle
-    if (!result.ok) {
-      setIsPublic(prevPublic);
-      setIsUnlisted(prevUnlisted);
+    const save = async () => {
+      if (reqId !== visibilityReqRef.current) return; // superseded while it waited
+      const result = await withSaveSuppression(() => autoSave({ ...buildStateRef.current(), ...(tags && { tags }) }, newIsPublic, newIsUnlisted));
+      if (result.ok) return adoptVisibility(result, reqId);
+      if (reqId !== visibilityReqRef.current) return; // superseded by a newer toggle
+      setIsPublic(savedVisibilityRef.current.isPublic);
+      setIsUnlisted(savedVisibilityRef.current.isUnlisted);
       setPublishError(result.error ?? "Could not update visibility.");
-    }
-  }, [autoSave, buildStateWithComments, isPublic, isUnlisted, withSaveSuppression]);
+    };
+    const queued = visibilityQueueRef.current.then(save, save);
+    visibilityQueueRef.current = queued;
+    return queued;
+  }, [autoSave, withSaveSuppression, adoptVisibility]);
+
+  const handleSetPublic = useCallback((v: boolean) => handleSetVisibility(v, isUnlisted), [handleSetVisibility, isUnlisted]);
+
+  /** Saves only the comments switch: no visibility goes with it. */
+  const handleSetAllowComments = useCallback(async (v: boolean) => {
+    setAllowComments(v);
+    setPublishError(null);
+    const session = sessionRef.current;
+    const result = await withSaveSuppression(() => autoSave(buildStateWithComments()));
+    if (result.ok || session !== sessionRef.current) return;
+    setAllowComments(!v);
+    setPublishError(result.error ?? "Could not update comments.");
+  }, [autoSave, buildStateWithComments, setAllowComments, withSaveSuppression]);
 
   const clearPublishError = useCallback(() => setPublishError(null), []);
 
@@ -215,7 +246,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
           : t.share;
 
   return {
-    conflict, getVersion, receiveRemote, resolveConflict,
+    conflict, getVersion, receiveRemote, resolveConflict, getSavedPaste,
     isSharedView, isSharePending, sharedState, activeShareId, editKeyFromUrl,
     shareStatus, urlWarning, decodeFailed, isEditingUnlocked, isOwner,
     sessionShareId, lastShareResult, openShareSheetForUrl, hasExistingShare, clearStoredShare,
@@ -225,7 +256,7 @@ export function useShareFlow({ analysis, isSampleTeam, buildShareState, getActiv
     isUnlisted, setIsUnlisted, handleSetVisibility,
     publishError, clearPublishError, clearLengthError,
     creatorRequired,
-    allowComments, setAllowComments,
+    allowComments, setAllowComments, handleSetAllowComments,
     autoSaveStatus,
     fetchedCollaborators,
     forkedFrom, forkReport,

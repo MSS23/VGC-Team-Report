@@ -23,6 +23,8 @@ export const STORAGE_KEYS = {
   teamPasteSavedAt: "vgc-team-paste-saved-at-v2",
   // JSON of `StoredDraft` in useAutoDraft. Before 2026-12-29 it was the plain id.
   draftId: "vgc-draft-id",
+  /** The account that the team in this browser belongs to (useLocalTeamOwner). */
+  teamOwner: "vgc-team-owner",
   shareTokens: "vgc-share-tokens",
   displayName: "vgc-display-name",
   internalUser: "vgc-internal-user",
@@ -32,10 +34,6 @@ export const STORAGE_KEYS = {
   installDismissed: "vgc-install-dismissed",
   swipeHintSeen: "vgc-swipe-hint-seen",
   walkthroughSeen: "vgc-walkthrough-seen",
-  whatsNewSeen: "vgc-whats-new-v10",
-  // Two different keys, both live: WhatsNewModal/PasteInput use `hasVisited`,
-  // PasteInput's "How it works" collapse uses `visited`.
-  hasVisited: "vgc-has-visited",
   visited: "vgc-visited",
   pasteHintSeen: "vgc-paste-hint-seen",
   championsBannerDismissed: "vgc-champions-banner-dismissed",
@@ -107,6 +105,19 @@ export function removeStorage(key: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Remove every team in this browser: the paste with its markers, the draft id, and the notes, calcs, details, plans and hidden slides of each team. */
+export function removeStoredTeams(): void {
+  const { teamPaste, teamPasteSource, teamPastePublished, teamPasteSavedAt, draftId } = STORAGE_KEYS;
+  const { calcs, meta, notes, matchupPlans, hiddenSlides } = STORAGE_KEY_BUILDERS;
+  const prefixes = [calcs, meta, notes, matchupPlans, hiddenSlides].map((key) => key([]));
+  let stored: string[] = [];
+  try {
+    stored = Object.keys(localStorage);
+  } catch { /* storage is blocked: nothing is stored */ }
+  [teamPaste, teamPasteSource, teamPastePublished, teamPasteSavedAt, draftId, ...stored.filter((key) => prefixes.some((prefix) => key.startsWith(prefix)))]
+    .forEach(removeStorage);
 }
 
 /**

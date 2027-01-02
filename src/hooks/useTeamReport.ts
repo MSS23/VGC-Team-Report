@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import type { ParsedTeam } from "@/lib/types/pokemon";
 import type { TeamAnalysis } from "@/lib/types/analysis";
 import { readStorage, writeStorage, removeStorage, STORAGE_KEYS } from "@/lib/utils/safe-storage";
@@ -106,8 +106,11 @@ export function useTeamReport(persist = true) {
   // `onSample` hears whether the paste is an untouched sample, in the same
   // render as the team, so a sample is never saved as the user's own draft.
   // It also gets the team, to recognize the analysis of this paste.
+  const resetsRef = useRef(0);
   const parseTeam = useCallback((input: string, onSample?: (isSample: boolean, team: ParsedTeam) => void) => {
+    const resets = resetsRef.current;
     void import("@/lib/analysis/analyze-team").then(({ isSamplePaste, parseShowdownPaste }) => {
+      if (resets !== resetsRef.current) return; // the team was closed while the parser loaded
       const team = parseShowdownPaste(input);
       onSample?.(isSamplePaste(input), team);
       setParsedTeam(team);
@@ -157,6 +160,7 @@ export function useTeamReport(persist = true) {
   }, []);
 
   const reset = useCallback(() => {
+    resetsRef.current++;
     setParsedTeam(null);
     setPaste("");
     evictStoredDraft();

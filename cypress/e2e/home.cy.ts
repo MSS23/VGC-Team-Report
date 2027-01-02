@@ -1,10 +1,6 @@
 describe("Home / Paste Input", () => {
   beforeEach(() => {
-    cy.visit("/", {
-      onBeforeLoad(win) {
-        win.localStorage.setItem("vgc-whats-new-v10", "1");
-      },
-    });
+    cy.visit("/");
   });
 
   it("renders the paste input screen with title", () => {

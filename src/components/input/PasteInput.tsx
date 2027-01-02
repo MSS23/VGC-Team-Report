@@ -2,7 +2,6 @@
 
 import { useState, useEffect, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { parseTeamLink, fetchTeamLink } from "@/lib/utils/team-links";
 import { usePostHog } from "@/components/providers/PostHogProvider";
@@ -11,17 +10,11 @@ import { useTranslation } from "@/lib/i18n";
 import { SpotlightCard } from "@/components/explore/SpotlightCard";
 import type { ExploreReport } from "@/components/explore/ReportCard";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
-import { useConsentDecided } from "@/hooks/useConsentDecided";
 import { readStorage, writeStorage, readSessionStorageJSON, writeSessionStorageJSON, STORAGE_KEYS, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
 import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
 import { QuickShare } from "./QuickShare";
 import { HeroEyebrow } from "@/components/home/LandingShell";
-
-const WhatsNewModal = dynamic(
-  () => import("@/components/ui/WhatsNewModal").then(m => ({ default: m.WhatsNewModal })),
-  { ssr: false }
-);
 
 
 interface PasteInputProps {
@@ -57,17 +50,6 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
   const posthog = usePostHog();
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [loadWhatsNew, setLoadWhatsNew] = useState(false);
-  const consentDecided = useConsentDecided();
-  useEffect(() => {
-    // Storage can be blocked in private browsing; the helpers swallow that.
-    if (!readStorage(STORAGE_KEYS.hasVisited)) {
-      // First visit: nothing is new to this person. Marking this release as seen
-      // too matters, because this screen remounts within the same visit.
-      writeStorage(STORAGE_KEYS.hasVisited, "1");
-      writeStorage(STORAGE_KEYS.whatsNewSeen, "1");
-    } else if (!readStorage(STORAGE_KEYS.whatsNewSeen)) setLoadWhatsNew(true);
-  }, []);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [showPasteHint, setShowPasteHint] = useState(false);
@@ -373,8 +355,6 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
       {tournamentTeams}
       {steps}
       {about}
-
-      {loadWhatsNew && consentDecided && <WhatsNewModal />}
       </div>
     </>
   );

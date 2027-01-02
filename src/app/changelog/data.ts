@@ -16,6 +16,24 @@ export interface ChangelogEntry {
 
 export const ENTRIES: ChangelogEntry[] = [
   {
+    date: "January 2027",
+    version: "5.50",
+    title: "Private Means Private",
+    emoji: "\u{1F512}",
+    highlight: true,
+    items: [
+      { type: "fixed", text: "Saving a report again never changes who can see it. A private report stays private." },
+      { type: "fixed", text: "A report that you make private also leaves the saved lists, collections and exports of other people." },
+      { type: "fixed", text: "Hidden items, natures and spreads can no longer be found through Explore search or the Mega guides. Hiding a field now hides your saved calcs too." },
+      { type: "fixed", text: "When you sign out, your team is removed from that browser. Your drafts stay in your account." },
+      { type: "improved", text: "The dashboard lets you pick who can see a report: private, unlisted or public on Explore. Publishing all your reports at once asks first." },
+      { type: "improved", text: "Invites open the Shared tab, where you can accept or decline. The full team shows after you accept." },
+      { type: "improved", text: "After you share a team from the home page, your edits save to that report by themselves." },
+      { type: "improved", text: "The sharing dialog and the list of people with access now speak all seven languages." },
+      { type: "improved", text: "Fewer interruptions: What's New no longer opens by itself, and the question to publish after you share is gone." },
+    ],
+  },
+  {
     date: "December 2026",
     version: "5.49",
     title: "Honest Copy and Export Buttons",

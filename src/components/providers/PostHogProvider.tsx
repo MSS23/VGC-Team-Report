@@ -176,6 +176,12 @@ async function initPostHog(posthog: PostHog) {
         }
         if (sourceCandidates.some(shouldIgnoreSource)) return null;
       }
+      // An inline link (`/#data=…`) carries a whole team after the #.
+      for (const values of [event?.properties, event?.$set, event?.$set_once]) {
+        for (const [key, value] of Object.entries(values ?? {})) {
+          if (typeof value === "string" && value.includes("#data=")) values![key] = value.replace(/#data=.*/, "");
+        }
+      }
       if (event && event.event !== "$snapshot") restoreLatestUtm(event.properties, utmProperties(getAttribution(hasAnalyticsConsent())).latest);
       return event;
     },
@@ -213,7 +219,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
           _usePostHog = usePostHog;
           initPostHog(posthog);
           if (hasAnalyticsConsent()) upgradeToFullTracking(posthog);
-          unsubConsent = onConsentChange((accepted) => { if (accepted) upgradeToFullTracking(posthog); else forgetUtm(posthog); });
+          unsubConsent = onConsentChange((accepted) => { if (accepted) upgradeToFullTracking(posthog); else { posthog.stopSessionRecording(); forgetUtm(posthog); } });
           setReady(true);
         }
       );

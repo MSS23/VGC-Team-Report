@@ -74,7 +74,7 @@ export async function GET(request: Request) {
     }
   }
 
-  const cacheControl = graphicCacheControl(isPublic, privileged);
+  const cacheControl = graphicCacheControl(privileged);
 
   const data = rows[0].data as Record<string, unknown>;
   return renderTeamGraphic(data, style, cacheControl);

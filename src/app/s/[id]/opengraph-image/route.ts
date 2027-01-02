@@ -32,7 +32,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         const image = await renderTeamGraphic(
           row.data as Record<string, unknown>,
           "wide",
-          graphicCacheControl(false),
+          graphicCacheControl(),
         );
         // Read it here: ImageResponse draws while streaming, after the catch below.
         return new Response(await image.arrayBuffer(), { headers: image.headers });
@@ -42,6 +42,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     console.error("[og] report card failed, sending the branded image", err);
   }
   return new Response(await brandedImage().arrayBuffer(), {
-    headers: { "Content-Type": "image/png", "Cache-Control": graphicCacheControl(false) },
+    headers: { "Content-Type": "image/png", "Cache-Control": graphicCacheControl() },
   });
 }

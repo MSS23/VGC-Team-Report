@@ -75,7 +75,8 @@ async function checkScreen(browser, base, screen, viewport) {
   try {
     const page = await context.newPage();
     const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
+    // openContext blocks Clerk, and after 15 s Clerk reports that. On a busy computer the home page is still open then.
+    page.on("pageerror", (e) => { if (!e.message.includes("failed_to_load_clerk_js")) errors.push(e.message); });
     const res = await page.goto(base + screen.path);
     if (res.status() !== 200) throw new Error(`HTTP ${res.status()}`);
     await page.getByRole("heading", { level: 1, name: screen.heading }).waitFor({ timeout: 15_000 });

@@ -62,18 +62,15 @@ const OWNER = "owner-1";
 const DUP_ID = "dup12345";
 const PASTE = "Pikachu @ Light Ball\nAbility: Static\n- Protect";
 
+const STATE = { paste: PASTE, creatorName: "Trainer", matchupPlans: [], tags: { regulation: "Reg M-C" } };
+
 /** A re-share body: no existingId/editToken, so the handler takes the dedup path. */
 function request(isPublic: boolean) {
   return new Request("https://x.test/api/share", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      state: {
-        paste: PASTE,
-        creatorName: "Trainer",
-        matchupPlans: [],
-        tags: { regulation: "Reg M-C" },
-      },
+      state: STATE,
       isPublic,
     }),
   });
@@ -88,6 +85,9 @@ function makeSql(stored: { is_public: boolean; is_unlisted: boolean }) {
         { id: DUP_ID, edit_token: "t".repeat(64), version: 3, ...stored },
       ]);
     }
+    if (/UPDATE shares/.test(query)) return Promise.resolve([{ version: 4 }]);
+    // The check after the upload: the report is still public, with the data that was drawn.
+    if (/SELECT data FROM shares/.test(query)) return Promise.resolve([{ data: STATE }]);
     return Promise.resolve([]);
   };
 }
@@ -111,11 +111,12 @@ afterEach(() => {
 });
 
 describe("POST /api/share dedup re-share — og:image card (VGC-391)", () => {
-  it("revokes the public card when an already-shared paste is re-saved private", async () => {
+  it("removes a card that a private report still has, and keeps the report private", async () => {
     hoisted.cacheGet.mockResolvedValue({ url: "https://blob.test/og/dup12345.png?v=abc", fp: "abc" });
-    vi.mocked(getDb).mockReturnValue(makeSql({ is_public: true, is_unlisted: false }) as never);
+    vi.mocked(getDb).mockReturnValue(makeSql({ is_public: false, is_unlisted: false }) as never);
 
-    const response = await POST(request(false));
+    // A public share of the same paste: the stored visibility decides, not the request.
+    const response = await POST(request(true));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ id: DUP_ID, isPublic: false });
 
@@ -125,8 +126,8 @@ describe("POST /api/share dedup re-share — og:image card (VGC-391)", () => {
     expect(hoisted.put).not.toHaveBeenCalled();
   });
 
-  it("publishes a card when an already-shared paste is re-saved public", async () => {
-    vi.mocked(getDb).mockReturnValue(makeSql({ is_public: false, is_unlisted: false }) as never);
+  it("publishes a card when a public report is shared again", async () => {
+    vi.mocked(getDb).mockReturnValue(makeSql({ is_public: true, is_unlisted: false }) as never);
 
     const response = await POST(request(true));
     expect(response.status).toBe(200);

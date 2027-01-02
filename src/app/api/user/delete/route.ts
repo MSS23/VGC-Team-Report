@@ -90,7 +90,8 @@ export async function DELETE(request: Request) {
       sql`DELETE FROM collections WHERE user_id = ${userId}`,
       sql`DELETE FROM collaborators WHERE user_id = ${userId}`,
       sql`DELETE FROM edit_changelog WHERE editor_id = ${userId}`,
-      sql`DELETE FROM share_versions WHERE editor_id = ${userId}`,
+      // What is left is the history of other owners' reports: keep it, without the person.
+      sql`UPDATE share_versions SET editor_id = NULL, editor_name = NULL WHERE editor_id = ${userId}`,
     ];
 
     statements.push(sql`DELETE FROM saved_reports WHERE user_id = ${userId}`);

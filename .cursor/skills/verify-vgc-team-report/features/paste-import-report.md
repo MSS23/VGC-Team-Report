@@ -8,7 +8,7 @@ A visitor pastes a Pokémon Showdown team on the home page and gets a team repor
 - Submit with the "Analyze Team" button or with Ctrl+Enter.
 - Sample team cards that open a report in one click.
 - Slide navigation in the report.
-- The What's new dialog for returning visitors.
+- No dialog opens by itself for a returning visitor.
 
 ## How to get to it (user POV)
 
@@ -34,7 +34,6 @@ node .cursor/skills/verify-vgc-team-report/scripts/verify.mjs drive paste-import
 | Report is open | `[data-walkthrough='slide-nav']` |
 | Team cards | `[data-walkthrough='pokemon-grid']` |
 | Slide buttons | buttons "Next slide" and "Previous slide" |
-| What's new | `[role=dialog][aria-labelledby=whats-new-title]`, button "Close" |
 
 Evidence: `report-1280.png` and `report-390.png`, scrolled to the team cards.
 
@@ -42,8 +41,6 @@ Evidence: `report-1280.png` and `report-390.png`, scrolled to the team cards.
 
 - The submit button's name includes its "Ctrl+Enter" hint on desktop. Match it with a pattern, not the exact text.
 - The paste box is rendered in the browser. It is not in the HTML that `fetch` returns.
-- What's new opens when localStorage has `vgc-has-visited` but not `vgc-whats-new-v10`, and only after the cookie notice is answered. A first visit sets both keys.
 - The swipe hint shows once, for 4 seconds, on touch screens only. It replaces the caption in the bottom slide bar. The helper's browser has no touch, so `report-390.png` never shows it.
-- Escape does not close What's new while focus is outside it. A user closes it with "Close", "Create a Report" or a click on the backdrop. The helper clicks "Close".
 - A pasted `pokepast.es` link changes the button to the fetch action. That path calls a third-party site and is not driven.
 - Signed out, "Share" opens a dialog that makes a 30-day guest link. Opening the dialog is as far as sharing goes here: creating the link needs a database.

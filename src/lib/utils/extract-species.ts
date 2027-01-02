@@ -34,11 +34,13 @@ function speciesOf(paste: string): string[] {
  * start a fresh one (overwriting the old draft would be silent data loss).
  * It reads the whole paste: the user can shorten one over the limit later, and
  * by then it must not belong to the draft of the previous team.
+ * With `minKept`, it is also true when less than that part of the smaller team stays.
  */
-export function isDifferentTeam(prevSpecies: string[], nextPaste: string): boolean {
+export function isDifferentTeam(prevSpecies: string[], nextPaste: string, minKept = 0): boolean {
   if (prevSpecies.length === 0) return false;
   const next = speciesOf(nextPaste);
   if (next.length === 0) return false;
   const prev = new Set(prevSpecies);
-  return !next.some((s) => prev.has(s));
+  const kept = next.filter((s) => prev.has(s)).length;
+  return kept === 0 || kept < minKept * Math.min(prevSpecies.length, next.length);
 }

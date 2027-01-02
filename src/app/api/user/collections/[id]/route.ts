@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { reportSummaryFields } from "@/lib/api/report-summary";
+import { canStillRead } from "@/lib/collaboration-access";
 import { apiGuard } from "@/lib/security/api-guard";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
@@ -27,7 +28,7 @@ export async function GET(
       SELECT s.id, s.data, COALESCE(s.view_count, 0) as view_count, s.is_public, s.created_at, s.updated_at, ci.added_at
       FROM collection_items ci
       INNER JOIN shares s ON s.id = ci.share_id
-      WHERE ci.collection_id = ${id} AND s.deleted_at IS NULL
+      WHERE ci.collection_id = ${id} AND s.deleted_at IS NULL AND ${canStillRead(sql, userId)}
       ORDER BY ci.added_at DESC
     `;
 

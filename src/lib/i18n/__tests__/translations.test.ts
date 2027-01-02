@@ -69,6 +69,15 @@ describe("translation files", () => {
   it.each(NON_ENGLISH)("%s defines every key English defines", (locale) => {
     expect(Object.keys(LOCALES[locale]).sort()).toEqual(Object.keys(en).sort());
   });
+
+  // An empty text shows English in the middle of a translated page.
+  it.each(Object.keys(LOCALES) as Locale[])("%s has no empty text, and keeps the placeholders of English", (locale) => {
+    const tokens = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+    for (const [key, text] of Object.entries(LOCALES[locale])) {
+      expect(text.trim(), `${locale}.${key} is empty`).not.toBe("");
+      expect(tokens(text), `${locale}.${key} placeholders`).toEqual(tokens(en[key as keyof typeof en]));
+    }
+  });
 });
 
 describe("VGC-361 coverage-chart and comment keys", () => {

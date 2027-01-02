@@ -7,7 +7,9 @@ export interface DashboardReport extends ExploreReport {
   isCollab?: boolean;
 }
 
-export interface CollabReport extends ExploreReport {
+/** A pending invite comes without the team: no species, summary, tags or view count. */
+export interface CollabReport extends Partial<ExploreReport> {
+  id: string;
   collabStatus?: string;
 }
 

@@ -68,20 +68,14 @@ function getPlacementStyle(placement: string) {
 /**
  * Cache-Control for the generated PNG.
  *
- * - Public reports render identically for every viewer, so they keep the
- *   aggressive edge cache — unfurlers (Twitter/Discord/Slack/iMessage) hold
- *   OG images for hours-to-days anyway.
- * - Unlisted reports get the short edge window that GET /api/share/{id}
- *   uses. `cacheDel()` cannot purge Vercel's CDN, so a day-long `s-maxage`
- *   would keep handing out the graphic after the creator flips the report to
- *   private.
+ * - Public and unlisted reports get the short edge window that GET
+ *   /api/share/{id} uses. `cacheDel()` cannot purge Vercel's CDN, so a day-long
+ *   `s-maxage` would keep handing out the graphic after the creator makes the
+ *   report private, deletes it or hides a field.
  * - A private report is only ever rendered for its owner or an accepted
  *   collaborator, so its PNG must never land in a shared cache.
  */
-export function graphicCacheControl(isPublic: boolean, privileged = false): string {
-  if (isPublic) {
-    return "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
-  }
+export function graphicCacheControl(privileged = false): string {
   if (privileged) return "private, no-store";
   return "public, max-age=0, s-maxage=30, must-revalidate";
 }

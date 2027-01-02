@@ -1,7 +1,7 @@
 // Bump version to push updates to all installed PWA users
-const CACHE_NAME = "vgc-team-report-v27";
+const CACHE_NAME = "vgc-team-report-v28";
 const SHARE_CACHE = "vgc-shares-v6";
-const API_CACHE = "vgc-api-v6";
+const API_CACHE = "vgc-api-v7";
 
 self.addEventListener("push", (event) => {
   // Keep lock-screen content generic even if a payload includes report details.
@@ -281,7 +281,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   // ── Cacheable API routes — stale-while-revalidate ──
-  if (url.pathname.match(/^\/api\/(explore|spotlight|creator\/|user\/reports|user\/saved|user\/collaborations|user\/drafts)/)) {
+  // Public data only. Never add /api/user/*: the cache key has no account, so the
+  // next person on this browser would get it, and a resumed draft would be an old copy.
+  if (url.pathname.match(/^\/api\/(explore|spotlight|creator\/)/)) {
     event.respondWith(
       caches.open(API_CACHE).then((cache) =>
         cache.match(request).then((cached) => {

@@ -109,6 +109,7 @@ export function useNotifications(enabled: boolean) {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids }),
+        keepalive: true, // a tap on a notification also leaves the page
       });
       if (!res.ok) return;
       setNotifications((prev) =>

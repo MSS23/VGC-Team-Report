@@ -80,9 +80,13 @@ export async function GET(request: Request) {
           WHERE editor_id = ${userId}
           ORDER BY created_at DESC LIMIT ${LIMIT + 1}`,
 
-      sql`SELECT id, share_id, version, data, editor_name, created_at FROM share_versions
-          WHERE editor_id = ${userId}
-          ORDER BY created_at DESC LIMIT ${LIMIT + 1}`,
+      // A removed collaborator no longer gets the content of someone else's report.
+      sql`SELECT v.id, v.share_id, v.version, v.data, v.editor_name, v.created_at FROM share_versions v
+          INNER JOIN shares s ON s.id = v.share_id
+          WHERE v.editor_id = ${userId} AND s.deleted_at IS NULL
+            AND (s.owner_id = ${userId} OR EXISTS (SELECT 1 FROM collaborators c WHERE c.share_id = s.id
+              AND c.user_id = ${userId} AND COALESCE(c.status, 'accepted') = 'accepted'))
+          ORDER BY v.created_at DESC LIMIT ${LIMIT + 1}`,
 
       sql`SELECT id, type, title, description, status, created_at FROM feedback
           WHERE submitter_id = ${userId}

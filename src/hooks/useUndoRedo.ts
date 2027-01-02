@@ -58,6 +58,13 @@ export function useUndoRedo() {
     isRestoringRef.current = false;
   }, []);
 
+  /** For another account on this page: it must not undo into the last one's notes. */
+  const clear = useCallback(() => {
+    historyRef.current = [];
+    indexRef.current = -1;
+    isRestoringRef.current = false;
+  }, []);
+
   const isRestoring = useCallback(() => isRestoringRef.current, []);
 
   return {
@@ -68,5 +75,6 @@ export function useUndoRedo() {
     canRedo,
     doneRestoring,
     isRestoring,
+    clear,
   };
 }

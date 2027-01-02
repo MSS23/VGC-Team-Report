@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { reportSummaryFields } from "@/lib/api/report-summary";
 import { readJsonBody } from "@/lib/api/json-body";
+import { canStillRead } from "@/lib/collaboration-access";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { apiGuard } from "@/lib/security/api-guard";
 import { auth } from "@clerk/nextjs/server";
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
       SELECT s.id, s.data, s.created_at, s.updated_at, COALESCE(s.view_count, 0) as view_count
       FROM saved_reports sr
       JOIN shares s ON sr.share_id = s.id
-      WHERE sr.user_id = ${userId} AND s.deleted_at IS NULL
+      WHERE sr.user_id = ${userId} AND s.deleted_at IS NULL AND ${canStillRead(sql, userId)}
       ORDER BY sr.created_at DESC
       LIMIT 100
     `;

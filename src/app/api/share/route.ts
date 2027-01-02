@@ -1,7 +1,6 @@
 import { reportFingerprint } from "@/lib/sharing/collaboration";
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
-import { getClientIp } from "@/lib/security/input-validation";
 import { notifyFollowers } from "@/lib/notifications";
 import { detectChangedSections } from "@/lib/utils/diff-state";
 import { cacheInvalidatePrefix, cacheDel, CacheKeys } from "@/lib/cache";
@@ -15,6 +14,7 @@ import { reportJson } from "@/lib/api/report-json";
 import { isLongDraft, keepHistory } from "@/lib/api/report-history";
 import { isSamplePaste } from "@/lib/parser/sample-paste";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
+import { hidesMoreThan } from "@/lib/sharing/redact-paste";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -132,8 +132,6 @@ export async function POST(request: Request) {
     const guard = await apiGuard(request, { rateLimit: { key: "share", max: 20 }, maxBodySize: MAX_BODY_SIZE });
     if (guard) return guard;
 
-    const ip = getClientIp(request);
-
     const json = await readJsonBody(request);
     if ("error" in json) return json.error;
     const parsed = ShareBodySchema.safeParse(json.body);
@@ -143,8 +141,9 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const { state, existingId, editToken, draftId, isPublic, isUnlisted, isPublish, expectedVersion } = parsed.data;
-    const stored = reportJson(state);
+    const { existingId, editToken, draftId, isPublic, isUnlisted, isPublish, expectedVersion } = parsed.data;
+    let { state } = parsed.data;
+    let stored = reportJson(state);
     if ("error" in stored) return stored.error;
 
     // Require authentication for ALL writes — both create and update. An edit
@@ -221,6 +220,18 @@ export async function POST(request: Request) {
 
       // Detect actual changes before creating a version
       const oldState = oldRows[0].data as Record<string, unknown>;
+
+      // What viewers can see, and if they can comment, is the owner's choice, like
+      // the visibility below. A collaborator's save keeps what is stored.
+      if (!isOwner) {
+        state = {
+          ...state,
+          privateFields: oldState?.privateFields as typeof state.privateFields,
+          allowComments: oldState?.allowComments as typeof state.allowComments,
+        };
+        stored = reportJson(state);
+        if ("error" in stored) return stored.error;
+      }
       const sections = detectChangedSections(oldState, state);
       const hasDataChanges = sections.length > 0;
 
@@ -284,8 +295,9 @@ export async function POST(request: Request) {
         UPDATE shares
         SET data = ${stored.json}::jsonb, updated_at = NOW(),
             version = COALESCE(version, 1) + ${reportFingerprint(oldState) !== reportFingerprint(state) || visibilityChanged ? 1 : 0},
-            is_public = ${effectiveIsPublic},
-            is_unlisted = ${effectiveIsUnlisted},
+            -- Not the values read above: the owner can change them on the dashboard meanwhile.
+            is_public = COALESCE(${isOwner ? isPublic ?? null : null}::boolean, is_public),
+            is_unlisted = COALESCE(${isOwner ? isUnlisted ?? null : null}::boolean, is_unlisted),
             search_vector = ${weightedSearchVector(sql, searchFields)}
         WHERE id = ${existingId} AND edit_token = ${editToken} AND deleted_at IS NULL
           AND COALESCE(version, 1) = ${observedVersion}
@@ -336,7 +348,7 @@ export async function POST(request: Request) {
         ]);
 
         // Track server-side
-        captureServerEvent(ip, "report_updated", {
+        captureServerEvent(authedUserId, "report_updated", {
           report_id: existingId,
           version: rows[0].version,
           sections_changed: hasDataChanges ? sections : [],
@@ -377,37 +389,49 @@ export async function POST(request: Request) {
     // ── Dedup: check if this owner already has a share with the same paste ──
     // This prevents duplicate public reports when a user navigates away from
     // /s/{id} (clearing the client-side session refs) and clicks Share again.
-    const existingDup = await sql`
+    //
+    // The caller does not know that this report exists, so its choices are not about
+    // it: the stored visibility always stays, or a link-only share of the same paste
+    // opens a private report. A report that more people can open than this share asks
+    // for, or that hides a field which this share shows, is not a duplicate. Saving
+    // over it would show them this text, or that field.
+    const wantsPublic = isPublic ?? false;
+    const wantsLink = wantsPublic || (isUnlisted ?? false);
+    const dup = (await sql`
       SELECT id, edit_token, data, COALESCE(version, 1) AS version, is_public, is_unlisted
       FROM shares
       WHERE owner_id = ${ownerId}
         AND deleted_at IS NULL
         AND is_draft = FALSE
         AND data->>'paste' = ${state.paste}
+        AND (COALESCE(is_public, FALSE) = FALSE OR ${wantsPublic}::boolean)
+        AND (COALESCE(is_unlisted, FALSE) = FALSE OR ${wantsLink}::boolean)
       ORDER BY updated_at DESC
-      LIMIT 1
-    `;
+      LIMIT 20
+    `).find((row) => !hidesMoreThan((row.data as Record<string, unknown> | undefined)?.privateFields, state.privateFields));
 
-    if (existingDup.length > 0) {
+    let updatedDup: Record<string, unknown> | undefined;
+    if (dup) {
       // Update the existing share instead of creating a duplicate
-      const dup = existingDup[0];
       if (detectChangedSections(dup.data as Record<string, unknown>, state).length > 0) {
         const stopped = await keepHistory(sql, { id: dup.id, version: Number(dup.version), data: dup.data }, { editorId: ownerId, isPublish });
         if (stopped) return stopped;
       }
-      const effectiveIsPublic = isPublic ?? !!dup.is_public;
-      // Preserve existing unlisted state when the client doesn't explicitly
-      // pass isUnlisted — otherwise a re-share silently flips unlisted → private.
-      const effectiveIsUnlistedDup = isUnlisted ?? !!dup.is_unlisted;
-      await sql`
+      // Only if nobody changed it since the SELECT. Otherwise this becomes a new report.
+      [updatedDup] = await sql`
         UPDATE shares
         SET data = ${stored.json}::jsonb, updated_at = NOW(),
             version = COALESCE(version, 1) + 1,
-            is_public = ${effectiveIsPublic},
-            is_unlisted = ${effectiveIsUnlistedDup},
             search_vector = ${weightedSearchVector(sql, searchFields)}
-        WHERE id = ${dup.id}
+        WHERE id = ${dup.id} AND deleted_at IS NULL
+          AND COALESCE(version, 1) = ${Number(dup.version)}
+          AND is_public IS NOT DISTINCT FROM ${dup.is_public}::boolean
+          AND is_unlisted IS NOT DISTINCT FROM ${dup.is_unlisted}::boolean
+        RETURNING version
       `;
+    }
+    if (dup && updatedDup) {
+      const visibility = { isPublic: !!dup.is_public, isUnlisted: !!dup.is_unlisted };
       await Promise.all([
         cacheDel(CacheKeys.share(dup.id)),
         cacheInvalidatePrefix("explore:"),
@@ -424,21 +448,16 @@ export async function POST(request: Request) {
           console.error("draft cleanup failed:", err);
         }
       }
-      // Pre-render the unfurl card (skipped when the card is unchanged).
-      // VGC-391: this re-share path used to skip it entirely, so a
-      // public -> private re-share left the public card live.
-      schedulePublishShareOgImage(dup.id, state as Record<string, unknown>, {
-        isPublic: effectiveIsPublic,
-        isUnlisted: effectiveIsUnlistedDup,
-      });
+      // Pre-render the unfurl card (skipped when the card is unchanged, and
+      // removed when the report is private, VGC-391).
+      schedulePublishShareOgImage(dup.id, state as Record<string, unknown>, visibility);
 
       return NextResponse.json({
         id: dup.id,
         editToken: dup.edit_token,
         updated: true,
-        version: Number(dup.version) + 1,
-        isPublic: effectiveIsPublic,
-        isUnlisted: effectiveIsUnlistedDup,
+        version: Number(updatedDup.version),
+        ...visibility,
       });
     }
 
@@ -503,7 +522,6 @@ export async function POST(request: Request) {
       has_tournament: !!state.tournamentName,
       has_matchup_plans: (state.matchupPlans?.length ?? 0) > 0,
       has_notes: !!state.notes && Object.keys(state.notes).length > 0,
-      creator_name: state.creatorName ?? null,
     });
 
     schedulePublishShareOgImage(id, state as Record<string, unknown>, {

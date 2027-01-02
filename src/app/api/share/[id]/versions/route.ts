@@ -4,7 +4,10 @@ import { ShareIdSchema } from "@/lib/api/ids";
 import { clerkDisplayName } from "@/lib/api/display-name";
 import { reportJson } from "@/lib/api/report-json";
 import { readJsonBody } from "@/lib/api/json-body";
+import { weightedSearchVector } from "@/lib/api/search-vector";
+import { cacheDel, cacheInvalidatePrefix, CacheKeys } from "@/lib/cache";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
+import { schedulePublishShareOgImage } from "@/lib/sharing/og-image";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -109,7 +112,7 @@ export async function POST(
 
     // Verify ownership or collaborator status
     const shareRows = await sql`
-      SELECT owner_id, edit_token, data, COALESCE(version, 1) AS current_version
+      SELECT owner_id, edit_token, data, is_public, is_unlisted, COALESCE(version, 1) AS current_version
       FROM shares WHERE id = ${id} AND deleted_at IS NULL
     `;
     if (shareRows.length === 0) {
@@ -136,7 +139,15 @@ export async function POST(
     // history. A version over the limit can be read and compared, not restored.
     const snapshot = reportJson(shareRows[0].data);
     if ("error" in snapshot) return snapshot.error;
-    const reverted = reportJson(versionRows[0].data);
+    // What viewers can see is a setting of the report, not part of an old version:
+    // restoring one from before a field was hidden must not show that field again.
+    const current = shareRows[0].data as Record<string, unknown>;
+    const target = {
+      ...(versionRows[0].data as Record<string, unknown>),
+      privateFields: current.privateFields,
+      allowComments: current.allowComments,
+    } as Record<string, unknown>;
+    const reverted = reportJson(target);
     if ("error" in reverted) return reverted.error;
 
     // Snapshot current state before reverting
@@ -158,14 +169,20 @@ export async function POST(
         `,
         sql`
           UPDATE shares
-          SET data = ${reverted.json}::jsonb, updated_at = NOW(), version = COALESCE(version, 1) + 1
-          WHERE id = ${id}
+          SET data = ${reverted.json}::jsonb, updated_at = NOW(), version = COALESCE(version, 1) + 1,
+              search_vector = ${weightedSearchVector(sql, {
+                creator: (target.creatorName as string) ?? "",
+                tournament: (target.tournamentName as string) ?? "",
+                paste: (target.paste as string) ?? "",
+                summary: (target.teamSummary as string) ?? "",
+              })}
+          WHERE id = ${id} AND deleted_at IS NULL AND COALESCE(version, 1) = ${currentVersion}
           RETURNING COALESCE(version, 1) AS version
         `,
       ]);
       const updateRows = results[1] as Array<{ version: number }>;
       if (!updateRows || updateRows.length === 0) {
-        return NextResponse.json({ error: "Not found" }, { status: 404 });
+        return NextResponse.json({ error: "The report changed while it was being restored. Reload and try again." }, { status: 409 });
       }
       newVersion = Number(updateRows[0].version);
     } catch (txErr) {
@@ -179,6 +196,12 @@ export async function POST(
       INSERT INTO edit_changelog (share_id, version, editor_id, editor_name, sections)
       VALUES (${id}, ${newVersion}, ${userId}, ${editorName}, ${JSON.stringify([`Reverted to version ${targetVersion}`])}::jsonb)
     `.catch(() => {});
+
+    await Promise.all([cacheDel(CacheKeys.share(id)), cacheInvalidatePrefix("explore:")]);
+    schedulePublishShareOgImage(id, target, {
+      isPublic: shareRows[0].is_public === true,
+      isUnlisted: shareRows[0].is_unlisted === true,
+    });
 
     return NextResponse.json({
       success: true,

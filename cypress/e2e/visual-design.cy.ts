@@ -1,10 +1,6 @@
 describe("Visual Design System", () => {
   beforeEach(() => {
-    cy.visit("/", {
-      onBeforeLoad(win) {
-        win.localStorage.setItem("vgc-whats-new-v10", "1");
-      },
-    });
+    cy.visit("/");
   });
 
   it("uses Sora font family (not Inter)", () => {

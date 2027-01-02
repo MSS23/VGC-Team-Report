@@ -100,6 +100,7 @@ describe("share-data readers converge on applyPrivateFieldRedaction (VGC-358)", 
       "src/app/api/champions/meta/route.ts", // a comment; it lists known species only
       "src/app/api/user/drafts/route.ts", // the author's own drafts
       "src/hooks/useHomePage.ts", // the paste in the editor
+      "src/hooks/useShareUrl.ts", // the same paste, before its autosave
       "src/lib/sharing/redact-paste.ts", // publicSpecies
       "src/lib/spreads/species-spreads.ts", // redacted, or counts known species only
       "src/lib/utils/extract-species.ts",

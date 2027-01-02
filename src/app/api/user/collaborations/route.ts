@@ -40,6 +40,18 @@ export async function GET(request: Request) {
 
     const reports = rows.map((row) => {
       const data = row.data as Record<string, unknown>;
+      // Before the invite is accepted: enough to know what it is, never the team.
+      if (row.status !== "accepted") {
+        const { id, tournamentName, creatorName } = reportSummaryFields(row);
+        return {
+          id, species: [], tournamentName, creatorName,
+          createdAt: (row.created_at as Date).toISOString(),
+          updatedAt: (row.invited_at as Date).toISOString(),
+          viewCount: 0,
+          invitedAt: (row.invited_at as Date).toISOString(),
+          collabStatus: row.status as string,
+        };
+      }
       return {
         ...reportSummaryFields(row),
         teamSummary: (data.teamSummary as string) || undefined,

@@ -7,7 +7,6 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("@clerk/nextjs", () => ({
   SignInButton: ({ children }: { children: ReactNode }) => children,
-  SignUpButton: ({ children }: { children: ReactNode }) => children,
 }));
 
 import { SharedReportActions } from "@/components/home/SharedReportSocial";
@@ -25,9 +24,6 @@ it("gives short creator and collaborator names a 44 px wide link", async () => {
         viewCount={1}
         isOwner={false}
         isPublic={false}
-        isUnlisted
-        warnings={[]}
-        onSetVisibility={() => {}}
         isSignedIn={false}
         forkStatus="idle"
         onFork={() => {}}

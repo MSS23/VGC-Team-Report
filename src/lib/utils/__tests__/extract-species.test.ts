@@ -65,6 +65,16 @@ describe("isDifferentTeam", () => {
     expect(isDifferentTeam(["Garchomp", "Flutter Mane"], `${garchomp}\n\n${pikachu}`)).toBe(false);
   });
 
+  it("with a part that must stay, one common Pokemon is not enough", () => {
+    const team = ["Garchomp", "Flutter Mane", "Incineroar", "Rillaboom", "Urshifu", "Amoonguss"];
+    const paste = (...species: string[]) => species.join("\n- Protect\n\n");
+    const others = ["Pikachu", "Raichu", "Ditto", "Mew", "Eevee"];
+    expect(isDifferentTeam(team, paste("Garchomp", ...others), 0.5)).toBe(true);
+    expect(isDifferentTeam(team, paste(...team.slice(0, 3), ...others.slice(0, 3)), 0.5)).toBe(false);
+    expect(isDifferentTeam(team, paste("Garchomp"), 0.5)).toBe(false); // five removed
+    expect(isDifferentTeam(["Garchomp"], paste(...team), 0.5)).toBe(false); // five added
+  });
+
   it("empty previous team or unparseable paste → not different", () => {
     expect(isDifferentTeam([], pikachu)).toBe(false);
     expect(isDifferentTeam(["Garchomp"], "")).toBe(false);

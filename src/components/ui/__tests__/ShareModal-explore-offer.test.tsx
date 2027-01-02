@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("@/components/providers/PostHogProvider", () => ({ usePostHog: () => undefined }));
-vi.mock("@/components/social/CollaboratorPanel", () => ({ CollaboratorPanel: () => null }));
+vi.mock("@/components/social/CollaboratorPanel", () => ({ CollaboratorPanel: () => <p>Manage Access</p> }));
 vi.mock("@/components/ui/TeamCardExport", () => ({ TeamCardExport: () => null }));
 
 import { ShareModal } from "@/components/ui/ShareModal";
@@ -26,6 +26,7 @@ function open(props: Partial<Props> = {}) {
         teamCard={{ pokemon: [] } as unknown as Props["teamCard"]}
         creatorName="Tester"
         isPublic={false}
+        isUnlisted
         onTogglePublic={vi.fn()}
         onSetVisibility={onSetVisibility}
         allowComments={false}
@@ -81,6 +82,7 @@ describe("the Explore offer after a share", () => {
     ["a viewer", { viewerMode: true }],
     ["a collaborator", { isOwner: false }],
     ["a report that is on Explore", { isPublic: true }],
+    ["a private report", { isUnlisted: false }],
     ["a link that carries the team itself", { publicUrl: "https://example.com/#data=abc" }],
   ])("is not there for %s", (_name, props) => {
     open(props);
@@ -92,4 +94,45 @@ describe("the Explore offer after a share", () => {
     open({ publishError: "Could not update visibility." });
     expect(offer()).toContain("Could not update visibility.");
   });
+});
+
+const text = () => document.body.textContent ?? "";
+const SPREAD = /Post on X|Post on Reddit|Copy for Discord|Share via|<iframe/;
+
+// Regression: the dialog of a private report said "Share it everywhere!" beside links that do not open for others.
+describe("a private report", () => {
+  beforeEach(() => Object.defineProperty(navigator, "share", { value: vi.fn(), configurable: true }));
+  afterEach(() => { Reflect.deleteProperty(navigator, "share"); });
+
+  it("says who can open it, and offers nothing that spreads the link", () => {
+    open({ isUnlisted: false, reportId: "abcd1234", showdownPaste: "Kingambit" });
+    expect(text()).toContain("Saved. Only you and people you invite can open this link.");
+    expect(text()).not.toMatch(SPREAD);
+    expect(document.querySelector("[role=radio][aria-checked=true]")?.textContent).toBe("PrivateYou and people you invite");
+    for (const kept of ["Copy Paste", "Manage Access"]) expect(text()).toContain(kept);
+    expect(document.querySelector("[aria-label='Copy link']")).not.toBeNull();
+  });
+
+  it("shows the sharing buttons again for a link-only report, and the embed code only for a public one", () => {
+    open();
+    for (const shown of ["Post on X", "Post on Reddit", "Share via"]) expect(text()).toContain(shown);
+    expect(text()).not.toContain("<iframe");
+    open({ isPublic: true, isUnlisted: false });
+    expect(text()).toContain("<iframe");
+  });
+});
+
+it("does not ask to publish a report that is already public", () => {
+  open({ isPublic: true, isUnlisted: false, tags: { regulation: "Reg M-D" } });
+  expect(text()).not.toMatch(/Yes, publish|Keep Private/);
+});
+
+it.each([
+  ["name", { creatorName: "" }, /Add your name/],
+  ["tags", {}, /no tags on this report/],
+])("still refuses to publish without %s", (_name, props, reason) => {
+  open({ isUnlisted: false, ...props });
+  act(() => document.querySelectorAll<HTMLElement>("[role=radio]")[2].click());
+  expect(text()).toMatch(reason);
+  expect(onSetVisibility).not.toHaveBeenCalled();
 });

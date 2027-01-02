@@ -275,7 +275,7 @@ async function withBrowser(name, run) {
         window.__printCalls = 0;
         window.print = () => { window.__printCalls++; };
         for (const [k, v] of Object.entries(seed)) if (v !== null && localStorage.getItem(k) === null) localStorage.setItem(k, v);
-      }, { "vgc-whats-new-v10": "1", "vgc-walkthrough-seen": "true", ...storage });
+      }, { "vgc-walkthrough-seen": "true", ...storage });
       await context.route(/\/ingest\/|posthog\.com|clarity\.ms/, async (route) => {
         const req = route.request();
         const { pathname } = new URL(req.url());
@@ -320,20 +320,10 @@ async function answerBanner(page, button) {
   await banner(page).waitFor({ state: "hidden" });
 }
 
-/** The release-notes dialog closes by its button. Escape works only while focus is inside it. */
-async function closeWhatsNew(page) {
-  const dialog = page.locator("[role=dialog][aria-labelledby=whats-new-title]");
-  if (await dialog.isVisible()) {
-    await dialog.getByRole("button", { name: "Close", exact: true }).click();
-    await dialog.waitFor({ state: "hidden" });
-  }
-}
-
 async function open(page, path) {
   const res = await page.goto(BASE + path);
   assert(res.status() === 200, `${path} returned ${res.status()}`);
   if (await banner(page).waitFor({ timeout: 8000 }).then(() => true, () => false)) await answerBanner(page, "Reject all");
-  await closeWhatsNew(page);
 }
 
 const SPECIES = ["Kangaskhan", "Incineroar", "Garchomp", "Sylveon", "Rotom-Wash", "Whimsicott"];
@@ -439,15 +429,11 @@ const JOURNEYS = {
       await third.locator("[data-walkthrough='pokemon-grid']").getByText("Whimsicott").first().waitFor();
     });
 
-    const returning = await ctx.visitor({ storage: { "vgc-has-visited": "1", "vgc-whats-new-v10": null } });
-    await ctx.step("returning visitor: What's new opens and its Close button dismisses it", async () => {
-      await returning.goto(BASE + "/");
-      await banner(returning).waitFor();
-      assert(!(await returning.locator("[aria-labelledby=whats-new-title]").isVisible()), "What's new opened over the cookie notice");
-      await answerBanner(returning, "Reject all");
-      await returning.locator("[aria-labelledby=whats-new-title]").waitFor();
-      await closeWhatsNew(returning);
-      assert(await returning.evaluate(() => localStorage.getItem("vgc-whats-new-v10")) === "1", "the dismissal was not stored");
+    const returning = await ctx.visitor({ storage: { "vgc-visited": "1" } });
+    await ctx.step("returning visitor: no dialog opens by itself after the cookie answer", async () => {
+      await open(returning, "/");
+      await returning.waitForTimeout(2000);
+      assert((await returning.locator("[role=dialog]:visible").count()) === 0, "a dialog opened by itself");
     });
   },
 
@@ -652,10 +638,10 @@ async function shots(paths) {
   return withBrowser("shots", async (ctx) => {
     for (const path of paths) {
       const page = await ctx.visitor();
-      await ctx.step(`${path} without banner or release notes`, async () => {
+      await ctx.step(`${path} without banner or dialog`, async () => {
         await open(page, path);
         assert(!(await banner(page).isVisible()), "the cookie banner is visible");
-        assert(!(await page.locator("[aria-labelledby=whats-new-title]").isVisible()), "the What's new dialog is visible");
+        assert((await page.locator("[role=dialog]:visible").count()) === 0, "a dialog is open");
         await ctx.shoot(page, path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home");
       });
     }

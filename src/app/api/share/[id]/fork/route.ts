@@ -1,6 +1,5 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
-import { getClientIp } from "@/lib/security/input-validation";
 import { cacheInvalidatePrefix } from "@/lib/cache";
 import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
@@ -163,8 +162,7 @@ export async function POST(
     await cacheInvalidatePrefix("explore:");
 
     // Server-side analytics
-    const ip = getClientIp(request);
-    captureServerEvent(ip, "report_forked", {
+    captureServerEvent(userId, "report_forked", {
       report_id: newId,
       source_report_id: sourceId,
       source_owner_id: sourceOwnerId ?? null,

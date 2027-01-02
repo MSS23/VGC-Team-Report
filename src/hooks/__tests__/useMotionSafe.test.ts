@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useMotionSafe } from "@/hooks/useMotionSafe";
@@ -72,14 +72,9 @@ describe("useMotionSafe", () => {
 describe("every motion/react file consults the motion preference", () => {
   const SRC = resolve(process.cwd(), "src");
 
-  // Owned by another agent on the same ticket tonight; it is allowed to land
-  // its own gate (either hook satisfies this test once it does).
-  const EXEMPT = new Set(["components/ui/WhatsNewModal.tsx"]);
-
   it("imports useMotionSafe (or useReducedMotion) wherever it imports motion", () => {
     const offenders = readdirSync(SRC, { recursive: true, encoding: "utf-8" })
       .filter((f) => f.endsWith(".tsx") || f.endsWith(".ts"))
-      .filter((f) => !EXEMPT.has(f.split(sep).join("/")))
       .filter((f) => {
         const src = readFileSync(resolve(SRC, f), "utf-8");
         if (!/from "motion\/react"/.test(src)) return false;

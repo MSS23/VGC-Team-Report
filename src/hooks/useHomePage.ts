@@ -21,6 +21,7 @@ import { useCollaborativeSync } from "@/hooks/useCollaborativeSync";
 import { useSlideSystem } from "@/hooks/useSlideSystem";
 import { useAutoDraft } from "@/hooks/useAutoDraft";
 import { useAuth } from "@clerk/nextjs";
+import { useLocalTeamOwner } from "@/hooks/useLocalTeamOwner";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { useTranslation } from "@/lib/i18n";
 import { getTemplate } from "@/lib/templates";
@@ -237,6 +238,8 @@ export function useHomePage() {
   // welcome-back banner.
   const [wasRestored, setWasRestored] = useState(false);
   const restoreAttempted = useRef(false);
+  /** See "Draft hydration" below. */
+  const pendingDraftRef = useRef<import("@/lib/sharing/url-codec").ShareableState | null>(null);
   const dismissRestoreBanner = useCallback(() => setWasRestored(false), []);
 
   // ── Save flash indicator ─────────────────────────────────────────
@@ -388,8 +391,21 @@ export function useHomePage() {
   // last-published copy, carries a "published" marker, predates save
   // timestamps, or has aged out — so an already-published team can't
   // resurface labeled "this draft only lives on this device".
+  const clearUndo = undoRedo.clear;
+  const mayRestore = useLocalTeamOwner(useCallback(() => {
+    reset();
+    clearUndo();
+    pendingDraftRef.current = null;
+    if (isSharePath()) return; // useShareUrl loads that report again for the new account
+    share.clearStoredShare();
+    clearDraft();
+    setIsSampleTeam(false);
+    setWasRestored(false);
+  }, [reset, share.clearStoredShare, clearDraft, clearUndo]));
   useEffect(() => {
     if (restoreAttempted.current) return;
+    if (!mayRestore()) return;
+    if (pendingDraftRef.current) return; // a draft opened while Clerk loaded
     if (analysis) return; // already have a team loaded
     if (share.isSharedView || share.isSharePending || share.sharedState) return;
     restoreAttempted.current = true;
@@ -400,7 +416,7 @@ export function useHomePage() {
       parseTeam(stored);
       setWasRestored(true);
     }
-  }, [analysis, share.isSharedView, share.isSharePending, share.sharedState, resumeStoredDraft, setPaste, parseTeam]);
+  }, [analysis, share.isSharedView, share.isSharePending, share.sharedState, resumeStoredDraft, setPaste, parseTeam, mayRestore]);
 
   // Dismiss the welcome-back banner once the user grabs a share link.
   // Depend on the stable `hasExistingShare` callback, not the freshly-allocated
@@ -686,12 +702,12 @@ export function useHomePage() {
   // get overwritten on the next render. The fields wait for the team of the
   // draft itself: the team that this browser restores can be analyzed in
   // between, and would take them.
-  const pendingDraftRef = useRef<import("@/lib/sharing/url-codec").ShareableState | null>(null);
   const draftTeamRef = useRef<ParsedTeam | null>(null);
   const draftHydrated = useRef(false);
 
   const loadDraft = useCallback((state: import("@/lib/sharing/url-codec").ShareableState, id?: string) => {
     if (id) setActiveDraft(id);
+    share.clearStoredShare(); // or the autosave puts this team in the report that was open
     pendingDraftRef.current = state;
     draftTeamRef.current = null;
     draftHydrated.current = false;
@@ -706,13 +722,14 @@ export function useHomePage() {
       if (pendingDraftRef.current === state) draftTeamRef.current = team;
       setIsSampleTeam(false);
     });
-  }, [setActiveDraft, setPaste, parseTeam]);
+  }, [setActiveDraft, share.clearStoredShare, setPaste, parseTeam]);
 
   useEffect(() => {
     const state = pendingDraftRef.current;
     if (!state || !analysis || draftHydrated.current) return;
     if (!draftTeamRef.current?.pokemon.includes(analysis.pokemon[0].parsed)) return;
     draftHydrated.current = true;
+    clearUndo(); // or Undo puts the notes of the team that was on screen in the draft
     setNotesFull(state.notes ?? {});
     setCalcsFull(state.calcs ?? {});
     setMetaFull(shareStateToMeta(state));
@@ -729,14 +746,13 @@ export function useHomePage() {
         })),
       })),
     );
-    if (Array.isArray(state.hiddenSlides)) setHiddenFull(state.hiddenSlides);
+    setHiddenFull(state.hiddenSlides ?? []); // a draft without hidden slides has no list
     pendingDraftRef.current = null;
-  }, [analysis, setNotesFull, setCalcsFull, setMetaFull, setPlansFull, setHiddenFull]);
+  }, [analysis, clearUndo, setNotesFull, setCalcsFull, setMetaFull, setPlansFull, setHiddenFull]);
 
   // ── Actions ──────────────────────────────────────────────────────
   const importTeam = (state: import("@/lib/sharing/url-codec").ShareableState) => {
     clearDraft();
-    share.clearStoredShare();
     loadDraft(state);
     posthog?.capture("paste_imported", { source: "limitless" });
   };
@@ -748,8 +764,14 @@ export function useHomePage() {
     // silent data loss for anyone keeping multiple drafts in the dashboard.
     // Editing the current team (any species overlap) keeps updating its draft.
     // Also without an ID yet: the first save of the previous team may still be running.
-    if (!analysis || isDifferentTeam(analysis.pokemon.map((p) => p.parsed.species), teamPaste)) {
+    // Other people can see a shared report, so there half of the saved team must stay, also after many small changes.
+    const species = analysis?.pokemon.map((p) => p.parsed.species) ?? [];
+    const savedPaste = share.getSavedPaste();
+    const isShared = !!share.sessionShareId || share.shareStatus === "copying";
+    if (!analysis || isDifferentTeam(species, teamPaste) || (isShared && isDifferentTeam(savedPaste ? extractSpecies(savedPaste) : species, teamPaste, 0.5))) {
       clearDraft();
+      // Also while its first share runs: a late answer must not open that report for this team.
+      if (!share.isSharedView) share.clearStoredShare();
     }
     setIsSampleTeam(true); // save nothing until the parser says what this paste is
     templateApplied.current = false; // reset so template applies on next parse
@@ -811,7 +833,7 @@ export function useHomePage() {
     clearPublishError: share.clearPublishError,
     creatorRequired: share.creatorRequired,
     allowComments: share.allowComments,
-    setAllowComments: share.setAllowComments,
+    handleSetAllowComments: share.handleSetAllowComments,
     autoSaveStatus: share.autoSaveStatus,
     draftId,
     draftSaveStatus,

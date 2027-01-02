@@ -50,7 +50,13 @@ export function normalizePrivateFields(input: unknown): PrivateField[] {
   return Array.from(out);
 }
 
-export function redactPasteFields(paste: string, fields: readonly PrivateField[]): string {
+/** True when `stored` hides a field that `next` shows. Both are raw `privateFields`. */
+export function hidesMoreThan(stored: unknown, next: unknown): boolean {
+  const kept = normalizePrivateFields(next);
+  return normalizePrivateFields(stored).some((field) => !kept.includes(field));
+}
+
+export function redactPasteFields(paste: string,fields: readonly PrivateField[]): string {
   if (!paste || fields.length === 0) return paste;
   const hidden = new Set(fields);
   const spread = hidden.has("evs") || hidden.has("ivs");
@@ -79,11 +85,24 @@ export function redactPasteFields(paste: string, fields: readonly PrivateField[]
     .join("\n");
 }
 
+/** The first line that the spread builder writes into a note: `SP: 2 HP / 32 ATK / …`. */
+const SPREAD_BUILDER_NOTE = /^(?:SP|EVs): \d+ HP \/ \d+ ATK \/ /;
+
+/** The notes without the paragraphs of the spread builder. Text that the author typed is their choice. */
+function withoutBuilderNotes(notes: unknown): unknown {
+  if (!notes || typeof notes !== "object" || Array.isArray(notes)) return notes;
+  return Object.fromEntries(Object.entries(notes).map(([key, note]) => [
+    key,
+    typeof note === "string" ? note.split("\n\n").filter((part) => !SPREAD_BUILDER_NOTE.test(part)).join("\n\n") : note,
+  ]));
+}
+
 /**
  * Apply tiered-publishing redaction (VGC-142) to a report's data object.
  * If the data declares `privateFields`, strip those fields from the paste so
  * callers who are not entitled to the full report never see hidden spreads or
- * items. Returns the (copied, never mutated) data plus the list of fields that
+ * items. Saved calcs are left out as a whole: their text names the spread, the
+ * nature and the item, and the damage follows from them. Returns the (copied, never mutated) data plus the list of fields that
  * were redacted, so the caller can show a "Some fields hidden by creator"
  * banner.
  *
@@ -109,7 +128,12 @@ export function applyPrivateFieldRedaction(data: Record<string, unknown>): {
   const paste = typeof data.paste === "string" ? data.paste : "";
   const redacted = redactPasteFields(paste, fields);
   return {
-    data: { ...data, paste: redacted },
+    data: {
+      ...data,
+      paste: redacted,
+      ...(data.calcs !== undefined && { calcs: {} }),
+      ...(data.notes !== undefined && { notes: withoutBuilderNotes(data.notes) }),
+    },
     redactedFields: fields,
   };
 }

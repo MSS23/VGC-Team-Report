@@ -38,7 +38,9 @@ export async function GET(
     const sql = getDb();
 
     const [counts, userReactions] = await Promise.all([
-      sql`SELECT reaction_type, COUNT(*)::int as count FROM reactions WHERE share_id = ${shareId} GROUP BY reaction_type`,
+      sql`SELECT reaction_type, COUNT(*)::int as count FROM reactions WHERE share_id = ${shareId}
+          AND EXISTS (SELECT 1 FROM shares s WHERE s.id = ${shareId} AND s.deleted_at IS NULL AND (s.is_public = TRUE OR s.is_unlisted = TRUE))
+          GROUP BY reaction_type`,
       sessionId
         ? sql`SELECT reaction_type FROM reactions WHERE share_id = ${shareId} AND session_id = ${sessionId}`
         : Promise.resolve([]),
@@ -85,7 +87,7 @@ export async function POST(
     // owner notification in the "added" branch. Also the existence check:
     // without it, reactions insert rows keyed to share ids that don't exist
     // (or are trashed), which nothing ever cleans up.
-    const ownerRows = await sql`SELECT owner_id FROM shares WHERE id = ${shareId} AND deleted_at IS NULL`;
+    const ownerRows = await sql`SELECT owner_id FROM shares WHERE id = ${shareId} AND deleted_at IS NULL AND (is_public = TRUE OR is_unlisted = TRUE)`;
     if (ownerRows.length === 0) {
       return NextResponse.json({ error: "Report not found" }, { status: 404 });
     }

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useNotifications } from "@/hooks/useNotifications";
+import { notificationHref, notificationMessage } from "@/app/notifications/notification-display";
 import { relativeTime } from "@/lib/utils/relative-time";
 
 const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
@@ -44,7 +45,7 @@ const TYPE_ICONS: Record<string, { icon: React.ReactNode; color: string }> = {
 };
 
 export function NotificationBell({ enabled }: { enabled: boolean }) {
-  const { notifications, unreadCount, markAllRead } = useNotifications(enabled);
+  const { notifications, unreadCount, markAllRead, markIdsRead } = useNotifications(enabled);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -153,18 +154,21 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
                 return (
                   <a
                     key={n.id}
-                    href={n.sourceShareId ? `/s/${n.sourceShareId}` : n.sourceUserName ? `/creator/${n.sourceUserName}` : "#"}
+                    href={notificationHref(n)}
                     className={`flex items-start gap-3 px-4 py-3 hover:bg-surface-alt/50 transition-colors border-b border-border/50 last:border-0 ${
                       !n.read ? "bg-accent/5" : ""
                     }`}
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      if (!n.read) markIdsRead([n.id]);
+                      setOpen(false);
+                    }}
                   >
                     <div className={`flex-shrink-0 w-8 h-8 rounded-full bg-surface-alt flex items-center justify-center ${typeInfo.color}`}>
                       {typeInfo.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm leading-relaxed ${!n.read ? "text-text-primary font-semibold" : "text-text-secondary"}`}>
-                        {n.message}
+                        {notificationMessage(n)}
                       </p>
                       <p className="text-sm text-text-tertiary mt-1">
                         {relativeTime(n.createdAt)}

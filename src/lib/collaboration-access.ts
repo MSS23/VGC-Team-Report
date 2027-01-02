@@ -42,6 +42,17 @@ export async function hasPendingInvite(sql: Sql, shareId: string, userId: string
   return rows.length > 0;
 }
 
+/**
+ * SQL condition for lists that read a report again after it was saved: `userId`
+ * can still open the share row aliased `s`. Access at the time of saving is not
+ * enough, because the owner can make the report private later.
+ */
+export function canStillRead(sql: Sql, userId: string) {
+  return sql`(s.is_public = TRUE OR s.is_unlisted = TRUE OR s.owner_id = ${userId} OR EXISTS (
+    SELECT 1 FROM collaborators ac WHERE ac.share_id = s.id AND ac.user_id = ${userId}
+      AND COALESCE(ac.status, 'accepted') = 'accepted'))`;
+}
+
 export async function collaborationAccess(id: string) {
   if (!STRICT_SHARE_ID_RE.test(id)) return { error: NextResponse.json({ error: "Invalid report." }, { status: 400 }) };
   const { userId } = await auth();
