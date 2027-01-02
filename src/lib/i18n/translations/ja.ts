@@ -217,6 +217,8 @@ const ja: TranslationKeys = {
   // Explore page
   explore: "探索",
   exploreSubtitle: "世界中の大会プレイヤーが共有したチームレポートを閲覧",
+  openTeamSheetsIntro: "公開チームシート（OTS）には技、特性、性格が記載されています。これらのチームの能力ポイントの配分は非公開です。",
+  openTeamSheetDetails: "技・特性・性格",
   // Explore filter labels (VGC-199 — stub keys, translate in future i18n pass)
   filterCatAll: "All",
   filterCatPokemon: "Pokemon",

@@ -2,10 +2,22 @@ import { MOVES } from "@/lib/data/moves";
 import { TYPE_COLORS } from "@/lib/utils/type-colors";
 import type { PokemonType } from "@/lib/types/pokemon";
 
+// These open-sheet moves have known types but no entry in the team analysis data.
+const DISPLAY_TYPES = new Map<string, PokemonType>([
+  ["super-fang", "Normal"],
+  ["light-of-ruin", "Fairy"],
+  ["glaive-rush", "Dragon"],
+  ["scorching-sands", "Ground"],
+  ["matcha-gotcha", "Grass"],
+  ["magma-storm", "Fire"],
+  ["rock-tomb", "Rock"],
+  ["dragon-darts", "Dragon"],
+]);
+
 /** Normalise a move name to the hyphenated-lowercase key used in MOVES. */
-function lookupMoveType(name: string): PokemonType | null {
+export function lookupMoveType(name: string): PokemonType | null {
   const key = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return MOVES[key]?.type ?? null;
+  return MOVES[key]?.type ?? DISPLAY_TYPES.get(key) ?? null;
 }
 
 /** The move's type colour (hex), or null for moves not in the database. */

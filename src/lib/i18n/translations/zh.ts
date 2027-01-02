@@ -217,6 +217,8 @@ const zh: TranslationKeys = {
   // Explore page
   explore: "探索",
   exploreSubtitle: "浏览来自世界各地赛事选手分享的队伍报告",
+  openTeamSheetsIntro: "公开队伍表（OTS）列出了招式、特性和性格。这些队伍没有公开能力点数分配。",
+  openTeamSheetDetails: "招式、特性和性格",
   // Explore filter labels (VGC-199 — stub keys, translate in future i18n pass)
   filterCatAll: "All",
   filterCatPokemon: "Pokemon",

@@ -28,6 +28,7 @@ export const ENTRIES: ChangelogEntry[] = [
       { type: "improved", text: "A phone reader can leave presentation mode from the report menu, and so reach the comments and Duplicate." },
       { type: "improved", text: "The Share dialog explains who can open a private report in all seven languages. Owners can let anyone with the link read it." },
       { type: "improved", text: "A report that does not load says why it may have failed and has a Try again button. Guest links have a copy button." },
+      { type: "improved", text: "Tournament team cards are easier to read: larger art, and an open team sheet with each Pokémon beside its moves, one per line and marked by type." },
       { type: "improved", text: "Shorter pages: Mega guides in two columns on a phone, FAQ answers that open on a tap, and one line per tournament. Readers no longer see an empty Modes slide." },
     ],
   },

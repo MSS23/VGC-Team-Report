@@ -4,6 +4,7 @@ import { JsonLd, BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
 import { TournamentTeamsPreview } from "@/components/tournaments/TournamentTeams";
 import { getRegMDMegas } from "@/lib/data/mega-pokemon";
 import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
+import { I18nProvider } from "@/lib/i18n";
 
 // Metadata tracks the CURRENT Champions regulation. It used to be pinned to
 // "Regulation M-A", which went stale the moment the format rotated to M-B and
@@ -97,9 +98,11 @@ export default function ChampionsPage() {
       <ChampionsContent
         today={new Date().toISOString().slice(0, 10)}
         tournamentTeams={
-          <TournamentTeamsPreview>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">Recent {CURRENT_CHAMPIONS_REG} tournament teams</h2>
-          </TournamentTeamsPreview>
+          <I18nProvider>
+            <TournamentTeamsPreview>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">Recent {CURRENT_CHAMPIONS_REG} tournament teams</h2>
+            </TournamentTeamsPreview>
+          </I18nProvider>
         }
       />
     </>

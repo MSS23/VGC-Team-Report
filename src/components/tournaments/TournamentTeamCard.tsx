@@ -1,83 +1,125 @@
 import { FallbackSprite } from "@/components/report/FallbackSprite";
+import { buttonClass } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ChevronDownIcon, ExternalLinkIcon, TrophyIcon } from "@/components/ui/icons";
 import { ItemSheetIcon } from "@/components/ui/ItemSheetIcon";
 import { TypeLaneField } from "@/components/ui/TypeLaneField";
 import { tournamentPaste, type TournamentSet, type TournamentTeam } from "@/data/tournament-teams";
 import { cn } from "@/lib/utils/cn";
-import { typeField } from "@/lib/utils/type-colors";
 import { formatEventDates, ordinal } from "@/lib/utils/event-dates";
+import { lookupMoveType } from "@/lib/utils/move-type-style";
+import { TYPE_COLORS, typeField } from "@/lib/utils/type-colors";
 import { CopyTeamButton } from "./CopyTeamButton";
+import { TeamSheetLabel } from "./TeamSheetLabels";
 
-const SOURCE_LINK = "inline-flex min-h-11 items-center rounded-lg px-1.5 text-sm font-semibold text-text-secondary underline-offset-4 hover:text-text-primary hover:underline focus-visible:outline-2 focus-visible:outline-accent";
+const SOURCE_LINK = buttonClass({ variant: "ghost", size: "sm", className: "gap-1 px-2 @max-xs:px-1" });
 
-function Lane({ set, first, last }: { set: TournamentSet; first: boolean; last: boolean }) {
+function Lane({ set, index }: { set: TournamentSet; index: number }) {
   return (
-    <li className="relative min-w-0 flex-1 pb-2 pl-2.5 pt-19" style={{ color: typeField(set.types).ink }}>
-      <TypeLaneField types={set.types} first={first} last={last} bandClassName="h-18" />
-      <FallbackSprite species={set.species} size={76} alt="" loading="lazy" still className="absolute left-[calc(50%+4px)] top-0.5 z-1 size-19 max-w-none -translate-x-1/2 object-contain" />
-      <div className="relative z-1 wrap-break-word text-xs leading-tight">
-        <span className="block font-extrabold">{set.species}</span>
-        <span className="mt-1 flex flex-wrap items-center gap-1 font-medium">
-          <span className="flex flex-shrink-0 rounded-full bg-white empty:hidden"><ItemSheetIcon item={set.item} /></span>
-          <span className="min-w-min flex-1">{set.item}</span>
+    <li className="min-w-0 text-center text-sm leading-snug @max-xs:text-xs">
+      <div className="relative flex h-20 items-center justify-center">
+        <TypeLaneField types={set.types} first={index % 3 === 0} last={index % 3 === 2} bandClassName="h-full" />
+        <FallbackSprite species={set.species} size={96} alt="" loading="lazy" still className="relative z-1 size-20 object-contain" />
+        <span className="absolute right-1 -bottom-1 z-1 flex rounded-full bg-surface p-1 empty:hidden">
+          <ItemSheetIcon item={set.item} />
         </span>
+      </div>
+      <div className="px-1 pt-2 wrap-anywhere @max-xs:px-0">
+        <span className="block font-bold text-text-primary">{set.species}</span>
+        <span className="block text-text-secondary">{set.item}</span>
       </div>
     </li>
   );
 }
 
-/**
- * One tournament team from public results, on the leaning type colours of the team card.
- * It is a result with its source, not a report: no author, views or likes.
- */
+function Move({ name }: { name: string }) {
+  const type = lookupMoveType(name);
+  return (
+    <li className="flex items-center gap-2">
+      {/* The ring keeps 3:1 contrast where the type colour alone does not (Electric on white, Dark on dark). */}
+      <span
+        role={type ? "img" : undefined}
+        aria-label={type ?? undefined}
+        title={type ?? undefined}
+        className="size-2.5 shrink-0 rounded-full border border-text-tertiary bg-text-tertiary"
+        style={type ? { backgroundColor: TYPE_COLORS[type].bg } : undefined}
+      />
+      {name}
+    </li>
+  );
+}
+
+function TeamDetails({ team }: { team: TournamentTeam }) {
+  return (
+    <details className="group/sheet">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-text-primary hover:bg-surface-alt [&::-webkit-details-marker]:hidden">
+        <TeamSheetLabel player={team.player} />
+        <ChevronDownIcon className="size-4 flex-none transition-transform duration-200 group-open/sheet:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <dl className="divide-y divide-border px-2">
+        {team.sets.map((set) => (
+          <div key={set.species} className="grid grid-cols-[auto_1fr] gap-x-3 py-4">
+            {/* The colour of the Pokémon's lane, so the sheet still reads when the art above is off the screen. */}
+            <dt className="contents">
+              <span className="row-span-3 size-14 rounded-lg" style={{ backgroundColor: typeField(set.types).ground }}>
+                <FallbackSprite species={set.species} size={56} alt="" loading="lazy" still className="size-14 object-contain" />
+              </span>
+              <span className="min-w-0 wrap-anywhere text-base font-bold leading-snug text-text-primary">{set.species}</span>
+            </dt>
+            <dd className="min-w-0 text-sm text-text-secondary">{set.ability} · {set.nature}</dd>
+            <dd className="mt-2 min-w-0">
+              <ul role="list" className="grid gap-1 text-base font-medium leading-6 text-text-primary">
+                {set.moves.map((move) => <Move key={move} name={move} />)}
+              </ul>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+/** A sourced tournament result, separate from user-authored reports. */
 export function TournamentTeamCard({ team, className }: { team: TournamentTeam; className?: string }) {
   const { event, sets } = team;
-  const place = ordinal(team.placement);
   return (
-    <article className={cn("flex flex-col overflow-hidden rounded-xl border border-border bg-surface", className)}>
-      <header className="p-4">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <h3 className="min-w-min flex-1 text-base font-extrabold leading-snug text-text-primary">
-            {team.player}
-          </h3>
-          <span className="flex-none rounded-lg border border-border px-2 py-1 text-xs font-semibold leading-none text-text-secondary">
-            {event.official ? "Official event" : "Community event"}
+    <Card as="article" className={cn("@container min-w-0 self-start p-0 sm:p-0", className)}>
+      <header className="grid items-center gap-2 p-4 @max-xs:px-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-sm font-bold tabular-nums",
+            team.placement === 1 ? "bg-accent-surface text-accent" : "bg-surface-alt text-text-primary")}>
+            {team.placement === 1 && <TrophyIcon className="size-4" />}
+            {ordinal(team.placement)}<span className="sr-only"> place</span>
           </span>
+          <h3 className="min-w-0 wrap-break-word text-lg font-extrabold tracking-tight text-text-primary @max-xs:text-base">{team.player}</h3>
+          <span className="ml-auto shrink-0 text-sm font-semibold text-text-secondary tabular-nums">{team.record}</span>
         </div>
-        <p className="mt-1 text-sm font-bold text-text-primary">
-          {place}{event.players ? ` of ${event.players} players` : " place"}, {team.record}
-        </p>
-        <p className="mt-1 text-sm text-text-secondary">{event.name}, {formatEventDates(event.date)}</p>
+        <div className="text-sm">
+          <p className="font-semibold text-text-primary @max-sm:min-h-10">{event.name}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-text-secondary @sm:text-sm">
+            <span>{event.official ? "Official" : "Community"}<span className="@max-sm:sr-only"> event</span></span>
+            {event.players && <span className="border-l border-border pl-2">{event.players} players</span>}
+            <time dateTime={event.date} className="border-l border-border pl-2">{formatEventDates(event.date)}</time>
+          </p>
+        </div>
       </header>
-      {[0, 3].map((start) => (
-        <ul key={start} aria-label={start ? "Pokémon 4 to 6" : "Pokémon 1 to 3"} className={cn("flex overflow-hidden", start && "mt-1")}>
-          {sets.slice(start, start + 3).map((set, i) => (
-            <Lane key={set.species} set={set} first={i === 0} last={i === 2} />
-          ))}
-        </ul>
-      ))}
-      <details className="group border-b border-border px-4">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-text-primary focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-          Moves, abilities and natures
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6" /></svg>
-        </summary>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pb-4">
-          {sets.map((set) => (
-            <div key={set.species} className="min-w-0 wrap-break-word text-sm leading-snug">
-              <dt className="font-bold text-text-primary">{set.species}</dt>
-              <dd className="text-text-secondary">{set.ability}, {set.nature}</dd>
-              {set.moves.map((move) => <dd key={move} className="text-text-secondary">{move}</dd>)}
-            </div>
-          ))}
-        </dl>
-        <p className="pb-4 text-sm text-text-secondary">From the open team sheet, which has no stat spreads.</p>
-      </details>
-      <footer className="mt-auto p-4 pt-3">
-        <div className="flex flex-wrap items-center">
+
+      <ul className="grid grid-cols-3 gap-y-3 overflow-hidden pb-3">
+        {sets.map((set, index) => <Lane key={set.species} set={set} index={index} />)}
+      </ul>
+
+      <footer className="border-t border-border p-2">
+        <TeamDetails team={team} />
+        <div className="flex flex-wrap items-center justify-between">
+          <a href={team.teamUrl} target="_blank" rel="noopener noreferrer" className={SOURCE_LINK} aria-label={`Team sheet of ${team.player} (opens in a new tab)`}>
+            Team sheet <ExternalLinkIcon className="hidden size-4 @sm:block" />
+          </a>
+          <a href={event.resultsUrl} target="_blank" rel="noopener noreferrer" className={SOURCE_LINK} aria-label={`Results of ${event.name} (opens in a new tab)`}>
+            Results <ExternalLinkIcon className="hidden size-4 @sm:block" />
+          </a>
           <CopyTeamButton paste={tournamentPaste(team)} label={`${team.player}'s team as a Showdown paste`} />
-          <a href={team.teamUrl} target="_blank" rel="noopener noreferrer" className={SOURCE_LINK} aria-label={`Team sheet of ${team.player} (opens in a new tab)`}>Team sheet</a>
-          <a href={event.resultsUrl} target="_blank" rel="noopener noreferrer" className={SOURCE_LINK} aria-label={`Results of ${event.name} (opens in a new tab)`}>Results</a>
         </div>
       </footer>
-    </article>
+    </Card>
   );
 }

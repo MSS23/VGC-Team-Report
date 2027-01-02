@@ -1,8 +1,15 @@
+import { Dex } from "@pkmn/dex";
 import { describe, expect, it } from "vitest";
-import { getMoveTypeColor, getMoveTypeStyle } from "../move-type-style";
+import { TOURNAMENT_TEAMS } from "@/data/tournament-teams";
+import { getMoveTypeColor, getMoveTypeStyle, lookupMoveType } from "../move-type-style";
 import { TYPE_COLORS } from "../type-colors";
 
 describe("getMoveTypeStyle", () => {
+  it("shows the right type for every move on the open team sheets", () => {
+    const moves = new Set(TOURNAMENT_TEAMS.flatMap((team) => team.sets.flatMap((set) => set.moves)));
+    for (const name of moves) expect(lookupMoveType(name), name).toBe(Dex.moves.get(name).type);
+  });
+
   // Regression: pale types (Electric, Ice, Ground) rendered tinted text on a
   // tinted fill, well under 4.5:1. Text stays ink; the type colour tints the pill.
   it.each(["Thunderbolt", "Ice Beam", "Earthquake", "U-turn", "Flare Blitz"])("keeps %s text in ink with an even type border", (move) => {

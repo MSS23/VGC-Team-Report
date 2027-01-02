@@ -217,6 +217,8 @@ const fr: TranslationKeys = {
   // Explore page
   explore: "Explorer",
   exploreSubtitle: "Parcourez les rapports d'equipe partages par les joueurs du monde entier",
+  openTeamSheetsIntro: "Les fiches d’équipe ouvertes (OTS) indiquent les capacités, les talents et les natures. La répartition des points n’a pas été publiée.",
+  openTeamSheetDetails: "Capacités, talents et natures",
   // Explore filter labels (VGC-199 — stub keys, translate in future i18n pass)
   filterCatAll: "All",
   filterCatPokemon: "Pokemon",

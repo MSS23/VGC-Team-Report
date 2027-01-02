@@ -238,6 +238,8 @@ const en = {
   // Explore page
   explore: "Explore",
   exploreSubtitle: "Browse team reports shared by players from tournaments around the world",
+  openTeamSheetsIntro: "Open team sheets (OTS) show moves, abilities and natures. These teams have no published stat spreads.",
+  openTeamSheetDetails: "Moves, abilities and natures",
   // Explore filter labels (VGC-199)
   filterCatAll: "All",
   filterCatPokemon: "Pokemon",

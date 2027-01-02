@@ -217,6 +217,8 @@ const es: TranslationKeys = {
   // Explore page
   explore: "Explorar",
   exploreSubtitle: "Explora reportes de equipo compartidos por jugadores de torneos de todo el mundo",
+  openTeamSheetsIntro: "Las hojas de equipo abiertas (OTS) muestran movimientos, habilidades y naturalezas. No se publicaron los repartos de puntos.",
+  openTeamSheetDetails: "Movimientos, habilidades y naturalezas",
   // Explore filter labels (VGC-199 — stub keys, translate in future i18n pass)
   filterCatAll: "All",
   filterCatPokemon: "Pokemon",

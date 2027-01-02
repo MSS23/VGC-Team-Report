@@ -217,6 +217,8 @@ const ko: TranslationKeys = {
   // Explore page
   explore: "탐색",
   exploreSubtitle: "전 세계 대회 플레이어들이 공유한 팀 리포트를 탐색하세요",
+  openTeamSheetsIntro: "공개 팀 시트(OTS)에서 기술, 특성, 성격을 확인할 수 있습니다. 이 팀들의 능력치 포인트 배분은 공개되지 않았습니다.",
+  openTeamSheetDetails: "기술, 특성, 성격",
   // Explore filter labels (VGC-199 — stub keys, translate in future i18n pass)
   filterCatAll: "All",
   filterCatPokemon: "Pokemon",
