@@ -3,7 +3,7 @@
  *
  * Validates a parsed team against the rules of a Champions regulation:
  * - Species must be in the Champions dex
- * - Max 2 restricted Pokemon
+ * - No restricted Pokemon: none is in a Champions dex
  * - Any number of Mega Stones allowed on the team (only one Pokemon can
  *   actually Mega Evolve per battle — that's an in-battle constraint, not
  *   a team-construction one)
@@ -45,7 +45,7 @@ export interface LegalityResult {
 }
 
 // ── Restricted Pokemon ──────────────────────────────────────────────────────
-// Box legendaries and ultra beasts that are limited to 2 per team.
+// Box legendaries. They are banned in Champions; this list only names them in the summary.
 // Base forms only — forms (Origin, Crowned, etc.) map to the same base.
 
 const RESTRICTED_BASE_NAMES = new Set([
@@ -212,19 +212,13 @@ export function validateChampionsTeam(
     }
   }
 
-  // Restricted count (max 2)
+  // The roster check above already rejects these; the summary below names them.
   const restrictedFound: string[] = [];
   for (const p of pokemon) {
     const base = getRestrictedBase(p.species);
     if (RESTRICTED_BASE_NAMES.has(base)) {
       restrictedFound.push(p.species);
     }
-  }
-  if (restrictedFound.length > 2) {
-    issues.push({
-      severity: "error",
-      message: `Too many restricted Pokemon (${restrictedFound.length}/2 max): ${restrictedFound.join(", ")}`,
-    });
   }
 
   // Mega Stone holders — informational only.
@@ -323,11 +317,10 @@ export function validateChampionsTeam(
     }
   }
 
-  // Restricted count info (even if legal, useful to know)
-  if (restrictedFound.length > 0 && restrictedFound.length <= 2) {
+  if (restrictedFound.length > 0) {
     issues.push({
       severity: "info",
-      message: `Restricted Pokemon (${restrictedFound.length}/2): ${restrictedFound.join(", ")}`,
+      message: `Restricted Pokemon are banned in ${regLabel}: ${restrictedFound.join(", ")}`,
     });
   }
 

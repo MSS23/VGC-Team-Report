@@ -54,36 +54,37 @@ describe("validateChampionsTeam", () => {
     expect(result.issues.some((i) => i.message.includes("Item Clause"))).toBe(true);
   });
 
-  it("flags too many restricted Pokemon", () => {
+  it("names every restricted Pokemon as banned, without a slot count (VGC-428)", () => {
     const team = makeTeam();
     team[0] = makePokemon({ species: "Kyogre", item: "Mystic Water" });
     team[1] = makePokemon({ species: "Groudon", item: "Assault Vest" });
     team[2] = makePokemon({ species: "Rayquaza", item: "Life Orb" });
     const result = validateChampionsTeam(team);
     expect(result.legal).toBe(false);
-    expect(result.issues.some((i) => i.message.includes("restricted Pokemon") && i.message.includes("3/2"))).toBe(true);
+    expect(result.issues.some((i) => i.message.startsWith("Restricted Pokemon are banned") && i.message.endsWith("Kyogre, Groudon, Rayquaza"))).toBe(true);
   });
 
-  it("counts form variants like Zygarde-10% toward the restricted cap", () => {
+  it("names form variants like Zygarde-10% as restricted", () => {
     // Regression: -10/-50/-complete/-terastal/-stellar suffixes escaped
-    // getRestrictedBase, undercounting restricted Pokemon.
+    // getRestrictedBase, so they were not named.
     const team = makeTeam();
     team[0] = makePokemon({ species: "Zygarde-10%", item: "Mystic Water" });
     team[1] = makePokemon({ species: "Terapagos-Terastal", item: "White Herb" });
     team[2] = makePokemon({ species: "Kyogre", item: "Leftovers" });
     const result = validateChampionsTeam(team);
     expect(result.legal).toBe(false);
-    expect(result.issues.some((i) => i.message.includes("restricted Pokemon") && i.message.includes("3/2"))).toBe(true);
+    expect(result.issues.some((i) => i.message.startsWith("Restricted Pokemon are banned") && i.message.endsWith("Zygarde-10%, Terapagos-Terastal, Kyogre"))).toBe(true);
   });
 
-  it("rejects off-roster restricted Pokémon even within the two-slot cap", () => {
+  it("rejects one or two restricted Pokémon and never shows a free slot (VGC-428)", () => {
     const team = makeTeam();
     team[0] = makePokemon({ species: "Kyogre", item: "Mystic Water" });
     team[1] = makePokemon({ species: "Groudon", item: "White Herb" });
     const result = validateChampionsTeam(team);
     expect(result.legal).toBe(false);
     expect(result.issues.filter((i) => i.message.includes("not available"))).toHaveLength(2);
-    expect(result.issues.some((i) => i.severity === "info" && i.message.includes("Restricted Pokemon (2/2)"))).toBe(true);
+    expect(result.issues.some((i) => i.severity === "info" && i.message.startsWith("Restricted Pokemon are banned") && i.message.endsWith("Kyogre, Groudon"))).toBe(true);
+    expect(result.issues.some((i) => i.message.includes("/2"))).toBe(false);
   });
 
   it("allows multiple Mega Stones on one team (only one can Mega Evolve per battle)", () => {
@@ -282,14 +283,14 @@ describe("validateChampionsTeam", () => {
     }
   });
 
-  it("treats restricted forms as the same restricted slot", () => {
+  it("names restricted forms as restricted", () => {
     const team = makeTeam();
     team[0] = makePokemon({ species: "Calyrex-Ice", item: "Choice Band" });
     team[1] = makePokemon({ species: "Kyogre", item: "Mystic Water" });
     const result = validateChampionsTeam(team);
     expect(result.legal).toBe(false);
     expect(result.issues.filter((i) => i.message.includes("not available"))).toHaveLength(2);
-    expect(result.issues.some((i) => i.message.includes("Restricted Pokemon (2/2)"))).toBe(true);
+    expect(result.issues.some((i) => i.message.startsWith("Restricted Pokemon are banned") && i.message.endsWith("Calyrex-Ice, Kyogre"))).toBe(true);
   });
 
   it("Species Clause catches alternate forms of the same dex number (regression)", () => {

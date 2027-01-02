@@ -68,6 +68,7 @@ import { VersionDiffProvider } from "@/lib/contexts/VersionDiffContext";
 import { computeVersionDiff, getNavigableChanges, type VersionDiff, type DiffChange } from "@/lib/utils/version-diff";
 const DiffNavigator = dynamic(() => import("@/components/ui/DiffNavigator").then(m => ({ default: m.DiffNavigator })));
 import type { ShareableState } from "@/lib/sharing/url-codec";
+import { parseFetchedShareState } from "@/hooks/useShareUrl";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 
 // Lazy-load heavy modal and social components (only rendered conditionally)
@@ -376,7 +377,9 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
     try {
       const res = await fetch(`/api/share/${shareId}/versions/${version}`);
       if (!res.ok) { setCompareLoading(false); return; }
-      const { data: oldData, editorName: versionEditor } = await res.json() as { data: ShareableState; editorName?: string | null };
+      const { data, editorName: versionEditor } = await res.json() as { data: unknown; editorName?: string | null };
+      const oldData = await parseFetchedShareState(data);
+      if (!oldData) return;
 
       // Build current state for comparison using the single canonical
       // buildShareState() from the hook. Hand-rolling it here (as before) drifted

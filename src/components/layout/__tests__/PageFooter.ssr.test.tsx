@@ -5,7 +5,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/champions" }));
 
 import { PageFooter } from "../PageFooter";
 
-const PAGES = ["/", "/explore", "/champions", "/compare", "/explore/spreads", "/tools/ev-to-sp", "/blog", "/changelog", "/faq", "/support", "/feedback", "/privacy", "/terms"];
+const PAGES = ["/", "/explore", "/champions", "/compare", "/explore/spreads", "/tools/ev-to-sp", "/blog", "/changelog", "/faq", "/support", "/feedback", "/privacy", "/terms", "/tournaments"];
 const hrefs = (html: string) => [...html.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1]);
 
 it("links every page in the prerendered HTML, with the credit, disclaimer and cookie settings", () => {

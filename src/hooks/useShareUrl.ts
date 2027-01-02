@@ -421,6 +421,8 @@ export function useShareUrl() {
         }),
       });
       const data = res.ok ? await res.json() : await res.json().catch(() => null);
+      // "Use theirs" puts this state over the author's report and saves it, so it must be a report.
+      const theirs = res.status === 409 && data?.state ? await parseFetchedShareState(data.state).catch(() => null) : null;
       if (session !== sessionRef.current) return null;
       if (res.ok) {
         const version = Number(data.version) || versionRef.current || 1;
@@ -429,8 +431,10 @@ export function useShareUrl() {
           activeEditTokenRef.current = data.editToken;
           activeShareIdRef.current = data.id;
         }
-      } else if (res.status === 409 && data?.state && Number.isInteger(Number(data.version))) {
-        setConflict({ state: data.state, version: Number(data.version) });
+      } else if (theirs && Number.isInteger(Number(data.version))) {
+        setConflict({ state: theirs, version: Number(data.version) });
+      } else if (res.status === 409 && data?.state) {
+        data.error = "A teammate saved a newer version, but it could not be read. Reload the page to get their changes before saving again.";
       }
       return { ok: res.ok, status: res.status, data, active };
     };

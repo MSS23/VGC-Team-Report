@@ -24,6 +24,10 @@ export const ENTRIES: ChangelogEntry[] = [
       { type: "fixed", text: "When you hide items, natures or spreads, viewers no longer see your rental code, because it shows the whole team in the game. You and your collaborators still see it." },
       { type: "improved", text: "Session recordings, which run only if you accept analytics cookies, no longer show the text you type or the text of an open report." },
       { type: "improved", text: "Tournament team cards are easier to read: larger art, and an open team sheet with each Pokémon beside its moves, one per line and marked by type." },
+      { type: "fixed", text: "Nobody can take over a creator page with the same name in different capitals, such as wolfey for Wolfey." },
+      { type: "fixed", text: "The legality check says that restricted legendaries are banned in Champions. Before, it also showed a free slot for them." },
+      { type: "fixed", text: "Team photo import knows the Pokémon that are new in Regulation M-D." },
+      { type: "improved", text: "Sprites stand still when your device asks for reduced motion. Type labels on shared team pictures and profile colours in dark mode are easier to read." },
     ],
   },
   {

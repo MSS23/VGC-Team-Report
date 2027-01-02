@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
-import { ACCENT_THEMES } from "@/lib/accent-themes";
+import { afterEach, describe, expect, it } from "vitest";
+import { ACCENT_THEMES, applyAccentTheme } from "@/lib/accent-themes";
 import { TYPE_COLORS } from "@/lib/utils/type-colors";
 
 /**
@@ -181,31 +182,31 @@ describe("accent foreground contrast (VGC-315)", () => {
 
 // ── ACCENT_THEMES: the /dashboard/profile unlockable picker ─────────
 
-describe("ACCENT_THEMES contrast (VGC-315)", () => {
-  // `applyAccentTheme` pins `--accent` INLINE with the LIGHT value in both
-  // modes (a pre-existing bug documented on the function), and now pins
-  // `--accent-foreground: #FFFFFF` with it. So white-on-light-accent is the
-  // ratio that governs this path in BOTH modes.
-  it.each(ACCENT_THEMES.map((t) => [t.id, t] as const))(
-    "%s: white is legible on the pinned light accent",
-    (_id, theme) => {
-      expect(contrast("#FFFFFF", theme.accent)).toBeGreaterThanOrEqual(AA_NORMAL);
-    }
-  );
-
-  it("pins --accent-foreground so dark mode's ink cannot pair with a light accent", () => {
-    const src = read("src/lib/accent-themes.ts");
-    expect(src).toContain('setProperty("--accent-foreground", "#FFFFFF")');
+describe("ACCENT_THEMES contrast (VGC-315 / VGC-427)", () => {
+  const themes = ACCENT_THEMES.map((t) => [t.id, t] as const);
+  const TEXT = { light: cssToken(":root {", "--text-primary"), dark: cssToken("[data-dark-mode] {", "--text-primary") };
+  const root = document.documentElement;
+  afterEach(() => {
+    root.removeAttribute("data-dark-mode");
+    root.removeAttribute("style");
   });
 
-  // Should this path ever be migrated to the --random-accent-* mechanism, the
-  // dark halves become live and must clear AA against #0B0B1A.
-  it.each(ACCENT_THEMES.map((t) => [t.id, t] as const))(
-    "%s: dark accent would clear AA under the dark ink",
-    (_id, theme) => {
-      expect(contrast(FG_DARK, theme.darkAccent)).toBeGreaterThanOrEqual(AA_NORMAL);
+  // REGRESSION (VGC-427): the light half was written in both modes, so dark mode showed near-white
+  // text on a near-white surface (1.06 : 1).
+  it.each(themes)("%s: writes the half of the current mode, and it is legible", (_id, theme) => {
+    for (const mode of ["light", "dark"] as const) {
+      root.toggleAttribute("data-dark-mode", mode === "dark");
+      root.style.setProperty("--accent-foreground", "#FFFFFF"); // left by an older version
+      applyAccentTheme(theme);
+      const accent = root.style.getPropertyValue("--accent");
+      const surface = root.style.getPropertyValue("--accent-surface");
+      expect([accent, surface]).toEqual(mode === "dark" ? [theme.darkAccent, theme.darkSurface] : [theme.accent, theme.accentSurface]);
+      expect(root.style.getPropertyValue("--accent-foreground")).toBe("");
+      expect(contrast(mode === "dark" ? FG_DARK : FG_LIGHT, accent)).toBeGreaterThanOrEqual(AA_NORMAL);
+      expect(contrast(accent, mode === "dark" ? "#0B0B1A" : LIGHT_BACKGROUND)).toBeGreaterThanOrEqual(AA_NORMAL);
+      expect(contrast(TEXT[mode], surface)).toBeGreaterThanOrEqual(AA_NORMAL);
     }
-  );
+  });
 
   it("is stripped by random-accent so a pinned ink cannot outlive its accent", () => {
     expect(read("src/lib/utils/random-accent.ts")).toMatch(

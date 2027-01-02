@@ -72,7 +72,7 @@ export function ThemePicker({ totalViews, selectedTheme, onSelect }: ThemePicker
               {/* Checkmark for selected */}
               {isSelected && isUnlocked && (
                 <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-accent rounded-full flex items-center justify-center">
-                  <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor">
+                  <svg className="w-2.5 h-2.5 text-accent-foreground" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                   </svg>
                 </div>

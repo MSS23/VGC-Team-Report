@@ -48,30 +48,21 @@ export function getNextTier(totalViews: number): { views: number; unlocks: numbe
 /**
  * Apply a specific accent theme to the document root.
  *
- * KNOWN BUG (pre-existing, not VGC-315): this writes the LIGHT `--accent`
- * inline in both modes, and writes `--accent-dark` / `--accent-surface-dark`,
- * which nothing in `globals.css` reads. So a theme picked here shows its light
- * accent even in dark mode, and is lost entirely on the next dark-mode toggle
- * (`useTheme`'s observer rewrites `--accent` from the gen preset). This is the
- * same shape as the c4938de regression that `random-accent.ts` documents and
- * solves via the `--random-accent-*` data properties plus the
- * `:root[data-dark-mode][data-random-accent]` mapping; this path was never
- * migrated. Worth its own ticket — the fix is to route through that mechanism
- * rather than pinning tokens inline.
+ * These styles are inline, so they win over the `[data-dark-mode]` block: the
+ * half of the current mode must be picked here (VGC-427). The text colour on
+ * the accent (`--accent-foreground`) stays with globals.css, which has the
+ * right one for each mode.
+ *
+ * Known limit: the next dark-mode toggle puts the gen theme's accent back
+ * (`useTheme`'s observer).
  */
 export function applyAccentTheme(theme: AccentTheme): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.style.setProperty("--accent", theme.accent);
+  const isDark = root.hasAttribute("data-dark-mode");
+  root.style.setProperty("--accent", isDark ? theme.darkAccent : theme.accent);
   root.style.setProperty("--accent-light", theme.accentLight);
-  root.style.setProperty("--accent-surface", theme.accentSurface);
-  // These are INLINE, so they outrank the [data-dark-mode] block: this path
-  // pins the LIGHT accent in both modes (see the note below). The ink has to
-  // be pinned with it, or dark mode would pair its #0B0B1A
-  // --accent-foreground with this light accent — 3.42 : 1 on violet. White on
-  // every theme.accent here is >= 4.75 : 1. (VGC-315)
-  root.style.setProperty("--accent-foreground", "#FFFFFF");
+  root.style.setProperty("--accent-surface", isDark ? theme.darkSurface : theme.accentSurface);
   root.style.setProperty("--accent-text", "var(--accent)");
-  root.style.setProperty("--accent-dark", theme.darkAccent);
-  root.style.setProperty("--accent-surface-dark", theme.darkSurface);
+  root.style.removeProperty("--accent-foreground");
 }

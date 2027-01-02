@@ -8,13 +8,14 @@ interface PageFooterProps {
 }
 
 // /champions is the root of the SEO-critical Mega landing-page cluster, and
-// /blog and /explore/spreads have no other sitewide link (VGC-346): every page
-// here must stay linked from the footer.
+// /blog, /explore/spreads and /tournaments have no other sitewide link (VGC-346):
+// every page here must stay linked from the footer.
 const LINKS = [
   { href: "/", label: "Create a report" },
   { href: "/explore", label: "Explore" },
   { href: "/champions", label: "Champions" },
   { href: "/compare", label: "Compare" },
+  { href: "/tournaments", label: "Tournaments" },
   { href: "/explore/spreads", label: "EV Spreads" },
   { href: "/tools/ev-to-sp", label: "EV → SP" },
   { href: "/blog", label: "Blog" },

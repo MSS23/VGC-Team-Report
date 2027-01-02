@@ -65,7 +65,7 @@ Pokémon Champions is a VGC format introduced for the 2026 competitive season un
 
 Key rules:
 - Teams of 6, bring 4 to battle (standard VGC doubles format)
-- Two restricted Legendary Pokémon are allowed (same as Regulation G/H)
+- Restricted Legendary Pokémon are banned
 - Mega Evolutions are legal — one Pokémon per team can Mega Evolve in battle
 - All Scarlet & Violet Pokémon in the Home-compatible Pokédex are legal, including past-gen Pokémon transferred via Pokémon Home
 - Tera Types are still available (one Tera per battle)

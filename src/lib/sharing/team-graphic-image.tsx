@@ -4,7 +4,9 @@ import { publicPaste } from "@/lib/sharing/redact-paste";
 import { renderLinkPreview } from "@/lib/sharing/link-preview-image";
 import { resolveOgSprite } from "@/lib/sharing/og-sprite";
 import { POKEMON_TYPES_MAP } from "@/lib/data/pokemon-types-map";
+import type { TeraType } from "@/lib/types/pokemon";
 import { speciesOfName } from "@/lib/utils/extract-species";
+import { TYPE_COLORS } from "@/lib/utils/type-colors";
 
 interface OGPokemon {
   species: string;
@@ -39,17 +41,11 @@ function parseTeamForGraphic(paste: string): OGPokemon[] {
   return team.slice(0, 6);
 }
 
-const TYPE_BG: Record<string, string> = {
-  Normal: "#A8A77A", Fire: "#EE8130", Water: "#6390F0", Electric: "#F7D02C",
-  Grass: "#7AC74C", Ice: "#96D9D6", Fighting: "#C22E28", Poison: "#A33EA1",
-  Ground: "#E2BF65", Flying: "#A98FF0", Psychic: "#F95587", Bug: "#A6B91A",
-  Rock: "#B6A136", Ghost: "#735797", Dragon: "#6F35FC", Dark: "#705746",
-  Steel: "#B7B7CE", Fairy: "#D685AD",
-};
-
-const TYPE_TEXT: Record<string, string> = {
-  Electric: "#1A1A2E", Ice: "#1A1A2E", Ground: "#1A1A2E", Steel: "#1A1A2E",
-};
+/** From the shared palette, so every badge keeps readable text. Generated data has unknown types such as "Bird". */
+function typeBadge(type: string): { background: string; color: string } {
+  const known = TYPE_COLORS[type as TeraType];
+  return { background: known?.bg ?? "#4B5563", color: known?.text ?? "#FFFFFF" };
+}
 
 function getPlacementStyle(placement: string) {
   const p = placement.toLowerCase().trim();
@@ -294,8 +290,7 @@ export async function renderTeamGraphic(
                           style={{
                             fontSize: 14,
                             fontWeight: 800,
-                            color: TYPE_TEXT[t] ?? "#FFF",
-                            background: TYPE_BG[t] ?? "#666",
+                            ...typeBadge(t),
                             padding: "3px 12px",
                             borderRadius: 6,
                             textTransform: "uppercase",
@@ -481,8 +476,8 @@ export async function renderTeamGraphic(
                     <div style={{ display: "flex", gap: 3, marginBottom: 4 }}>
                       {mon.types.map((t, ti) => (
                         <div key={ti} style={{
-                          fontSize: 8, fontWeight: 800, color: TYPE_TEXT[t] ?? "#FFF",
-                          background: TYPE_BG[t] ?? "#666", padding: "1px 5px", borderRadius: 3,
+                          fontSize: 8, fontWeight: 800, ...typeBadge(t),
+                          padding: "1px 5px", borderRadius: 3,
                           textTransform: "uppercase", letterSpacing: "0.04em",
                         }}>
                           {t}
