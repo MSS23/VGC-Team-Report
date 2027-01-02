@@ -20,7 +20,7 @@
  * missing one is the bug. The local part takes every character that is legal
  * without quotes, so `to=someone@example.com` is masked from the `t`.
  */
-const EMAIL = /([^\s@<>()[\]{}"'`,:;=\\][^\s@<>()[\]",:;\\]*)@((?:[\p{L}\p{M}\p{N}-]+\.)+[\p{L}\p{M}\p{N}-]{2,})/u;
+const EMAIL = /([^\s@<>()[\]",:;\\]+)@((?:[\p{L}\p{M}\p{N}-]+\.)+[\p{L}\p{M}\p{N}-]{2,})/u;
 const EMAIL_GLOBAL = new RegExp(EMAIL.source, "gu");
 
 /** The same shape, anchored, for "is this one bare address?". */

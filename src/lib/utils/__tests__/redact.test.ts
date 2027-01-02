@@ -55,7 +55,7 @@ describe("redactEmails", () => {
     expect(out).toBe("t***@example.com c***@example.org");
   });
 
-  it.each([["jane!@example.com", "j***@example.com"], ["jane@example.рф", "j***@example.рф"], ["o'brien@example.com", "o***@example.com"], ["jane=@example.com", "j***@example.com"], ["jane}@example.com", "j***@example.com"], ["ja`{ne@example.com", "j***@example.com"]])(
+  it.each([["jane!@example.com", "j***@example.com"], ["jane@example.рф", "j***@example.рф"], ["o'brien@example.com", "o***@example.com"], ["jane=@example.com", "j***@example.com"], ["jane}@example.com", "j***@example.com"], ["ja`{ne@example.com", "j***@example.com"], ["=@example.com", "***@example.com"], ["}@example.com", "***@example.com"], ["==@example.com", "=***@example.com"]])(
     "masks %s", (address, masked) => {
       expect(redactEmails(`Invalid to: ${address}.`)).toBe(`Invalid to: ${masked}.`);
       expect(redactEmail(address)).toBe(masked);
