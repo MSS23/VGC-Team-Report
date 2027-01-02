@@ -92,9 +92,6 @@ export function SlideNavControls({
   // onGoTo counts visible slides. Each tab jumps to its first remaining slide.
   const sections = visibleIndices.map((physical) => sectionOf(allSlideKeys[physical]));
   const activeSection = sections[currentSlide];
-  const secTotal = sections.filter((key) => key === activeSection).length;
-  const sectionPos = currentSlide - sections.indexOf(activeSection);
-  const sectionProgress = secTotal <= 1 ? 1 : sectionPos / (secTotal - 1);
   const labels = { overview: t.overview, modes: t.modesTab, team: t.teamTab, matchups: t.matchupsTab };
   const tabs = [...new Set(sections)].map((key) => ({ key, label: labels[key], target: sections.indexOf(key) }));
 
@@ -258,7 +255,7 @@ export function SlideNavControls({
               onClick={() => displayToggle.onChange("base")}
               className={`flex-1 min-h-[44px] rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                 displayToggle.mode === "base"
-                  ? "bg-accent text-accent-foreground shadow-sm"
+                  ? "bg-text-primary text-background"
                   : "text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -271,7 +268,7 @@ export function SlideNavControls({
               onClick={() => displayToggle.onChange("mega")}
               className={`flex-1 min-h-[44px] rounded-lg text-sm font-extrabold transition-colors cursor-pointer ${
                 displayToggle.mode === "mega"
-                  ? "bg-accent text-accent-foreground shadow-sm"
+                  ? "bg-text-primary text-background"
                   : "text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -406,11 +403,11 @@ export function SlideNavControls({
           {/* ── Below lg: one thin line that says where you are, then one row of controls. The tabs
               scroll when a language needs more room, so the next button stays on the screen. ── */}
           <div className="lg:hidden">
-            {/* Row 0 — within-section progress */}
+            {/* Row 0 — progress through the report, the same count as the number below it */}
             <div className="h-0.5 w-full rounded-full bg-text-tertiary/15 overflow-hidden">
               <div
                 className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out"
-                style={{ width: `${sectionProgress * 100}%` }}
+                style={{ width: `${((currentSlide + 1) / totalSlides) * 100}%` }}
               />
             </div>
             <div className="flex h-4.5 items-center justify-center">

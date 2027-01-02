@@ -204,16 +204,9 @@ export function MatchTracker() {
     <div className="bg-surface border border-border rounded-2xl overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-border">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center flex-shrink-0">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
-              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22" />
-            </svg>
-          </div>
-          <div>
-            <h2 className="text-base font-extrabold text-text-primary">Match Tracker</h2>
-            <p className="text-base text-text-tertiary">Log results &amp; track your record</p>
-          </div>
+        <div>
+          <h2 className="text-base font-extrabold text-text-primary">Match tracker</h2>
+          <p className="text-base text-text-tertiary">Log results &amp; track your record</p>
         </div>
         <button
           type="button"
@@ -223,7 +216,7 @@ export function MatchTracker() {
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
           </svg>
-          Log Match
+          Log match
         </button>
       </div>
 
@@ -234,7 +227,7 @@ export function MatchTracker() {
             {/* Opponent archetype input */}
             <div className="relative">
               <label className="block text-sm font-semibold text-text-tertiary mb-1">
-                Opponent Archetype
+                Opponent archetype
               </label>
               <input
                 type="text"
@@ -288,7 +281,7 @@ export function MatchTracker() {
             {/* Game count */}
             <div>
               <label className="block text-sm font-semibold text-text-tertiary mb-2">
-                Games Played
+                Games played
               </label>
               <div className="flex gap-2">
                 {[1, 2, 3].map((n) => (
@@ -351,7 +344,7 @@ export function MatchTracker() {
                 disabled={!archetype.trim() || !result || submitting}
                 className="flex-1 py-2 text-sm font-bold rounded-lg bg-accent text-accent-foreground hover:brightness-110 active:scale-[0.97] shadow-sm shadow-accent/30 transition-all disabled:opacity-40 cursor-pointer"
               >
-                {submitting ? "Saving..." : "Log Result"}
+                {submitting ? "Saving..." : "Log result"}
               </button>
               <button
                 type="button"
@@ -394,7 +387,7 @@ export function MatchTracker() {
           <div className="space-y-4">
             {/* Overall record */}
             <div>
-              <p className="text-sm font-semibold text-text-tertiary mb-2">My Record</p>
+              <p className="text-sm font-semibold text-text-tertiary mb-2">My record</p>
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
                   <span className="text-2xl font-extrabold text-success">{summary.totalWins}</span>
@@ -420,7 +413,7 @@ export function MatchTracker() {
             {/* Archetype breakdown — top 5 */}
             {archetypeStats.length > 0 && (
               <div>
-                <p className="text-sm font-semibold text-text-tertiary mb-2">Top Matchups</p>
+                <p className="text-sm font-semibold text-text-tertiary mb-2">Top matchups</p>
                 <div className="space-y-2">
                   {archetypeStats.map((stat) => (
                     <div key={stat.archetype} className="flex items-center gap-2 sm:gap-3 px-3 py-2 rounded-lg bg-surface-alt/50 hover:bg-surface-alt transition-colors">
@@ -448,7 +441,7 @@ export function MatchTracker() {
             {/* Recent logs — last 5 */}
             {logs.length > 0 && (
               <div>
-                <p className="text-sm font-semibold text-text-tertiary mb-2">Recent Matches</p>
+                <p className="text-sm font-semibold text-text-tertiary mb-2">Recent matches</p>
                 {deleteError && (
                   <p role="alert" className="text-sm text-danger font-medium mb-2">{deleteError}</p>
                 )}

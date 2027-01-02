@@ -73,7 +73,7 @@ export function BulkVisibility({
               disabled={running || toPublish.length === 0}
               className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg bg-emerald-500/10 text-success border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              All Public
+              All public
             </button>
             <button
               type="button"
@@ -81,7 +81,7 @@ export function BulkVisibility({
               disabled={running || toHide.length === 0}
               className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg bg-surface-alt text-text-tertiary border border-border cursor-pointer hover:bg-surface transition-all disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              All Private
+              All private
             </button>
             {running && <span role="status" className="text-sm text-text-tertiary">Saving...</span>}
           </>

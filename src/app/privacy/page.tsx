@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">Privacy Policy</h1>
         <p className="text-sm text-text-tertiary mb-8">Last updated: January 2027</p>
 
-        <div className="space-y-8 text-sm text-text-secondary leading-relaxed">
+        <div className="max-w-prose space-y-8 text-base text-text-secondary leading-relaxed">
 
           {/* 1. Introduction / Data Controller */}
           <section>

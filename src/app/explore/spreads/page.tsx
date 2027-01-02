@@ -111,12 +111,10 @@ export default async function UsageHubPage() {
           Most-used Pokémon
         </h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-text-secondary">
-          The Pokémon fielded most often across public VGC and Pokémon Champions
-          team reports on VGC Team Report. Pick one to see its most common EV
-          and Stat Point spreads and the reports behind them.
+          Pick a Pokémon to see its most common EV and Stat Point spreads and the reports behind them.
         </p>
         {rows.length > 0 && (
-          <p className="mt-2 text-base text-text-tertiary">
+          <p className="mt-2 text-sm text-text-tertiary">
             Counted from the {usage.sampledReports} most recent public report
             {usage.sampledReports === 1 ? "" : "s"}. Pokémon in fewer than{" "}
             {MIN_INDEXABLE_REPORTS} reports are not listed.
@@ -128,12 +126,12 @@ export default async function UsageHubPage() {
             Ranked by report count
           </h2>
           {rows.length > 0 ? (
-            <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ol className="mt-4 grid gap-3 max-sm:gap-0 max-sm:divide-y max-sm:divide-border max-sm:border-y max-sm:border-border sm:grid-cols-2 lg:grid-cols-3">
               {rows.map((row, i) => (
                 <li key={row.slug}>
                   <Link
                     href={`/explore/spreads/${row.slug}`}
-                    className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-surface p-3 transition-colors duration-200 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                    className="group flex min-h-11 items-center gap-3 rounded-xl border border-border bg-surface p-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-2 transition-colors duration-200 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                   >
                     <span className="w-8 shrink-0 text-right text-xs font-bold text-text-tertiary">
                       #{i + 1}
@@ -153,6 +151,7 @@ export default async function UsageHubPage() {
                         {row.count} report{row.count === 1 ? "" : "s"}
                       </span>
                     </span>
+                    <span aria-hidden="true" className="flex-none text-text-tertiary transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text-primary">&rarr;</span>
                   </Link>
                 </li>
               ))}

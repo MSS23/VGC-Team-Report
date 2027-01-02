@@ -6,7 +6,7 @@ import { useTranslation } from "@/lib/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useMotionSafe } from "@/hooks/useMotionSafe";
 import { ARCHETYPES, CURRENT_CHAMPIONS_REG, REGULATIONS, EVENT_TYPES } from "@/lib/data/tags";
-import { SearchIcon, UserIcon, TrophyIcon, CloseIcon, ChevronDownIcon } from "@/components/ui/icons";
+import { SearchIcon, TrophyIcon, CloseIcon, ChevronDownIcon } from "@/components/ui/icons";
 
 export type SearchCategory = "all" | "pokemon" | "tournament" | "creator";
 
@@ -36,23 +36,6 @@ interface ExploreFiltersProps {
   hasRental: boolean;
   onHasRentalChange: (v: boolean) => void;
 }
-
-const CATEGORY_ICONS: Record<SearchCategory, React.ReactNode> = {
-  all: (
-    <SearchIcon width="14" height="14" />
-  ),
-  pokemon: (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="3" /><line x1="2" y1="12" x2="9" y2="12" /><line x1="15" y1="12" x2="22" y2="12" />
-    </svg>
-  ),
-  tournament: (
-    <TrophyIcon width="14" height="14" />
-  ),
-  creator: (
-    <UserIcon width="14" height="14" />
-  ),
-};
 
 const CATEGORY_KEYS: SearchCategory[] = ["all", "pokemon", "tournament", "creator"];
 
@@ -108,7 +91,7 @@ export function ExploreFilters({
     "Top 8": t.filterPlaceTop8,
     "Top 16": t.filterPlaceTop16,
   };
-  const filterSelect = "min-w-0 min-h-11 rounded-lg border border-border bg-surface px-1 sm:px-3 text-xs font-semibold text-text-primary cursor-pointer focus-visible:outline-2 focus-visible:outline-accent";
+  const filterSelect = "w-full truncate min-h-11 pl-3 pr-8 py-2 bg-surface border border-border rounded-lg text-sm font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all appearance-none cursor-pointer";
   const [moreOpen, setMoreOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const motionSafe = useMotionSafe();
@@ -194,7 +177,7 @@ export function ExploreFilters({
             onChange={(e) => setLocalQuery(e.target.value)}
             aria-label="Search team reports"
             placeholder={searchCategory === "all" ? "Search" : catLabel[searchCategory]}
-            className="w-full min-h-11 pl-12 pr-2 [&:not(:placeholder-shown)]:pr-12 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all"
+            className="w-full min-h-11 pl-10 pr-2 [&:not(:placeholder-shown)]:pr-12 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all"
           />
           {localQuery && (
             <button
@@ -213,7 +196,7 @@ export function ExploreFilters({
             value={sort}
             onChange={(e) => onSortChange(e.target.value as "newest" | "updated" | "popular" | "views")}
             aria-label="Sort reports by"
-            className="min-h-11 pl-3 pr-8 py-2 bg-surface border border-border rounded-lg text-sm font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all appearance-none cursor-pointer"
+            className={filterSelect}
           >
             {SORT_KEYS.map((key) => (
               <option key={key} value={key}>{sortLabel[key] ?? key}</option>
@@ -233,40 +216,45 @@ export function ExploreFilters({
               onClick={() => onSearchCategoryChange(key)}
               aria-label={`Filter by ${catLabel[key] ?? key}`}
               aria-pressed={searchCategory === key}
-              className={`inline-flex min-h-11 min-w-11 justify-center items-center gap-1 px-1 sm:px-3 py-2 text-sm font-bold rounded-lg flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] whitespace-nowrap ${
+              className={`inline-flex min-h-11 min-w-11 justify-center items-center gap-1 px-2 sm:px-3 py-2 text-sm font-bold rounded-lg flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] whitespace-nowrap ${
                 searchCategory === key
-                  ? "bg-accent text-accent-foreground shadow-sm"
+                  ? "bg-surface-alt text-text-primary"
                   : "text-text-secondary hover:text-text-primary hover:bg-surface-alt"
               }`}
             >
-              <span className="hidden sm:inline" aria-hidden="true">{CATEGORY_ICONS[key]}</span>
               {catLabel[key] ?? key}
             </button>
           ))}
 
         </div>
-        <div className="grid grid-cols-[1.15fr_1fr_auto] gap-2 w-full sm:w-auto sm:ml-auto">
-          <select
-            aria-label="Regulation"
-            value={regulation}
-            onChange={(e) => onRegulationChange(e.target.value)}
-            className={filterSelect}
-          >
-            <option value="">Format</option>
-            <option value={CURRENT_CHAMPIONS_REG}>{CURRENT_CHAMPIONS_REG} (current)</option>
-            {REGULATIONS.filter((reg) => reg !== CURRENT_CHAMPIONS_REG).map((reg) => <option key={reg}>{reg}</option>)}
-          </select>
-          <select
-            aria-label="Placement"
-            value={placement}
-            onChange={(e) => onPlacementChange(e.target.value)}
-            className={filterSelect}
-          >
-            <option value="">Rank</option>
-            {PLACEMENT_KEYS.map((key) => (
-              <option key={key} value={key}>{placementLabel[key]}</option>
-            ))}
-          </select>
+        <div className="grid grid-cols-[1.15fr_1fr_auto] gap-2 w-full sm:w-auto lg:ml-auto">
+          <div className="relative min-w-0">
+            <select
+              aria-label="Regulation"
+              value={regulation}
+              onChange={(e) => onRegulationChange(e.target.value)}
+              className={filterSelect}
+            >
+              <option value="">Format</option>
+              <option value={CURRENT_CHAMPIONS_REG}>{CURRENT_CHAMPIONS_REG} (current)</option>
+              {REGULATIONS.filter((reg) => reg !== CURRENT_CHAMPIONS_REG).map((reg) => <option key={reg}>{reg}</option>)}
+            </select>
+            <ChevronDownIcon width="12" height="12" strokeWidth="2.5" className="absolute right-2 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none" />
+          </div>
+          <div className="relative min-w-0">
+            <select
+              aria-label="Placement"
+              value={placement}
+              onChange={(e) => onPlacementChange(e.target.value)}
+              className={filterSelect}
+            >
+              <option value="">Rank</option>
+              {PLACEMENT_KEYS.map((key) => (
+                <option key={key} value={key}>{placementLabel[key]}</option>
+              ))}
+            </select>
+            <ChevronDownIcon width="12" height="12" strokeWidth="2.5" className="absolute right-2 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none" />
+          </div>
           {/* More filters toggle */}
           <button
             type="button"
@@ -275,8 +263,8 @@ export function ExploreFilters({
             aria-label={advancedFilterCount ? `More filters, ${advancedFilterCount} active` : "More filters"}
             className={`relative inline-flex min-w-11 justify-center min-h-11 items-center gap-2 px-2 sm:px-3 py-2 text-sm font-bold rounded-lg flex-shrink-0 transition-all cursor-pointer active:scale-[0.97] ${
               moreOpen || advancedFilterCount > 0
-                ? "bg-accent/10 text-accent ring-1 ring-accent/20"
-                : "bg-surface-alt/40 text-text-secondary hover:text-text-primary"
+                ? "border border-accent/20 bg-accent/10 text-accent"
+                : "border border-border bg-surface text-text-primary hover:bg-surface-alt"
             }`}
           >
             <ChevronDownIcon
@@ -285,7 +273,7 @@ export function ExploreFilters({
               strokeWidth="2.5"
               className={`hidden min-[380px]:block transition-transform ${moreOpen ? "rotate-180" : ""}`}
             />
-            <span className="hidden min-[380px]:inline"><span className="hidden sm:inline">More </span>Filters</span>
+            <span className="hidden min-[380px]:inline"><span className="sm:hidden">Filters</span><span className="hidden sm:inline">More filters</span></span>
             <svg className="min-[380px]:hidden" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
               <path d="M3 6h7m4 0h7M3 18h10m4 0h4" />
               <circle cx="12" cy="6" r="2" /><circle cx="15" cy="18" r="2" />

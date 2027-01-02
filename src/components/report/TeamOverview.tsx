@@ -11,6 +11,7 @@ import { ReportUnitsBar } from "./ReportUnits";
 import { TeamStats } from "./TeamStats";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { CopyError } from "@/components/ui/CopyError";
+import { EditIcon } from "@/components/ui/icons";
 import { useCopy } from "@/hooks/useCopy";
 import { cn } from "@/lib/utils/cn";
 import { useTranslation } from "@/lib/i18n";
@@ -402,6 +403,7 @@ function TeamOverviewBase({
     return validateChampionsTeam(pokemon.map((p) => p.parsed), regulation);
   }, [tags?.regulation, pokemon]);
   const rental = useCopy();
+  const teamNameInput = useRef<HTMLInputElement>(null);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const isLongSummary = summary.length > 200;
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -518,8 +520,21 @@ function TeamOverviewBase({
       {!isReadOnly && (
         <>
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-text-primary">{teamName || "Untitled team report"}</h1>
+            <div className="flex min-w-0 items-center gap-1">
+              <h1 className="min-w-0 wrap-anywhere text-2xl font-bold tracking-tight text-text-primary">{teamName || "Untitled team report"}</h1>
+              {/* The name field stands below the whole team. */}
+              <Button
+                type="button"
+                variant="ghost"
+                className="-my-2 min-w-11 shrink-0 px-0"
+                aria-label={t.editTeamName}
+                onClick={() => {
+                  teamNameInput.current?.focus({ preventScroll: true });
+                  teamNameInput.current?.scrollIntoView({ block: "center" });
+                }}
+              >
+                <EditIcon width="16" height="16" aria-hidden="true" />
+              </Button>
             </div>
             {teamStats}
           </div>
@@ -535,7 +550,7 @@ function TeamOverviewBase({
                 the team is still the page identity (the Pokemon grid below) —
                 we never promote a tournament name into the headline slot. */}
             {teamName && (
-              <h1 className="text-3xl sm:text-4xl font-bold text-text-primary tracking-tight text-balance presenting:text-5xl">
+              <h1 className="text-3xl sm:text-4xl font-bold text-text-primary tracking-tight text-balance wrap-anywhere presenting:text-5xl">
                 {teamName}
               </h1>
             )}
@@ -599,6 +614,7 @@ function TeamOverviewBase({
           </h2>
           <div className="mb-2">
             <input
+              ref={teamNameInput}
               type="text"
               value={teamName ?? ""}
               onChange={(e) => onTeamNameChange?.(e.target.value)}

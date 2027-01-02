@@ -47,6 +47,10 @@ const ko: TranslationKeys = {
   light: "라이트",
 
   teamNamePlaceholder: "팀 이름 (예: 해 어택, 트릭룸)",
+  editTeamName: "팀 이름 편집",
+  pasteHelp: "Showdown 내보내기 또는 PokéPaste 링크",
+  damageCalculator: "데미지 계산기",
+  spreadBuilder: "노력치/SP 조정",
   eventNamePlaceholder: "대회명 (예: EUIC 2025)",
   placementPlaceholder: "순위",
   recordPlaceholder: "전적",
@@ -76,7 +80,7 @@ const ko: TranslationKeys = {
   defensive: "방어",
   speedTier: "스피드 라인",
 
-  rolePlaceholder: "역할 (예: 범위 공격수)",
+  rolePlaceholder: "역할 (예: 공격수)",
 
   teamAnalysis: "팀 분석",
   speedTiersAndCoverage: "스피드 라인 & 타입 커버리지",
@@ -89,7 +93,7 @@ const ko: TranslationKeys = {
   noMatchupPlans: "매치업 플랜이 없습니다",
   addOpponentHint: "아래에 상대 팀을 추가하여 시작하세요.",
   addMatchupPlan: "매치업 플랜 추가",
-  opponentLabelPlaceholder: '상대 라벨 (예: "1라운드 - 해파팀")',
+  opponentLabelPlaceholder: "상대 (예: 해파팀)",
   pasteOpponentPlaceholder: "상대의 Showdown 팀 또는 pokepast.es / pokebin.com URL을 붙여넣기...",
   addPlan: "플랜 추가",
 

@@ -74,7 +74,7 @@ export function CollectionsPanel({ collections, onUpdate }: { collections: Colle
     <div className="space-y-3 sm:space-y-4">
       {/* Create new collection */}
       <Card className="px-3 sm:px-4 py-3 sm:py-4">
-        <p className="text-sm font-semibold text-text-tertiary mb-2 sm:mb-3">New Collection</p>
+        <p className="text-sm font-semibold text-text-tertiary mb-2 sm:mb-3">New collection</p>
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
@@ -195,7 +195,7 @@ export function CollectionsPanel({ collections, onUpdate }: { collections: Colle
                   onClick={() => handleDelete(c.id)}
                   className="min-h-11 sm:min-h-9 px-3 py-1 text-sm font-bold rounded-lg text-danger hover:bg-red-500/10 transition-colors cursor-pointer"
                 >
-                  Delete Collection
+                  Delete collection
                 </button>
               </div>
             </div>

@@ -17,6 +17,19 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "January 2027",
+    version: "5.53",
+    title: "A Tidier Site",
+    emoji: "\u{2728}",
+    items: [
+      { type: "improved", text: "The report editor scrolls as one page, with Share always in reach. A pencil beside the title names your report." },
+      { type: "improved", text: "Common modes, matchup plans and damage calcs take less space and are easier to fill in, on a phone and on a computer." },
+      { type: "improved", text: "Explore, Tournaments, the dashboard and the EV to SP converter have a simpler layout, with the main controls first." },
+      { type: "fixed", text: "Compare tells you when it cannot read a team, and the dashboard has a Try again button when a tab does not load." },
+      { type: "fixed", text: "The guided tour opens the slide that it describes." },
+    ],
+  },
+  {
+    date: "January 2027",
     version: "5.52",
     title: "Hidden Stays Hidden",
     emoji: "\u{1F512}",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { relativeTime } from "@/lib/utils/relative-time";
 import { DashboardSprite } from "./DashboardSprite";
 import type { DashboardReport } from "./dashboard-types";
@@ -26,7 +27,7 @@ export function DraftReportCard({ draft, onDelete }: { draft: DashboardReport; o
   const timeAgo = relativeTime(draft.updatedAt ?? draft.createdAt, { formatOlder: (d) => d.toLocaleDateString() });
 
   return (
-    <div className="bg-surface border border-amber-500/20 rounded-xl overflow-hidden hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all">
+    <div className="bg-surface border border-border rounded-xl overflow-hidden">
       {/* Species sprites */}
       <div className="px-3 pt-3 pb-1">
         <div className="flex flex-wrap gap-1 min-h-[36px]">
@@ -57,7 +58,7 @@ export function DraftReportCard({ draft, onDelete }: { draft: DashboardReport; o
       <div className="flex items-center gap-2 px-3 pb-3">
         <a
           href={`/?draft=${draft.id}`}
-          className="inline-flex items-center justify-center min-h-11 sm:min-h-9 flex-1 px-3 py-2 text-sm font-bold text-center rounded-lg bg-amber-500/10 text-warning border border-amber-500/20 hover:bg-amber-500/20 transition-all"
+          className={buttonClass({ variant: "secondary", size: "sm", className: "flex-1 sm:min-h-9" })}
         >
           Resume
         </a>

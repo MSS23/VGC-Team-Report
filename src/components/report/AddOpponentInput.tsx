@@ -7,27 +7,13 @@ import { parseTeamLink, fetchTeamLink } from "@/lib/utils/team-links";
 import { useTranslation } from "@/lib/i18n";
 import { ARCHETYPES } from "@/lib/data/tags";
 
-const ARCHETYPE_ICONS: Record<string, string> = {
-  Rain: "\u{1F327}\u{FE0F}",
-  Sun: "\u{2600}\u{FE0F}",
-  Sand: "\u{1F3DC}\u{FE0F}",
-  Snow: "\u{2744}\u{FE0F}",
-  "Trick Room": "\u{1F504}",
-  "Semi-TR": "\u{1F503}",
-  "Hyper Offense": "\u{2694}\u{FE0F}",
-  Balance: "\u{2696}\u{FE0F}",
-  "Bulky Offense": "\u{1F6E1}\u{FE0F}",
-  Tailwind: "\u{1F4A8}",
-  Goodstuffs: "\u{2B50}",
-  "Mega Offense": "\u{1F4A5}",
-  "Primal Weather": "\u{1F30B}",
-};
-
 interface AddOpponentInputProps {
   onAdd: (paste: string, label: string) => void;
+  /** Below a list of plans the form is a section of its own. */
+  followsPlans: boolean;
 }
 
-export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
+export function AddOpponentInput({ onAdd, followsPlans }: AddOpponentInputProps) {
   const { t } = useTranslation();
   const [label, setLabel] = useState("");
   const [paste, setPaste] = useState("");
@@ -78,42 +64,18 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
   };
 
   return (
-    <div className="mt-6 pt-6 border-t border-border">
-      <h3 className="text-sm font-semibold text-text-primary mb-3">
+    <div className={followsPlans ? "mt-6 pt-6 border-t border-border" : undefined}>
+      <h3 className="text-base font-semibold text-text-primary mb-3">
         {t.addMatchupPlan}
       </h3>
       <div className="space-y-3">
-        <input
-          type="text"
-          value={label}
-          aria-label={t.opponentLabelPlaceholder}
-          onChange={(e) => setLabel(e.target.value)}
-          placeholder={parsedResult?.teamName ? `${t.autoDetected}: ${parsedResult.teamName}` : t.opponentLabelPlaceholder}
-          className="w-full px-4 py-3 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
-        />
-        {/* Quick archetype label buttons */}
-        {!label.trim() && (
-          <div className="flex flex-wrap gap-2">
-            {ARCHETYPES.map((arch) => (
-              <button
-                key={arch}
-                type="button"
-                onClick={() => setLabel(arch)}
-                className="inline-flex items-center gap-1 max-sm:min-h-11 px-3 py-1 text-sm font-semibold rounded-lg bg-surface-alt/50 text-text-secondary border border-border hover:border-accent/30 hover:text-accent hover:bg-accent-surface/30 transition-all cursor-pointer"
-              >
-                <span className="text-xs">{ARCHETYPE_ICONS[arch] ?? ""}</span>
-                {arch}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="relative">
           <textarea
             value={paste}
             aria-label={t.pasteOpponentPlaceholder}
             onChange={(e) => { setPaste(e.target.value); setFetchError(null); }}
             placeholder={t.pasteOpponentPlaceholder}
-            className="w-full h-36 sm:h-40 p-4 bg-surface border border-border rounded-xl text-sm font-mono text-text-primary placeholder:text-text-tertiary resize-none focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+            className="block w-full h-36 sm:h-40 p-4 bg-surface border border-border rounded-xl text-sm font-mono text-text-primary placeholder:text-text-tertiary resize-none focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
             spellCheck={false}
           />
           {link && (
@@ -124,6 +86,29 @@ export function AddOpponentInput({ onAdd }: AddOpponentInputProps) {
         </div>
         {fetchError && (
           <p className="text-sm text-danger px-1">{fetchError}</p>
+        )}
+        <input
+          type="text"
+          value={label}
+          aria-label={t.opponentLabelPlaceholder}
+          onChange={(e) => setLabel(e.target.value)}
+          placeholder={parsedResult?.teamName ? `${t.autoDetected}: ${parsedResult.teamName}` : t.opponentLabelPlaceholder}
+          className="w-full px-4 py-3 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-shadow"
+        />
+        {/* Quick archetype label buttons */}
+        {!label.trim() && (
+          <div className="flex flex-wrap gap-2 scrollbar-none max-sm:flex-nowrap max-sm:overflow-x-auto">
+            {ARCHETYPES.map((arch) => (
+              <button
+                key={arch}
+                type="button"
+                onClick={() => setLabel(arch)}
+                className="flex-shrink-0 min-h-11 sm:min-h-9 px-3 py-1 text-sm font-semibold rounded-lg bg-surface text-text-secondary border border-border hover:bg-surface-alt hover:text-text-primary transition-colors cursor-pointer"
+              >
+                {arch}
+              </button>
+            ))}
+          </div>
         )}
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-text-tertiary">

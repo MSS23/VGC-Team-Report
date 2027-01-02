@@ -10,7 +10,7 @@ import { useTranslation } from "@/lib/i18n";
 import { SpotlightCard } from "@/components/explore/SpotlightCard";
 import type { ExploreReport } from "@/components/explore/ReportCard";
 import { FallbackSprite } from "@/components/report/FallbackSprite";
-import { readStorage, writeStorage, readSessionStorageJSON, writeSessionStorageJSON, STORAGE_KEYS, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
+import { readSessionStorageJSON, writeSessionStorageJSON, SESSION_STORAGE_KEYS } from "@/lib/utils/safe-storage";
 import { CHAMPIONS_SAMPLE_TEAMS } from "@/data/champions-sample-teams";
 import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
 import { QuickShare } from "./QuickShare";
@@ -22,7 +22,7 @@ interface PasteInputProps {
   tournamentTeams: ReactNode;
   steps: ReactNode;
   about: ReactNode;
-  /** Other import paths (Limitless) shown beside the guest link. */
+  /** Other import paths (Limitless), shown below the samples. */
   extraImports?: ReactNode;
   paste: string;
   onPasteChange: (value: string) => void;
@@ -52,16 +52,6 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
-  const [showPasteHint, setShowPasteHint] = useState(false);
-  const [pasteHintSeen, setPasteHintSeen] = useState(false);
-
-  const [isReturningUser, setIsReturningUser] = useState(false);
-  useEffect(() => {
-    if (readStorage(STORAGE_KEYS.visited)) setIsReturningUser(true);
-    else writeStorage(STORAGE_KEYS.visited, "1");
-    // Seed hint-seen flag from localStorage
-    if (readStorage(STORAGE_KEYS.pasteHintSeen)) setPasteHintSeen(true);
-  }, []);
 
   const [spotlight, setSpotlight] = useState<ExploreReport | null>(null);
   const [latestReports, setLatestReports] = useState<ExploreReport[]>([]);
@@ -188,23 +178,10 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
               onPasteChange(e.target.value);
               setFetchError(null);
               setValidationError(null);
-              // Dismiss hint on first keystroke
-              if (showPasteHint) setShowPasteHint(false);
             }}
             onKeyDown={handleKeyDown}
-            onFocus={() => {
-              setIsFocused(true);
-              // Show hint for new users on first focus of empty textarea
-              if (!isReturningUser && !paste.trim() && !pasteHintSeen) {
-                setShowPasteHint(true);
-                setPasteHintSeen(true);
-                writeStorage(STORAGE_KEYS.pasteHintSeen, "1");
-              }
-            }}
-            onBlur={() => {
-              setIsFocused(false);
-              setShowPasteHint(false);
-            }}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
             placeholder={
               "Incineroar @ Sitrus Berry\nAbility: Intimidate\nEVs: 252 HP / 4 Atk / 252 Spe\nCareful Nature\n- Fake Out\n- Knock Off\n- Flare Blitz\n- Parting Shot"
             }
@@ -217,7 +194,7 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-border/70 px-4 sm:px-6 py-3">
             <p id="team-paste-help" className="min-w-0 text-sm text-text-tertiary">
-              {showPasteHint ? "Paste all six Pokémon, or a PokéPaste or PokeBin link." : ""}
+              {t.pasteHelp}
             </p>
             {isUrl ? (
               <button
@@ -304,8 +281,8 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
       {/* Other ways in, grouped instead of scattered */}
       <section aria-labelledby="other-ways" className="mt-12 sm:mt-16">
         <h2 id="other-ways" className="text-base font-semibold text-text-primary">Other ways to start</h2>
-        <div className="mt-4 grid items-start gap-6 sm:grid-cols-2 sm:gap-8">
-          <QuickShare paste={paste} />
+        <div className="mt-4 space-y-6">
+          {hasContent && <QuickShare paste={paste} />}
           {extraImports}
         </div>
       </section>

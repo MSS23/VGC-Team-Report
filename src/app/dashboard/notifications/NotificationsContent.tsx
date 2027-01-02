@@ -9,10 +9,10 @@ import { BrowserPushSettings } from "@/components/ui/BrowserPushSettings";
 import { DEFAULT_NOTIFICATION_PREFS, readNotificationPrefs, type NotificationPrefs } from "@/lib/notification-preferences";
 
 const choices: { key: keyof NotificationPrefs; title: string; description: string }[] = [
-  { key: "welcomeSeries", title: "Welcome Series", description: "Onboarding emails when you first join" },
-  { key: "weeklyDigest", title: "Weekly Digest", description: "Weekly meta updates and trending teams" },
-  { key: "socialActivity", title: "Social Activity", description: "When someone reacts, comments, or follows you" },
-  { key: "productUpdates", title: "Product Updates", description: "New features and announcements" },
+  { key: "welcomeSeries", title: "Welcome series", description: "Onboarding emails when you first join" },
+  { key: "weeklyDigest", title: "Weekly digest", description: "Weekly meta updates and trending teams" },
+  { key: "socialActivity", title: "Social activity", description: "When someone reacts, comments, or follows you" },
+  { key: "productUpdates", title: "Product updates", description: "New features and announcements" },
 ];
 async function savePreferences(preferences: NotificationPrefs, signal?: AbortSignal, initialize = false) {
   const response = await fetch(`/api/user/preferences${initialize ? "?initialize=true" : ""}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(preferences), signal });
@@ -70,10 +70,10 @@ function NotificationsInner({ userId }: { userId: string | null | undefined }) {
 
   return <div className="min-h-screen bg-background text-text-primary">
     <main className="page-container py-8 pb-8 sm:px-6 sm:py-12">
-      <Show when="signed-out"><div className="py-16 text-center"><h1 className="mb-4 text-2xl font-bold">Sign in to manage notifications</h1><SignInButton mode="modal"><button className="min-h-11 cursor-pointer rounded-xl bg-text-primary px-6 font-bold text-background focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">Sign In</button></SignInButton></div></Show>
+      <Show when="signed-out"><div className="py-16 text-center"><h1 className="mb-4 text-2xl font-bold">Sign in to manage notifications</h1><SignInButton mode="modal"><button className="min-h-11 cursor-pointer rounded-xl bg-text-primary px-6 font-bold text-background focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">Sign in</button></SignInButton></div></Show>
       <Show when="signed-in">
         <a href="/dashboard" className="mb-4 inline-flex min-h-11 items-center text-sm text-text-secondary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent">Back to Dashboard</a>
-        <h1 className="text-2xl font-bold sm:text-3xl">Notification Preferences</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">Notification preferences</h1>
         <p className="mt-2 mb-6 text-base text-text-secondary">Choose which emails you receive. Your choices are saved to your account and apply across devices.</p>
         {loading && <p role="status" className="mb-4">Loading preferences…</p>}
         {error && <div className="mb-4 rounded-lg border border-danger p-4"><p role="alert">{error}</p>{!ready && !loading && <button onClick={() => setRetry((n) => n + 1)} className="mt-2 min-h-11 cursor-pointer rounded-lg border border-border px-4 focus-visible:ring-2 focus-visible:ring-accent">Retry loading</button>}</div>}

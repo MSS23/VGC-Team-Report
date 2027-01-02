@@ -1,8 +1,8 @@
 "use client";
 
 import { Card } from "@/components/ui/Card";
-import { useState, useMemo, useEffect, useCallback } from "react";
-import { buttonClass } from "@/components/ui/Button";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { useAuth } from "@clerk/nextjs";
 import { parseShowdownPaste } from "@/lib/parser/showdown-parser";
 import {
@@ -81,7 +81,8 @@ function ReportDropdown({
   return (
     <div className="mb-2">
       <select
-        className={`w-full px-3 py-2 bg-surface border-2 border-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 ${focusClasses} cursor-pointer`}
+        className={`w-full min-h-11 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 ${focusClasses} cursor-pointer`}
+        aria-label={`My reports for ${variant === "blue" ? "Team A" : "Team B"}`}
         defaultValue=""
         onChange={(e) => {
           if (e.target.value) onSelect(e.target.value);
@@ -229,14 +230,14 @@ function getTeamWeaknesses(pokemon: CompareAnalyzedPokemon[]) {
 
 function PokemonRow({ pokemon, shared }: { pokemon: CompareAnalyzedPokemon[]; shared: Set<string> }) {
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+    <div className="grid grid-cols-3 gap-2">
       {pokemon.map((mon, i) => {
         const isShared = shared.has(mon.parsed.species.toLowerCase());
         return (
           <div key={i} className={`flex flex-col items-center gap-1 p-2 rounded-xl border-2 ${isShared ? "border-accent bg-accent/5" : "border-border bg-surface"}`}>
             <PokemonSprite species={mon.spriteSpecies} size={48} shiny={mon.parsed.shiny} />
-            <span className="text-xs font-bold text-text-primary text-center leading-tight w-full truncate">{mon.displaySpecies}</span>
-            <div className="flex gap-1">
+            <span className="text-xs font-bold text-text-primary text-center leading-tight w-full wrap-break-word">{mon.displaySpecies}</span>
+            <div className="flex flex-wrap justify-center gap-1">
               {mon.displayTypes.map((t) => (
                 <TypeBadge key={t} type={t as PokemonType} />
               ))}
@@ -252,7 +253,7 @@ function TypeWeaknessGrid({ label, weakMap, resistMap, color }: { label: string;
   return (
     <div className="flex-1 min-w-0">
       <h4 className={`text-xs font-bold ${color} mb-2`}>{label}</h4>
-      <div className="grid grid-cols-6 gap-1">
+      <div className="grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-6 md:grid-cols-4 lg:grid-cols-6">
         {ALL_TYPES.map((t) => {
           const weak = weakMap[t] ?? 0;
           const resist = resistMap[t] ?? 0;
@@ -290,7 +291,7 @@ function SpeedComparison({ teamA, teamB }: { teamA: CompareAnalyzedPokemon[]; te
     <div className="space-y-2">
       {allSpeeds.map((entry, i) => (
         <div key={`${entry.species}-${entry.team}-${i}`} className="flex items-center gap-2">
-          <span className={`text-xs font-bold w-24 text-right truncate ${entry.team === "A" ? "text-blue-700 dark:text-blue-300" : "text-orange-700 dark:text-orange-300"}`}>
+          <span className={`text-xs font-bold w-28 sm:w-36 text-right wrap-break-word ${entry.team === "A" ? "text-blue-700 dark:text-blue-300" : "text-orange-700 dark:text-orange-300"}`}>
             {entry.species}
           </span>
           <div className="flex-1 h-4 bg-surface-alt rounded-full overflow-hidden">
@@ -321,6 +322,8 @@ export function CompareContent() {
   const [pasteA, setPasteA] = useState("");
   const [pasteB, setPasteB] = useState("");
   const [compared, setCompared] = useState(false);
+  /** Counts the changes to either team, so that a comparison that started before one is dropped. */
+  const edits = useRef(0);
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [selectedIdA, setSelectedIdA] = useState<string | null>(null);
@@ -361,6 +364,7 @@ export function CompareContent() {
       if (!res.ok) throw new Error("Failed to load report");
       const data = await res.json();
       if (!data.paste) throw new Error("Report has no team data");
+      edits.current++;
       setter(data.paste);
       setSelectedId(shareId);
       setCompared(false);
@@ -408,32 +412,27 @@ export function CompareContent() {
 
   const handleCompare = async () => {
     setFetchError(null);
-    const needsFetchA = isUrl(pasteA);
-    const needsFetchB = isUrl(pasteB);
-
-    if (!needsFetchA && !needsFetchB) {
-      if (pasteA.trim() && pasteB.trim()) {
-        // Awaiting the (already-warm) dex chunk keeps the input → results
-        // transition a single render, exactly as it was when the dex shipped
-        // eagerly.
-        await ensureResolveForm();
-        setCompared(true);
-      }
-      return;
-    }
-
-    setFetching(true);
+    setFetching(isUrl(pasteA) || isUrl(pasteB));
+    const started = edits.current;
     try {
-      const [resolvedA, resolvedB] = await Promise.all([
+      const [resolvedA, resolvedB, resolve] = await Promise.all([
         resolvePaste(pasteA),
         resolvePaste(pasteB),
         ensureResolveForm(),
       ]);
+      if (started !== edits.current) return;
+      // The parser takes any line of text as a Pokémon, so ask the dex if it knows one of them.
+      const readable = (paste: string) => analyzePaste(paste, resolve)?.some((mon) => mon.data);
+      const unreadable = !readable(resolvedA) ? "Team A" : !readable(resolvedB) ? "Team B" : null;
+      if (unreadable) {
+        setFetchError(`${unreadable} has no Pokémon we can read. Paste a Showdown export or a team link.`);
+        return;
+      }
       setPasteA(resolvedA);
       setPasteB(resolvedB);
-      // Set compared in next tick so useMemo picks up the new paste values
-      setTimeout(() => setCompared(true), 0);
+      setCompared(true);
     } catch (e) {
+      if (started !== edits.current) return;
       setFetchError(e instanceof Error ? e.message : "Failed to fetch team data");
     } finally {
       setFetching(false);
@@ -453,11 +452,11 @@ export function CompareContent() {
     <div className="min-h-screen bg-background text-text-primary">
       <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         {/* Hero */}
-        <div className="text-center mb-8">
+        <div className="mb-8">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Compare <span className="text-accent">Teams</span>
+            Compare <span className="text-accent">teams</span>
           </h1>
-          <p className="text-base text-text-secondary mt-2">Paste two teams, PokePaste or PokeBin URLs, or share links to compare type coverage, speed tiers, and shared Pokemon.</p>
+          <p className="max-w-prose text-base text-text-secondary mt-2">Paste two teams, or links to them, to compare type coverage, speed tiers and shared Pokémon.</p>
         </div>
 
         {!compared || !teamA || !teamB ? (
@@ -465,7 +464,7 @@ export function CompareContent() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-2 block">Team A</label>
+                <label htmlFor="compare-team-a" className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-2 block">Team A</label>
                 {isSignedIn && (
                   <ReportDropdown
                     reports={reports}
@@ -476,15 +475,16 @@ export function CompareContent() {
                   />
                 )}
                 <textarea
+                  id="compare-team-a"
                   value={pasteA}
-                  onChange={(e) => { setPasteA(e.target.value); setSelectedIdA(null); setCompared(false); }}
+                  onChange={(e) => { edits.current++; setPasteA(e.target.value); setSelectedIdA(null); setCompared(false); setFetchError(null); }}
                   placeholder={"Incineroar @ Sitrus Berry\nAbility: Intimidate\nEVs: 252 HP / 4 Atk / 252 Spe\n- Fake Out\n...\n\nOr paste a URL:\nhttps://pokepast.es/abc123"}
-                  className="w-full h-48 p-4 bg-surface border-2 border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 resize-y font-[family-name:var(--font-mono)]"
+                  className="w-full h-48 p-4 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 resize-y font-[family-name:var(--font-mono)]"
                   spellCheck={false}
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold text-orange-700 dark:text-orange-300 mb-2 block">Team B</label>
+                <label htmlFor="compare-team-b" className="text-sm font-semibold text-orange-700 dark:text-orange-300 mb-2 block">Team B</label>
                 {isSignedIn && (
                   <ReportDropdown
                     reports={reports}
@@ -495,18 +495,19 @@ export function CompareContent() {
                   />
                 )}
                 <textarea
+                  id="compare-team-b"
                   value={pasteB}
-                  onChange={(e) => { setPasteB(e.target.value); setSelectedIdB(null); setCompared(false); }}
+                  onChange={(e) => { edits.current++; setPasteB(e.target.value); setSelectedIdB(null); setCompared(false); setFetchError(null); }}
                   placeholder={"Flutter Mane @ Choice Specs\nAbility: Protosynthesis\nEVs: 252 SpA / 252 Spe\n- Moonblast\n...\n\nOr paste a URL:\nhttps://pokepast.es/xyz789"}
-                  className="w-full h-48 p-4 bg-surface border-2 border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 resize-y font-[family-name:var(--font-mono)]"
+                  className="w-full h-48 p-4 bg-surface border border-border rounded-xl text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 resize-y font-[family-name:var(--font-mono)]"
                   spellCheck={false}
                 />
               </div>
             </div>
             {fetchError && (
-              <p className="text-sm text-danger font-semibold text-center">{fetchError}</p>
+              <p role="alert" className="text-sm text-danger font-semibold">{fetchError}</p>
             )}
-            <div className="flex justify-center">
+            <div className="flex">
               <button
                 onClick={handleCompare}
                 disabled={!pasteA.trim() || !pasteB.trim() || fetching}
@@ -514,28 +515,22 @@ export function CompareContent() {
               >
                 {fetching ? (
                   <span className="flex items-center gap-2">
-                    <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" aria-hidden="true" />
                     Fetching...
                   </span>
                 ) : (
-                  "Compare Teams"
+                  "Compare teams"
                 )}
               </button>
             </div>
-            <p className="text-base text-text-tertiary text-center">
-              Supports Showdown pastes, pokepast.es and pokebin.com URLs, and VGC Team Report share links (/s/...)
-            </p>
           </div>
         ) : (
           /* Results */
           <div className="space-y-8 animate-fade-in">
             <div className="flex justify-end">
-              <button
-                onClick={handleReset}
-                className="text-sm font-bold text-text-secondary hover:text-accent border border-border rounded-lg px-3 py-2 hover:border-accent/30 transition-all cursor-pointer"
-              >
-                New Comparison
-              </button>
+              <Button variant="secondary" onClick={handleReset}>
+                New comparison
+              </Button>
             </div>
 
             {/* Pokemon grids */}
@@ -554,7 +549,7 @@ export function CompareContent() {
             {sharedSpecies.size > 0 && (
               <div className="bg-accent/5 border border-accent/20 rounded-xl p-4">
                 <h3 className="text-base font-semibold text-accent mb-2">
-                  Shared Pokemon ({sharedSpecies.size})
+                  Shared Pokémon ({sharedSpecies.size})
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {[...sharedSpecies].map((s) => (
@@ -568,7 +563,7 @@ export function CompareContent() {
 
             {/* Type coverage comparison */}
             <div>
-              <h3 className="text-base font-semibold text-text-primary mb-4">Defensive Type Coverage</h3>
+              <h3 className="text-base font-semibold text-text-primary mb-4">Defensive type coverage</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {weakA && <TypeWeaknessGrid label="Team A" weakMap={weakA.weakMap} resistMap={weakA.resistMap} color="text-blue-700 dark:text-blue-300" />}
                 {weakB && <TypeWeaknessGrid label="Team B" weakMap={weakB.weakMap} resistMap={weakB.resistMap} color="text-orange-700 dark:text-orange-300" />}

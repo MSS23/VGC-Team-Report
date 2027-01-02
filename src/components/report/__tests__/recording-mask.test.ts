@@ -13,7 +13,7 @@ it.each([
   ["src/app/s/[id]/hero.tsx", 2],
 ])("%s masks its text in session recordings", (file, count) => {
   const source = readFileSync(file, "utf8");
-  expect(source.match(/className="ph-mask /g)).toHaveLength(count);
+  expect(source.match(/className=(?:"|\{cn\(\s*")ph-mask /g)).toHaveLength(count);
   expect(source.match(/data-clarity-mask="true"/g)).toHaveLength(count);
 });
 

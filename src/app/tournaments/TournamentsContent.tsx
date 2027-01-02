@@ -21,7 +21,7 @@ function EventRow({ event, today }: { event: VgcEvent; today: string }) {
         {event.start <= today && !finished && <span className="ml-2 text-accent">On now</span>}
       </p>
       <div className="col-start-1 text-sm text-text-secondary sm:col-start-2">
-        <p>{event.location}. {event.kind}, {event.regulation ?? "regulation to be confirmed"}</p>
+        <p>{event.location}. {event.kind}, {event.regulation ? <span className="whitespace-nowrap">{event.regulation}</span> : "regulation to be confirmed"}</p>
         {event.note && <p>{event.note}</p>}
         {event.winner && (
           <p>
@@ -30,7 +30,7 @@ function EventRow({ event, today }: { event: VgcEvent; today: string }) {
           </p>
         )}
       </div>
-      <div className="col-start-2 row-span-3 row-start-1 flex flex-col items-end sm:col-start-3 sm:row-span-2 sm:flex-row sm:gap-x-4">
+      <div className="col-start-2 row-span-3 row-start-1 flex flex-col items-end sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:flex-row sm:gap-x-4">
         {event.teamsHref && <Link href={event.teamsHref} className={LINK}>See the teams</Link>}
         <a href={event.url} target="_blank" rel="noopener noreferrer" className={LINK} aria-label={`${finished ? "Results" : "Event page"} of ${event.name} (opens in a new tab)`}>
           {finished ? "Results" : "Event page"}

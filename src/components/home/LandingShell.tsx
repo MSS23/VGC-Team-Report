@@ -93,7 +93,7 @@ export function LandingAbout() {
   return (
     <section aria-labelledby="what-is-a-vgc-team-report" className="mt-16 sm:mt-16 grid gap-8 sm:grid-cols-3 sm:gap-12">
       <div>
-        <h2 id="what-is-a-vgc-team-report" className="text-base sm:text-lg font-extrabold text-text-primary tracking-tight">
+        <h2 id="what-is-a-vgc-team-report" className="text-base font-semibold text-text-primary">
           What is a VGC team report?
         </h2>
         <p className="text-base text-text-secondary mt-2 leading-relaxed">
@@ -103,7 +103,7 @@ export function LandingAbout() {
         </p>
       </div>
       <div>
-        <h2 className="text-base sm:text-lg font-extrabold text-text-primary tracking-tight">
+        <h2 className="text-base font-semibold text-text-primary">
           Which formats are supported?
         </h2>
         <p className="text-base text-text-secondary mt-2 leading-relaxed">
@@ -113,7 +113,7 @@ export function LandingAbout() {
         </p>
       </div>
       <div>
-        <h2 className="text-base sm:text-lg font-extrabold text-text-primary tracking-tight">
+        <h2 className="text-base font-semibold text-text-primary">
           Who is it for?
         </h2>
         <p className="text-base text-text-secondary mt-2 leading-relaxed">

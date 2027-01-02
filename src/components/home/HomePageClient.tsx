@@ -64,6 +64,7 @@ import { FormPreview } from "@/components/report/FormPreview";
 import type { AnalyzedPokemon as PreviewPokemon } from "@/lib/types/analysis";
 import { ReportUnits } from "@/components/report/ReportUnits";
 import { PageContainer } from "@/components/layout/PageContainer";
+import { cn } from "@/lib/utils/cn";
 import { VersionDiffProvider } from "@/lib/contexts/VersionDiffContext";
 import { computeVersionDiff, getNavigableChanges, type VersionDiff, type DiffChange } from "@/lib/utils/version-diff";
 const DiffNavigator = dynamic(() => import("@/components/ui/DiffNavigator").then(m => ({ default: m.DiffNavigator })));
@@ -801,7 +802,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
   useEffect(() => {
     if (walkthroughActive) return;
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [physicalSlide, walkthroughActive]);
+  }, [physicalSlide, tournamentMode, walkthroughActive]);
 
   // Fork: server-side copy linked back to the original via forked_from_id
   const [forkStatus, setForkStatus] = useState<"idle" | "forking" | "error">("idle");
@@ -961,7 +962,11 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
   // Show report
   return (
     <ReportUnits>
-    <main className={`bg-background ${isPresentationStyle ? "h-[calc(100*var(--dvh))] overflow-y-auto" : "min-h-[calc(100*var(--dvh))]"}`} style={{ scrollPaddingTop: "var(--nav-height)" }}>
+    {/* While presenting, <main> and the slide scroll. In the editor only the page scrolls. The home page has the site header above the report.
+        `overflow-x: hidden` on <body> (globals.css) makes it a scroll container, so nothing sticks to the window. Here the report header must
+        stick, also while the tour or a dialog locks <body>, and the site header must scroll away instead of standing behind it. */}
+    {!isPresentationStyle && <style>{"@media screen{body{overflow:clip!important;min-height:calc(100*var(--dvh))}header[data-site-nav]{position:relative}html{scroll-padding-bottom:calc(var(--slide-bar-height) + 1rem)}}"}</style>}
+    <main className={cn("bg-background", isPresentationStyle ? "h-[calc(100*var(--dvh))] overflow-y-auto" : "flex flex-col min-h-[calc(100*var(--dvh))]", !isPresentationStyle && !isSharedView && "min-h-[calc(100*var(--dvh)-3.5rem-1px)] sm:min-h-[calc(100*var(--dvh)-4rem-1px)]")} style={{ scrollPaddingTop: "var(--nav-height)" }}>
       <Navbar
         isPresentationStyle={isPresentationStyle}
         isSharedView={isSharedView}
@@ -1073,7 +1078,13 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
         // The text of a team stays out of PostHog and Clarity recordings.
         data-clarity-mask="true"
-        className="ph-mask slide-content overflow-x-hidden min-h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:max-lg:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem)-1.25rem)] sm:overflow-y-auto sm:scrollbar-thin pt-4 sm:pt-6 pb-[calc(var(--slide-bar-height)+1rem)]"
+        className={cn(
+          "ph-mask slide-content pt-4 sm:pt-6 pb-[calc(var(--slide-bar-height)+1rem)]",
+          isPresentationStyle
+            ? "overflow-x-hidden min-h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:max-lg:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem)-1.25rem)] sm:overflow-y-auto sm:scrollbar-thin"
+            // The scroll margin keeps a control that gets the focus clear of the header, as the scroll padding above does for the bottom bar.
+            : "grow overflow-x-clip [&_:is(a,button,input,select,textarea,summary)]:scroll-mt-20",
+        )}
         key={tournamentMode ? "tournament" : physicalSlide}
         style={tournamentMode ? undefined : { viewTransitionName: "slide" }}
       >
@@ -1298,7 +1309,7 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
 
       {/* Collaborator management (owner only) + Edit changelog (all editors) */}
       {isSharedView && isEditingUnlocked && activeShareId && (
-        <div className="page-container">
+        <div className="page-container pb-[calc(var(--slide-bar-height)+1rem)]">
           {isOwner && <CollaboratorPanel shareId={activeShareId} />}
           <EditChangelog shareId={activeShareId} />
         </div>

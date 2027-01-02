@@ -286,37 +286,44 @@ export default function EvToSpPage() {
             smallest EV investment that reaches each Stat Point and the EV cost of
             that step. Notice the first step is 4 EVs and every step after it is 8.
           </p>
-          <div className="overflow-x-auto rounded-2xl border border-border">
-            <table className="w-full text-sm border-collapse">
-              <caption className="sr-only">
-                Pok&eacute;mon Champions Stat Points converted to the minimum EV investment
-              </caption>
-              <thead className="bg-surface-alt">
-                <tr>
-                  <th scope="col" className="text-left font-bold text-text-primary px-4 py-3">Stat Points (SP)</th>
-                  <th scope="col" className="text-left font-bold text-text-primary px-4 py-3">Minimum EVs</th>
-                  <th scope="col" className="text-left font-bold text-text-primary px-4 py-3">EV cost of this point</th>
-                </tr>
-              </thead>
-              <tbody className="bg-surface">
-                {SP_TO_EV_ROWS.map((row) => (
-                  <tr key={row.sp} className="border-t border-border">
-                    <th scope="row" className="text-left font-semibold text-text-primary px-4 py-2 tabular-nums whitespace-nowrap">
-                      {row.sp} SP
-                    </th>
-                    <td className="px-4 py-2 tabular-nums font-semibold text-text-primary whitespace-nowrap">
-                      {row.ev} EVs
-                    </td>
-                    <td className="px-4 py-2 tabular-nums text-text-secondary">
-                      +{row.step} EVs
-                      {row.sp === 1 ? " (the cheap first point)" : ""}
-                      {row.sp === CHAMPIONS_MAX_SP_PER_STAT ? " (per-stat cap)" : ""}
-                    </td>
+          {/* Paper always shows the whole table. */}
+          <details className="group/steps print:[&::details-content]:[content-visibility:visible]">
+            <summary className={buttonClass({ variant: "secondary", className: "list-none print:hidden group-open/steps:mb-4 [&::-webkit-details-marker]:hidden" })}>
+              <span className="group-open/steps:hidden">Show all {SP_TO_EV_ROWS.length} steps</span>
+              <span className="hidden group-open/steps:inline">Hide these {SP_TO_EV_ROWS.length} steps</span>
+            </summary>
+            <div className="overflow-x-auto rounded-2xl border border-border">
+              <table className="w-full text-sm border-collapse">
+                <caption className="sr-only">
+                  Pok&eacute;mon Champions Stat Points converted to the minimum EV investment
+                </caption>
+                <thead className="bg-surface-alt">
+                  <tr>
+                    <th scope="col" className="text-left font-bold text-text-primary px-4 py-3">Stat Points (SP)</th>
+                    <th scope="col" className="text-left font-bold text-text-primary px-4 py-3">Minimum EVs</th>
+                    <th scope="col" className="text-left font-bold text-text-primary px-4 py-3">EV cost of this point</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="bg-surface">
+                  {SP_TO_EV_ROWS.map((row) => (
+                    <tr key={row.sp} className="border-t border-border">
+                      <th scope="row" className="text-left font-semibold text-text-primary px-4 py-2 tabular-nums whitespace-nowrap">
+                        {row.sp} SP
+                      </th>
+                      <td className="px-4 py-2 tabular-nums font-semibold text-text-primary whitespace-nowrap">
+                        {row.ev} EVs
+                      </td>
+                      <td className="px-4 py-2 tabular-nums text-text-secondary">
+                        +{row.step} EVs
+                        {row.sp === 1 ? " (the cheap first point)" : ""}
+                        {row.sp === CHAMPIONS_MAX_SP_PER_STAT ? " (per-stat cap)" : ""}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         </section>
 
         {/* FAQ */}
@@ -351,7 +358,7 @@ export default function EvToSpPage() {
               href="/"
               className={buttonClass()}
             >
-              Build a Report
+              Build a team report
             </Link>
             <Link
               href="/champions"

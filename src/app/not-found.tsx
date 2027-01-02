@@ -40,7 +40,7 @@ function NotFoundContent() {
           </Link>
           <Link
             href="/champions"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors"
+            className={buttonClass({ variant: "ghost" })}
           >
             Champions hub
           </Link>

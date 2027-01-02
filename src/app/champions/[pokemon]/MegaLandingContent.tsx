@@ -81,8 +81,8 @@ export function MegaLandingContent({
         <section className="py-8 sm:py-12">
           <div className="page-container">
             {/* Breadcrumb */}
-            <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-6">
-              <Link href="/champions" className="hover:text-accent transition-colors">Champions</Link>
+            <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-2">
+              <Link href="/champions" className="inline-flex min-h-11 items-center hover:text-accent transition-colors">Champions</Link>
               <span>/</span>
               <span className="text-text-secondary font-medium">{mega.displayName}</span>
             </nav>
@@ -129,7 +129,7 @@ export function MegaLandingContent({
         {/* Base Stats */}
         <section className="page-container py-8">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-extrabold text-text-primary">Base Stats</h2>
+            <h2 className="text-xl font-extrabold text-text-primary">Base stats</h2>
             <span className="text-xs font-bold text-text-tertiary">BST: {bst}</span>
           </div>
           <Card className="space-y-3">
@@ -141,13 +141,13 @@ export function MegaLandingContent({
 
         {/* Teams Using This Pokemon */}
         <section className="page-container py-8">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 mb-4">
             <h2 className="text-xl font-extrabold text-text-primary">
               {mega.displayName} SP Spreads & Competitive Teams
             </h2>
             <Link
               href={`/explore?species=${encodeURIComponent(mega.baseName)}&regulation=${encodeURIComponent(exploreRegulation)}`}
-              className="text-sm font-bold text-accent hover:brightness-110 transition-all"
+              className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-bold text-accent hover:brightness-110 transition-all"
             >
               View all &rarr;
             </Link>
@@ -229,16 +229,16 @@ export function MegaLandingContent({
             Create a detailed team report featuring {mega.displayName} with matchup plans,
             damage calcs, and one-click sharing.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <Link
               href="/"
               className={buttonClass()}
             >
-              Start Building
+              Start building
             </Link>
             <Link
               href="/champions"
-              className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold text-text-secondary hover:text-text-primary bg-surface border border-border hover:border-accent/30 rounded-xl transition-all"
+              className={buttonClass({ variant: "secondary" })}
             >
               All Mega Evolutions
             </Link>

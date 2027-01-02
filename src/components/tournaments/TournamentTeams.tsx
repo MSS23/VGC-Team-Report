@@ -13,7 +13,7 @@ const TEAMS = [...TOURNAMENT_TEAMS].sort((a, b) => a.placement - b.placement || 
 const SHOWN_FIRST = 3;
 
 /** Side-scrolling on a phone. `relative` keeps the hidden texts of the cards inside, or they widen the page. */
-const ROW = "relative -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 pb-1 scrollbar-none lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0";
+const ROW = "relative -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 pb-1 scrollbar-none sm:-mx-6 sm:scroll-pl-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0";
 const ROW_CARD = "w-[92%] max-w-sm flex-none snap-start lg:w-auto lg:max-w-none";
 
 /** The three newest winners, for the homepage and /champions. `children` is the heading. */

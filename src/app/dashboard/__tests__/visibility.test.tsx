@@ -79,13 +79,13 @@ it("publishes all only after a confirm that names the count, and keeps failed re
   fetchMock.mockImplementation(async (url) =>
     url.endsWith("/b") ? Response.json({ error: NO_TAGS }, { status: 400 }) : Response.json({}));
   await render([report("a"), report("b", { isUnlisted: true }), report("c", { isPublic: true }), report("d", { isCollab: true })], true);
-  await click("All Public");
+  await click("All public");
   expect(container.textContent).toContain("Publish 2 reports on Explore?");
   expect(fetchMock).not.toHaveBeenCalled();
   await click("No");
   expect(fetchMock).not.toHaveBeenCalled();
 
-  await click("All Public");
+  await click("All public");
   await click("Confirm");
   expect(sent().map(([url]) => url)).toEqual(["/api/user/reports/a", "/api/user/reports/b"]);
   expect(reports.map((r) => [r.isPublic, r.isUnlisted])).toEqual([[true, false], [false, true], [true, false], [false, false]]);
@@ -95,7 +95,18 @@ it("publishes all only after a confirm that names the count, and keeps failed re
 it("makes all private in one click and reports a lost connection", async () => {
   fetchMock.mockRejectedValueOnce(new TypeError("offline"));
   await render([report("a", { isPublic: true }), report("b", { isUnlisted: true })], true);
-  await click("All Private");
+  await click("All private");
   expect(reports.map((r) => [r.isPublic, r.isUnlisted])).toEqual([[true, false], [false, false]]);
   expect(alertText()).toContain("1 of 2 reports could not be changed.");
+});
+
+it("deletes a report after one confirmation, and Cancel keeps it", async () => {
+  await render([report("a")]);
+  const bin = () => act(async () => container.querySelector<HTMLElement>("[aria-label='Delete report']")!.click());
+  await bin();
+  await click("Cancel");
+  expect(fetchMock).not.toHaveBeenCalled();
+  await bin();
+  await click("Delete");
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/user/reports/a", { method: "DELETE" });
 });

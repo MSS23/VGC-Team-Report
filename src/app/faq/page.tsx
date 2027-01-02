@@ -155,9 +155,9 @@ export default function FAQPage() {
       <FAQPageJsonLd items={[...FAQ_ITEMS]} />
       <HowToSchema steps={SHARE_VGC_TEAM_HOW_TO_STEPS} />
 
-      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
+      <main className="page-container pt-4 sm:pt-8 pb-8 sm:pb-12">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-8" aria-label="Breadcrumb">
+        <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-2" aria-label="Breadcrumb">
           <Link href="/" className="inline-flex min-h-11 items-center hover:text-text-secondary transition-colors">
             Home
           </Link>
@@ -207,13 +207,13 @@ export default function FAQPage() {
               href="/"
               className={buttonClass()}
             >
-              Build a Report
+              Build a team report
             </Link>
             <Link
               href="/explore"
               className={buttonClass({ variant: "secondary" })}
             >
-              Browse Reports
+              Browse reports
             </Link>
           </div>
         </Card>

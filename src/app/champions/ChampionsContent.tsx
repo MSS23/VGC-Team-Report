@@ -221,7 +221,7 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
               ["#sp-guide", "EVs to SP"],
               ["#calendar", "Calendar"],
             ].map(([href, label]) => (
-              <li key={href} className="flex-none">
+              <li key={href} className="flex-none first:-ml-3">
                 <a href={href} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap">
                   {label}
                 </a>
@@ -230,45 +230,10 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
           </ul>
         </nav>
 
-        <section id="top-teams" className="page-container py-12 scroll-mt-32">{tournamentTeams}</section>
-
-        {/* What is Pokemon Champions */}
-        <section className="page-container py-12">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
-            What is Pokemon Champions?
-          </h2>
-          <div className="max-w-prose space-y-4 text-base leading-relaxed text-text-secondary">
-            <p>
-              Pokemon Champions is the new competitive Pokemon battle game and the official platform
-              for the Play! Pokemon Championship Series. It replaces Pokemon Scarlet &amp; Violet
-              as the VGC format, with <strong className="text-text-primary">Mega Evolution</strong> returning
-              as the headline mechanic.
-            </p>
-            <p>
-              The season opened on <strong className="text-text-primary">Regulation M-A</strong>, the
-              format played at the Global Challenge (May 1-4), Indianapolis Regionals (May 29-31), and
-              the NA International Championships (June 12-14). Reg M-A banned all Legendary and
-              Restricted Pokemon — no Groudon, Kyogre, Calyrex, Miraidon, Koraidon, or other restricted
-              picks — and allowed one Mega Evolution per battle from a pool of 59 legal Mega forms.
-            </p>
-            <p>
-              <strong className="text-text-primary">Regulation M-B</strong> added 16 Megas including Mega
-              Metagross, Mawile and Blaziken.{" "}
-              <strong className="text-text-primary">Regulation M-C</strong> (Sep 9 – Dec 2, 2026) kept
-              everything from M-B and added the Galar starters, Indeedee, Baxcalibur and more, plus six
-              Megas — the Z Megas (Garchomp Z, Lucario Z, Absol Z) and Mega Salamence, Baxcalibur
-              and Golisopod. The current format,{" "}
-              <strong className="text-text-primary">Regulation M-D</strong> (Dec 2, 2026 – Mar 3, 2027),
-              keeps everything from M-C and adds 24 Pokemon, including Latias, Latios, Heatran, the
-              Regis, the Swords of Justice, Dondozo and Tatsugiri, plus Mega Latias, Mega Latios, Mega
-              Heatran and Mega Tatsugiri — for {TOTAL_MEGAS} legal Mega forms. Restricted Pokemon stay
-              banned, item clause applies, and you can still only Mega Evolve once per battle.
-            </p>
-          </div>
-        </section>
+        <section id="top-teams" className="page-container py-8 scroll-mt-32">{tournamentTeams}</section>
 
         {/* Mega Pokemon index — grouped by regulation */}
-        <section id="megas" className="page-container py-12 scroll-mt-32">
+        <section id="megas" className="page-container py-8 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Every legal Mega Evolution
           </h2>
@@ -307,7 +272,7 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
         </section>
 
         {/* Sample Teams */}
-        <section id="sample-teams" className="page-container py-12 scroll-mt-32">
+        <section id="sample-teams" className="page-container py-8 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Sample teams to get you started
           </h2>
@@ -342,7 +307,7 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
         <MetaSnapshot />
 
         {/* EV → SP converter */}
-        <section id="sp-guide" className="page-container py-12 scroll-mt-32">
+        <section id="sp-guide" className="page-container py-8 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-2">
             Still thinking in EVs?
           </h2>
@@ -363,7 +328,7 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
         </section>
 
         {/* Key Events */}
-        <section id="calendar" className="page-container py-12 scroll-mt-32">
+        <section id="calendar" className="page-container py-8 scroll-mt-32">
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
             Upcoming Champions tournaments
           </h2>
@@ -379,6 +344,41 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
           <Link href="/tournaments" className={buttonClass({ variant: "secondary", className: "mt-6" })}>
             Full calendar and results
           </Link>
+        </section>
+
+        {/* What is Pokemon Champions */}
+        <section className="page-container py-8">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
+            What is Pokemon Champions?
+          </h2>
+          <div className="max-w-prose space-y-4 text-base leading-relaxed text-text-secondary">
+            <p>
+              Pokemon Champions is the new competitive Pokemon battle game and the official platform
+              for the Play! Pokemon Championship Series. It replaces Pokemon Scarlet &amp; Violet
+              as the VGC format, with <strong className="text-text-primary">Mega Evolution</strong> returning
+              as the headline mechanic.
+            </p>
+            <p>
+              The season opened on <strong className="text-text-primary">Regulation M-A</strong>, the
+              format played at the Global Challenge (May 1-4), Indianapolis Regionals (May 29-31), and
+              the NA International Championships (June 12-14). Reg M-A banned all Legendary and
+              Restricted Pokemon — no Groudon, Kyogre, Calyrex, Miraidon, Koraidon, or other restricted
+              picks — and allowed one Mega Evolution per battle from a pool of 59 legal Mega forms.
+            </p>
+            <p>
+              <strong className="text-text-primary">Regulation M-B</strong> added 16 Megas including Mega
+              Metagross, Mawile and Blaziken.{" "}
+              <strong className="text-text-primary">Regulation M-C</strong> (Sep 9 – Dec 2, 2026) kept
+              everything from M-B and added the Galar starters, Indeedee, Baxcalibur and more, plus six
+              Megas — the Z Megas (Garchomp Z, Lucario Z, Absol Z) and Mega Salamence, Baxcalibur
+              and Golisopod. The current format,{" "}
+              <strong className="text-text-primary">Regulation M-D</strong> (Dec 2, 2026 – Mar 3, 2027),
+              keeps everything from M-C and adds 24 Pokemon, including Latias, Latios, Heatran, the
+              Regis, the Swords of Justice, Dondozo and Tatsugiri, plus Mega Latias, Mega Latios, Mega
+              Heatran and Mega Tatsugiri — for {TOTAL_MEGAS} legal Mega forms. Restricted Pokemon stay
+              banned, item clause applies, and you can still only Mega Evolve once per battle.
+            </p>
+          </div>
         </section>
 
         {/* CTA */}

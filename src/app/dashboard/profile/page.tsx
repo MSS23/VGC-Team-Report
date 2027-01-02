@@ -103,7 +103,7 @@ function ProfilePreview({
 
         {/* Name + badge */}
         <div className="flex items-center gap-2 mb-1">
-          <h3 className="text-base font-extrabold text-text-primary leading-tight">{creatorName || "Your Name"}</h3>
+          <h3 className="text-base font-extrabold text-text-primary leading-tight">{creatorName || "Your name"}</h3>
           {profile.isPublic && (
             <span className="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-lg bg-accent-surface text-accent">Public</span>
           )}
@@ -227,7 +227,7 @@ function ProfileInner() {
           <div className="text-center py-16">
             <h1 className="text-2xl font-extrabold mb-3">Sign in to edit your profile</h1>
             <SignInButton mode="modal">
-              <button className={buttonClass()}>Sign In</button>
+              <button className={buttonClass()}>Sign in</button>
             </SignInButton>
           </div>
         </Show>
@@ -241,7 +241,7 @@ function ProfileInner() {
             <motion.div {...motionSafe({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } })}>
               {/* Page header */}
               <div className="mb-8">
-                <h1 className="text-2xl font-extrabold tracking-tight mb-1">Creator Profile</h1>
+                <h1 className="text-2xl font-extrabold tracking-tight mb-1">Creator profile</h1>
                 <p className="text-base text-text-secondary">
                   Manage how you appear on{" "}
                   <a href={`/creator/${encodeURIComponent(creatorName)}`} className="text-accent hover:underline">
@@ -266,7 +266,7 @@ function ProfileInner() {
                   >
                     {/* Creator name (read-only) */}
                     <div>
-                      <label className="block text-sm font-semibold text-text-secondary mb-2">Creator Name</label>
+                      <label className="block text-sm font-semibold text-text-secondary mb-2">Creator name</label>
                       <div className="px-4 py-3 bg-surface-alt border border-border rounded-xl text-sm text-text-primary flex items-center justify-between">
                         <span>{creatorName}</span>
                         <span className="text-xs text-text-tertiary">Synced from account</span>
@@ -275,7 +275,7 @@ function ProfileInner() {
 
                     {/* Profile picture */}
                     <div>
-                      <label className="block text-sm font-semibold text-text-secondary mb-2">Profile Picture</label>
+                      <label className="block text-sm font-semibold text-text-secondary mb-2">Profile picture</label>
                       <div className="flex items-center gap-4">
                         {/* Avatar preview */}
                         <div className="flex-shrink-0">
@@ -349,7 +349,7 @@ function ProfileInner() {
 
                   {/* --- SOCIAL LINKS SECTION --- */}
                   <SectionCard
-                    title="Social Links"
+                    title="Social links"
                     description="Connect your accounts so fans can find you"
                     icon={
                       <LinkIcon width="16" height="16" />
@@ -451,7 +451,7 @@ function ProfileInner() {
                 {/* RIGHT: Live preview (sticky on desktop) */}
                 <div className="w-full lg:w-80 lg:sticky lg:top-24 order-first lg:order-last flex-shrink-0">
                   <div className="space-y-3">
-                    <p className="text-sm font-semibold text-text-tertiary px-1">Live Preview</p>
+                    <p className="text-sm font-semibold text-text-tertiary px-1">Live preview</p>
                     <ProfilePreview
                       creatorName={creatorName}
                       profile={profile}
@@ -498,7 +498,7 @@ function ProfileInner() {
                   disabled={saving}
                   className={buttonClass()}
                 >
-                  {saving ? "Saving..." : "Save Profile"}
+                  {saving ? "Saving..." : "Save profile"}
                 </button>
                 {saved && (
                   <span className="text-xs font-bold text-success animate-fade-in">

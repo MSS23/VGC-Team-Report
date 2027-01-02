@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { FolderIcon, TrashIcon } from "@/components/ui/icons";
 import { DashboardSprite } from "./DashboardSprite";
 import type { CollectionData, DashboardReport } from "./dashboard-types";
@@ -8,7 +9,7 @@ import { setVisibility } from "./set-visibility";
 
 type VisibilityChoice = "private" | "unlisted" | "public";
 
-/** Report card with edit/visibility/delete controls for owned reports */
+/** Report card with visibility/delete controls for owned reports. The card opens the report, which the owner edits there. */
 export function ManagedReportCard({
   report,
   onUpdate,
@@ -25,8 +26,8 @@ export function ManagedReportCard({
   const [deleting, setDeleting] = useState(false);
   const [showCollectionMenu, setShowCollectionMenu] = useState(false);
   const [addingTo, setAddingTo] = useState<string | null>(null);
-  // 0 = idle, 1 = first confirm (Confirm/Cancel), 2 = second confirm (Are you sure?)
-  const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const binRef = useRef<HTMLButtonElement>(null);
 
   const addToCollection = async (collectionId: string) => {
     setAddingTo(collectionId);
@@ -60,11 +61,8 @@ export function ManagedReportCard({
       const res = await fetch(`/api/user/reports/${report.id}`, { method: "DELETE" });
       if (res.ok) onDelete(report.id);
     } catch { /* silent */ }
-    finally { setDeleting(false); setDeleteStep(0); }
+    finally { setDeleting(false); setConfirmingDelete(false); }
   };
-
-  // Editing is authorized by the signed-in account, never by URL tokens.
-  const editUrl = `/s/${report.id}`;
 
   return (
     <div className="bg-surface rounded-xl border border-border shadow-sm overflow-hidden">
@@ -90,7 +88,7 @@ export function ManagedReportCard({
 
       {/* Management controls */}
       <div className="px-3 sm:px-4 py-2 sm:py-3 border-t border-border bg-surface-alt/30">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
             {report.isCollab ? (
               <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold rounded-lg bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
@@ -109,12 +107,6 @@ export function ManagedReportCard({
                 <option value="public">Public on Explore</option>
               </select>
             )}
-            <a
-              href={editUrl}
-              className="min-h-11 sm:min-h-9 inline-flex items-center gap-1 px-2 py-1 text-sm font-bold rounded-lg bg-surface border border-border text-text-secondary hover:text-accent hover:border-accent/30 transition-all"
-            >
-              Edit
-            </a>
             {collections && collections.length > 0 && (
               <div className="relative">
                 <button
@@ -146,9 +138,8 @@ export function ManagedReportCard({
             )}
           </div>
           {!report.isCollab && (
-            deleteStep === 2 ? (
+            confirmingDelete ? (
               <div className="flex items-center gap-1">
-                <span className="text-xs font-bold text-danger mr-1 hidden sm:inline">Sure?</span>
                 <button
                   type="button"
                   onClick={handleDelete}
@@ -159,33 +150,18 @@ export function ManagedReportCard({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDeleteStep(0)}
+                  autoFocus // the bin button that had the focus is gone
+                  onClick={() => { flushSync(() => setConfirmingDelete(false)); binRef.current?.focus(); }}
                   className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg text-text-tertiary cursor-pointer"
                 >
-                  No
-                </button>
-              </div>
-            ) : deleteStep === 1 ? (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setDeleteStep(2)}
-                  className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg bg-red-500/10 text-danger border border-red-500/20 cursor-pointer"
-                >
-                  Confirm
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteStep(0)}
-                  className="min-h-11 sm:min-h-9 px-2 py-1 text-sm font-bold rounded-lg text-text-tertiary cursor-pointer"
-                >
-                  No
+                  Cancel
                 </button>
               </div>
             ) : (
               <button
+                ref={binRef}
                 type="button"
-                onClick={() => setDeleteStep(1)}
+                onClick={() => setConfirmingDelete(true)}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-text-tertiary hover:text-danger transition-colors cursor-pointer flex-shrink-0"
                 title="Delete report"
                 aria-label="Delete report"

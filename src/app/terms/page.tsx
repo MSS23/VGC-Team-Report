@@ -14,7 +14,7 @@ export default function TermsPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">Terms of Service</h1>
         <p className="text-sm text-text-tertiary mb-8">Last updated: April 2026</p>
 
-        <div className="space-y-8 text-sm text-text-secondary leading-relaxed">
+        <div className="max-w-prose space-y-8 text-base text-text-secondary leading-relaxed">
           <section>
             <h2 className="text-lg font-semibold text-text-primary mb-3">What is this site?</h2>
             <p>

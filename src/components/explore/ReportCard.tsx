@@ -186,7 +186,7 @@ export function ReportCard({
       <div className="p-4 pb-2 flex flex-col flex-1 gap-2">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-base font-bold text-text-primary leading-snug group-hover:text-accent transition-colors break-words">
-            {report.tournamentName || report.species.join(" / ")}
+            {report.tournamentName || report.species.slice(0, 3).join(" · ")}
           </h3>
           {report.placement && (
             <span className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 text-xs font-extrabold rounded-lg tracking-wide ${getPlacementStyle(report.placement)}`}>

@@ -51,6 +51,16 @@ it.each([
   }
 });
 
+// Regression (UI audit): the line showed the progress inside a section, so it was full on slide 1 of 12.
+it("fills the progress line by the slide number of the whole report", () => {
+  const { container, unmount } = renderNav([0, 2, 3, 4]);
+  try {
+    expect(container.querySelector<HTMLElement>(".lg\\:hidden .bg-accent")?.style.width).toBe("25%");
+  } finally {
+    unmount();
+  }
+});
+
 it("marks the changed Pokémon's own dot when empty Modes is omitted", () => {
   const { container, unmount } = renderNav([0, 2, 3], new Set([2]));
   try {

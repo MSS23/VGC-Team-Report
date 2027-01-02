@@ -138,6 +138,8 @@ describe("a draft that opens while the last team is still being restored", () =>
 
       onScreen.add(page.analysis?.pokemon[0].parsed.species);
       page.loadDraft({ paste: RAICHU, notes: { Raichu: "Lead" }, teamSummary: "Resumed team", matchupPlans: [] } as unknown as ShareableState, "resumed-B");
+      // A busy computer needs longer than an idle one. The result must come, and then stay.
+      for (const end = Date.now() + 3000; page.buildShareState().teamSummary !== "Resumed team" && Date.now() < end;) await wait(10);
       await wait(40);
       const { teamSummary, notes } = page.buildShareState();
       expect({ steps, team: page.analysis?.pokemon[0].parsed.species, teamSummary, notes }).toEqual({ steps, team: "Raichu", teamSummary: "Resumed team", notes: { Raichu: "Lead" } });

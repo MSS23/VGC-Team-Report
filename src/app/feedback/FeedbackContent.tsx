@@ -112,12 +112,11 @@ function FeedbackInner() {
   const selectedType = TYPES.find((t) => t.value === type)!;
 
   return (
-    <div className="min-h-screen bg-background text-text-primary">
-      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
+    <div className="flex min-h-[calc(100dvh-57px)] flex-col sm:min-h-[calc(100dvh-65px)] bg-background text-text-primary">
+      <main className="page-container flex-1 py-8 sm:py-12 pb-8 sm:pb-12">
         {/* Loading state while auth initializes */}
         {!isLoaded ? (
           <div className="text-center py-16 animate-pulse">
-            <div className="w-16 h-16 rounded-2xl bg-surface-alt mx-auto mb-6" />
             <div className="h-7 w-48 bg-surface-alt rounded-lg mx-auto mb-3" />
             <div className="h-4 w-64 bg-surface-alt rounded-lg mx-auto" />
           </div>
@@ -126,11 +125,6 @@ function FeedbackInner() {
             className="text-center py-16"
             {...motionSafe({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } })}
           >
-            <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-6">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
-                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-              </svg>
-            </div>
             <h1 className="text-2xl font-extrabold tracking-tight mb-2">Sign in to give feedback</h1>
             <p className="text-base text-text-secondary mb-6 max-w-sm mx-auto leading-relaxed">
               We require sign-in so we can follow up on your feedback and keep submissions high quality.

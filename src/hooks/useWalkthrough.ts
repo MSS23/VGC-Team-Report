@@ -196,8 +196,8 @@ export function useWalkthrough({ enabled, pokemonNames, goToSlide, pokemonCount,
       if (step.slide === undefined || step.slide === null) return null;
       if (typeof step.slide === "number") return step.slide;
       const count = pokemonCount ?? 0;
-      if (step.slide === "pokemon") return 1 + randomPokemonIndex;
-      if (step.slide === "speed") return count + 1;
+      if (step.slide === "pokemon") return 2 + randomPokemonIndex;
+      if (step.slide === "speed") return count + 2;
       if (step.slide === "matchup-sheet") {
         // Matchup sheet is always the last physical slide
         return (totalPhysicalSlides ?? count + 3) - 1;
@@ -231,7 +231,11 @@ export function useWalkthrough({ enabled, pokemonNames, goToSlide, pokemonCount,
     }
     // Switch mobile tab if step requires it (e.g. notes/calcs tabs on Pokemon detail)
     if (step.mobileTab && isMobile()) {
-      window.dispatchEvent(new CustomEvent("walkthrough-tab", { detail: step.mobileTab }));
+      const showTab = () => window.dispatchEvent(new CustomEvent("walkthrough-tab", { detail: step.mobileTab }));
+      showTab();
+      // After a step back from another slide, the tabs are on the page only after the next render.
+      const timer = setTimeout(showTab, 100);
+      return () => clearTimeout(timer);
     }
   }, [isActive, currentStepIndex, filteredSteps, goToSlide, resolveSlide, physicalToVirtual]);
 

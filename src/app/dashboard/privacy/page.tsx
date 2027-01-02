@@ -81,7 +81,7 @@ function PrivacyDashboardInner() {
           <div className="text-center py-16">
             <h1 className="text-2xl font-extrabold mb-3">Sign in to manage your data</h1>
             <SignInButton mode="modal">
-              <button className={buttonClass()}>Sign In</button>
+              <button className={buttonClass()}>Sign in</button>
             </SignInButton>
           </div>
         </Show>
@@ -98,9 +98,9 @@ function PrivacyDashboardInner() {
             Manage your personal data stored by VGC Team Report.
           </p>
 
-          {/* Section 1: Download My Data */}
+          {/* Section 1: Download my data */}
           <section>
-            <h2 className="text-lg font-bold mb-2">Download My Data</h2>
+            <h2 className="text-lg font-bold mb-2">Download my data</h2>
             <p className="text-base text-text-secondary mb-4">
               Export all your personal data — teams, notes, follows, reactions, and more — as a JSON file. You can request one export per 24 hours.
             </p>
@@ -109,16 +109,16 @@ function PrivacyDashboardInner() {
               disabled={downloading}
               className={buttonClass()}
             >
-              {downloading ? "Exporting..." : "Download My Data"}
+              {downloading ? "Exporting..." : "Download my data"}
             </button>
             {exportError && <p className="text-sm text-danger mt-2">{exportError}</p>}
           </section>
 
           <hr className="border-border my-8" />
 
-          {/* Section 2: Delete My Account */}
+          {/* Section 2: Delete my account */}
           <section>
-            <h2 className="text-lg font-bold mb-2">Delete My Account</h2>
+            <h2 className="text-lg font-bold mb-2">Delete my account</h2>
             <p className="text-base text-text-secondary mb-4">
               This permanently deletes all your teams, notes, follows, reactions, and your account. This action cannot be undone.
             </p>
@@ -126,7 +126,7 @@ function PrivacyDashboardInner() {
               onClick={() => setModalOpen(true)}
               className="px-4 py-3 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 active:scale-[0.97] transition-all cursor-pointer"
             >
-              Delete My Account
+              Delete my account
             </button>
           </section>
 
@@ -157,7 +157,7 @@ function PrivacyDashboardInner() {
                     disabled={deleteInput !== "DELETE" || deleting}
                     className="px-4 py-3 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 active:scale-[0.97] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {deleting ? "Deleting..." : "Delete My Account"}
+                    {deleting ? "Deleting..." : "Delete my account"}
                   </button>
                 </div>
                 {deleteError && <p className="text-sm text-danger mt-3">{deleteError}</p>}

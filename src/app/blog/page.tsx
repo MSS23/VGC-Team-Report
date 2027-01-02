@@ -82,8 +82,8 @@ export default function BlogIndexPage() {
         }}
       />
 
-      <div className="min-h-screen bg-background">
-        <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
+      <div className="flex min-h-[calc(100dvh-57px)] flex-col sm:min-h-[calc(100dvh-65px)] bg-background">
+        <main className="page-container flex-1 py-8 sm:py-12 pb-8 sm:pb-12">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">
             Blog
           </h1>

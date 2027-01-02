@@ -16,15 +16,9 @@ export function SpotlightCard({ report }: { report: ExploreReport }) {
       href={`/s/${report.id}`}
       className="grid lg:grid-cols-[2fr_3fr] items-center bg-surface rounded-2xl border border-accent/20 hover:border-accent/40 transition-colors overflow-hidden group"
     >
-      {/* Top bar: badge + author + placement */}
+      {/* Top bar: author + placement */}
       <div className="px-4 pt-4 flex items-center justify-between gap-3 flex-wrap">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold rounded-full bg-accent text-accent-foreground shadow-sm shadow-accent/30">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            Spotlight
-          </span>
           {report.creatorName && (
             <div className="flex items-center gap-2">
               <div className="w-6 h-6 rounded-full bg-accent-surface flex items-center justify-center flex-shrink-0">
@@ -153,7 +147,7 @@ export function SpotlightSection() {
   if (!report) return null;
   return (
     <div className="my-8">
-      <h2 className="sr-only">Featured Team Report</h2>
+      <h2 className="mb-4 text-xl font-extrabold tracking-tight text-text-primary">Featured report</h2>
       <SpotlightCard report={report} />
     </div>
   );

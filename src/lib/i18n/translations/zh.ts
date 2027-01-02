@@ -47,6 +47,10 @@ const zh: TranslationKeys = {
   light: "亮色",
 
   teamNamePlaceholder: "队伍名称（如 晴天进攻、极速空间）",
+  editTeamName: "编辑队伍名称",
+  pasteHelp: "Showdown 导出文本或 PokéPaste 链接",
+  damageCalculator: "伤害计算器",
+  spreadBuilder: "努力值/SP 调整",
   eventNamePlaceholder: "赛事名称（如 EUIC 2025）",
   placementPlaceholder: "名次",
   recordPlaceholder: "战绩",
@@ -76,7 +80,7 @@ const zh: TranslationKeys = {
   defensive: "防御",
   speedTier: "速度线",
 
-  rolePlaceholder: "定位（如 范围攻击手）",
+  rolePlaceholder: "定位（如 攻击手）",
 
   teamAnalysis: "队伍分析",
   speedTiersAndCoverage: "速度线与属性覆盖",
@@ -89,7 +93,7 @@ const zh: TranslationKeys = {
   noMatchupPlans: "暂无对战计划",
   addOpponentHint: "在下方添加对手队伍以开始。",
   addMatchupPlan: "添加对战计划",
-  opponentLabelPlaceholder: '对手标签（如"第1轮 - 晴天队"）',
+  opponentLabelPlaceholder: "对手（如 晴天队）",
   pasteOpponentPlaceholder: "粘贴对手的 Showdown 队伍或 pokepast.es / pokebin.com 链接...",
   addPlan: "添加计划",
 

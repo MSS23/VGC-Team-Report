@@ -35,7 +35,7 @@ export function MetaSnapshot() {
   const maxPct = top10[0].percentage;
 
   return (
-    <section className="page-container py-12">
+    <section className="page-container py-8">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">

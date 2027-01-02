@@ -347,16 +347,12 @@ export function Navbar(props: NavbarProps) {
         <div className={`flex items-center gap-1 sm:gap-2 min-w-0 ${isPresentationStyle ? "" : "flex-shrink-0"}`}>
           {isLocalDraft ? (
             <>
-              <Button variant="ghost" size="sm" onClick={onReset} className="min-w-11">
-                <span className="hidden sm:inline">&larr; {t.newTeam}</span>
-                <span className="sm:hidden">&larr;</span>
+              <Button variant="ghost" size="sm" onClick={onReset} className="-ml-3">
+                <span>&larr; {t.newTeam}</span>
               </Button>
               {warnings.length > 0 && (
                 <WarningPopover warnings={warnings} label={`${warnings.length} ${warnings.length > 1 ? t.warningsPlural : t.warnings}`} />
               )}
-              <span className={`text-xs font-bold text-success hidden sm:inline transition-opacity duration-300 ${saveFlash ? "opacity-100" : "opacity-0"}`}>
-                {t.saved}
-              </span>
               {creatorMode && onUndo && onRedo && (
                 <span className="hidden sm:inline-flex items-center gap-1 ml-1">
                   <button
@@ -385,6 +381,9 @@ export function Navbar(props: NavbarProps) {
                   </button>
                 </span>
               )}
+              <span className={`text-xs font-bold text-success hidden sm:inline transition-opacity duration-300 ${saveFlash ? "opacity-100" : "opacity-0"}`}>
+                {t.saved}
+              </span>
             </>
           ) : isSharedView && !isPresentationStyle ? (
             // eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load resets the report state
@@ -538,7 +537,7 @@ export function Navbar(props: NavbarProps) {
                 </Button>
               ) : showUser ? (
                 <div className="relative">
-                  <Button variant="secondary" size="sm" onClick={() => { hapticLight(); onShareClick(); }} disabled={shareStatus === "copying"} data-walkthrough="share-button">
+                  <Button size="sm" onClick={() => { hapticLight(); onShareClick(); }} disabled={shareStatus === "copying"} data-walkthrough="share-button">
                     {shareButtonText}
                   </Button>
                   {creatorRequired && (
@@ -550,7 +549,7 @@ export function Navbar(props: NavbarProps) {
                   )}
                 </div>
               ) : (
-                <Button variant="secondary" size="sm" onClick={() => { hapticLight(); onGuestShareClick(); }} data-walkthrough="share-button">
+                <Button size="sm" onClick={() => { hapticLight(); onGuestShareClick(); }} data-walkthrough="share-button">
                   {t.share}
                 </Button>
               )}
@@ -558,7 +557,7 @@ export function Navbar(props: NavbarProps) {
           )}
           {isSharedView && isEditingUnlocked && (
             <>
-              <Button variant="secondary" size="sm" onClick={onReshare} disabled={shareStatus === "copying"}>
+              <Button variant={isPresentationStyle ? "secondary" : "primary"} size="sm" onClick={onReshare} disabled={shareStatus === "copying"}>
                 {shareStatus === "copying" ? t.saving : shareStatus === "copied" ? (lastShareResult?.updated || lastShareResult?.copied === false ? t.savedBang : t.copied) : shareStatus === "error" ? t.failed : t.reshare}
               </Button>
               {showSignIn && (
@@ -644,7 +643,8 @@ export function Navbar(props: NavbarProps) {
             <button
               type="button"
               onClick={() => setMenuOpen(!menuOpen)}
-              className="min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors cursor-pointer"
+              // The margin puts the icon, not its touch target, at the page edge.
+              className={`min-w-[44px] min-h-[44px] w-11 h-11 ${showUser ? "-mr-2" : "-mr-3"} flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors cursor-pointer`}
               aria-label="Settings"
               aria-expanded={menuOpen}
               aria-haspopup="menu"

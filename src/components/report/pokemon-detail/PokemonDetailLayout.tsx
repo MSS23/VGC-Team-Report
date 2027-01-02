@@ -52,7 +52,7 @@ const { t } = useTranslation();
         </FieldDiffHighlight>
 
         {/* Tab bar */}
-        <div className="flex flex-wrap gap-1 bg-surface-alt/60 rounded-xl p-1" style={{ touchAction: "pan-x" }}>
+        <div className="flex flex-wrap gap-1 bg-surface-alt border border-border rounded-xl p-1" style={{ touchAction: "pan-x" }}>
           {tabs.map((tab) => (
             <button
               key={tab}
@@ -61,7 +61,7 @@ const { t } = useTranslation();
               aria-pressed={activeTab === tab}
               className={`flex-auto px-1 min-h-11 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                 activeTab === tab
-                  ? "bg-surface text-text-primary shadow-sm"
+                  ? "bg-text-primary text-background"
                   : "text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -93,7 +93,7 @@ const { t } = useTranslation();
         </div>
         </FieldDiffHighlight>
 
-        {hasSide && <div className={cn("flex flex-col gap-6 min-w-0 print:mt-4 print:max-h-none print:overflow-visible", !isPresentationMode && "sm:max-h-[calc(100*var(--dvh)-12rem)] sm:overflow-y-auto sm:scrollbar-thin sm:pr-1")}>
+        {hasSide && <div className="flex flex-col gap-6 min-w-0 print:mt-4">
           {notes}
           {calcs}
         </div>}

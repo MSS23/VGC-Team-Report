@@ -47,6 +47,10 @@ const ja: TranslationKeys = {
   light: "ライト",
 
   teamNamePlaceholder: "チーム名（例：晴れアタッカー、トリックルーム）",
+  editTeamName: "チーム名を編集",
+  pasteHelp: "Showdownのテキストか PokéPaste のリンク",
+  damageCalculator: "ダメージ計算",
+  spreadBuilder: "努力値・SPの調整",
   eventNamePlaceholder: "イベント名（例：EUIC 2025）",
   placementPlaceholder: "順位",
   recordPlaceholder: "戦績",
@@ -76,7 +80,7 @@ const ja: TranslationKeys = {
   defensive: "防御",
   speedTier: "素早さライン",
 
-  rolePlaceholder: "役割（例：全体技アタッカー）",
+  rolePlaceholder: "役割（例：アタッカー）",
 
   teamAnalysis: "チーム分析",
   speedTiersAndCoverage: "素早さラインとタイプ相性",
@@ -89,7 +93,7 @@ const ja: TranslationKeys = {
   noMatchupPlans: "対戦プランはまだありません",
   addOpponentHint: "下に相手のチームを追加して始めましょう。",
   addMatchupPlan: "対戦プランを追加",
-  opponentLabelPlaceholder: '相手のラベル（例：「1回戦 - 晴れパ」）',
+  opponentLabelPlaceholder: "相手（例：晴れパ）",
   pasteOpponentPlaceholder: "相手のShowdownチームまたは pokepast.es / pokebin.com URLを貼り付け...",
   addPlan: "プランを追加",
 

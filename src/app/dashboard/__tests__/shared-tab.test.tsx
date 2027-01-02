@@ -66,10 +66,24 @@ it("says why an invite could not be accepted and keeps it pending", async () => 
 it("does not call a failed load an empty list, and loads again on request", async () => {
   collaborations = () => Response.json({ error: "Failed" }, { status: 500 });
   await open("?tab=collab");
-  expect(container.textContent).toContain("Could not load the reports shared with you.");
+  expect(container.textContent).toContain("Could not load this tab.");
   expect(container.textContent).not.toContain(EMPTY);
   collaborations = () => Response.json({ reports: [] });
   await act(async () => button("Try again").click());
   expect(container.textContent).toContain(EMPTY);
   expect(container.textContent).not.toContain("Could not load");
+});
+
+it("does not tell an author that there are no reports when the Reports tab fails to load", async () => {
+  let status = 500;
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json({ drafts: [], reports: [], collections: [] }, { status: url === "/api/user/reports" ? status : 200 }));
+  await open("?tab=my");
+  expect(container.querySelector("[role=alert]")?.textContent).toContain("Could not load this tab.");
+  expect(container.textContent).not.toContain("No reports yet.");
+  await act(async () => button("Drafts").click());
+  expect(container.textContent).toContain("No drafts yet.");
+  status = 200;
+  await act(async () => button("Reports").click());
+  expect(container.textContent).toContain("No reports yet.");
 });

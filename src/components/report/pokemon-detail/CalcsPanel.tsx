@@ -1,6 +1,7 @@
 "use client";
 import type { Dispatch, SetStateAction } from "react";
 import dynamic from "next/dynamic";
+import { Button } from "@/components/ui/Button";
 import { useTranslation } from "@/lib/i18n";
 import { FieldDiffHighlight } from "../TeamReport";
 import { encodeSectionKey } from "@/lib/utils/version-diff";
@@ -76,25 +77,23 @@ const { parsed, spriteSpecies, displayAbility } = model;
           {renderCalcGroup(speedCalcs, "speed", calcs)}
         </div>
       ) : (
-        <p className="text-base text-text-tertiary italic font-medium">
+        <p className="text-base text-text-tertiary">
           {t.addDamageCalcsHint}
         </p>
       )}
       {!isReadOnly && (
         <div className="space-y-4">
-          <button type="button" onClick={() => setShowCalculator((value) => !value)} aria-expanded={showCalculator} className="mr-2 min-h-11 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text-primary cursor-pointer hover:bg-surface-alt active:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-            {showCalculator ? "Close damage calculator" : "Open damage calculator"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" onClick={() => setShowCalculator((value) => !value)} aria-expanded={showCalculator}>{t.damageCalculator}</Button>
+            {onApplySpread && <Button type="button" variant="secondary" onClick={() => setShowSpreadBuilder((value) => !value)} aria-expanded={showSpreadBuilder}>{t.spreadBuilder}</Button>}
+          </div>
           {showCalculator && <InlineDamageCalculator
             pokemon={{ ...parsed, species: spriteSpecies, ability: displayAbility?.replace(/ \*$/, "") ?? null }}
             team={team}
             regulation={regulation}
             onAddCalc={onAddCalc}
           />}
-          {onApplySpread && <>
-            <button type="button" onClick={() => setShowSpreadBuilder((value) => !value)} aria-expanded={showSpreadBuilder} className="min-h-11 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text-primary cursor-pointer hover:bg-surface-alt focus-visible:ring-2 focus-visible:ring-accent">{showSpreadBuilder ? "Close spread builder" : "Open spread builder"}</button>
-            {showSpreadBuilder && <SpreadBuilder key={`${speciesKey}-${regulation}`} pokemon={{ ...parsed, species: spriteSpecies, ability: displayAbility?.replace(/ \*$/, "") ?? null }} regulation={regulation} onApply={onApplySpread} />}
-          </>}
+          {onApplySpread && showSpreadBuilder && <SpreadBuilder key={`${speciesKey}-${regulation}`} pokemon={{ ...parsed, species: spriteSpecies, ability: displayAbility?.replace(/ \*$/, "") ?? null }} regulation={regulation} onApply={onApplySpread} />}
         <CalcInput
           pokemonSpecies={parsed.species}
           onAddCalc={onAddCalc}

@@ -9,13 +9,13 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { CloseIcon, EyeOffIcon, ForkIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import type { ForkedFromMeta } from "@/hooks/useShareUrl";
 
-/** A notice above the report: one neutral row. On a phone the actions go below the text. */
+/** A notice above the report: one neutral row. On a phone the actions go below the text when there is also a close button. */
 function NoticeStrip({ text, dismiss, children }: { text: string; dismiss?: { label: string; onClick: () => void }; children?: ReactNode }) {
   return (
     <PageContainer className="pt-2">
       <div role="status" className="flex flex-wrap items-center rounded-xl border border-border bg-surface pl-4 pr-1 animate-fade-in sm:flex-nowrap sm:py-1">
-        <p className={cn("min-w-0 flex-1 py-3 text-sm text-text-primary sm:py-1", !dismiss && "max-sm:flex-none max-sm:basis-full max-sm:pb-0")}>{text}</p>
-        <div className="-ml-3 flex max-sm:order-1 max-sm:w-full">{children}</div>
+        <p className="min-w-0 flex-1 py-3 text-sm text-text-primary sm:py-1">{text}</p>
+        <div className={cn("-ml-3 flex", dismiss && "max-sm:order-1 max-sm:w-full")}>{children}</div>
         {dismiss && (
           <Button variant="ghost" onClick={dismiss.onClick} aria-label={dismiss.label} className="min-w-11 px-0">
             <CloseIcon width="14" height="14" aria-hidden="true" />

@@ -49,9 +49,9 @@ function rowsFromEvs(evs: Partial<Record<StatName, number>>): Rows {
 }
 
 const PRESETS: { id: string; label: string; evs: Partial<Record<StatName, number>> }[] = [
-  { id: "attacker", label: "Fast attacker (252 Atk / 252 Spe / 4 HP)", evs: { atk: 252, spe: 252, hp: 4 } },
-  { id: "bulky", label: "Bulky (252 HP / 252 SpD / 4 Def)", evs: { hp: 252, spd: 252, def: 4 } },
-  { id: "spread", label: "Trimmed spread (236 HP / 4 Def / 156 SpA / 4 SpD / 108 Spe)", evs: { hp: 236, def: 4, spa: 156, spd: 4, spe: 108 } },
+  { id: "attacker", label: "Fast attacker", evs: { atk: 252, spe: 252, hp: 4 } },
+  { id: "bulky", label: "Bulky", evs: { hp: 252, spd: 252, def: 4 } },
+  { id: "spread", label: "Trimmed spread", evs: { hp: 236, def: 4, spa: 156, spd: 4, spe: 108 } },
 ];
 
 function clamp(value: number, min: number, max: number): number {
@@ -129,30 +129,50 @@ export function EvToSpConverter() {
     <Card as="section"
       aria-labelledby={headingId}
     >
-      <h2 id={headingId} className="text-lg sm:text-xl font-extrabold text-text-primary tracking-tight mb-1">
+      <h2 id={headingId} className="text-lg sm:text-xl font-extrabold text-text-primary tracking-tight mb-4">
         EV to SP calculator
       </h2>
-      <p className="text-base text-text-secondary mb-4 leading-relaxed">
-        Type EVs to see what they cost in Stat Points, or type SP to see the EV
-        investment it matches. Both columns stay in sync.
-      </p>
+
+      {/* Presets */}
+      <div className="mb-4 flex flex-wrap gap-2">
+        {PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            onClick={() => setRows(rowsFromEvs(preset.evs))}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {preset.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setRows(EMPTY_ROWS)}
+          className={buttonClass({ variant: "ghost" })}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          Reset
+        </button>
+      </div>
 
       {/* Stat rows */}
       <div className="space-y-2">
-        <div className="grid grid-cols-[4rem_1fr_1fr] sm:grid-cols-[7rem_1fr_1fr_8rem] gap-2 sm:gap-3 px-2">
+        <div className="grid grid-cols-[4rem_1fr_1fr] sm:grid-cols-[9rem_1fr_1fr] gap-2 sm:gap-3 px-2">
           <span className="text-xs font-semibold text-text-tertiary">Stat</span>
           <span className="text-xs font-semibold text-text-tertiary">EVs (0&ndash;{MAX_EV_PER_STAT})</span>
           <span className="text-xs font-semibold text-text-tertiary">SP (0&ndash;{CHAMPIONS_MAX_SP_PER_STAT})</span>
-          <span className="hidden text-right text-xs font-semibold text-text-tertiary sm:block">Status</span>
         </div>
 
-        {STATS.map(({ key, label, short }) => {
+        {STATS.map(({ key, label }) => {
           const row = rows[key];
           const overCap = row.sp > CHAMPIONS_MAX_SP_PER_STAT;
           return (
             <div
               key={key}
-              className="grid grid-cols-[4rem_1fr_1fr] sm:grid-cols-[7rem_1fr_1fr_8rem] items-center gap-2 sm:gap-3 p-2 rounded-xl bg-surface-alt border border-border"
+              className="grid grid-cols-[4rem_1fr_1fr] sm:grid-cols-[9rem_1fr_1fr] items-center gap-2 sm:gap-3 p-2 rounded-xl bg-surface-alt border border-border"
             >
               <span className="text-sm font-bold text-text-primary sm:px-1">{label}</span>
 
@@ -199,44 +219,14 @@ export function EvToSpConverter() {
                 />
               </div>
 
-              <span
-                className={`col-span-3 text-xs font-semibold sm:col-span-1 sm:text-right ${overCap ? "text-danger" : "max-sm:sr-only text-text-tertiary"}`}
-              >
-                {overCap
-                  ? `Max ${CHAMPIONS_MAX_SP_PER_STAT} SP per stat`
-                  : row.ev === 0
-                    ? "Uninvested"
-                    : `${row.ev} EVs = ${row.sp} SP`}
-                <span className="sr-only"> in {short}</span>
-              </span>
+              {overCap && (
+                <span className="col-span-3 text-xs font-semibold text-danger">
+                  Max {CHAMPIONS_MAX_SP_PER_STAT} SP per stat
+                </span>
+              )}
             </div>
           );
         })}
-      </div>
-
-      {/* Presets */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => setRows(rowsFromEvs(preset.evs))}
-            className={buttonClass({ variant: "secondary", className: "whitespace-normal" })}
-          >
-            {preset.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setRows(EMPTY_ROWS)}
-          className={buttonClass({ variant: "secondary" })}
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>
-          Reset
-        </button>
       </div>
 
       {/* Budget summary */}
@@ -244,7 +234,7 @@ export function EvToSpConverter() {
         id="ev-sp-budget-status"
         role="status"
         aria-live="polite"
-        className={`mt-6 p-4 rounded-xl border ${
+        className={`mt-4 p-4 rounded-xl border ${
           hasError ? "border-danger bg-danger/10" : "border-border bg-surface-alt"
         }`}
       >

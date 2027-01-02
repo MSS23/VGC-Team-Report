@@ -36,8 +36,8 @@ export function PageFooter({ hideFeedback = false }: PageFooterProps) {
   const pathname = usePathname();
 
   return (
-    <footer className="page-container mt-8 border-t border-border/70 pt-2 pb-[calc(var(--bottom-nav-height)+1rem+env(safe-area-inset-bottom,0px))] lg:pb-4">
-      <nav aria-label="Footer">
+    <footer className="page-container mt-8 pb-[calc(var(--bottom-nav-height)+1rem+env(safe-area-inset-bottom,0px))] lg:pb-4">
+      <nav aria-label="Footer" className="border-t border-border/70 pt-2">
         <ul className="-mx-2 flex flex-wrap">
           {LINKS.filter((link) => !hideFeedback || link.href !== "/feedback").map((link) => (
             <li key={link.href}>
@@ -49,13 +49,13 @@ export function PageFooter({ hideFeedback = false }: PageFooterProps) {
         </ul>
       </nav>
       <div className="flex flex-wrap items-center gap-x-2 text-sm text-text-tertiary">
-        <p>
+        <p className="py-3">
           Built by{" "}
           <a
             href="https://x.com/Manny64Official"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center font-semibold text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap"
+            className="py-4 font-semibold text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap"
           >
             Manraj Sidhu
           </a>

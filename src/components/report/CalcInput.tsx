@@ -312,8 +312,8 @@ Examples:
   return (
     <div className="flex flex-col gap-2">
       {/* Category selector + paste mode toggle */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex gap-1 sm:gap-2 flex-wrap">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex gap-1 flex-wrap">
           {(["offensive", "defensive", "speed"] as const).map((cat) => {
             const cfg = CATEGORY_CONFIG[cat];
             const isActive = calcCategory === cat;
@@ -324,13 +324,13 @@ Examples:
                 onClick={() => setCalcCategory(cat)}
                 aria-label={catLabelMap[cfg.label] ?? cfg.label}
                 aria-pressed={isActive}
-                className={`min-h-11 sm:min-h-9 min-w-11 flex items-center gap-1 sm:gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`min-h-11 sm:min-h-9 min-w-11 flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   isActive
                     ? `${cfg.tagBg} ${cfg.tagText} border ${cfg.borderClass}`
                     : "bg-surface border border-border text-text-tertiary hover:text-text-secondary"
                 }`}
               >
-                <span aria-hidden="true">{cfg.icon}</span>
+                <span aria-hidden="true" className="sm:max-lg:hidden">{cfg.icon}</span>
                 <span className="hidden sm:inline">{catLabelMap[cfg.label] ?? cfg.label}</span>
               </button>
             );
@@ -339,15 +339,14 @@ Examples:
         <button
           type="button"
           onClick={() => setMode("paste")}
-          className="min-h-11 sm:min-h-9 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-accent/10 text-accent hover:bg-accent/15 text-sm font-semibold transition-colors flex-shrink-0 border border-accent/20"
+          className={buttonClass({ variant: "ghost", size: "sm" })}
           title="Paste multiple offensive and defensive calcs at once"
         >
-          <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg className="h-3.5 w-3.5 sm:max-lg:hidden" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <rect x="5" y="4" width="10" height="13" rx="2" />
             <path d="M8 4V3a1 1 0 011-1h2a1 1 0 011 1v1" />
           </svg>
-          <span>{t.paste}</span>
-          <span className="hidden sm:inline text-accent font-normal">· bulk</span>
+          {t.paste}
         </button>
       </div>
       {/* Input */}
@@ -364,7 +363,7 @@ Examples:
           onChange={(e) => setCalcInput(e.target.value)}
           placeholder={
             calcCategory === "offensive"
-              ? "e.g. 252+ Atk Flare Blitz vs 252 HP Rillaboom: 81-96%"
+              ? "e.g. Flare Blitz vs Rillaboom: 81-96%"
               : calcCategory === "defensive"
                 ? "e.g. 252 SpA Moonblast: 42-50% (lives)"
                 : "e.g. 140 Spe outruns max Rillaboom"

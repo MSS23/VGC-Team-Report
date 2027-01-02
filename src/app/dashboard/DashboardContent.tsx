@@ -44,7 +44,7 @@ function DashboardInner() {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [collections, setCollections] = useState<CollectionData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [collabFailed, setCollabFailed] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   // Loading starts with the click: an effect would first paint the new tab with its old or empty list.
@@ -88,6 +88,7 @@ function DashboardInner() {
     if (!user) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading flag for the fetch this effect starts
     setLoading(true);
+    setFailed(false);
 
     // Guard against a tab-switch race: a slow response from a previously
     // selected tab could otherwise resolve after the user moved on and both
@@ -96,24 +97,27 @@ function DashboardInner() {
     // cancels the in-flight request on cleanup.
     let cancelled = false;
     const ac = new AbortController();
-    const json = (r: Response) => (r.ok ? r.json() : null);
-    const stopLoading = () => { if (!cancelled) setLoading(false); };
+    const json = (r: Response) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    };
+    const fail = () => { if (!cancelled) { setFailed(true); setLoading(false); } };
 
     if (tab === "analytics") {
       fetch("/api/user/analytics", { signal: ac.signal })
         .then(json)
         .then((data) => { if (cancelled) return; if (data) setAnalytics(data); setLoading(false); })
-        .catch(stopLoading);
+        .catch(fail);
     } else if (tab === "collections") {
       fetch("/api/user/collections", { signal: ac.signal })
         .then(json)
         .then((data) => { if (cancelled) return; if (data?.collections) setCollections(data.collections); setLoading(false); })
-        .catch(stopLoading);
+        .catch(fail);
     } else if (tab === "drafts") {
       fetch("/api/user/drafts", { signal: ac.signal })
         .then(json)
         .then((data) => { if (cancelled) return; if (data?.drafts) setDraftReports(data.drafts); setLoading(false); })
-        .catch(stopLoading);
+        .catch(fail);
     } else {
       // Load collections in background for the "add to collection" dropdown
       if (tab === "my") {
@@ -125,7 +129,6 @@ function DashboardInner() {
         .then(json)
         .then((data) => {
           if (cancelled) return;
-          if (tab === "collab") setCollabFailed(!data?.reports);
           if (data?.reports) {
             if (tab === "my") setMyReports(data.reports);
             else if (tab === "trash") setTrashReports(data.reports);
@@ -135,7 +138,7 @@ function DashboardInner() {
           }
           setLoading(false);
         })
-        .catch(() => { if (!cancelled && tab === "collab") setCollabFailed(true); stopLoading(); });
+        .catch(fail);
     }
 
     return () => { cancelled = true; ac.abort(); };
@@ -151,7 +154,7 @@ function DashboardInner() {
             <p className="text-base text-text-secondary mb-6">Manage your team reports, save favorites, and track your analytics.</p>
             <SignInButton mode="modal">
               <button className={buttonClass()}>
-                Sign In
+                Sign in
               </button>
             </SignInButton>
           </div>
@@ -163,15 +166,15 @@ function DashboardInner() {
             <div className="mb-4 sm:mb-8 flex flex-wrap items-center gap-2 sm:gap-3">
               <div className="w-full sm:mr-auto sm:w-auto">
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                  {isLoaded && user ? `${user.firstName || user.username || "Trainer"}'s Dashboard` : "Dashboard"}
+                  {isLoaded && user ? `${user.firstName || user.username || "Trainer"}'s dashboard` : "Dashboard"}
                 </h1>
                 <p className="text-sm text-text-secondary mt-1">
                   Manage your reports and favorites.
                 </p>
               </div>
-              <a href="/dashboard/profile" aria-label="Edit Profile" className="flex-shrink-0 inline-flex items-center gap-2 min-h-11 sm:min-h-9 px-3 py-2 text-sm font-bold text-accent bg-accent-surface/50 rounded-lg hover:bg-accent-surface transition-all">
+              <a href="/dashboard/profile" aria-label="Edit profile" className="flex-shrink-0 inline-flex items-center gap-2 min-h-11 sm:min-h-9 px-3 py-2 text-sm font-bold text-accent bg-accent-surface/50 rounded-lg hover:bg-accent-surface transition-all">
                 <UserIcon width="12" height="12" />
-                <span className="hidden sm:inline">Edit Profile</span>
+                <span className="hidden sm:inline">Edit profile</span>
                 <span className="sm:hidden">Profile</span>
               </a>
               <a href="/dashboard/privacy" aria-label="Privacy" className="flex-shrink-0 inline-flex items-center gap-2 min-h-11 sm:min-h-9 px-3 py-2 text-sm font-bold text-text-tertiary bg-surface-alt/50 rounded-lg hover:bg-surface-alt transition-all">
@@ -234,6 +237,13 @@ function DashboardInner() {
                   <span className="text-sm font-medium">Loading...</span>
                 </div>
               </div>
+            ) : failed ? (
+              <div key="failed" role="alert" className="text-center py-8 sm:py-16">
+                <p className="text-base text-text-secondary mb-4">Could not load this tab.</p>
+                <Button variant="secondary" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>
+                  Try again
+                </Button>
+              </div>
             ) : (
               <>
                 {/* Sort (separate row on mobile) */}
@@ -247,7 +257,7 @@ function DashboardInner() {
                     >
                       <option value="newest">Newest</option>
                       <option value="oldest">Oldest</option>
-                      <option value="views">Most Views</option>
+                      <option value="views">Most views</option>
                       <option value="name">Name</option>
                     </select>
                   </div>
@@ -265,22 +275,20 @@ function DashboardInner() {
                     <p className="text-sm text-text-secondary mb-1">No drafts yet.</p>
                     <p className="text-base text-text-tertiary mb-4">Start building a team report and it will auto-save here.</p>
                     <Link href="/" className={buttonClass()}>
-                      Create Report
+                      Create report
                     </Link>
                   </div>
                 )}
                 {tab === "drafts" && draftReports.length > 0 && (
-                  <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl px-4 py-3 mb-4">
-                    <p className="text-base text-warning font-semibold">
-                      Drafts are auto-saved while you build. Resume editing or share when ready.
-                    </p>
-                  </div>
+                  <p className="mb-4 text-sm text-text-secondary">
+                    Drafts are auto-saved while you build. Resume editing or share when ready.
+                  </p>
                 )}
                 {tab === "my" && myReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
                     <p className="text-base text-text-secondary mb-4">No reports yet. Create a team report to get started.</p>
                     <Link href="/" className={buttonClass()}>
-                      Create Report
+                      Create report
                     </Link>
                   </div>
                 )}
@@ -288,7 +296,7 @@ function DashboardInner() {
                   <div className="text-center py-8 sm:py-16">
                     <p className="text-base text-text-secondary mb-4">No saved reports yet. Browse the Explore page and save teams you like.</p>
                     <a href="/explore" className={buttonClass()}>
-                      Explore Teams
+                      Explore teams
                     </a>
                   </div>
                 )}
@@ -297,19 +305,11 @@ function DashboardInner() {
                     <p className="text-sm text-text-secondary mb-2">Your feed is empty.</p>
                     <p className="text-base text-text-tertiary mb-4 max-w-sm mx-auto">Follow creators from the Explore page to see their new reports here.</p>
                     <a href="/explore" className={buttonClass()}>
-                      Find Creators
+                      Find creators
                     </a>
                   </div>
                 )}
-                {tab === "collab" && collabFailed && collabReports.length === 0 && (
-                  <div role="alert" className="text-center py-8 sm:py-16">
-                    <p className="text-base text-text-secondary mb-4">Could not load the reports shared with you.</p>
-                    <Button variant="secondary" onClick={() => { setLoading(true); setAttempt((n) => n + 1); }}>
-                      Try again
-                    </Button>
-                  </div>
-                )}
-                {tab === "collab" && !collabFailed && collabReports.length === 0 && (
+                {tab === "collab" && collabReports.length === 0 && (
                   <div className="text-center py-8 sm:py-16">
                     <p className="text-sm text-text-secondary mb-2">No collaboration invites yet.</p>
                     <p className="text-base text-text-tertiary max-w-sm mx-auto">When someone invites you to collaborate on a team report, it will appear here for you to accept or decline.</p>
@@ -345,11 +345,9 @@ function DashboardInner() {
                   </div>
                 )}
                 {tab === "trash" && trashReports.length > 0 && (
-                  <div className="bg-red-500/5 border border-red-500/20 rounded-xl px-4 py-3 mb-4">
-                    <p className="text-base text-danger font-semibold">
-                      Deleted reports are automatically permanently removed after 30 days.
-                    </p>
-                  </div>
+                  <p className="mb-4 text-sm text-text-secondary">
+                    Deleted reports are permanently removed after 30 days.
+                  </p>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   {tab === "drafts"

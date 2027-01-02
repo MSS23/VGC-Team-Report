@@ -47,6 +47,10 @@ const it: TranslationKeys = {
   light: "Chiaro",
 
   teamNamePlaceholder: "Nome del team (es. Sole Offensivo, Trick Room)",
+  editTeamName: "Modifica il nome del team",
+  pasteHelp: "Export di Showdown o link PokéPaste",
+  damageCalculator: "Calcolatore di danni",
+  spreadBuilder: "Editor EV/SP",
   eventNamePlaceholder: "Nome evento (es. EUIC 2025)",
   placementPlaceholder: "Piazzamento",
   recordPlaceholder: "Record",
@@ -76,7 +80,7 @@ const it: TranslationKeys = {
   defensive: "Difensivo",
   speedTier: "Fascia velocita",
 
-  rolePlaceholder: "Ruolo (es. Attaccante ad area)",
+  rolePlaceholder: "Ruolo, es. Attaccante",
 
   teamAnalysis: "Analisi della squadra",
   speedTiersAndCoverage: "Fasce di velocita e copertura tipi",
@@ -89,7 +93,7 @@ const it: TranslationKeys = {
   noMatchupPlans: "Nessun piano matchup ancora",
   addOpponentHint: "Aggiungi una squadra avversaria qui sotto per iniziare.",
   addMatchupPlan: "Aggiungi piano matchup",
-  opponentLabelPlaceholder: 'Etichetta avversario (es. "Round 1 - Team Sole")',
+  opponentLabelPlaceholder: "Avversario, es. team Sole",
   pasteOpponentPlaceholder: "Incolla la squadra avversaria da Showdown o un URL pokepast.es o pokebin.com...",
   addPlan: "Aggiungi piano",
 

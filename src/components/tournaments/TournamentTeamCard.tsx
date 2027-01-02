@@ -52,11 +52,11 @@ function Move({ name }: { name: string }) {
 function TeamDetails({ team }: { team: TournamentTeam }) {
   return (
     <details className="group/sheet">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-text-primary hover:bg-surface-alt [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 @max-xs:px-1 text-sm font-semibold text-text-primary hover:bg-surface-alt [&::-webkit-details-marker]:hidden">
         <TeamSheetLabel player={team.player} />
         <ChevronDownIcon className="size-4 flex-none transition-transform duration-200 group-open/sheet:rotate-180 motion-reduce:transition-none" />
       </summary>
-      <dl className="divide-y divide-border px-2">
+      <dl className="divide-y divide-border px-2 @max-xs:px-1">
         {team.sets.map((set) => (
           <div key={set.species} className="grid grid-cols-[auto_1fr] gap-x-3 py-4">
             {/* The colour of the Pokémon's lane, so the sheet still reads when the art above is off the screen. */}

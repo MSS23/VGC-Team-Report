@@ -170,7 +170,7 @@ export function CommonModesSlide({
         {/* Section header */}
         <div className="flex flex-col gap-3 sm:gap-4">
           <h2
-            className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary"
+            className="text-2xl font-bold tracking-tight text-text-primary"
             data-walkthrough="common-modes"
           >
             {tr("commonModesTitle", "How to pilot this team")}
@@ -197,6 +197,7 @@ export function CommonModesSlide({
               />
 
               {/* ── Free-text blocks (strengths / weaknesses / gameplan) ─ */}
+              <div className={isReadOnly ? "contents" : "grid gap-4 sm:grid-cols-2 sm:gap-6"}>
               {BLOCKS.map((block) => {
                 const label = tr(block.labelKey, block.key);
                 const text = value[block.key] ?? "";
@@ -205,7 +206,7 @@ export function CommonModesSlide({
                 if (isReadOnly && !text.trim()) return null;
 
                 return (
-                  <div key={block.key} className="flex flex-col gap-2">
+                  <div key={block.key} className={`flex flex-col gap-2 ${block.key === "gameplan" ? "sm:col-span-2" : ""}`}>
                     <h4
                       className={`text-base font-semibold ${
                         isReadOnly ? LABEL_COLOR[block.accent] : "text-text-primary"
@@ -233,6 +234,7 @@ export function CommonModesSlide({
                   </div>
                 );
               })}
+              </div>
 
               {/* ── Legacy leads/modes notes (backward compatibility) ── */}
               <LegacyNotes
@@ -277,6 +279,7 @@ function CombinationsSection({
   onStrategyChange,
 }: CombinationsSectionProps) {
   const title = tr("commonCombinationsTitle", "Common Combinations");
+  const addLabel = `+ ${tr("addCombination", "Add combination")}`;
 
   // Read-only with no combinations: render nothing (other blocks may still show).
   if (isReadOnly && combinations.length === 0) return null;
@@ -287,9 +290,9 @@ function CombinationsSection({
         <h4 className="text-base font-semibold text-text-primary">
           {title}
         </h4>
-        {!isReadOnly && (
-          <Button variant="ghost" size="sm" onClick={onAdd} className="text-accent">
-            + {tr("addCombination", "Add combination")}
+        {!isReadOnly && combinations.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={onAdd} className="-mr-3 text-accent">
+            {addLabel}
           </Button>
         )}
       </div>
@@ -305,8 +308,11 @@ function CombinationsSection({
       ) : (
         <div className="flex flex-col gap-3">
           {combinations.length === 0 && (
-            <div className="w-full p-4 sm:p-6 bg-surface-alt/50 border border-dashed border-border rounded-xl text-base text-text-tertiary italic">
+            <div className="w-full p-4 sm:p-6 bg-surface-alt/50 border border-dashed border-border rounded-xl text-base text-text-tertiary">
               {tr("commonCombinationsDesc", "Your go-to brings — pick two leads and two in the back from your six, then note when to bring it.")}
+              <Button variant="secondary" onClick={onAdd} className="mt-3 flex">
+                {addLabel}
+              </Button>
             </div>
           )}
           {combinations.map((combo, i) => (

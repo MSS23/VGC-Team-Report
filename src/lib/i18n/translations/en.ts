@@ -37,6 +37,10 @@ const en = {
 
   // Team Overview
   teamNamePlaceholder: "Team name (e.g. Sun Offense, Trick Room Bulk)",
+  editTeamName: "Edit team name",
+  pasteHelp: "Showdown export or PokéPaste link",
+  damageCalculator: "Damage calculator",
+  spreadBuilder: "Spread builder",
   eventNamePlaceholder: "Event name (e.g. EUIC 2025)",
   placementPlaceholder: "Placement",
   recordPlaceholder: "Record",
@@ -68,7 +72,7 @@ const en = {
   speedTier: "Speed tier",
 
   // Pokemon Card
-  rolePlaceholder: "Role (e.g. Spread Attacker)",
+  rolePlaceholder: "Role, e.g. Sweeper",
 
   // Speed Tier Chart
   teamAnalysis: "Team analysis",
@@ -83,7 +87,7 @@ const en = {
   noMatchupPlans: "No matchup plans yet",
   addOpponentHint: "Add an opponent team below to get started.",
   addMatchupPlan: "Add matchup plan",
-  opponentLabelPlaceholder: 'Opponent label (e.g. "Round 1 - Sun Team")',
+  opponentLabelPlaceholder: "Opponent, e.g. Sun team",
   pasteOpponentPlaceholder: "Paste opponent's Showdown team or a pokepast.es or pokebin.com URL...",
   addPlan: "Add Plan",
 

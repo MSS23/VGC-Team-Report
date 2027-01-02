@@ -77,7 +77,7 @@ export function ReportUnitsBar({ champions }: { champions: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-secondary print:hidden">
       {controls && (
-        <div role="group" aria-label="Investment units for all Pokémon" className="inline-flex rounded-lg border border-border bg-surface-alt">
+        <div role="group" aria-label="Investment units for all Pokémon" className="inline-flex flex-shrink-0 rounded-lg border border-border bg-surface-alt">
           {(["EV", "SP"] as const).map((choice) => (
             <button
               key={choice}

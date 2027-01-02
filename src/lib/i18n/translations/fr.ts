@@ -47,6 +47,10 @@ const fr: TranslationKeys = {
   light: "Clair",
 
   teamNamePlaceholder: "Nom de l'equipe (ex. Offensive Soleil, Trick Room)",
+  editTeamName: "Modifier le nom de l'équipe",
+  pasteHelp: "Export Showdown ou lien PokéPaste",
+  damageCalculator: "Calculateur de dégâts",
+  spreadBuilder: "Éditeur d'EV/SP",
   eventNamePlaceholder: "Nom de l'evenement (ex. EUIC 2025)",
   placementPlaceholder: "Classement",
   recordPlaceholder: "Score",
@@ -76,7 +80,7 @@ const fr: TranslationKeys = {
   defensive: "Defensif",
   speedTier: "Palier de vitesse",
 
-  rolePlaceholder: "Role (ex. Attaquant de zone)",
+  rolePlaceholder: "Rôle, ex. Attaquant",
 
   teamAnalysis: "Analyse de l'equipe",
   speedTiersAndCoverage: "Paliers de vitesse et couverture de types",
@@ -89,7 +93,7 @@ const fr: TranslationKeys = {
   noMatchupPlans: "Aucun plan de matchup",
   addOpponentHint: "Ajoutez une equipe adverse ci-dessous pour commencer.",
   addMatchupPlan: "Ajouter un plan de matchup",
-  opponentLabelPlaceholder: 'Label adverse (ex. "Tour 1 - Equipe Soleil")',
+  opponentLabelPlaceholder: "Adversaire, ex. équipe Soleil",
   pasteOpponentPlaceholder: "Collez l'equipe adverse Showdown ou une URL pokepast.es ou pokebin.com...",
   addPlan: "Ajouter le plan",
 

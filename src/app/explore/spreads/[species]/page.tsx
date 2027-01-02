@@ -240,7 +240,7 @@ function EmptyState({ data }: { data: SpeciesSpreadAggregate }) {
       )}
       <Link
         href="/"
-        className={buttonClass({ className: "mt-4" })}
+        className={buttonClass({ className: "mt-4 whitespace-normal text-center" })}
       >
         Paste your team to add the first {data.species} spread
       </Link>

@@ -30,25 +30,22 @@ const COSTS = [
   {
     title: "Reliable infrastructure",
     description: "Hosting, database storage, caching, monitoring, and the services that keep reports available.",
-    icon: "M4 6h16M4 12h16M4 18h16",
   },
   {
     title: "Ongoing development",
     description: "Maintenance, new formats, accessibility work, translations, and fixes as competitive Pokémon evolves.",
-    icon: "M16 18l6-6-6-6M8 6l-6 6 6 6",
   },
   {
     title: "A free community tool",
     description: "Donations help keep the core report builder and public reports accessible without a required payment.",
-    icon: "M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z",
   },
 ] as const;
 
 export default function SupportPage() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
-        <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-8" aria-label="Breadcrumb">
+      <main className="page-container pt-4 sm:pt-8 pb-8 sm:pb-12">
+        <nav className="flex items-center gap-2 text-xs text-text-tertiary mb-2" aria-label="Breadcrumb">
           <Link href="/" className="inline-flex min-h-11 items-center hover:text-text-secondary transition-colors">
             Home
           </Link>
@@ -58,44 +55,34 @@ export default function SupportPage() {
           <span className="text-text-secondary font-medium">Support</span>
         </nav>
 
-        <section className="relative overflow-hidden rounded-3xl border border-border bg-surface px-4 py-8 sm:px-12 sm:py-12">
-          <div className="relative max-w-2xl">
-            <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/15 text-accent">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z" />
-              </svg>
-            </div>
-            <p className="mb-2 text-sm font-semibold text-accent">Community supported</p>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text-primary">
-              Help keep VGC Team Report running
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-text-secondary">
-              VGC Team Report is independently built and operated by Manraj Sidhu. An optional donation goes to the project owner to help cover the infrastructure and maintenance costs behind the service.
-            </p>
+        <section className="max-w-2xl">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
+            Help keep VGC Team Report running
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-text-secondary">
+            VGC Team Report is independently built and operated by Manraj Sidhu. An optional donation goes to the project owner to help cover the infrastructure and maintenance costs behind the service.
+          </p>
 
-            <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-              {hasDonationLink ? (
-                <a
-                  href={donationUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonClass()}
-                >
-                  Donate securely
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M7 17L17 7M7 7h10v10" />
-                  </svg>
-                </a>
-              ) : (
-                <span className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border bg-surface-alt px-4 py-3 text-sm font-bold text-text-tertiary" aria-disabled="true">
-                  Donations opening soon
-                </span>
-              )}
+          {hasDonationLink ? (
+            <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+              <a
+                href={donationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClass()}
+              >
+                Donate securely
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 17L17 7M7 7h10v10" />
+                </svg>
+              </a>
               <p className="text-base leading-relaxed text-text-tertiary">
                 Secure checkout is hosted by Stripe. Choose only an amount that is comfortable for you.
               </p>
             </div>
-          </div>
+          ) : (
+            <p className="mt-3 text-base text-text-secondary">Donations are not open yet.</p>
+          )}
         </section>
 
         <section className="py-8 sm:py-12" aria-labelledby="support-funds-heading">
@@ -106,11 +93,6 @@ export default function SupportPage() {
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {COSTS.map((cost) => (
               <Card as="article" key={cost.title}>
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d={cost.icon} />
-                  </svg>
-                </div>
                 <h3 className="text-sm font-bold text-text-primary">{cost.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-text-secondary">{cost.description}</p>
               </Card>

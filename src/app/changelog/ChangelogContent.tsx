@@ -19,28 +19,24 @@ const TYPE_STYLES: Record<EntryType, {
   label: string;
   badge: string;
   dot: string;
-  rail: string;
 }> = {
   new: {
     label: "New",
     badge:
       "bg-emerald-500/10 text-success ring-1 ring-emerald-500/30 dark:ring-emerald-400/30",
     dot: "bg-emerald-500",
-    rail: "bg-emerald-500/60",
   },
   improved: {
     label: "Improved",
     badge:
       "bg-sky-500/10 text-sky-700 ring-1 ring-sky-500/30 dark:text-sky-300 dark:ring-sky-400/30",
     dot: "bg-sky-500",
-    rail: "bg-sky-500/60",
   },
   fixed: {
     label: "Fixed",
     badge:
       "bg-amber-500/10 text-warning ring-1 ring-amber-500/30 dark:ring-amber-400/30",
     dot: "bg-amber-500",
-    rail: "bg-amber-500/60",
   },
 };
 
@@ -85,7 +81,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
 
   // Filtering — narrow visible entries (and items within them) by the
   // currently selected type and free-text query. Hides any version whose
-  // items all get filtered out so the timeline doesn't have empty cards.
+  // items all get filtered out so the list doesn't have empty cards.
   const filteredEntries = useMemo(() => {
     const q = query.trim().toLowerCase();
     return entries.map((entry) => {
@@ -116,39 +112,11 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
           })}
           className="mb-8"
         >
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-11 h-11 rounded-2xl bg-accent-surface flex items-center justify-center ring-1 ring-accent/20">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-accent"
-                aria-hidden
-              >
-                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="16" y1="13" x2="8" y2="13" />
-                <line x1="16" y1="17" x2="8" y2="17" />
-                <polyline points="10 9 9 9 8 9" />
-              </svg>
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Changelog</h1>
-              <p className="text-base text-text-secondary">Every shipped change, version by version</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 mt-6">
-            <CountPill color="emerald" label={`${totalNew} new features`} />
-            <CountPill color="sky" label={`${totalImproved} improvements`} />
-            <CountPill color="amber" label={`${totalFixed} fixes`} />
-            <span className="text-xs text-text-tertiary font-medium ml-1">across {entries.length} releases</span>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Changelog</h1>
+          <p className="text-base text-text-secondary">Every shipped change, version by version</p>
+          <p className="mt-2 text-sm text-text-tertiary">
+            {entries.length} releases: {totalNew} new, {totalImproved} improved, {totalFixed} fixed
+          </p>
         </motion.div>
 
         {/* Controls — search + type filter + expand/collapse */}
@@ -220,26 +188,15 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
             <button
               type="button"
               onClick={expandedVersions.size === entries.length ? collapseAll : expandAll}
-              className="min-h-11 px-3 py-2 text-sm font-bold rounded-lg bg-surface border border-border text-text-secondary hover:text-accent hover:border-accent/30 transition cursor-pointer"
+              className={buttonClass({ variant: "ghost", size: "sm" })}
             >
               {expandedVersions.size === entries.length ? "Collapse all" : "Expand all"}
             </button>
           </div>
         </motion.div>
 
-        {/* Timeline */}
-        <div className="relative">
-          {/* Vertical rail. Subtle accent fade at the top so it feels like
-              the timeline flows out of the hero. */}
-          <div
-            aria-hidden
-            className="absolute left-[19px] top-0 bottom-0 w-px hidden sm:block"
-            style={{
-              background:
-                "linear-gradient(to bottom, color-mix(in oklab, var(--accent) 35%, transparent), var(--border) 18%, var(--border) 92%, transparent)",
-            }}
-          />
-
+        {/* Releases */}
+        <div>
           {filteredEntries.length === 0 ? (
             <Card className="text-center">
               <p className="text-base text-text-secondary">
@@ -247,7 +204,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
               </p>
             </Card>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-3">
               {filteredEntries.map((entry, i) => {
                 const isExpanded = expandedVersions.has(entry.version);
                 const newCount = entry.items.filter((it) => it.type === "new").length;
@@ -264,29 +221,10 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                       animate: { opacity: 1, y: 0 },
                       transition: { delay: 0.08 + i * 0.04, duration: 0.4 },
                     })}
-                    className="relative sm:pl-16 scroll-mt-16"
+                    className="scroll-mt-16"
                   >
-                    {/* Timeline node. Highlight versions get the accent
-                        treatment; others get a neutral surface bubble. */}
-                    <div
-                      className={`hidden sm:flex absolute left-0 top-4 w-10 h-10 rounded-full items-center justify-center z-10 transition-transform duration-300 hover:scale-105 ${
-                        entry.highlight
-                          ? "bg-accent text-accent-foreground shadow-lg shadow-accent/30 ring-4 ring-accent/15"
-                          : "bg-surface border-2 border-border text-text-tertiary"
-                      }`}
-                      aria-hidden
-                    >
-                      <span className="text-base">{entry.emoji}</span>
-                    </div>
-
                     {/* Card */}
-                    <article
-                      className={`rounded-2xl border overflow-hidden transition-all duration-300 ${
-                        entry.highlight
-                          ? "border-accent/30 bg-accent-surface/30"
-                          : "border-border bg-surface hover:border-accent/25"
-                      }`}
-                    >
+                    <article className="rounded-xl border border-border bg-surface overflow-hidden">
                       {/* Clickable header — always visible */}
                       <button
                         type="button"
@@ -295,12 +233,7 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                         aria-controls={`${anchorId}-items`}
                         className="w-full px-4 sm:px-6 py-4 flex items-center gap-3 text-left cursor-pointer group"
                       >
-                        <span className="sm:hidden text-xl flex-shrink-0">{entry.emoji}</span>
-                        <span
-                          className={`inline-flex items-center px-3 py-1 text-xs font-extrabold rounded-lg tracking-wide flex-shrink-0 font-mono ${
-                            entry.highlight ? "bg-accent text-accent-foreground" : "bg-accent-surface text-accent"
-                          }`}
-                        >
+                        <span className="inline-flex items-center px-3 py-1 text-xs font-extrabold rounded-lg tracking-wide flex-shrink-0 font-mono bg-accent-surface text-accent">
                           v{entry.version}
                         </span>
                         <div className="flex-1 min-w-0">
@@ -342,9 +275,9 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
                             {entry.items.map((item, j) => {
                               const style = TYPE_STYLES[item.type];
                               return (
-                                <li key={j} className="flex items-start gap-3 group/item">
+                                <li key={j} className="flex flex-col items-start gap-1 sm:flex-row sm:gap-3">
                                   <span
-                                    className={`flex-shrink-0 inline-flex items-center gap-2 px-2 py-1 text-xs font-semibold rounded-lg mt-1 ${style.badge}`}
+                                    className={`flex-shrink-0 inline-flex items-center gap-2 px-2 py-1 text-xs font-semibold rounded-lg sm:w-24 ${style.badge}`}
                                   >
                                     <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} aria-hidden />
                                     {style.label}
@@ -398,23 +331,6 @@ function ChangelogInner({ entries }: ChangelogContentProps) {
 
       <PageFooter />
     </div>
-  );
-}
-
-function CountPill({ color, label }: { color: "emerald" | "sky" | "amber"; label: string }) {
-  const cls =
-    color === "emerald"
-      ? "bg-emerald-500/10 text-success ring-1 ring-emerald-500/30 dark:ring-emerald-400/30"
-      : color === "sky"
-      ? "bg-sky-500/10 text-sky-700 ring-1 ring-sky-500/30 dark:text-sky-300 dark:ring-sky-400/30"
-      : "bg-amber-500/10 text-warning ring-1 ring-amber-500/30 dark:ring-amber-400/30";
-  const dotCls =
-    color === "emerald" ? "bg-emerald-500" : color === "sky" ? "bg-sky-500" : "bg-amber-500";
-  return (
-    <span className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-lg ${cls}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} aria-hidden />
-      {label}
-    </span>
   );
 }
 
