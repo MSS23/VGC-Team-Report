@@ -110,9 +110,10 @@ export function PokemonSprite({
     [species, genTheme, shiny],
   );
   // The preview chain ends with a GIF for a species without any static sprite.
+  // Print keeps it: on paper it is a still.
   const urls = useMemo(
-    () => shouldReduceMotion ? progressiveUrls.preview.filter((url) => !url.endsWith(".gif")) : progressiveUrls.preview,
-    [progressiveUrls, shouldReduceMotion],
+    () => shouldReduceMotion && !isPrint ? progressiveUrls.preview.filter((url) => !url.endsWith(".gif")) : progressiveUrls.preview,
+    [progressiveUrls, shouldReduceMotion, isPrint],
   );
 
   // Once the small static preview is visible, fetch and decode the animated
