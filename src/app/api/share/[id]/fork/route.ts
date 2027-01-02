@@ -6,9 +6,10 @@ import { applyPrivateFieldRedaction } from "@/lib/sharing/redact-paste";
 import { isAcceptedCollaborator } from "@/lib/collaboration-access";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { generateAlphanumericId, generateEditToken, ShareIdSchema } from "@/lib/api/ids";
+import { clerkDisplayName } from "@/lib/api/display-name";
 import { reportJson } from "@/lib/api/report-json";
 import { weightedSearchVector } from "@/lib/api/search-vector";
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 /**
@@ -22,7 +23,7 @@ import { NextResponse } from "next/server";
  *     already sees the full report — the source owner or an accepted
  *     collaborator (tiered publishing, VGC-142; collaborators, VGC-345)
  *   - clears event-specific fields (tournament name, placement, record, rental code)
- *   - clears the creator name (forker should set their own)
+ *   - carries the forker's account name, because a save without an author is refused
  *   - tracks the original via the `forked_from_id` column for attribution
  */
 export async function POST(
@@ -100,10 +101,11 @@ export async function POST(
       : applyPrivateFieldRedaction(sourceData);
 
     // Build the forked state: preserve team-building content, clear event-specific fields
-    // and the original creator name so the new owner can populate their own.
+    // and put the forker's name in place of the original creator.
+    const creatorName = clerkDisplayName(await currentUser().catch(() => null), "Trainer", { emptyUsernameFallsBack: true });
     const forkedData: Record<string, unknown> = {
       ...copyableData,
-      creatorName: "",
+      creatorName,
       tournamentName: "",
       placement: "",
       record: "",
@@ -147,7 +149,7 @@ export async function POST(
         FALSE,
         ${userId},
         ${sourceId},
-        ${weightedSearchVector(sql, { creator: "", tournament: "", paste: searchPaste, summary: searchSummary })}
+        ${weightedSearchVector(sql, { creator: creatorName, tournament: "", paste: searchPaste, summary: searchSummary })}
       )
     `;
 

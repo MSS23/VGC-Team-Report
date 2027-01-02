@@ -491,7 +491,7 @@ export function useHomePage() {
 
   // ── Slide system (extracted) ─────────────────────────────────────
   const slides = useSlideSystem({
-    analysis, speciesKeys, plans, hiddenSlides, isHidden,
+    analysis, speciesKeys, plans, commonModes, hiddenSlides, isHidden,
     toggleSlide, togglePlanSlide, creatorMode, presentationMode, paste,
     darkMode, setDarkMode, setPresentationMode,
     setShowShortcutHint: setShowShortcutHint as (fn: (v: boolean) => boolean) => void,

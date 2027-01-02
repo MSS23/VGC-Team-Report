@@ -22,6 +22,40 @@ const scriptSources = [
   claritySources,
 ].join(" ");
 
+/** The CSP of every page. Only `/embed/<id>` may pass another `frameAncestors`. */
+const contentSecurityPolicy = (frameAncestors: string) => [
+  "default-src 'self'",
+  // Scripts: self, Clerk (all domains), Vercel, Cloudflare, PostHog, Clarity
+  `script-src ${scriptSources}`,
+  // Styles: self + inline + Google Fonts + Clerk
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.clerk.com https://clerk.pokemonvgcteamreport.com",
+  // Images: self, Showdown sprites, Clerk, GitHub, data URIs, Vercel Toolbar, Clarity
+  `img-src 'self' data: blob: https://play.pokemonshowdown.com https://*.pokemonshowdown.com https://img.clerk.com https://*.clerk.com https://raw.githubusercontent.com https://vercel.live https://vercel.com ${claritySources}`,
+  // Fonts: self + Google Fonts + Clerk + Vercel Live toolbar
+  // (vercel.live serves geist.woff2 / geist_mono.woff2 for the
+  //  in-app feedback widget on preview deploys; blocking them
+  //  produced noisy CSP violations in prod consoles.)
+  "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://vercel.live https://*.vercel.live",
+  // Connect: self, Clerk (all), Vercel, PokePaste, PostHog, Clarity
+  `connect-src 'self' https://play.pokemonshowdown.com https://*.pokemonshowdown.com https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://clerk-telemetry.com https://va.vercel-scripts.com https://vitals.vercel-insights.com https://vercel.live https://*.vercel.live https://pokepast.es https://eu.i.posthog.com https://*.posthog.com https://generativelanguage.googleapis.com ${claritySources}`,
+  // Frames: Clerk OAuth, Cloudflare, Vercel Live
+  "frame-src https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://challenges.cloudflare.com https://vercel.live https://*.vercel.live",
+  // Workers
+  "worker-src 'self' blob:",
+  // Media
+  "media-src 'self'",
+  // Object
+  "object-src 'none'",
+  // Base URI
+  "base-uri 'self'",
+  // Form actions: self + Clerk OAuth redirects
+  "form-action 'self' https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com",
+  // Who may show the page in a frame
+  `frame-ancestors ${frameAncestors}`,
+  // Force HTTPS
+  "upgrade-insecure-requests",
+].join("; ");
+
 const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["motion/react"],
@@ -83,10 +117,6 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: [
           {
-            key: "X-Frame-Options",
-            value: "DENY",
-          },
-          {
             key: "X-Content-Type-Options",
             value: "nosniff",
           },
@@ -122,40 +152,19 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: [
-              "default-src 'self'",
-              // Scripts: self, Clerk (all domains), Vercel, Cloudflare, PostHog, Clarity
-              `script-src ${scriptSources}`,
-              // Styles: self + inline + Google Fonts + Clerk
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.clerk.com https://clerk.pokemonvgcteamreport.com",
-              // Images: self, Showdown sprites, Clerk, GitHub, data URIs, Vercel Toolbar, Clarity
-              `img-src 'self' data: blob: https://play.pokemonshowdown.com https://*.pokemonshowdown.com https://img.clerk.com https://*.clerk.com https://raw.githubusercontent.com https://vercel.live https://vercel.com ${claritySources}`,
-              // Fonts: self + Google Fonts + Clerk + Vercel Live toolbar
-              // (vercel.live serves geist.woff2 / geist_mono.woff2 for the
-              //  in-app feedback widget on preview deploys; blocking them
-              //  produced noisy CSP violations in prod consoles.)
-              "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://vercel.live https://*.vercel.live",
-              // Connect: self, Clerk (all), Vercel, PokePaste, PostHog, Clarity
-              `connect-src 'self' https://play.pokemonshowdown.com https://*.pokemonshowdown.com https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://clerk-telemetry.com https://va.vercel-scripts.com https://vitals.vercel-insights.com https://vercel.live https://*.vercel.live https://pokepast.es https://eu.i.posthog.com https://*.posthog.com https://generativelanguage.googleapis.com ${claritySources}`,
-              // Frames: Clerk OAuth, Cloudflare, Vercel Live
-              "frame-src https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com https://challenges.cloudflare.com https://vercel.live https://*.vercel.live",
-              // Workers
-              "worker-src 'self' blob:",
-              // Media
-              "media-src 'self'",
-              // Object
-              "object-src 'none'",
-              // Base URI
-              "base-uri 'self'",
-              // Form actions: self + Clerk OAuth redirects
-              "form-action 'self' https://*.clerk.accounts.dev https://*.clerk.com https://clerk.pokemonvgcteamreport.com",
-              // Frame ancestors: none (prevent embedding our site)
-              "frame-ancestors 'none'",
-              // Force HTTPS
-              "upgrade-insecure-requests",
-            ].join("; "),
+            value: contentSecurityPolicy("'none'"),
           },
         ],
+      },
+      {
+        // Only a single report card can be framed. A later rule cannot remove a header.
+        source: "/((?!embed/[A-Za-z0-9]{8}/?$).*)",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }],
+      },
+      {
+        // Public report cards for blogs and forums. The last rule for a key wins.
+        source: "/embed/:id([A-Za-z0-9]{8})",
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy("*") }],
       },
     ];
   },

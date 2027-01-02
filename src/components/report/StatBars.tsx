@@ -34,6 +34,8 @@ const maxFor = (stat: StatKey) => (stat === "hp" ? 300 : 250);
 
 /** The stat rows of the team, detail and matchup slides. The bar colour names the stat, the number stays ink. */
 export function StatBars({ bars, label, className }: { bars: StatBar[]; label: string; className?: string }) {
+  // One IV label takes its column on every row, so that all bars keep the same length.
+  const hasIvColumn = bars.some((bar) => bar.iv !== undefined);
   return (
     <div className={cn("space-y-1 stagger-stats", className)} role="list" aria-label={label}>
       {bars.map(({ stat, label: name, value, invested, unit = "", natureUp, natureDown, itemBoosted, overLimit, iv }) => (
@@ -70,8 +72,8 @@ export function StatBars({ bars, label, className }: { bars: StatBar[]; label: s
           <span className={cn("w-12 flex-shrink-0 text-right font-semibold tabular-nums", overLimit ? "text-warning" : "text-text-secondary")}>
             {invested > 0 && <>+{invested}{unit && <span className="ml-px text-xs">{unit}</span>}</>}
           </span>
-          {iv !== undefined && (
-            <span className="flex-shrink-0 text-xs font-semibold text-text-secondary" title={`${iv} IV`}>{iv}iv</span>
+          {hasIvColumn && (
+            <span className="w-8 flex-shrink-0 text-xs font-semibold text-text-secondary" title={iv === undefined ? undefined : `${iv} IV`}>{iv !== undefined && `${iv}iv`}</span>
           )}
         </div>
       ))}

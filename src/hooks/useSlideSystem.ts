@@ -4,12 +4,21 @@ import { useMemo, useCallback, useLayoutEffect, useRef } from "react";
 import { useSlideNavigation } from "@/hooks/useSlideNavigation";
 import type { TeamAnalysis } from "@/lib/types/analysis";
 import type { MatchupPlan } from "@/hooks/useMatchupPlans";
+import type { CommonModesValue } from "@/components/report/CommonModesSlide";
 import type { TranslationKeys } from "@/lib/i18n/translations/en";
+
+/** Whether the Common modes slide has something to read, also in the legacy `leads` and `modes` fields. */
+export function hasCommonModes(value: CommonModesValue | undefined): boolean {
+  if (!value) return false;
+  return [value.strengths, value.weaknesses, value.gameplan, value.leads, value.modes].some((text) => !!text?.trim())
+    || !!value.combinations?.some((c) => c.leads.length > 0 || c.back.length > 0 || !!c.strategy.trim());
+}
 
 interface SlideSystemOptions {
   analysis: TeamAnalysis | null;
   speciesKeys: string[];
   plans: MatchupPlan[];
+  commonModes: CommonModesValue | undefined;
   hiddenSlides: Set<string>;
   isHidden: (key: string) => boolean;
   toggleSlide: (key: string) => void;
@@ -33,7 +42,7 @@ export function useSlideSystem(opts: SlideSystemOptions) {
   const {
     // hiddenSlides stays in SlideSystemOptions (visibility is read via
     // isHidden) but the raw Set is unused here, so it is left undestructured.
-    analysis, speciesKeys, plans,
+    analysis, speciesKeys, plans, commonModes,
     isHidden, toggleSlide, togglePlanSlide,
     creatorMode, presentationMode, paste,
     darkMode, setDarkMode, setPresentationMode, setShowShortcutHint,
@@ -77,11 +86,13 @@ export function useSlideSystem(opts: SlideSystemOptions) {
     return isHidden(key);
   }, [allSlideKeys, plans, isHidden]);
 
+  const modesWritten = hasCommonModes(commonModes);
   const visibleIndices = useMemo(() => {
     const all = allSlideKeys.map((_, i) => i);
     if (creatorMode && !presentationMode) return all;
-    return all.filter((i) => !isSlideHiddenAt(i));
-  }, [allSlideKeys, creatorMode, presentationMode, isSlideHiddenAt]);
+    // The empty slide keeps its physical index, so that the numbers of the other slides stay the same.
+    return all.filter((i) => !isSlideHiddenAt(i) && (modesWritten || allSlideKeys[i] !== "common-modes"));
+  }, [allSlideKeys, creatorMode, presentationMode, isSlideHiddenAt, modesWritten]);
 
   const totalSlides = visibleIndices.length;
 

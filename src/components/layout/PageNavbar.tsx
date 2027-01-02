@@ -49,18 +49,14 @@ function NavIcon({ d, size = 16, strokeWidth = 2 }: { d: string; size?: number; 
   );
 }
 
-/** Wordmark plus a six-slot mark: a team is six Pokémon, a report lays them out. */
+/** Keep the Champions team together even when the name needs two lines. */
 function Wordmark() {
   return (
-    <Link href="/" aria-label="VGC Team Report home" className="group flex min-h-11 flex-shrink-0 items-center gap-2 rounded-lg">
-      <span aria-hidden="true" className="grid grid-cols-3 gap-[3px] rounded-lg bg-text-primary p-[5px] transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <span key={i} className={`h-[5px] w-[5px] rounded-[1.5px] ${i === 0 ? "bg-accent" : "bg-background"}`} />
-        ))}
-      </span>
-      <span data-nav-label className="text-sm min-[420px]:text-base font-extrabold tracking-tight leading-none whitespace-nowrap">
+    <Link href="/" aria-label="VGC Team Report home" className="flex min-h-11 flex-shrink-0 items-center gap-1 min-[360px]:gap-2 rounded-lg">
+      <span aria-hidden="true" className="h-9 w-13.5 min-[360px]:h-12 min-[360px]:w-18 bg-[url('/champions-team.svg')] bg-contain bg-center bg-no-repeat" />
+      <span data-nav-label className="text-sm min-[480px]:text-base font-extrabold tracking-tight leading-tight whitespace-nowrap">
         <span className="text-text-primary">VGC Team</span>
-        <span className="text-accent"> Report</span>
+        <span className="block min-[480px]:inline text-accent"> Report</span>
       </span>
     </Link>
   );
@@ -101,7 +97,7 @@ export function PageNavbar({ darkMode, onToggleDarkMode, activePage }: PageNavba
   return (
     <>
       <header data-site-nav className="sticky top-0 z-40 backdrop-blur-xl backdrop-saturate-150 bg-surface/85 border-b border-border/70 sticky-header-standalone">
-        <PageContainer className="h-14 sm:h-16 flex items-center justify-between gap-1 min-[26.25rem]:gap-2 sm:gap-4">
+        <PageContainer className="h-14 sm:h-16 flex items-center justify-between gap-1 min-[26.25rem]:gap-2 lg:gap-1">
           <Wordmark />
 
           {/* Desktop: the four jobs, then More. They need the full 1024 px column beside the

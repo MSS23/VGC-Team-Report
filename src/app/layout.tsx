@@ -32,16 +32,21 @@ export const viewport: Viewport = {
   ],
 };
 
+// Google shows about 60 characters of the title and 155 of the description.
+const SITE_TITLE = "VGC Team Report: Share Your Pokémon VGC Team";
+const SITE_DESCRIPTION =
+  "Paste a Pokémon Showdown team and get a VGC team report to share: sets, speed tiers, damage calcs and matchup plans. Free, with Pokémon Champions support.";
+
 export const metadata: Metadata = {
   title: {
-    default: "VGC Team Report - Build and Share Pokemon VGC Teams",
+    default: SITE_TITLE,
     template: "%s | VGC Team Report",
   },
-  description: "The free VGC team report builder. Build and share Pokemon VGC team reports with notes, matchup plans, damage calcs, and speed tiers. Supports Pokemon Champions, Mega Evolution, and all VGC formats.",
+  description: SITE_DESCRIPTION,
   metadataBase: new URL("https://pokemonvgcteamreport.com"),
   openGraph: {
-    title: "VGC Team Report - Build and Share Pokemon VGC Teams",
-    description: "Build and share Pokemon VGC team reports with notes, matchup plans, damage calcs, and speed tiers. The home for competitive Pokemon VGC team breakdowns.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     type: "website",
     siteName: "VGC Team Report",
     url: "https://pokemonvgcteamreport.com",
@@ -51,8 +56,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "VGC Team Report - Build and Share Pokemon VGC Teams",
-    description: "Build and share Pokemon VGC team reports with notes, matchup plans, damage calcs, and speed tiers. The home for competitive Pokemon VGC team breakdowns.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     images: [
       { url: "https://pokemonvgcteamreport.com/opengraph-image", width: 1200, height: 630, alt: "VGC Team Report" },
     ],

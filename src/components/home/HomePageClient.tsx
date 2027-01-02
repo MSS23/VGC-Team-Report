@@ -606,14 +606,19 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
     return getNavigableChanges(versionDiff, pCount, speciesKeys, plans.length);
   }, [versionDiff, analysis, speciesKeys, plans.length]);
 
+  // goToSlide counts only the slides on show; the indices below count every slide.
+  const goToPhysical = useCallback((physical: number) => {
+    const visible = visibleIndices.indexOf(physical);
+    if (visible >= 0) goToSlide(visible);
+  }, [visibleIndices, goToSlide]);
+
   const handleDiffNavigate = useCallback((change: DiffChange) => {
-    goToSlide(change.slide);
-  }, [goToSlide]);
+    goToPhysical(change.slide);
+  }, [goToPhysical]);
 
   // Long-press a Pokemon card in overview → jump to its detail slide.
-  // Logical layout (nothing hidden): 0 overview · 1 common-modes ·
-  // 2.. pokemon, so pokemon #index lives at logical index + 2.
-  const handlePokemonLongPress = useCallback((index: number) => goToSlide(index + 2), [goToSlide]);
+  // Physical layout: 0 overview · 1 common-modes · 2.. pokemon.
+  const handlePokemonLongPress = useCallback((index: number) => goToPhysical(index + 2), [goToPhysical]);
 
   // Re-import: replace team paste and re-analyze
   const handleUpdatePaste = useCallback((newPaste: string) => {
@@ -888,10 +893,21 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
               </svg>
             </div>
             <p className="text-text-primary font-semibold">{t.failedToLoadShared}</p>
-            <p className="text-text-secondary text-sm max-w-xs">{t.sharedLinkCorrupt}</p>
+            <p className="text-text-secondary text-sm max-w-xs">{activeShareId ? t.sharedLoadFailed : t.sharedLinkCorrupt}</p>
+            {/* A link that holds the team itself fails in the same way again. */}
+            {activeShareId && (
+              <button onClick={() => window.location.reload()} className={buttonClass({ className: "mt-2" })}>
+                {t.tryAgain}
+              </button>
+            )}
+            {activeShareId && authLoaded && !isSignedIn && (
+              <SignInButton mode="modal">
+                <button className={buttonClass({ variant: "secondary" })}>{t.signIn}</button>
+              </SignInButton>
+            )}
             <button
               onClick={handleDecodeFailed}
-              className={buttonClass({ className: "mt-2" })}
+              className={buttonClass(activeShareId ? { variant: "ghost" } : { className: "mt-2" })}
             >
               {t.buildYourOwn}
             </button>
@@ -1142,8 +1158,9 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
 
       {/* CTA banner for shared views (read-only viewers) — Notion-style
           "Duplicate this team" prompt. Anonymous viewers see a sign-in
-          modal; signed-in viewers fork directly. (VGC-140) */}
-      {isSharedView && !isEditingUnlocked && !isPresentationStyle && !shareCtaDismissed && !isOwner && (
+          modal; signed-in viewers fork directly. (VGC-140)
+          Public reports only: the fork API refuses any other. */}
+      {isSharedView && !isEditingUnlocked && !isPresentationStyle && !shareCtaDismissed && !isOwner && isPublic && (
         <ShareViewCTA
           isSignedIn={!!isSignedIn}
           onDuplicate={handleForkReport}

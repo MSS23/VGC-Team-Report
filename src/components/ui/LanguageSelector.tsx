@@ -34,7 +34,7 @@ export function LanguageSelector() {
       >
         <span className="uppercase tracking-wider">{currentLang.code}</span>
         {!isEnglish && (
-          <span className="inline-flex items-center px-1 py-px rounded-lg text-xs font-extrabold uppercase tracking-widest bg-amber-500/15 text-warning border border-amber-500/20 leading-none">
+          <span className="inline-flex max-[480px]:in-data-[site-nav]:hidden items-center px-1 py-px rounded-lg text-xs font-extrabold uppercase tracking-widest bg-amber-500/15 text-warning border border-amber-500/20 leading-none">
             {t.translationBeta}
           </span>
         )}

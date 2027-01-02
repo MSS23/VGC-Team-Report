@@ -269,4 +269,19 @@ describe("getFeaturedTeamsForMega", () => {
       expect(queries.filter((q) => !q.includes("CROSS JOIN LATERAL") && q.includes("ORDER BY"))).toHaveLength(keys.length);
     });
   });
+
+  it("does not list a report by a Mega Stone that its author hid", async () => {
+    const mega = getRegMDMegasWithSprites()[0];
+    const holder = mega.dataKey.replace(/-mega.*$/, "");
+    for (const [id, privateFields] of [["open", []], ["evs", ["evs"]], ["item", ["item"]], ["broken", "item"]] as const) {
+      await seed([{ id, paste: `${holder} @ ${mega.megaStone}\nAbility: Pressure\n- Protect`, updatedAt: "2026-12-01" }]);
+      await db.query("UPDATE shares SET data = data || jsonb_build_object('privateFields', $2::jsonb) WHERE id = $1", [id, JSON.stringify(privateFields)]);
+    }
+    for (const failBatch of [false, true]) {
+      __resetFeaturedTeamsBatch();
+      vi.mocked(getDb).mockReturnValue(sqlTag({ failBatch }));
+      const ids = (await getFeaturedTeamsForMega(mega.dataKey, mega.megaStone)).map((r) => r.id).sort();
+      expect(ids).toEqual(["evs", "open"]);
+    }
+  });
 });

@@ -172,12 +172,20 @@ function ExploreInner({ tournamentTeams }: { tournamentTeams: ReactNode }) {
   };
 
   const hasActiveFilters = !!(query || regulation || eventType || archetype || species || excludeSpecies || placement || followingOnly || tournamentMode || hasRental);
-  // The filters are for the published reports. With one set, its results come first.
+  // A link with filters shows its results first. Decided once: the page must not move while someone types in the search box.
+  const [resultsFirst, setResultsFirst] = useState<boolean | null>(null);
+  if (ready && resultsFirst === null) setResultsFirst(hasActiveFilters);
 
   return (
     <div className="min-h-screen bg-background text-text-primary" style={{ scrollPaddingTop: "8rem" }}>
       <main className="page-container pt-4 sm:pt-8 pb-8 sm:pb-12">
         <ExploreHero />
+
+        {!resultsFirst && tournamentTeams}
+
+        <h2 className="mb-4 mt-8 text-xl font-extrabold tracking-tight text-text-primary">
+          {hasActiveFilters ? "Matching published reports" : "Published reports"}
+        </h2>
 
         <ExploreFilters
           query={query}
@@ -205,19 +213,6 @@ function ExploreInner({ tournamentTeams }: { tournamentTeams: ReactNode }) {
           hasRental={hasRental}
           onHasRentalChange={setHasRental}
         />
-
-        {!hasActiveFilters && (
-          <>
-            {tournamentTeams}
-            <div className="hidden sm:block">
-              <SpotlightSection />
-            </div>
-          </>
-        )}
-
-        <h2 className="mb-4 mt-8 text-xl font-extrabold tracking-tight text-text-primary">
-          {hasActiveFilters ? "Matching published reports" : "Published reports"}
-        </h2>
 
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -312,7 +307,14 @@ function ExploreInner({ tournamentTeams }: { tournamentTeams: ReactNode }) {
           </>
         )}
 
-        {hasActiveFilters && tournamentTeams}
+        {/* It loads late, so it stands below the list, where it moves nothing in view. */}
+        {!hasActiveFilters && (
+          <div className="hidden sm:block">
+            <SpotlightSection />
+          </div>
+        )}
+
+        {resultsFirst && tournamentTeams}
       </main>
 
       <PageFooter />

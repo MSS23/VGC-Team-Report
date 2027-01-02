@@ -16,6 +16,23 @@ export interface ChangelogEntry {
 
 export const ENTRIES: ChangelogEntry[] = [
   {
+    date: "January 2027",
+    version: "5.51",
+    title: "Sharing Made Clearer",
+    emoji: "\u{1F517}",
+    highlight: true,
+    items: [
+      { type: "fixed", text: "Explore search and the Mega guides no longer find a report by a field that its author hid, such as an item." },
+      { type: "fixed", text: "Edits to a duplicated report are saved. Before, every save failed until you filled in your name." },
+      { type: "fixed", text: "The embed code from the Share dialog works on other websites. It is there for public reports." },
+      { type: "fixed", text: "Explore search works for Japanese, Korean and Chinese, and for names such as Müller." },
+      { type: "improved", text: "A phone reader can leave presentation mode from the report menu, and so reach the comments and Duplicate." },
+      { type: "improved", text: "The Share dialog explains who can open a private report in all seven languages. Owners can let anyone with the link read it." },
+      { type: "improved", text: "A report that does not load says why it may have failed and has a Try again button. Guest links have a copy button." },
+      { type: "improved", text: "Shorter pages: Mega guides in two columns on a phone, FAQ answers that open on a tap, and one line per tournament. Readers no longer see an empty Modes slide." },
+    ],
+  },
+  {
     date: "December 2026",
     version: "5.49",
     title: "Honest Copy and Export Buttons",

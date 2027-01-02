@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/Card";
 import { useMemo } from "react";
+import { hasCommonModes } from "@/hooks/useSlideSystem";
 import { useTranslation } from "@/lib/i18n";
 import type { AnalyzedPokemon } from "@/lib/types/analysis";
 import { FieldDiffHighlight } from "./TeamReport";
@@ -159,10 +160,6 @@ export function CommonModesSlide({
     );
   };
 
-  const hasLegacy = (value.leads ?? "").trim().length > 0 || (value.modes ?? "").trim().length > 0;
-  const hasBlocks = BLOCKS.some((b) => (value[b.key] ?? "").trim().length > 0);
-  const hasAny = combinations.length > 0 || hasBlocks || hasLegacy;
-
   return (
     <FieldDiffHighlight field="commonModes" label="How to play changed">
       <div
@@ -179,7 +176,7 @@ export function CommonModesSlide({
             {tr("commonModesTitle", "How to pilot this team")}
           </h2>
 
-          {isReadOnly && !hasAny ? (
+          {isReadOnly && !hasCommonModes(commonModes) ? (
             <div className="w-full p-4 sm:p-6 bg-surface-alt/50 border border-border-subtle rounded-xl text-base text-text-tertiary italic font-medium presenting:text-lg presenting:p-8">
               {tr("commonModesEmpty", "No piloting notes yet.")}
             </div>

@@ -41,7 +41,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   } catch (err) {
     console.error("[og] report card failed, sending the branded image", err);
   }
-  return new Response(await brandedImage().arrayBuffer(), {
+  return new Response(await (await brandedImage()).arrayBuffer(), {
     headers: { "Content-Type": "image/png", "Cache-Control": graphicCacheControl(false) },
   });
 }

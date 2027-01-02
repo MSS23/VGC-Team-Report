@@ -307,7 +307,7 @@ export default function EvToSpPage() {
                     <td className="px-4 py-2 tabular-nums font-semibold text-text-primary whitespace-nowrap">
                       {row.ev} EVs
                     </td>
-                    <td className="px-4 py-2 tabular-nums text-text-secondary whitespace-nowrap">
+                    <td className="px-4 py-2 tabular-nums text-text-secondary">
                       +{row.step} EVs
                       {row.sp === 1 ? " (the cheap first point)" : ""}
                       {row.sp === CHAMPIONS_MAX_SP_PER_STAT ? " (per-stat cap)" : ""}

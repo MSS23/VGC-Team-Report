@@ -147,6 +147,9 @@ async function fetchLikeCounts(
  * and the LATERAL subquery runs the original per-Mega query against each one —
  * so each Mega still gets its own top-9 by `updated_at DESC`, capped at
  * 87 x 9 rows total rather than an unbounded table scan.
+ *
+ * A report with a hidden item never matches by its stone: the guide that lists it would reveal the item.
+ * Like `normalizePrivateFields`, a malformed `privateFields` counts as hidden.
  */
 async function fetchBatch(): Promise<Map<string, ExploreReport[]>> {
   const megas = getRegMDMegasWithSprites();
@@ -171,7 +174,11 @@ async function fetchBatch(): Promise<Map<string, ExploreReport[]>> {
         AND s.deleted_at IS NULL
         AND (
           (
-            s.data->>'paste' ILIKE m.stone_pattern
+            (
+              COALESCE(s.data->'privateFields', 'null'::jsonb) = 'null'::jsonb
+              OR (jsonb_typeof(s.data->'privateFields') = 'array' AND NOT s.data->'privateFields' @> '"item"'::jsonb)
+            )
+            AND s.data->>'paste' ILIKE m.stone_pattern
             AND (m.holder_pattern = '' OR s.data->>'paste' ~* m.holder_pattern)
           )
           OR s.data->>'paste' ILIKE m.species_pattern
@@ -263,7 +270,11 @@ async function fetchOneMega(dataKey: string, megaStone: string): Promise<Explore
         AND s.deleted_at IS NULL
         AND (
           (
-            s.data->>'paste' ILIKE ${`%${megaStone}%`}
+            (
+              COALESCE(s.data->'privateFields', 'null'::jsonb) = 'null'::jsonb
+              OR (jsonb_typeof(s.data->'privateFields') = 'array' AND NOT s.data->'privateFields' @> '"item"'::jsonb)
+            )
+            AND s.data->>'paste' ILIKE ${`%${megaStone}%`}
             AND (${holder} = '' OR s.data->>'paste' ~* ${holder})
           )
           OR s.data->>'paste' ILIKE ${`%${megaSpeciesForm(dataKey)}%`}

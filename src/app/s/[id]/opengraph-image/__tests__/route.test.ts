@@ -6,7 +6,7 @@ vi.mock("@/lib/sharing/team-graphic-image", async (orig) => ({
   renderTeamGraphic: vi.fn(async (_data: unknown, _style: string, cache: string) =>
     new Response("team card", { headers: { "Content-Type": "image/png", "Cache-Control": cache } })),
 }));
-vi.mock("@/app/opengraph-image", () => ({ default: () => new Response("branded") }));
+vi.mock("@/app/opengraph-image", () => ({ default: async () => new Response("branded") }));
 
 import { getDb } from "@/lib/db";
 import { renderTeamGraphic } from "@/lib/sharing/team-graphic-image";

@@ -15,7 +15,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * full fidelity.
  */
 
-vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
+vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn(), currentUser: vi.fn(async () => ({ firstName: "Ash", lastName: "Ketchum", username: "ash" })) }));
 vi.mock("@/lib/security/api-guard", () => ({ apiGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/security/input-validation", () => ({ getClientIp: vi.fn(() => "127.0.0.1") }));
 vi.mock("@/lib/cache", () => ({ cacheInvalidatePrefix: vi.fn() }));
@@ -157,7 +157,8 @@ describe("POST /api/share/[id]/fork — tiered-publishing redaction", () => {
 
   it("still clears the event-specific fields and the creator name", async () => {
     const { forkedData } = await fork(FORKER);
-    expect(forkedData.creatorName).toBe("");
+    // Every save without an author is refused, so an empty name lost all edits of the fork.
+    expect(forkedData.creatorName).toBe("Ash Ketchum");
     expect(forkedData.tournamentName).toBe("");
     expect(forkedData.teamSummary).toBe("Hard trick room matchups");
   });
