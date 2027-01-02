@@ -55,6 +55,13 @@ describe("redactEmails", () => {
     expect(out).toBe("to=s***@example.com cc=o***@example.org");
   });
 
+  it.each([["jane!@example.com", "j***@example.com"], ["jane@example.рф", "j***@example.рф"], ["o'brien@example.com", "o***@example.com"]])(
+    "masks %s", (address, masked) => {
+      expect(redactEmails(`Invalid to: ${address}.`)).toBe(`Invalid to: ${masked}.`);
+      expect(redactEmail(address)).toBe(masked);
+    },
+  );
+
   it("leaves text with no address untouched", () => {
     expect(redactEmails("Resend error: 429 rate limited")).toBe("Resend error: 429 rate limited");
   });

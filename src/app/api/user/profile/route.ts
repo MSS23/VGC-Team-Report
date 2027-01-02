@@ -103,7 +103,9 @@ export async function PUT(request: Request) {
     // answering the same creator page, and the read tiebreak decided whose bio
     // rendered. Update first, matching on LOWER(name) the way the reads do, and
     // only insert when no row answers the name in any casing. The stored `name`
-    // keeps its original casing, so display text is unchanged.
+    // keeps its original casing, so display text is unchanged. A legacy row
+    // beside a row that another account owns is not claimable: the public page
+    // could then show the new owner's row instead of the established one.
     const nameKey = creatorName.toLowerCase();
     let saved = await sql`
       UPDATE creator_profiles SET
@@ -117,25 +119,31 @@ export async function PUT(request: Request) {
         avatar_url = ${avatarUrl || null},
         updated_at = NOW()
       WHERE LOWER(name) = ${nameKey}
-        AND (user_id IS NULL OR user_id = ${user.id})
+        AND (user_id = ${user.id} OR (user_id IS NULL AND NOT EXISTS (
+          SELECT 1 FROM creator_profiles owned
+          WHERE LOWER(owned.name) = ${nameKey} AND owned.user_id <> ${user.id}
+        )))
       RETURNING name
     `;
 
     if (saved.length === 0) {
       // Nothing of this caller's to update: either the name is free, or every
       // row answering it belongs to another account.
-      const taken = await sql`SELECT 1 FROM creator_profiles WHERE LOWER(name) = ${nameKey} LIMIT 1`;
-      if (taken.length === 0) {
-        // Bare ON CONFLICT DO NOTHING (no target) so a concurrent claim — which
-        // the unique index on LOWER(name) rejects even when the casing differs —
-        // comes back as zero rows and a 409, not a 500.
-        saved = await sql`
+      // The lock makes concurrent first claims of one name wait for each other,
+      // because the unique index on LOWER(name) is missing on a database that
+      // still holds duplicates. Two statements: the INSERT needs a snapshot
+      // taken after the lock. ON CONFLICT without a target gives a 409, not a 500.
+      const results = await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(hashtext(${`creator-profile:${nameKey}`}))`,
+        sql`
           INSERT INTO creator_profiles (name, user_id, bio, twitter, discord, youtube, is_public, accent_theme, avatar_url, updated_at)
-          VALUES (${creatorName}, ${user.id}, ${bio ? escapeHtml(bio) : null}, ${twitter || null}, ${discord || null}, ${youtube || null}, ${isPublicValue}, ${accentTheme || null}, ${avatarUrl || null}, NOW())
+          SELECT ${creatorName}, ${user.id}, ${bio ? escapeHtml(bio) : null}, ${twitter || null}, ${discord || null}, ${youtube || null}, ${isPublicValue}::boolean, ${accentTheme || null}, ${avatarUrl || null}, NOW()
+          WHERE NOT EXISTS (SELECT 1 FROM creator_profiles WHERE LOWER(name) = ${nameKey})
           ON CONFLICT DO NOTHING
           RETURNING name
-        `;
-      }
+        `,
+      ]);
+      saved = results[1];
     }
 
     if (saved.length === 0) {

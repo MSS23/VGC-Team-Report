@@ -19,10 +19,11 @@
  * arbitrary upstream text, where catching one address too many is cheap and
  * missing one is the bug.
  */
-const EMAIL_GLOBAL = /([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+const EMAIL = /([^\s@<>()[\]{}"'`,:;=\\][^\s@<>()[\]{}"`,:;=\\]*)@((?:[\p{L}\p{M}\p{N}-]+\.)+[\p{L}\p{M}\p{N}-]{2,})/u;
+const EMAIL_GLOBAL = new RegExp(EMAIL.source, "gu");
 
 /** The same shape, anchored, for "is this one bare address?". */
-const EMAIL_EXACT = /^([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})$/;
+const EMAIL_EXACT = new RegExp(`^${EMAIL.source}$`, "u");
 
 /** `someone` + `example.com` → `s***@example.com`. */
 function mask(local: string, domain: string): string {

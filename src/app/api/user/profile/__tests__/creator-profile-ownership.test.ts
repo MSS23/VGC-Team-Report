@@ -18,6 +18,7 @@ vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn(), currentUser: vi.fn() }))
 
 import { currentUser } from "@clerk/nextjs/server";
 import { getDb } from "@/lib/db";
+import { pgliteSql } from "@/test-utils/pglite-sql";
 import { GET, PUT } from "../route";
 
 const db = new PGlite();
@@ -50,10 +51,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.exec("TRUNCATE creator_profiles");
-  vi.mocked(getDb).mockReturnValue((async (strings: TemplateStringsArray, ...values: unknown[]) => {
-    const query = strings.reduce((sql, fragment, i) => sql + (i ? `$${i}` : "") + fragment, "");
-    return (await db.query(query, values)).rows;
-  }) as never);
+  vi.mocked(getDb).mockReturnValue(pgliteSql(db) as never);
 });
 
 afterAll(async () => { await db.close(); });

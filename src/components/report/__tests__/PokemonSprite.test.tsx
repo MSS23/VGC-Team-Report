@@ -138,6 +138,19 @@ describe("PokemonSprite prefers-reduced-motion (WCAG 2.2.2)", () => {
     cleanup();
   });
 
+  it("shows no GIF when every static sprite fails", () => {
+    stubReducedMotion(true);
+    const { img, cleanup } = mount({ species: "Incineroar" });
+    const seen = [img.getAttribute("src")];
+    for (let i = 0; i < 5; i++) {
+      failImage(img);
+      seen.push(img.getAttribute("src"));
+    }
+    expect(seen.filter((src) => src?.endsWith(".gif"))).toEqual([]);
+    expect(seen.at(-1)).toBe(`${BASE}/gen5/substitute.png`);
+    cleanup();
+  });
+
   it("still animates for a viewer who has not asked for reduced motion", () => {
     stubReducedMotion(false);
     const { img, cleanup } = mount({ species: "Incineroar", animated: true });

@@ -95,6 +95,7 @@ describe("fetchTeamLink", () => {
     ["a non-string paste", { paste: { text: "team" } }],
     ["an error payload", { error: "upstream exploded" }],
     ["an empty body", {}],
+    ["a null body", null],
   ])("VGC-410: rejects a malformed upstream body with %s", async (_label, body) => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json(body)));
     await expect(fetchTeamLink(PASTE.canonicalUrl)).rejects.toThrow("That link returned no team data.");

@@ -21,6 +21,7 @@ vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn(), currentUser: vi.fn() }))
 
 import { currentUser } from "@clerk/nextjs/server";
 import { getDb } from "@/lib/db";
+import { pgliteSql } from "@/test-utils/pglite-sql";
 import { PUT } from "../route";
 
 const db = new PGlite();
@@ -49,10 +50,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.exec("TRUNCATE creator_profiles");
-  vi.mocked(getDb).mockReturnValue((async (strings: TemplateStringsArray, ...values: unknown[]) => {
-    const query = strings.reduce((sql, fragment, i) => sql + (i ? `$${i}` : "") + fragment, "");
-    return (await db.query(query, values)).rows;
-  }) as never);
+  vi.mocked(getDb).mockReturnValue(pgliteSql(db) as never);
 });
 
 afterAll(async () => { await db.close(); });
@@ -130,5 +128,29 @@ describe("PUT /api/user/profile — a differently-cased name cannot take over a 
     expect((await PUT(saveRequest({ bio: "Hello" }))).status).toBe(200);
     expect(await rows()).toHaveLength(1);
     expect((await rows())[0]).toMatchObject({ name: "NewCreator", user_id: "user_new" });
+  });
+
+  it("does not let another account claim a legacy row beside an owned one", async () => {
+    // Duplicates older than the unique index, so the index cannot exist here.
+    await db.exec(`
+      DROP INDEX idx_creator_profiles_name_lower;
+      INSERT INTO creator_profiles (name, bio, user_id) VALUES ('WolfeyVGC', 'Legacy bio', NULL), ('wolfeyvgc', 'Real bio', 'user_victim');
+    `);
+    try {
+      signIn("user_attacker", "WolfeyVGC");
+      expect((await PUT(saveRequest({ bio: "Scam" }))).status).toBe(409);
+      expect((await rows()).map((row) => row.bio).sort()).toEqual(["Legacy bio", "Real bio"]);
+
+      signIn("user_victim", "WolfeyVGC");
+      expect((await PUT(saveRequest({ bio: "New bio" }))).status).toBe(200);
+
+      // A free name still has one row, whatever the casing of the second claim.
+      signIn("user_new", "NewCreator");
+      expect((await PUT(saveRequest({ isPublic: false }))).status).toBe(200);
+      signIn("user_attacker", "newcreator");
+      expect((await PUT(saveRequest({ bio: "Scam" }))).status).toBe(409);
+    } finally {
+      await db.exec("TRUNCATE creator_profiles; CREATE UNIQUE INDEX idx_creator_profiles_name_lower ON creator_profiles (LOWER(name))");
+    }
   });
 });

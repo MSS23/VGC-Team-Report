@@ -137,8 +137,8 @@ export async function ensureTable(client?: NeonQueryFunction<false, false>): Pro
   // rest of provisioning finish — merging or renaming two creators' profiles is
   // a product decision, not something ensureTable() should do unattended to a
   // live database. The write path (src/app/api/user/profile/route.ts) matches
-  // ownership on LOWER(name) itself, so it stays safe whether or not the index
-  // exists; the index additionally closes the concurrent-claim race.
+  // ownership on LOWER(name) itself and locks the name for a first claim, so it
+  // stays safe whether or not the index exists.
   try {
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_creator_profiles_name_lower ON creator_profiles (LOWER(name))`;
   } catch (e: unknown) {

@@ -109,7 +109,11 @@ export function PokemonSprite({
     () => getProgressiveSpriteUrls(species, genTheme, shiny),
     [species, genTheme, shiny],
   );
-  const urls = progressiveUrls.preview;
+  // The preview chain ends with a GIF for a species without any static sprite.
+  const urls = useMemo(
+    () => shouldReduceMotion ? progressiveUrls.preview.filter((url) => !url.endsWith(".gif")) : progressiveUrls.preview,
+    [progressiveUrls, shouldReduceMotion],
+  );
 
   // Once the small static preview is visible, fetch and decode the animated
   // sprite off-screen. Swapping to a decoded, cached URL is instantaneous and
