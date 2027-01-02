@@ -97,11 +97,9 @@ export function LandingAbout() {
           What is a VGC team report?
         </h2>
         <p className="text-base text-text-secondary mt-2 leading-relaxed">
-          A VGC team report is a shareable write-up of a Pokémon VGC team. It lists all six Pokémon with their held
-          items, abilities, Tera types, natures, moves and stat spreads, then adds the context a bare paste leaves
-          out: what each spread survives, where the team sits in the speed tiers, which leads to bring, and how you
-          plan to play the matchups you expect. Paste a Pokémon Showdown export, a PokéPaste or PokeBin URL or a rental code and
-          VGC Team Report builds that report for you, then hands you a link to send to a teammate or publish.
+          A VGC team report is a page that explains a Pokémon VGC team: all six sets, what each spread survives, the
+          speed tiers, which leads to bring and how to play each matchup. Paste your team, add your notes, and send
+          one link instead of a bare paste.
         </p>
       </div>
       <div>
@@ -109,10 +107,9 @@ export function LandingAbout() {
           Which formats are supported?
         </h2>
         <p className="text-base text-text-secondary mt-2 leading-relaxed">
-          Classic VGC regulations work out of the box, and so does Pokémon Champions — Regulation M-A, M-B, M-C and M-D.
-          Champions teams are built with Stat Points (SP) instead of EVs, 66 points in total and no more than 32 in a
-          single stat, so Champions reports convert and check every spread against the regulation you choose,
-          alongside its Mega Stone list, its dex and the two-restricted limit.
+          Classic VGC regulations and Pokémon Champions Regulation M-A, M-B, M-C and M-D. Champions teams use Stat
+          Points (SP) instead of EVs: 66 in total, 32 at most in one stat. Champions spreads are checked against
+          the regulation you choose.
         </p>
       </div>
       <div>
@@ -120,9 +117,8 @@ export function LandingAbout() {
           Who is it for?
         </h2>
         <p className="text-base text-text-secondary mt-2 leading-relaxed">
-          Players getting ready for a regional or a local, teammates passing a team around before an event, and
-          creators who want a readable page to link next to a video or a tournament result. A finished report reads
-          in any browser, runs in presentation mode for teaching, and exports to PDF for printing.
+          Players preparing for an event, teammates who pass a team around, and creators who want a page to link next
+          to a video or a result. A report opens in any browser, has a presentation mode and exports to PDF.
         </p>
         <div className="-ml-3 mt-3 flex flex-col items-start">
           <Link

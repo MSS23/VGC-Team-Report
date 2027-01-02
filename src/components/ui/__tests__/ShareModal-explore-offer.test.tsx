@@ -106,9 +106,9 @@ describe("a private report", () => {
 
   it("says who can open it, and offers nothing that spreads the link", () => {
     open({ isUnlisted: false, reportId: "abcd1234", showdownPaste: "Kingambit" });
-    expect(text()).toContain("Saved. Only you and people you invite can open this link.");
+    expect(text()).toContain("Only the owner and accepted collaborators can open this link.");
     expect(text()).not.toMatch(SPREAD);
-    expect(document.querySelector("[role=radio][aria-checked=true]")?.textContent).toBe("PrivateYou and people you invite");
+    expect(document.querySelector("[role=radio][aria-checked=true]")?.textContent).toBe("PrivateEditors only");
     for (const kept of ["Copy Paste", "Manage Access"]) expect(text()).toContain(kept);
     expect(document.querySelector("[aria-label='Copy link']")).not.toBeNull();
   });
@@ -135,4 +135,41 @@ it.each([
   act(() => document.querySelectorAll<HTMLElement>("[role=radio]")[2].click());
   expect(text()).toMatch(reason);
   expect(onSetVisibility).not.toHaveBeenCalled();
+});
+
+describe("the head of a private report", () => {
+  const LINK_ONLY = "Let anyone with the link open it";
+  const linkOnly = () => [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === LINK_ONLY);
+
+  it.each([true, false])("describes private access consistently for editors (owner: %s)", (isOwner) => {
+    open({ isOwner, isUnlisted: false });
+    expect(document.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toContain("Editors only");
+    expect(document.body.textContent).toContain("Only the owner and collaborators who accepted an invite can open this report.");
+    expect(document.body.textContent).not.toMatch(/Only you\b(?! and)|Only accessible to you/);
+  });
+
+  it("does not claim to be shared, and can be made link-only", () => {
+    open({ isUnlisted: false });
+    expect(document.body.textContent).toContain("This report is private");
+    expect(document.body.textContent).not.toMatch(/Team shared!|Share it everywhere!/);
+    act(() => linkOnly()!.click());
+    expect(onSetVisibility).toHaveBeenCalledExactlyOnceWith(false, true);
+  });
+
+  it("gives a collaborator no button, because only the owner can change it", () => {
+    open({ isOwner: false, isUnlisted: false });
+    expect(document.body.textContent).toContain("This report is private");
+    expect(linkOnly()).toBeUndefined();
+  });
+
+  it.each([["link-only", { isUnlisted: true }], ["public", { isPublic: true, isUnlisted: false }]])("a %s report is announced as shared", (_name, props) => {
+    open(props);
+    expect(document.body.textContent).toContain("Team shared!");
+    expect(linkOnly()).toBeUndefined();
+  });
+});
+
+it.each([["private", { isUnlisted: false }, false], ["link-only", { isUnlisted: true }, false], ["public", { isPublic: true }, true]])("a %s report offers an embed code: %s", (_name, props, offered) => {
+  open(props);
+  expect(document.body.textContent!.includes("<iframe")).toBe(offered);
 });

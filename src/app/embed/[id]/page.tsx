@@ -1,8 +1,10 @@
 import { getDb } from "@/lib/db";
 import { publicSpecies } from "@/lib/sharing/redact-paste";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 export const revalidate = 600;
+export const metadata: Metadata = { title: { absolute: "VGC Team Report" }, robots: { index: false, follow: false } };
 
 // Use canonical slug resolver — single source of truth for all sprite slugs
 import { resolveSlug as toSpriteSlug } from "@/lib/utils/sprite-slug";
@@ -21,13 +23,11 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
   const species = publicSpecies(data);
 
   return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="robots" content="noindex, nofollow" />
-        <title>{tournamentName || "VGC Team Report"}</title>
+    // The root layout has the html and body tags. A second pair breaks hydration.
+    <>
         <style>{`
+          /* The layout reserves space for the cookie notice, which an embed does not show. */
+          #cookie-banner { display: none; }
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body {
             font-family: system-ui, -apple-system, sans-serif;
@@ -53,8 +53,6 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
           }
           .cta:hover { text-decoration: underline; }
         `}</style>
-      </head>
-      <body>
         <div className="header" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
           {tournamentName && <span style={{ fontSize: 16, fontWeight: 800 }}>{tournamentName}</span>}
           {placement && <span style={{ fontSize: 12, fontWeight: 800, color: "#E11D48", background: "rgba(225,29,72,0.12)", padding: "2px 8px", borderRadius: 4 }}>{placement}</span>}
@@ -88,7 +86,6 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
         >
           View full report &rarr;
         </a>
-      </body>
-    </html>
+    </>
   );
 }

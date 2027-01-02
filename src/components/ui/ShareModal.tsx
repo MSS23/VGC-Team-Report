@@ -136,8 +136,8 @@ export function ShareModal({
   const showCreatorError = creatorError && !hasCreator;
 
   const hasWarnings = warnings.length > 0;
+  const isPrivate = !viewerMode && !isPublic && !isUnlisted;
   // Its link does not open for others, so nothing here may offer to spread it.
-  const isPrivate = !isPublic && !isUnlisted;
   const showNativeShare = canNativeShare && !isPrivate;
 
   // Link-only stays the default. This only shortens the way to Explore: the name and the tag that the
@@ -231,7 +231,8 @@ export function ShareModal({
   // Extract share ID for embed snippet (only available for short /s/ URLs)
   const shareIdMatch = publicUrl.match(/\/s\/([^/?#]+)/);
   const shareId = shareIdMatch ? shareIdMatch[1] : null;
-  const embedUrl = shareId ? `https://pokemonvgcteamreport.com/embed/${shareId}` : null;
+  // The embed page shows public reports only.
+  const embedUrl = shareId && isPublic ? `https://pokemonvgcteamreport.com/embed/${shareId}` : null;
   const embedSnippet = embedUrl
     ? `<iframe src="${embedUrl}" width="100%" height="500" style="border:none;border-radius:8px;" title="VGC Team Report" loading="lazy"></iframe>`
     : null;
@@ -332,7 +333,7 @@ export function ShareModal({
         <div className="px-6 pt-3 sm:pt-6 pb-4">
           <div className="flex items-center justify-between mb-1">
             <h3 id={titleId} className="text-lg font-extrabold text-text-primary tracking-tight">
-              {viewerMode || isPrivate ? t.shareModalTitleViewer : t.shareModalTitleOwner}
+              {viewerMode ? t.shareModalTitleViewer : isPrivate ? t.shareModalTitlePrivate : t.shareModalTitleOwner}
             </h3>
             <button
               type="button"
@@ -343,13 +344,23 @@ export function ShareModal({
               <CloseIcon width="16" height="16" />
             </button>
           </div>
-          <p className="text-sm text-text-secondary">
-            {isPrivate
-              ? t.shareModalSubtitlePrivate
-              : viewerMode || linkCopyFailed || link.status === "error"
+          {isPrivate ? (
+            <>
+              <p className="text-sm text-text-secondary">{t.shareModalSubtitlePrivate}</p>
+              {isOwner && onSetVisibility && (
+                <button type="button" onClick={() => onSetVisibility(false, true)} className={buttonClass({ variant: "secondary", className: "mt-3 w-full" })}>
+                  <LinkIcon width="16" height="16" aria-hidden="true" />
+                  {t.shareModalMakeLinkOnly}
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-text-secondary">
+              {viewerMode || linkCopyFailed || link.status === "error"
                 ? t.shareModalSubtitleViewer
                 : t.shareModalSubtitleOwner}
-          </p>
+            </p>
+          )}
         </div>
 
         {/* Thank you banner — shown when user just published the team */}
@@ -646,8 +657,8 @@ export function ShareModal({
           )}
         </div>
 
-        {/* /embed/[id] serves public reports only */}
-        {isPublic && embedSnippet && (
+        {/* Embed snippet — only for a public report with a short /s/ URL */}
+        {embedSnippet && (
           <div className="px-6 pb-6 border-t border-border pt-4">
             <p className="text-sm font-semibold text-text-secondary mb-2">
               {t.shareModalEmbedLabel}

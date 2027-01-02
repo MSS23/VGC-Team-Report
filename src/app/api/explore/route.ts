@@ -1,7 +1,6 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
 import { getClientIp } from "@/lib/security/input-validation";
-import { isSpeciesName, speciesNamesWith } from "@/lib/data/species-names";
 import { publicSpecies } from "@/lib/sharing/redact-paste";
 import { cacheGet, cacheSet, CacheKeys, CacheTTL } from "@/lib/cache";
 import { captureServerEvent } from "@/lib/posthog-server";
@@ -25,7 +24,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const cursor = url.searchParams.get("cursor");
     const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") ?? "12", 10) || 12, 1), 50);
-    const q = url.searchParams.get("q")?.trim() ?? "";
+    const q = url.searchParams.get("q")?.trim().normalize("NFC") ?? "";
     const sortParam = url.searchParams.get("sort") ?? "popular";
     const sort = ["newest", "updated", "views"].includes(sortParam) ? sortParam : "popular";
     const searchType = url.searchParams.get("searchType") ?? "all";
@@ -78,73 +77,71 @@ export async function GET(request: Request) {
 
     // Build search condition based on searchType
     // Use full-text search for queries 3+ chars, fall back to ILIKE for short queries
-    const searchPattern = q ? `%${q}%` : null;
-    const useFts = q.length >= 3;
+    // and for queries without a word, such as "???"
+    const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+    const searchPattern = q ? likePattern(q) : null;
     // Convert query to tsquery: split words, add :* prefix matching to each word.
     // The :* suffix enables prefix matching so "chien" matches "Chien-Pao".
-    const tsQuery = q
-      ? q.trim().split(/[^\w]+/).filter(Boolean).map(w => `${w}:*`).join(" & ")
-      : null;
+    // Words of any script: \w would drop Japanese and cut "Müller" in two.
+    const tsQuery = q.length >= 3
+      ? q.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map(w => `${w}:*`).join(" & ")
+      : "";
+
+    const speciesList = filterSpecies.split(",").map((s) => s.trim()).filter(Boolean);
+    const excludeSpeciesList = filterExcludeSpecies.split(",").map((s) => s.trim()).filter(Boolean);
+
+    // A report with hidden fields is searched by its public species, never by its raw paste or by
+    // `search_vector`, which holds that paste too: a match on "Life Orb" would reveal a hidden item.
+    // Like `normalizePrivateFields`, a malformed value counts as hidden.
+    const hasHiddenFields = sql`COALESCE(s.data->'privateFields', 'null'::jsonb) NOT IN ('null'::jsonb, '[]'::jsonb)`;
+    const speciesOfHidden: Record<string, string> = {};
+    if (q || speciesList.length > 0 || excludeSpeciesList.length > 0) {
+      // shortcut: reads the paste of every public report with hidden fields, store the species in a column when there are thousands
+      const hiddenRows = await sql`
+        SELECT s.id, s.data->'paste' AS paste, s.data->'privateFields' AS "privateFields"
+        FROM shares s
+        WHERE s.is_public = TRUE AND s.deleted_at IS NULL AND ${hasHiddenFields}
+      `;
+      for (const row of hiddenRows) speciesOfHidden[row.id as string] = publicSpecies(row).join("\n");
+    }
+    // A report that is not in the list, because its author hid a field just now, has no text.
+    const pasteText = sql`(CASE WHEN ${hasHiddenFields}
+      THEN COALESCE(${JSON.stringify(speciesOfHidden)}::jsonb->>s.id, '')
+      ELSE s.data->>'paste' END)`;
 
     // For popular sort, we need a subquery to count likes
     // For other sorts, use the column directly
     let rows;
 
-    // ── Reports with hidden fields ───────────────────────────────────
-    // The paste and `search_vector` of these rows still hold the hidden values, so
-    // no search may test them: the list would answer "is the item X?" for every X.
-    // Only their species is searched, from our own list of names, as whole words
-    // ("Natu" is not in "Nature"), and the fields that viewers can read anyway.
-    const hasHiddenFields = sql`COALESCE(s.data->'privateFields', '[]'::jsonb) NOT IN ('[]'::jsonb, 'null'::jsonb)`;
-    const perRow = (shown: typeof hasHiddenFields, hidden: typeof hasHiddenFields) =>
-      sql`CASE WHEN ${hasHiddenFields} THEN ${hidden} ELSE ${shown} END`;
-    const pasteHasSpecies = (names: string[]) => names.length > 0
-      ? sql`s.data->>'paste' ~* ${`\\m(${names.map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "[^a-z0-9]+").replace("tchd", "tch.?d")).join("|")})\\M`}`
-      : sql`FALSE`;
-
     // Search condition builder — uses FTS when possible, ILIKE fallback for short queries.
-    // For "all" searches, use the stored search_vector column (covers tournamentName,
-    // creatorName, paste, and teamSummary with weights A/A/B/C). For specific field
-    // searches, compute to_tsvector() inline so we can target only the relevant field.
-    const ftsMatch = (query: string) =>
-      searchType === "pokemon"
-        ? perRow(
-            sql`to_tsvector('english', COALESCE(s.data->>'paste', '')) @@ to_tsquery('english', ${query})`,
-            query.split(" & ").reduce((acc, w) => sql`${acc} AND ${pasteHasSpecies(speciesNamesWith(w.slice(0, -2)))}`, sql`TRUE`),
-          )
-      : searchType === "tournament"
-        ? sql`to_tsvector('english', COALESCE(s.data->>'tournamentName', '')) @@ to_tsquery('english', ${query})`
-      : searchType === "creator"
-        ? sql`to_tsvector('english', COALESCE(s.data->>'creatorName', '')) @@ to_tsquery('english', ${query})`
-      : perRow(
-          sql`COALESCE(s.search_vector, to_tsvector('english', COALESCE(s.data->>'tournamentName','') || ' ' || COALESCE(s.data->>'creatorName','') || ' ' || COALESCE(s.data->>'paste',''))) @@ to_tsquery('english', ${query})`,
-          query.split(" & ").reduce((acc, w) => sql`${acc} AND (
-            to_tsvector('english', COALESCE(s.data->>'tournamentName','') || ' ' || COALESCE(s.data->>'creatorName','') || ' ' || COALESCE(s.data->>'teamSummary','')) @@ to_tsquery('english', ${w})
-            OR ${pasteHasSpecies(speciesNamesWith(w.slice(0, -2)))})`, sql`TRUE`),
-        );
-    const shortMatch = (pattern: string) => {
-      const tournament = sql`s.data->>'tournamentName' ILIKE ${pattern}`;
-      const creator = sql`s.data->>'creatorName' ILIKE ${pattern}`;
-      if (searchType === "tournament") return tournament;
-      if (searchType === "creator") return creator;
-      const paste = perRow(
-        sql`s.data->>'paste' ILIKE ${pattern}`,
-        pasteHasSpecies(/^\w+$/.test(q) ? speciesNamesWith(q) : []),
-      );
-      return searchType === "pokemon" ? paste : sql`(${paste} OR ${tournament} OR ${creator})`;
-    };
-    const searchCondition = useFts
-      ? (tsQuery ? sql`AND ${ftsMatch(tsQuery)}` : sql``)
-      : (searchPattern ? sql`AND ${shortMatch(searchPattern)}` : sql``);
+    // A restore can leave search_vector pointing at a previous version, including hidden
+    // fields. Build matches from the current data and the same safe paste as the filters.
+    const ftsCondition = tsQuery
+      ? (searchType === "pokemon"
+          ? sql`AND to_tsvector('english', COALESCE(${pasteText}, '')) @@ to_tsquery('english', ${tsQuery})`
+        : searchType === "tournament"
+          ? sql`AND to_tsvector('english', COALESCE(s.data->>'tournamentName', '')) @@ to_tsquery('english', ${tsQuery})`
+        : searchType === "creator"
+          ? sql`AND to_tsvector('english', COALESCE(s.data->>'creatorName', '')) @@ to_tsquery('english', ${tsQuery})`
+        : sql`AND to_tsvector('english', concat_ws(' ', s.data->>'tournamentName', s.data->>'creatorName', ${pasteText}, s.data->>'teamSummary'))
+            @@ to_tsquery('english', ${tsQuery})`)
+      : sql``;
+    const ilikeFallback = searchPattern
+      ? (searchType === "pokemon" ? sql`AND ${pasteText} ILIKE ${searchPattern}`
+        : searchType === "tournament" ? sql`AND s.data->>'tournamentName' ILIKE ${searchPattern}`
+        : searchType === "creator" ? sql`AND s.data->>'creatorName' ILIKE ${searchPattern}`
+        : sql`AND (${pasteText} ILIKE ${searchPattern} OR s.data->>'tournamentName' ILIKE ${searchPattern} OR s.data->>'creatorName' ILIKE ${searchPattern})`)
+      : sql``;
+    const searchCondition = tsQuery ? ftsCondition : ilikeFallback;
 
     // Shared filter fragments for species and placement
     // Species filter: match each requested species in the paste text (case-insensitive)
-    const hasSpecies = (sp: string) =>
-      perRow(sql`s.data->>'paste' ILIKE ${"%" + sp + "%"}`, pasteHasSpecies(isSpeciesName(sp) ? [sp] : []));
-    const speciesList = filterSpecies.split(",").map((s) => s.trim()).filter(Boolean);
-    const speciesCondition = speciesList.reduce((acc, sp) => sql`${acc} AND ${hasSpecies(sp)}`, sql``);
-    const excludeSpeciesList = filterExcludeSpecies.split(",").map((s) => s.trim()).filter(Boolean);
-    const excludeSpeciesCondition = excludeSpeciesList.reduce((acc, sp) => sql`${acc} AND NOT ${hasSpecies(sp)}`, sql``);
+    const speciesCondition = speciesList.length > 0
+      ? speciesList.reduce((acc, sp) => sql`${acc} AND ${pasteText} ILIKE ${likePattern(sp)}`, sql``)
+      : sql``;
+    const excludeSpeciesCondition = excludeSpeciesList.length > 0
+      ? excludeSpeciesList.reduce((acc, sp) => sql`${acc} AND ${pasteText} NOT ILIKE ${likePattern(sp)}`, sql``)
+      : sql``;
     // Parse placement filter to a numeric cutoff so "Top 4" matches 1st/2nd/3rd/4th/T4,
     // "Top 16" matches everything at or better than 16, etc. Raw ILIKE substring matching
     // would miss "1st" when filtering "Top 4" and would false-match "21st" when filtering "1st".

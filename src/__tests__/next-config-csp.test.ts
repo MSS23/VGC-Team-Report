@@ -4,6 +4,7 @@
  * Hosts: https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-csp
  */
 
+import { buildCustomRoute } from "next/dist/lib/build-custom-route";
 import { afterEach, describe, it, expect, vi } from "vitest";
 
 afterEach(() => {
@@ -57,5 +58,36 @@ describe("Content-Security-Policy", () => {
     // The development half proves the stubbed NODE_ENV really reaches the config.
     expect((await cspDirectives("development")).get("script-src")).toContain("'unsafe-eval'");
     expect((await cspDirectives("production")).get("script-src")).not.toContain("'unsafe-eval'");
+  });
+});
+
+/** The headers of a path, by the rules that Next.js writes into the build. The last rule for a key wins. */
+async function headersOf(path: string) {
+  const { default: nextConfig } = await import("../../next.config");
+  const found = new Map<string, string>();
+  for (const rule of await nextConfig.headers!()) {
+    if (new RegExp(buildCustomRoute("header", rule).regex).test(path)) for (const { key, value } of rule.headers) found.set(key, value);
+  }
+  return found;
+}
+
+// Every embed that the share dialog offers was blocked. Nothing else may be framed.
+describe("framing", () => {
+  it.each(["/embed/abcd1234", "/embed/abcd1234/"])("%s may be shown in a frame on any site", async (path) => {
+    const headers = await headersOf(path);
+    expect(headers.has("X-Frame-Options")).toBe(false);
+    expect(headers.get("Content-Security-Policy")).toContain("frame-ancestors *;");
+    expect(headers.get("Content-Security-Policy")).toContain("script-src 'self'");
+    expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
+  });
+
+  it.each([
+    "/", "/s/abcd1234", "/q/abcd1234", "/dashboard", "/explore", "/api/share/abcd1234",
+    "/embed", "/embed/", "/embed/abcd1234/more", "/embed/short", "/embed/abcd1234extra",
+    "/embedded", "/embedded/abcd1234", "/embed-abcd1234", "/embed.html", "/embed%2Fabcd1234", "/s/embed/abcd1234", "/api/embed/abcd1234", "//embed/abcd1234",
+  ])("%s may not", async (path) => {
+    const headers = await headersOf(path);
+    expect(headers.get("X-Frame-Options")).toBe("DENY");
+    expect(headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none';");
   });
 });

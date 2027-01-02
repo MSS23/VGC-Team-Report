@@ -133,10 +133,6 @@ const SPECIES_NAMES = new Set(
   }),
 );
 
-/** Every name that has a part starting with `word`: `rai` gives `raichu` and `raichu-alola`. */
-export const speciesNamesWith = (word: string): string[] =>
-  [...SPECIES_NAMES].filter((name) => `-${name}`.includes(`-${word.toLowerCase()}`));
-
 /** True for a real species or form in any letter case, such as `Raichu-Alola`. */
 export const isSpeciesName = (text: string): boolean =>
   SPECIES_NAMES.has(text.normalize("NFD").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""));

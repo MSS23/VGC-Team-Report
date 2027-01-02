@@ -30,7 +30,7 @@
 - Origin allowlist with no credentialed CORS: `src/lib/security/cors.ts`. CSRF token: `csrf.ts`. Bot filter: `bot-detection.ts`.
 - Secrets compared in constant time and fail closed: `src/lib/auth/verify-bearer.ts`. Webhooks verify signatures or secrets (`src/app/api/webhooks/`). Discord verifies signature and timestamp and allowlists admins (`src/app/api/discord/route.ts`).
 - Sprite proxy: one host, path prefix, type and size limits (`src/app/api/sprite/route.ts`). Paste proxy parses the link and does not follow redirects blindly (`src/app/api/pokepaste/route.ts`).
-- Headers and CSP: `next.config.ts`. JSON-LD escaping: `src/components/seo/JsonLd.tsx`. Email escaping: `src/lib/utils/sanitize.ts`.
+- Headers and CSP: `next.config.ts`. No page can be framed, except `/embed/<id>`: it shows public reports only and has no account actions. Never add a control that changes data to it. JSON-LD escaping: `src/components/seo/JsonLd.tsx`. Email escaping: `src/lib/utils/sanitize.ts`.
 - Committed secrets are caught by `src/lib/security/__tests__/no-hardcoded-secrets.test.ts`.
 - Account deletion removes user rows (`src/app/api/user/delete/route.ts`).
 - The gate and verify skill run without production values (`scripts/gate-env.mjs`).

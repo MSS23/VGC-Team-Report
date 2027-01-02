@@ -4,6 +4,8 @@ import { buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
 import { BreadcrumbListJsonLd, FAQPageJsonLd, HowToSchema } from "@/components/seo/JsonLd";
 import { PageFooter } from "@/components/layout/PageFooter";
+import { ChevronDownIcon } from "@/components/ui/icons";
+import { OpenLinkedAnswer } from "./OpenLinkedAnswer";
 
 export const metadata: Metadata = {
   title: "FAQ — Common Questions Answered",
@@ -177,16 +179,18 @@ export default function FAQPage() {
         </header>
 
         {/* FAQ list */}
-        <div className="space-y-0 divide-y divide-border/50">
+        <OpenLinkedAnswer />
+        <div className="divide-y divide-border border-y border-border">
           {FAQ_ITEMS.map((item, index) => (
-            <div key={index} className="py-6 first:pt-0">
-              <h2 id={slugify(item.question)} className="text-base sm:text-lg font-semibold text-text-primary mb-3 leading-snug">
-                {item.question}
-              </h2>
-              <p className="text-base text-text-secondary leading-relaxed">
+            <details key={index} id={slugify(item.question)} className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-4 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <h2 className="text-base sm:text-lg font-semibold text-text-primary leading-snug">{item.question}</h2>
+                <ChevronDownIcon width="16" height="16" className="flex-none text-text-secondary transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              </summary>
+              <p className="max-w-prose pb-6 text-base text-text-secondary leading-relaxed">
                 {item.answer}
               </p>
-            </div>
+            </details>
           ))}
         </div>
 

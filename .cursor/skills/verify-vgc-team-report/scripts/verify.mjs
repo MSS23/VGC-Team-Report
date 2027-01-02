@@ -516,6 +516,8 @@ const JOURNEYS = {
     }
     await ctx.shoot(page, "champions-hub");
     await ctx.step("a hub card opens its Mega page", async () => {
+      // The Reg M-A group is closed until the reader opens it.
+      await page.locator("h3#megas-reg-m-a").locator("xpath=..").locator("summary").click();
       await page.locator("a[href='/champions/mega-kangaskhan']").first().click();
       await page.waitForURL("**/champions/mega-kangaskhan");
       await page.getByRole("heading", { level: 1, name: "Mega Kangaskhan" }).waitFor();

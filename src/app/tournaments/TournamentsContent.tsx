@@ -5,37 +5,38 @@ import { useEffect } from "react";
 import { usePostHog } from "@/components/providers/PostHogProvider";
 import { PageFooter } from "@/components/layout/PageFooter";
 import { buttonClass } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { eventsByDate, type VgcEvent } from "@/data/vgc-events";
 import { formatEventDates } from "@/lib/utils/event-dates";
 
 const LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-text-secondary underline-offset-4 hover:text-text-primary hover:underline";
 
-function EventCard({ event, today }: { event: VgcEvent; today: string }) {
+/** One row: date, name with place and regulation, links. On a phone the date stands below the name. */
+function EventRow({ event, today }: { event: VgcEvent; today: string }) {
   const finished = event.end < today;
   return (
-    <Card as="li" className="flex flex-col">
-      <h3 className="text-base font-extrabold leading-snug text-text-primary">{event.name}</h3>
-      <p className="mt-1 text-sm font-semibold text-text-primary">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:gap-x-6">
+      <h3 className="text-base font-bold leading-snug text-text-primary sm:col-start-2">{event.name}</h3>
+      <p className="col-start-1 text-sm font-semibold text-text-primary sm:row-start-1">
         {formatEventDates(event.start, event.end)}
         {event.start <= today && !finished && <span className="ml-2 text-accent">On now</span>}
       </p>
-      <p className="mt-1 text-sm text-text-secondary">{event.location}</p>
-      <p className="mt-1 text-sm text-text-secondary">{event.kind}, {event.regulation ?? "regulation to be confirmed"}</p>
-      {event.note && <p className="mt-2 text-sm text-text-secondary">{event.note}</p>}
-      {event.winner && (
-        <p className="mt-2 text-sm text-text-primary">
-          Won by <strong>{event.winner}</strong>
-          {event.players && `, ${event.players.toLocaleString("en-GB")} Masters players`}
-        </p>
-      )}
-      <div className="mt-auto flex flex-wrap gap-x-4 pt-2">
+      <div className="col-start-1 text-sm text-text-secondary sm:col-start-2">
+        <p>{event.location}. {event.kind}, {event.regulation ?? "regulation to be confirmed"}</p>
+        {event.note && <p>{event.note}</p>}
+        {event.winner && (
+          <p>
+            Won by <strong className="text-text-primary">{event.winner}</strong>
+            {event.players && `, ${event.players.toLocaleString("en-GB")} Masters players`}
+          </p>
+        )}
+      </div>
+      <div className="col-start-2 row-span-3 row-start-1 flex flex-col items-end sm:col-start-3 sm:row-span-2 sm:flex-row sm:gap-x-4">
         {event.teamsHref && <Link href={event.teamsHref} className={LINK}>See the teams</Link>}
         <a href={event.url} target="_blank" rel="noopener noreferrer" className={LINK} aria-label={`${finished ? "Results" : "Event page"} of ${event.name} (opens in a new tab)`}>
           {finished ? "Results" : "Event page"}
         </a>
       </div>
-    </Card>
+    </li>
   );
 }
 
@@ -44,8 +45,8 @@ function EventList({ title, events, today }: { title: string; events: VgcEvent[]
   return (
     <section className="page-container pb-12">
       <h2 className="mb-4 text-xl font-extrabold tracking-tight text-text-primary">{title}</h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {events.map((event) => <EventCard key={event.name} event={event} today={today} />)}
+      <ul className="divide-y divide-border border-y border-border">
+        {events.map((event) => <EventRow key={event.name} event={event} today={today} />)}
       </ul>
     </section>
   );

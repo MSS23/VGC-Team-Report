@@ -156,6 +156,9 @@ async function fetchLikeCounts(
  * and the LATERAL subquery runs the original per-Mega query against each one —
  * so each Mega still gets its own top-9 by `updated_at DESC`, capped at
  * 87 x 9 rows total rather than an unbounded table scan.
+ *
+ * A report with a hidden item never matches by its stone: the guide that lists it would reveal the item.
+ * Like `normalizePrivateFields`, a malformed `privateFields` counts as hidden.
  */
 async function fetchBatch(): Promise<Map<string, ExploreReport[]>> {
   const megas = getRegMDMegasWithSprites();

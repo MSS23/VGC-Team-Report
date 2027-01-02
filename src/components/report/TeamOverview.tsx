@@ -392,6 +392,8 @@ function TeamOverviewBase({
   const { t } = useTranslation();
   const hasTournamentInfo = !!(teamName || tournamentName || placement || record);
   const hasCreatorInfo = !!creatorName;
+  // In presentation mode the report header names the event and the placement. Without an event it shows neither.
+  const shownInHeader = tournamentName ? "presenting:hidden" : undefined;
 
   // Champions legality validation — runs for every Champions reg (M-A/B/C/D)
   const legality = useMemo(() => {
@@ -539,12 +541,12 @@ function TeamOverviewBase({
             )}
             {/* The result and the author describe the team. They share one line. */}
             {(tournamentName || placement || record || creatorName) && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-text-secondary">
+              <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-text-secondary", !record && !creatorName && shownInHeader)}>
                 {placement && (
-                  <span className="rounded-lg bg-accent-surface px-2 py-1 text-xs font-semibold text-accent">{placement}</span>
+                  <span className={cn("rounded-lg bg-accent-surface px-2 py-1 text-xs font-semibold text-accent", shownInHeader)}>{placement}</span>
                 )}
                 {tournamentName && (
-                  <span>Used at <span className="font-semibold text-text-primary">{tournamentName}</span></span>
+                  <span className={shownInHeader}>Used at <span className="font-semibold text-text-primary">{tournamentName}</span></span>
                 )}
                 {record && <span>({record})</span>}
                 {creatorName && (

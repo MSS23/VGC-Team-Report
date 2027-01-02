@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useState, useEffect, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { hapticLight } from "@/lib/utils/haptics";
 import { SwipeHint } from "@/components/ui/SwipeHint";
@@ -16,14 +16,14 @@ import {
   KeyboardIcon,
 } from "@/components/ui/icons";
 
-/**
- * Physical slide keys that describe the team as a whole (speed tiers +
- * coverage). They fold under the "Team" section tab rather than getting
- * their own — keeps the bottom nav to a clean three tabs.
- */
-const COVERAGE_KEYS = ["speed-tiers", "offensive-coverage", "defensive-coverage"];
-
 type Section = "overview" | "modes" | "team" | "matchups";
+
+function sectionOf(key: string): Section {
+  if (key === "overview") return "overview";
+  if (key === "common-modes") return "modes";
+  if (key.startsWith("matchup-")) return "matchups"; // plans and the summary sheet
+  return "team"; // Pokémon, speed tiers and coverage
+}
 
 interface SlideNavControlsProps {
   currentSlide: number;
@@ -45,6 +45,7 @@ interface SlideNavControlsProps {
   canMoveDown?: boolean;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
+  /** Physical indices from the report diff, including slides hidden from readers. */
   changedSlides?: Set<number>;
   /** Physical indices currently shown (slides.visibleIndices). */
   visibleIndices: number[];
@@ -88,72 +89,14 @@ export function SlideNavControls({
   const [sheetOpen, setSheetOpen] = useState(false);
   const hiddenCount = hiddenStates?.filter(Boolean).length ?? 0;
 
-  // ── Section model (key-based so it survives any physical reordering) ──
-  const { overviewPhys, modesPhys, firstPokemonPhys, firstMatchupPhys } = useMemo(() => {
-    const ov = allSlideKeys.indexOf("overview");
-    const modes = allSlideKeys.indexOf("common-modes");
-    const poke = allSlideKeys.findIndex(
-      (k, i) =>
-        i > 0 &&
-        k !== "common-modes" &&
-        !COVERAGE_KEYS.includes(k) &&
-        !k.startsWith("matchup-"),
-    );
-    // "matchup-sheet" also starts with "matchup-", so this resolves to the
-    // first matchup PLAN, or the summary sheet when there are no plans.
-    const match = allSlideKeys.findIndex((k) => k.startsWith("matchup-"));
-    return { overviewPhys: ov, modesPhys: modes, firstPokemonPhys: poke, firstMatchupPhys: match };
-  }, [allSlideKeys]);
-
-  const sectionOf = useMemo(() => {
-    return (physIdx: number): Section => {
-      const k = allSlideKeys[physIdx] ?? "";
-      if (physIdx === 0 || k === "overview") return "overview";
-      if (k === "common-modes") return "modes";
-      if (k.startsWith("matchup-")) return "matchups";
-      return "team";
-    };
-  }, [allSlideKeys]);
-
-  const overviewAvail = overviewPhys >= 0 && visibleIndices.indexOf(overviewPhys) >= 0;
-  const modesAvail = modesPhys >= 0 && visibleIndices.indexOf(modesPhys) >= 0;
-  const teamAvail = firstPokemonPhys >= 0 && visibleIndices.indexOf(firstPokemonPhys) >= 0;
-  const matchupsAvail = firstMatchupPhys >= 0 && visibleIndices.indexOf(firstMatchupPhys) >= 0;
-
-  const phys = visibleIndices[currentSlide] ?? 0;
-  const activeSection = sectionOf(phys);
-
-  // Position of the current slide within its section (for the progress fill
-  // and the "n/N" sub-label).
-  const { secFirst, secTotal } = useMemo(() => {
-    let first = -1;
-    let count = 0;
-    for (let v = 0; v < visibleIndices.length; v++) {
-      if (sectionOf(visibleIndices[v]) === activeSection) {
-        if (first === -1) first = v;
-        count++;
-      }
-    }
-    return { secFirst: first, secTotal: count };
-  }, [visibleIndices, activeSection, sectionOf]);
-
-  const sectionPos = secFirst >= 0 ? currentSlide - secFirst : 0; // 0-based
+  // onGoTo counts visible slides. Each tab jumps to its first remaining slide.
+  const sections = visibleIndices.map((physical) => sectionOf(allSlideKeys[physical]));
+  const activeSection = sections[currentSlide];
+  const secTotal = sections.filter((key) => key === activeSection).length;
+  const sectionPos = currentSlide - sections.indexOf(activeSection);
   const sectionProgress = secTotal <= 1 ? 1 : sectionPos / (secTotal - 1);
-
-  const jumpToPhysical = (physIdx: number) => {
-    if (physIdx < 0) return;
-    const v = visibleIndices.indexOf(physIdx);
-    if (v < 0) return; // section currently hidden — no-op
-    hapticLight();
-    onGoTo(v);
-  };
-
-  const tabs: { key: Section; label: string; avail: boolean; target: number }[] = [
-    { key: "overview", label: t.overview, avail: overviewAvail, target: overviewPhys },
-    { key: "modes", label: t.modesTab, avail: modesAvail, target: modesPhys },
-    { key: "team", label: t.teamTab, avail: teamAvail, target: firstPokemonPhys },
-    { key: "matchups", label: t.matchupsTab, avail: matchupsAvail, target: firstMatchupPhys },
-  ];
+  const labels = { overview: t.overview, modes: t.modesTab, team: t.teamTab, matchups: t.matchupsTab };
+  const tabs = [...new Set(sections)].map((key) => ({ key, label: labels[key], target: sections.indexOf(key) }));
 
   // ── Overflow availability ──
   const hasCreatorTools = !!onToggleHide;
@@ -200,14 +143,15 @@ export function SlideNavControls({
             type="button"
             role="tab"
             aria-selected={active}
-            aria-disabled={!tab.avail}
-            disabled={!tab.avail}
-            onClick={() => jumpToPhysical(tab.target)}
+            onClick={() => {
+              hapticLight();
+              onGoTo(tab.target);
+            }}
             className={`${compact ? "px-4 text-sm" : "flex-auto min-w-11 px-1 text-xs"} min-h-[44px] rounded-full font-bold transition-colors active:scale-[0.97] ${
               active
                 ? "bg-accent text-accent-foreground shadow-sm shadow-accent/30"
                 : "text-text-secondary hover:text-text-primary"
-            } ${!tab.avail ? "opacity-40 pointer-events-none" : ""}`}
+            }`}
           >
             <span className="block leading-tight">{tab.label}</span>
           </button>
@@ -502,7 +446,7 @@ export function SlideNavControls({
               {Array.from({ length: totalSlides }, (_, i) => {
                 const isHidden = hiddenStates?.[i] ?? false;
                 const isCurrent = i === currentSlide;
-                const hasChanges = changedSlides?.has(i) ?? false;
+                const hasChanges = changedSlides?.has(visibleIndices[i]) ?? false;
                 return (
                   <button
                     key={i}

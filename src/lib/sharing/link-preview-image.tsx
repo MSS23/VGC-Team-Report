@@ -37,7 +37,7 @@ const lines = (lineClamp: number) => ({ display: "block", lineClamp, overflow: "
 const fontFile = (name: string) => readFile(join(process.cwd(), "src/lib/sharing/fonts", name));
 let fonts: Promise<{ name: string; data: Buffer; weight: 600 | 800 }[]> | undefined;
 /** The font of the site. The renderer has only a regular weight of its own. */
-const loadFonts = () => (fonts ??= Promise.all([
+export const loadFonts = () => (fonts ??= Promise.all([
   fontFile("Sora-SemiBold.ttf").then((data) => ({ name: "Sora", data, weight: 600 as const })),
   fontFile("Sora-ExtraBold.ttf").then((data) => ({ name: "Sora", data, weight: 800 as const })),
 ]).catch((err) => {

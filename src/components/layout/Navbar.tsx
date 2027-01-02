@@ -20,6 +20,7 @@ import { STAT_VIEW_LABELS, useSpreadView } from "@/components/report/ReportUnits
 import type { ExportMode } from "@/components/ui/PdfExport";
 import {
   CheckIcon,
+  CloseIcon,
   ClockIcon,
   KeyboardIcon,
   PlusIcon,
@@ -818,19 +819,21 @@ export function Navbar(props: NavbarProps) {
                   </button>
                 )}
 
-                {/* Present mode */}
-                {!isPresentationStyle && (
-                  <button
-                    type="button"
-                    onClick={() => { setMenuOpen(false); onSetPresentationMode(true); }}
-                    className="w-full min-h-11 flex items-center gap-3 px-4 py-3 text-sm font-semibold text-accent hover:bg-surface-alt/50 transition-colors"
-                  >
+                {/* Present mode. On a phone this is the only way out, and comments and Fork are outside it. */}
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); onSetPresentationMode(!isPresentationStyle); }}
+                  className="w-full min-h-11 flex items-center gap-3 px-4 py-3 text-sm font-semibold text-accent hover:bg-surface-alt/50 transition-colors"
+                >
+                  {isPresentationStyle ? (
+                    <CloseIcon width="14" height="14" />
+                  ) : (
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polygon points="5,3 19,12 5,21" fill="currentColor" stroke="none" />
                     </svg>
-                    Present
-                  </button>
-                )}
+                  )}
+                  {isPresentationStyle ? t.exitPresentation : "Present"}
+                </button>
 
                 {/* Tournament mode */}
                 {onSetTournamentMode && showReportTools && (

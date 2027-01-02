@@ -58,7 +58,7 @@ it("a shared report keeps its export items when presentation mode ends", async (
   expect(presenting.join("|")).toMatch(/Export/);
   // "Present" itself is the only item that depends on the mode.
   expect(reading.filter((item) => !presenting.includes(item)).length).toBeLessThanOrEqual(1);
-  expect(presenting.filter((item) => !reading.includes(item))).toEqual([]);
+  expect(presenting.filter((item) => !reading.includes(item))).toEqual(["Exit presentation"]);
 });
 
 it("the menu scrolls inside a height limit, and Escape closes only the menu", async () => {
@@ -98,3 +98,12 @@ it.each([["Reg M-D", "SP", "tournament-sp"], ["Reg I", "EVs", "tournament-evs"]]
     expect(onExportPdf).toHaveBeenCalledWith(mode);
   },
 );
+
+// A phone has no Escape key, so a reader could not reach the comments, Fork or the author.
+it.each([[true, "Exit presentation"], [false, "Present"]])("with presentation mode %s, the menu item %s switches it", async (isPresentationStyle, name) => {
+  const onSetPresentationMode = vi.fn();
+  await render({ isSharedView: true, isPresentationStyle, onSetPresentationMode });
+  await act(async () => settings().click());
+  await act(async () => [...container.querySelectorAll("button")].find((el) => el.textContent?.trim() === name)!.click());
+  expect(onSetPresentationMode).toHaveBeenCalledExactlyOnceWith(!isPresentationStyle);
+});

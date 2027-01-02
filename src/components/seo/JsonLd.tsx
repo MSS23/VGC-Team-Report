@@ -19,6 +19,7 @@ export function WebSiteSchema() {
         "@context": "https://schema.org",
         "@type": "WebSite",
         name: "VGC Team Report",
+        alternateName: ["VGCTeamReport", "pokemonvgcteamreport.com"],
         url: "https://pokemonvgcteamreport.com",
         potentialAction: {
           "@type": "SearchAction",

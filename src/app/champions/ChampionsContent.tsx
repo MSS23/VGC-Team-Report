@@ -62,6 +62,8 @@ const MEGA_GROUPS: {
   heading: string;
   blurb: string;
   megas: MegaCard[];
+  /** Behind a closed `<details>`. The links stay in the HTML. */
+  collapsed?: boolean;
 }[] = [
   {
     id: "megas-reg-m-d",
@@ -96,10 +98,68 @@ const MEGA_GROUPS: {
     blurb:
       "The launch-format Mega pool. Each regulation is a superset of the last, so every one of these is legal in M-A, M-B, M-C and M-D.",
     megas: getRegMAMegas().map(toCard),
+    collapsed: true,
   },
 ];
 
 const TOTAL_MEGAS = MEGA_GROUPS.reduce((n, g) => n + g.megas.length, 0);
+
+function MegaGrid({ megas }: { megas: MegaCard[] }) {
+  return (
+    <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3 list-none p-0 m-0">
+      {megas.map((mon) => (
+        <li key={mon.slug}>
+          {mon.hasSprite ? (
+            <Link
+              href={`/champions/${mon.slug}`}
+              className="block h-full rounded-xl border border-border bg-surface p-3 sm:p-4 hover:border-accent/30 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <h4 className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
+                  {mon.name}
+                </h4>
+              </div>
+              <p className="text-sm text-text-tertiary mt-1">{mon.ability}</p>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {mon.types.map((t) => (
+                  <TypeBadge key={t} type={t as TeraType} />
+                ))}
+              </div>
+            </Link>
+          ) : (
+            // Sprite-less Megas (Meowstic, Raichu X/Y) have no landing
+            // page — Showdown ships no usable sprite, so the page would
+            // render broken. Surfaced as a non-clickable "Coming Soon"
+            // card instead.
+            // `opacity-60` used to dim the whole card, which dragged
+            // even the corrected type pills down to 2.2–3.5:1
+            // (VGC-344). The muted tokens, the amber "Coming Soon"
+            // badge and `cursor-not-allowed` already read as
+            // unavailable without fading the text.
+            <div
+              className="h-full rounded-xl border border-border bg-surface/60 p-3 sm:p-4 cursor-not-allowed"
+              aria-disabled="true"
+            >
+              <div className="flex items-start justify-between gap-2 flex-wrap">
+                <h4 className="text-sm font-bold text-text-tertiary">{mon.name}</h4>
+                <span className="text-xs font-semibold px-2 py-1 rounded-lg bg-amber-500/10 text-warning border border-amber-500/20 whitespace-nowrap">
+                  Coming soon
+                </span>
+              </div>
+              <p className="text-sm text-text-tertiary mt-1">{mon.ability}</p>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {mon.types.map((t) => (
+                  <TypeBadge key={t} type={t as TeraType} />
+                ))}
+              </div>
+              <p className="text-sm text-text-tertiary mt-2 italic">Sprite unavailable</p>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** `today` is an ISO day from the server. `tournamentTeams` is rendered there too. */
 export function ChampionsContent({ today, tournamentTeams }: { today: string; tournamentTeams: ReactNode }) {
@@ -159,7 +219,6 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
               ["#megas", "Megas"],
               ["#sample-teams", "Sample teams"],
               ["#sp-guide", "EVs to SP"],
-              ["#how-to", "Build a report"],
               ["#calendar", "Calendar"],
             ].map(([href, label]) => (
               <li key={href} className="flex-none">
@@ -232,58 +291,17 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
               <p className="text-sm text-text-secondary mt-1 mb-4 max-w-prose leading-relaxed">
                 {group.blurb}
               </p>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 list-none p-0 m-0">
-                {group.megas.map((mon) => (
-                  <li key={mon.slug}>
-                    {mon.hasSprite ? (
-                      <Link
-                        href={`/champions/${mon.slug}`}
-                        className="block h-full rounded-xl border border-border bg-surface p-4 hover:border-accent/30 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-sm font-bold text-text-primary group-hover:text-accent transition-colors">
-                            {mon.name}
-                          </h4>
-                        </div>
-                        <p className="text-sm text-text-tertiary mt-1">{mon.ability}</p>
-                        <div className="flex gap-2 mt-2">
-                          {mon.types.map((t) => (
-                            <TypeBadge key={t} type={t as TeraType} />
-                          ))}
-                        </div>
-                      </Link>
-                    ) : (
-                      // Sprite-less Megas (Meowstic, Raichu X/Y) have no landing
-                      // page — Showdown ships no usable sprite, so the page would
-                      // render broken. Surfaced as a non-clickable "Coming Soon"
-                      // card instead.
-                      // `opacity-60` used to dim the whole card, which dragged
-                      // even the corrected type pills down to 2.2–3.5:1
-                      // (VGC-344). The muted tokens, the amber "Coming Soon"
-                      // badge and `cursor-not-allowed` already read as
-                      // unavailable without fading the text.
-                      <div
-                        className="h-full rounded-xl border border-border bg-surface/60 p-4 cursor-not-allowed"
-                        aria-disabled="true"
-                      >
-                        <div className="flex items-start justify-between gap-2 flex-wrap">
-                          <h4 className="text-sm font-bold text-text-tertiary">{mon.name}</h4>
-                          <span className="text-xs font-semibold px-2 py-1 rounded-lg bg-amber-500/10 text-warning border border-amber-500/20 whitespace-nowrap">
-                            Coming soon
-                          </span>
-                        </div>
-                        <p className="text-sm text-text-tertiary mt-1">{mon.ability}</p>
-                        <div className="flex gap-2 mt-2">
-                          {mon.types.map((t) => (
-                            <TypeBadge key={t} type={t as TeraType} />
-                          ))}
-                        </div>
-                        <p className="text-sm text-text-tertiary mt-2 italic">Sprite unavailable</p>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              {group.collapsed ? (
+                <details className="group/megas">
+                  <summary className={buttonClass({ variant: "secondary", className: "list-none group-open/megas:mb-4 [&::-webkit-details-marker]:hidden" })}>
+                    <span className="group-open/megas:hidden">Show all {group.megas.length} Megas</span>
+                    <span className="hidden group-open/megas:inline">Hide these {group.megas.length} Megas</span>
+                  </summary>
+                  <MegaGrid megas={group.megas} />
+                </details>
+              ) : (
+                <MegaGrid megas={group.megas} />
+              )}
             </div>
           ))}
         </section>
@@ -322,28 +340,6 @@ export function ChampionsContent({ today, tournamentTeams }: { today: string; to
 
         {/* Champions Meta Snapshot */}
         <MetaSnapshot />
-
-        {/* How it works */}
-        <section id="how-to" className="page-container py-12 scroll-mt-32">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight mb-6">
-            How to create a Champions team report
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {[
-              { step: "1", title: "Paste your team", desc: "Export your team from Pokemon Showdown or PokePaste and paste it into the editor. Mega Evolutions are automatically detected." },
-              { step: "2", title: "Add notes and calcs", desc: "Add strategy notes, damage calculations, spread notes, and matchup plans for each Pokemon. Tag with Reg M-A, M-B, M-C or M-D." },
-              { step: "3", title: "Share and discover", desc: "Share your report with a link, embed it on Discord, or make it public for the community to explore and learn from." },
-            ].map((item) => (
-              <div key={item.step} className="text-center">
-                <div className="w-10 h-10 rounded-full bg-accent-surface text-accent font-extrabold text-lg flex items-center justify-center mx-auto mb-3">
-                  {item.step}
-                </div>
-                <h3 className="text-sm font-bold text-text-primary mb-1">{item.title}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
 
         {/* EV → SP converter */}
         <section id="sp-guide" className="page-container py-12 scroll-mt-32">

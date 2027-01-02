@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/components/report/PokemonSprite", () => ({ PokemonSprite: () => null }));
+vi.mock("@/components/tournaments/CopyTeamButton", () => ({ CopyTeamButton: ({ paste }: { paste: string }) => <button>{paste}</button> }));
 vi.mock("@/app/q/[id]/ClaimQuickShare", () => ({ ClaimQuickShare: () => null }));
 
 import { getDb } from "@/lib/db";
@@ -44,4 +45,9 @@ it("states a nature only for the Pokemon that has one", async () => {
   const html = await view("Pikachu\nTimid Nature\n- Protect\n\nRaichu\n- Protect");
   expect(html).toContain("Timid Nature");
   expect(html).not.toContain("Serious");
+});
+
+it("offers a copy of exactly the paste that it shows", async () => {
+  const html = await view("Pikachu\n- Protect");
+  expect(html).toContain("<button>Pikachu\n- Protect</button>");
 });

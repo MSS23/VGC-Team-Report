@@ -614,14 +614,19 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
     return getNavigableChanges(versionDiff, pCount, speciesKeys, plans.length);
   }, [versionDiff, analysis, speciesKeys, plans.length]);
 
+  // goToSlide counts only the slides on show; the indices below count every slide.
+  const goToPhysical = useCallback((physical: number) => {
+    const visible = visibleIndices.indexOf(physical);
+    if (visible >= 0) goToSlide(visible);
+  }, [visibleIndices, goToSlide]);
+
   const handleDiffNavigate = useCallback((change: DiffChange) => {
-    goToSlide(change.slide);
-  }, [goToSlide]);
+    goToPhysical(change.slide);
+  }, [goToPhysical]);
 
   // Long-press a Pokemon card in overview → jump to its detail slide.
-  // Logical layout (nothing hidden): 0 overview · 1 common-modes ·
-  // 2.. pokemon, so pokemon #index lives at logical index + 2.
-  const handlePokemonLongPress = useCallback((index: number) => goToSlide(index + 2), [goToSlide]);
+  // Physical layout: 0 overview · 1 common-modes · 2.. pokemon.
+  const handlePokemonLongPress = useCallback((index: number) => goToPhysical(index + 2), [goToPhysical]);
 
   // Re-import: replace team paste and re-analyze
   const handleUpdatePaste = useCallback((newPaste: string) => {
@@ -901,17 +906,23 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
               {!activeShareId ? t.sharedLinkCorrupt : isSignedIn ? t.sharedUnavailableSignedIn : t.sharedUnavailableSignedOut}
             </p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
-              {activeShareId && (isSignedIn ? (
+              {activeShareId && authLoaded && (isSignedIn ? (
                 <Link href="/dashboard?tab=collab" className={buttonClass()}>{t.checkInvites}</Link>
               ) : (
                 <SignInButton mode="modal" forceRedirectUrl={`/s/${activeShareId}`}>
                   <button type="button" className={buttonClass()}>{t.signIn}</button>
                 </SignInButton>
               ))}
+              {/* A link that holds the team itself fails in the same way again. */}
+              {activeShareId && (
+                <button type="button" onClick={() => window.location.reload()} className={buttonClass({ variant: "secondary" })}>
+                  {t.tryAgain}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleDecodeFailed}
-                className={buttonClass({ variant: activeShareId ? "secondary" : "primary" })}
+                className={buttonClass({ variant: activeShareId ? "ghost" : "primary" })}
               >
                 {t.buildYourOwn}
               </button>

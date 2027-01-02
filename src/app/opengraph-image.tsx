@@ -1,139 +1,46 @@
 import { ImageResponse } from "next/og";
+import { loadFonts } from "@/lib/sharing/link-preview-image";
+import { CARD_COLORS } from "@/lib/utils/team-card";
+import { typeField } from "@/lib/utils/type-colors";
 
-export const runtime = "edge";
-export const alt = "VGC Team Report — Build, share, and present professional VGC team reports";
+export const alt = "VGC Team Report: build and share Pokémon VGC team reports";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function Image() {
+// Google crops this picture to the square in its middle (x 285 to 915) and shows it about 92 px wide.
+// So the name stands large inside that square, and only plain colour lies outside it.
+const LANE = 96;
+const LEAN = 48;
+
+/** Three leaning lanes in type colours, as on the team cards. */
+function Lanes({ types, left }: { types: string[]; left: number }) {
+  return types.map((type, i) => {
+    const x = left + i * LANE;
+    return <polygon key={type} fill={typeField([type]).ground} points={`${x + LEAN},0 ${x + LEAN + LANE - 6},0 ${x + LANE - 6},630 ${x},630`} />;
+  });
+}
+
+export default async function Image() {
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "linear-gradient(135deg, #0B0B1A 0%, #1C1C38 40%, #0B0B1A 100%)",
-          fontFamily: "system-ui, sans-serif",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        {/* Subtle grid pattern */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.04) 1px, transparent 0)",
-            backgroundSize: "32px 32px",
-          }}
-        />
-
-        {/* Glow orbs */}
-        <div
-          style={{
-            position: "absolute",
-            top: -80,
-            right: -80,
-            width: 300,
-            height: 300,
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(225,29,72,0.15) 0%, transparent 70%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            bottom: -60,
-            left: -60,
-            width: 250,
-            height: 250,
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%)",
-          }}
-        />
-
-        {/* Pokeball icon */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 88,
-            height: 88,
-            borderRadius: "50%",
-            background: "linear-gradient(135deg, #E11D48, #BE123C)",
-            marginBottom: 36,
-            boxShadow: "0 0 80px rgba(225, 29, 72, 0.35), 0 4px 24px rgba(0,0,0,0.3)",
-          }}
-        >
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: "50%",
-              background: "white",
-              border: "3px solid #BE123C",
-            }}
-          />
-        </div>
-
-        <div
-          style={{
-            fontSize: 60,
-            fontWeight: 800,
-            color: "#F0EDE6",
-            letterSpacing: "-0.02em",
-            marginBottom: 16,
-          }}
-        >
-          VGC Team Report
-        </div>
-
-        <div
-          style={{
-            fontSize: 24,
-            color: "#8A8AA3",
-            maxWidth: 640,
-            textAlign: "center",
-            lineHeight: 1.5,
-          }}
-        >
-          Build, share, and present professional VGC team reports
-        </div>
-
-        {/* Accent bar */}
-        <div
-          style={{
-            marginTop: 40,
-            width: 140,
-            height: 4,
-            borderRadius: 2,
-            background: "linear-gradient(90deg, #E11D48, #FB7185, #8B5CF6)",
-          }}
-        />
-
-        {/* Bottom tagline */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: 32,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            fontSize: 15,
-            color: "#4A4A68",
-            letterSpacing: "0.05em",
-          }}
-        >
-          pokemonvgcteamreport.com
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: CARD_COLORS.ground, color: CARD_COLORS.ink, fontFamily: "Sora", fontWeight: 800 }}>
+        <svg width={size.width} height={size.height} viewBox="0 0 1200 630" style={{ position: "absolute", left: 0, top: 0 }}>
+          {Lanes({ types: ["Fire", "Water", "Grass"], left: -52 })}
+          {Lanes({ types: ["Electric", "Psychic", "Dragon"], left: 918 })}
+        </svg>
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 140, lineHeight: 1, letterSpacing: "-0.04em" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+            VGC
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 104, height: 104, borderRadius: 52, background: CARD_COLORS.rose }}>
+              <div style={{ width: 38, height: 38, borderRadius: 19, background: "#FFFFFF" }} />
+            </div>
+          </div>
+          <div>Team</div>
+          <div style={{ color: CARD_COLORS.rose }}>Report</div>
         </div>
       </div>
     ),
-    { ...size }
+    // The link preview of a private or failed report uses this picture too, so a missing font must not fail it.
+    { ...size, fonts: await loadFonts().catch(() => undefined) },
   );
 }

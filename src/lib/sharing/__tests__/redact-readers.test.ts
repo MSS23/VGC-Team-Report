@@ -20,7 +20,7 @@ import path from "node:path";
  *     and nobody else.
  */
 
-vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
+vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn(), currentUser: vi.fn(async () => null) }));
 vi.mock("@/lib/security/api-guard", () => ({ apiGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/security/input-validation", () => ({ getClientIp: vi.fn(() => "127.0.0.1") }));
 vi.mock("@/lib/cache", () => ({ cacheInvalidatePrefix: vi.fn() }));

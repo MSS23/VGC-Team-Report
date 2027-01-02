@@ -3,17 +3,17 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/Button";
 import { TOURNAMENT_TEAMS } from "@/data/tournament-teams";
 import { CURRENT_CHAMPIONS_REG } from "@/lib/data/tags";
-import { cn } from "@/lib/utils/cn";
 import { TournamentTeamCard } from "./TournamentTeamCard";
 
 /** Winners first, those of the newest event before the others. Teams of the same day keep the order of the data. */
 const TEAMS = [...TOURNAMENT_TEAMS].sort((a, b) => a.placement - b.placement || b.event.date.localeCompare(a.event.date));
 
-const SHOWN_ON_EXPLORE = 6;
+/** One row on a wide screen, so that the published reports follow soon. */
+const SHOWN_FIRST = 3;
 
 /** Side-scrolling on a phone. `relative` keeps the hidden texts of the cards inside, or they widen the page. */
-const ROW = "relative -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 pb-1 scrollbar-none";
-const ROW_CARD = "w-[300px] flex-none snap-start";
+const ROW = "relative -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 pb-1 scrollbar-none lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0";
+const ROW_CARD = "w-[300px] flex-none snap-start lg:w-auto";
 
 /** The three newest winners, for the homepage and /champions. `children` is the heading. */
 export function TournamentTeamsPreview({ children }: { children: ReactNode }) {
@@ -25,9 +25,9 @@ export function TournamentTeamsPreview({ children }: { children: ReactNode }) {
           All {TEAMS.length} tournament teams <span aria-hidden="true">&nbsp;&rarr;</span>
         </Link>
       </div>
-      <div className={cn(ROW, "lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0")}>
-        {TEAMS.slice(0, 3).map((team) => (
-          <TournamentTeamCard key={team.teamUrl} team={team} className={cn(ROW_CARD, "lg:w-auto")} />
+      <div className={ROW}>
+        {TEAMS.slice(0, SHOWN_FIRST).map((team) => (
+          <TournamentTeamCard key={team.teamUrl} team={team} className={ROW_CARD} />
         ))}
       </div>
     </>
@@ -44,18 +44,18 @@ export function TournamentTeamsSection() {
       <p className="mb-4 mt-1 max-w-prose text-sm text-text-secondary">
         Top finishes from recent events, linked to the original results.
       </p>
-      <div className={cn(ROW, "sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 lg:grid-cols-3")}>
-        {TEAMS.slice(0, SHOWN_ON_EXPLORE).map((team) => (
-          <TournamentTeamCard key={team.teamUrl} team={team} className={cn(ROW_CARD, "sm:w-auto")} />
+      <div className={ROW}>
+        {TEAMS.slice(0, SHOWN_FIRST).map((team) => (
+          <TournamentTeamCard key={team.teamUrl} team={team} className={ROW_CARD} />
         ))}
       </div>
-      <details className="group mt-4 sm:mt-6">
-        <summary className={buttonClass({ variant: "secondary", className: "list-none group-open:mb-6 [&::-webkit-details-marker]:hidden" })}>
-          <span className="group-open:hidden">Show all {TEAMS.length} teams</span>
-          <span className="hidden group-open:inline">Show fewer teams</span>
+      <details className="group/all mt-4">
+        <summary className={buttonClass({ variant: "secondary", className: "list-none group-open/all:mb-4 [&::-webkit-details-marker]:hidden" })}>
+          <span className="group-open/all:hidden">Show all {TEAMS.length} teams</span>
+          <span className="hidden group-open/all:inline">Show fewer teams</span>
         </summary>
-        <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-          {TEAMS.slice(SHOWN_ON_EXPLORE).map((team) => <TournamentTeamCard key={team.teamUrl} team={team} />)}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {TEAMS.slice(SHOWN_FIRST).map((team) => <TournamentTeamCard key={team.teamUrl} team={team} />)}
         </div>
       </details>
     </section>

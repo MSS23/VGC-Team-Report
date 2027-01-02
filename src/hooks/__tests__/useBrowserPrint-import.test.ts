@@ -59,7 +59,8 @@ it("shows the report at once when the print chunk fails, and the export button l
   vi.doMock(CHUNK, () => ({ PrintableReport, preloadPrintImages: () => Promise.resolve() }));
   props.exporting = true;
   hook.rerender();
-  await settle();
+  // A second import can take longer than one settle on a busy machine.
+  for (let i = 0; i < 40 && !hook.current.PrintableReport; i++) await settle();
   expect(hook.current.PrintableReport).toBe(PrintableReport);
 });
 

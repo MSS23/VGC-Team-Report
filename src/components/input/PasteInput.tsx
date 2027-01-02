@@ -157,7 +157,7 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
       <div className="min-w-0">
         {/* Hero — mirrors LandingShell so the server HTML and the hydrated page agree */}
         <HeroEyebrow />
-        <h1 className="mt-6 text-5xl sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
+        <h1 className="mt-6 text-4xl sm:text-5xl font-extrabold text-text-primary tracking-[-0.03em] leading-[1.05]">
           {t.appTitle}
           <span className="text-accent"> {t.appTitleAccent}</span>
         </h1>
@@ -265,6 +265,9 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
       <div className="hidden lg:block lg:pt-2">{preview}</div>
       </div>
 
+      {/* Directly below the hero, as in LandingShell, so that it does not move when the page loads. */}
+      {tournamentTeams}
+
       {/* Samples: one click to a full report */}
       {!hasContent && (
         <section aria-labelledby="sample-teams" className="mt-12 sm:mt-16">
@@ -352,7 +355,6 @@ export function PasteInput({ preview, tournamentTeams, steps, about, extraImport
         </section>
       )}
 
-      {tournamentTeams}
       {steps}
       {about}
       </div>

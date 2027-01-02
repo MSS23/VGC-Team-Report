@@ -112,7 +112,7 @@ it("the share dialog does not say that the link was copied when it was not", asy
   expect(document.body.textContent).not.toMatch(/copied/i);
 });
 
-it("the share dialog stops saying that the link was copied when a second copy is refused", async () => {
+it("a link-only report stops saying that the link was copied when a second copy is refused", async () => {
   clipboard(() => Promise.reject(new Error("denied")));
   await act(async () => root.render(
     <ShareModal publicUrl="https://x.test/s/abcd1234" teamCard={{ pokemon: [] }} teamSpecies={[]} isPublic={false} isUnlisted onTogglePublic={noop} allowComments={false} onToggleComments={noop} onClose={noop} />,

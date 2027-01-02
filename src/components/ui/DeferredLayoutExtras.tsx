@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 
 // None of these render anything above the fold — loading them after hydration
 // keeps their code out of every route's initial bundle.
@@ -32,10 +33,12 @@ const ConnectivityStatus = dynamic(
 );
 
 export function DeferredLayoutExtras() {
+  // An embed is a small card on another site. Without an answer to the notice, analytics stay off.
+  const isEmbed = usePathname().startsWith("/embed/");
   return (
     <>
-      <CookieBanner />
-      <InstallPrompt />
+      {!isEmbed && <CookieBanner />}
+      {!isEmbed && <InstallPrompt />}
       <ConnectivityStatus />
       <ServiceWorkerRegistration />
       <ChunkErrorReloader />
