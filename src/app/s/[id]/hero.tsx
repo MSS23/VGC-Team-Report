@@ -125,7 +125,7 @@ export function ShareHero({
   }
 
   return (
-    <main className="min-h-[calc(100*var(--dvh))] bg-background text-text-primary">
+    <main data-clarity-mask="true" className="ph-mask min-h-[calc(100*var(--dvh))] bg-background text-text-primary">
       <div className="page-container py-8 sm:py-12 animate-fade-in">
         <header className="mb-6 sm:mb-8">
           <div className="flex items-start justify-between gap-3">
@@ -222,7 +222,7 @@ export function ShareHero({
 /** Shown instead of the hero for a report that is not public, until the client has loaded it. */
 export function ShareLoading({ heading }: { heading: string }) {
   return (
-    <main className="min-h-[calc(100*var(--dvh))] flex items-center justify-center">
+    <main data-clarity-mask="true" className="ph-mask min-h-[calc(100*var(--dvh))] flex items-center justify-center">
       <h1 className="sr-only">{heading}</h1>
       <div className="flex flex-col items-center gap-3 animate-fade-in">
         <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />

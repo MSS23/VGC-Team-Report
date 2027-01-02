@@ -1,7 +1,7 @@
 // Bump version to push updates to all installed PWA users
 const CACHE_NAME = "vgc-team-report-v28";
-const SHARE_CACHE = "vgc-shares-v6";
-const API_CACHE = "vgc-api-v7";
+const SHARE_CACHE = "vgc-shares-v7";
+const API_CACHE = "vgc-api-v8";
 
 self.addEventListener("push", (event) => {
   // Keep lock-screen content generic even if a payload includes report details.

@@ -121,6 +121,13 @@ it("carries UTMs from the first pageview through an auth redirect to one sign_up
   expect(events.indexOf(identify[0])).toBeLessThan(events.indexOf(named("sign_up")[0]));
 });
 
+it("masks typed text in session recordings from the moment they can start", async () => {
+  setConsentCookie(true);
+  const posthog = await visit("/");
+  expect(posthog.startSessionRecording).toHaveBeenCalled();
+  expect(posthog.config).toMatchObject({ disable_session_recording: false, session_recording: { maskAllInputs: true } });
+});
+
 it("keeps UTMs out of storage until consent, then attaches them", async () => {
   const posthog = await visit("/?utm_source=tt1");
   await setUser(newUser());

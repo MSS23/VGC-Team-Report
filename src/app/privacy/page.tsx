@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-background">
       <main className="page-container py-8 sm:py-12 pb-8 sm:pb-12">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight mb-2">Privacy Policy</h1>
-        <p className="text-sm text-text-tertiary mb-8">Last updated: December 2026</p>
+        <p className="text-sm text-text-tertiary mb-8">Last updated: January 2027</p>
 
         <div className="space-y-8 text-sm text-text-secondary leading-relaxed">
 
@@ -84,9 +84,10 @@ export default function PrivacyPage() {
                 Neither Microsoft Clarity nor PostHog session recording is started until consent is given,
                 and withdrawing consent stops new recording. We use recordings to find interface problems
                 and reproduce reported bugs &mdash; never for advertising or profiling.
-                In PostHog recordings, password fields are masked; other text you type into the app
-                (for example a team paste or a note) may be captured. Microsoft Clarity runs with its
-                default masking behaviour, which we do not modify.
+                Text you type into the app, such as a team paste or a note, is masked in PostHog
+                recordings, and the text of an open report is masked in both tools. Pictures and names of
+                Pok&eacute;mon, and text elsewhere on the site, such as report titles in a list, can still appear.
+                For everything else, Microsoft Clarity runs with its default masking behaviour.
                 <br />
                 <span className="text-text-tertiary">Legal basis: Art 6(1)(a) &mdash; consent, given through the cookie banner and withdrawable at any time via &quot;Cookie Settings&quot; in the footer.</span>
               </li>

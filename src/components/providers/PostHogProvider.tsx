@@ -191,8 +191,12 @@ async function initPostHog(posthog: PostHog) {
 
 function upgradeToFullTracking(posthog: PostHog) {
   if (!posthog.__loaded) return;
-  posthog.set_config({ persistence: "localStorage+cookie", disable_session_recording: false });
-  posthog.set_config({ session_recording: { maskAllInputs: false, maskInputOptions: { password: true } } });
+  // Recordings never hold typed text. The report itself has the class `ph-mask` (HomePageClient).
+  posthog.set_config({
+    persistence: "localStorage+cookie",
+    session_recording: { maskAllInputs: true },
+    disable_session_recording: false,
+  });
   posthog.startSessionRecording();
   registerUtm(posthog);
 }

@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 import { apiGuard } from "@/lib/security/api-guard";
 import { getClientIp } from "@/lib/security/input-validation";
-import { publicSpecies } from "@/lib/sharing/redact-paste";
+import { applyPrivateFieldRedaction, publicSpecies } from "@/lib/sharing/redact-paste";
 import { cacheGet, cacheSet, CacheKeys, CacheTTL } from "@/lib/cache";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { auth } from "@clerk/nextjs/server";
@@ -164,9 +164,10 @@ export async function GET(request: Request) {
         ) <= ${placementCutoff}`
       : sql``;
     // hasRental filter — match shares whose rentalCode is a non-empty string.
+    // A report with hidden fields does not show its rental code, so it has none here.
     // The rentalCode lives in the JSONB blob, so we string-cast and trim.
     const rentalCondition = filterHasRental
-      ? sql`AND COALESCE(NULLIF(BTRIM(s.data->>'rentalCode'), ''), NULL) IS NOT NULL`
+      ? sql`AND COALESCE(NULLIF(BTRIM(s.data->>'rentalCode'), ''), NULL) IS NOT NULL AND NOT ${hasHiddenFields}`
       : sql``;
     const tagFilters = sql`
       ${filterRegulation ? sql`AND s.data->'tags'->>'regulation' = ${filterRegulation}` : sql``}
@@ -343,7 +344,7 @@ export async function GET(request: Request) {
       const data = row.data as Record<string, unknown>;
       const sid = row.id as string;
       const creatorNameStr = (data.creatorName as string) || undefined;
-      const rentalCodeStr = (data.rentalCode as string) ?? "";
+      const rentalCodeStr = (applyPrivateFieldRedaction({ privateFields: data.privateFields, rentalCode: data.rentalCode }).data.rentalCode as string) ?? "";
       return {
         id: sid,
         species: publicSpecies(data),

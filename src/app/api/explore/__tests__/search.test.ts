@@ -32,9 +32,9 @@ const sql = (strings: TemplateStringsArray, ...values: unknown[]) => ({
 
 const PASTE = "Garchomp @ Life Orb\nAbility: Rough Skin\nEVs: 252 Atk / 252 Spe\nJolly Nature\n- Earthquake";
 const REPORTS: Record<string, Record<string, unknown>> = {
-  open: { paste: PASTE, creatorName: "Ash", tournamentName: "Worlds" },
-  hidden: { paste: PASTE, creatorName: "Müller", tournamentName: "東京オープン", teamSummary: "Sandstorm", privateFields: ["item", "evs", "nature"] },
-  malformed: { paste: PASTE, creatorName: "Brock", tournamentName: "Regional", privateFields: "item" },
+  open: { paste: PASTE, creatorName: "Ash", tournamentName: "Worlds", rentalCode: "OPEN01" },
+  hidden: { paste: PASTE, creatorName: "Müller", tournamentName: "東京オープン", teamSummary: "Sandstorm", privateFields: ["item", "evs", "nature"], rentalCode: "HIDE01" },
+  malformed: { paste: PASTE, creatorName: "Brock", tournamentName: "Regional", privateFields: "item", rentalCode: "HIDE02" },
   noneHidden: { paste: "Pikachu @ Life Orb\n- Protect", creatorName: "Misty", tournamentName: "Cup", privateFields: [] },
 };
 const ALL = Object.keys(REPORTS).sort();
@@ -90,6 +90,13 @@ it.each(["popular", "views", "newest", "updated"])("sorted by %s, no search matc
   expect(await search({ species: "Life Orb", sort })).toEqual(["noneHidden", "open"]);
   // An exclusion must not reveal it either.
   expect(await search({ excludeSpecies: "Life Orb", sort })).toEqual(["hidden", "malformed"]);
+});
+
+it("offers a rental code only for a report that shows it", async () => {
+  expect(await search({ hasRental: "1" })).toEqual(["open"]);
+  const res = await GET(new Request("https://x.test/api/explore"));
+  const { reports } = (await res.json()) as { reports: { id: string; hasRental: boolean }[] };
+  expect(reports.filter((report) => report.hasRental).map((report) => report.id)).toEqual(["open"]);
 });
 
 it("searches the restored report even when the stored vector still contains a previously hidden item", async () => {

@@ -316,9 +316,10 @@ export function ShareModal({
       <div
         ref={modalRef}
         role="dialog"
+        data-clarity-mask="true"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-surface border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-md w-full sm:mx-4 animate-[sheet-up_0.3s_ease-out] sm:animate-fade-in overflow-hidden max-h-[calc(90*var(--dvh))] overflow-y-auto"
+        className="ph-mask bg-surface border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-md w-full sm:mx-4 animate-[sheet-up_0.3s_ease-out] sm:animate-fade-in overflow-hidden max-h-[calc(90*var(--dvh))] overflow-y-auto"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {/* Live region: announces copy confirmations to screen readers */}

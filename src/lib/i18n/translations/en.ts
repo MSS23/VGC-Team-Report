@@ -163,7 +163,7 @@ const en = {
   hideFieldsTitle: "Hide fields from public viewers",
   hideFieldsCount: "{count} hidden",
   hideFieldsDesc: "You and your collaborators see everything. Everyone else sees your Pokémon and their moves. The fields you select here are removed before the report is sent to them, and so are all saved calcs.",
-  hideFieldsRentalWarning: "Your rental code still shows the whole team in the game. Remove it to keep these fields hidden.",
+  hideFieldsRentalNote: "Viewers don't see your rental code while fields are hidden, because it shows the whole team in the game.",
   hideFieldsSpreads: "EV / SP spreads",
   hideFieldsNature: "Nature",
   hideFieldsItems: "Held items",

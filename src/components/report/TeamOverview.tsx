@@ -727,10 +727,10 @@ function TeamOverviewBase({
             {qrDataUrl && (
               <img
                 src={qrDataUrl}
-                alt={`QR code for rental code ${rentalCode}`}
+                alt="QR code for the rental code"
                 width={64}
                 height={64}
-                className="hidden rounded-lg border border-border sm:block"
+                className="ph-no-capture hidden rounded-lg border border-border sm:block"
               />
             )}
           </>
@@ -861,8 +861,8 @@ function PrivateFieldsPanel({
           {t.hideFieldsDesc}
         </p>
         {anyOn && hasRentalCode && (
-          <p className="text-base text-warning leading-relaxed">
-            {t.hideFieldsRentalWarning}
+          <p className="text-base text-text-secondary leading-relaxed">
+            {t.hideFieldsRentalNote}
           </p>
         )}
         <div className="flex flex-wrap gap-2">

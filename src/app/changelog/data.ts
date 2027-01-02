@@ -17,6 +17,16 @@ export interface ChangelogEntry {
 export const ENTRIES: ChangelogEntry[] = [
   {
     date: "January 2027",
+    version: "5.52",
+    title: "Hidden Stays Hidden",
+    emoji: "\u{1F512}",
+    items: [
+      { type: "fixed", text: "When you hide items, natures or spreads, viewers no longer see your rental code, because it shows the whole team in the game. You and your collaborators still see it." },
+      { type: "improved", text: "Session recordings, which run only if you accept analytics cookies, no longer show the text you type or the text of an open report." },
+    ],
+  },
+  {
+    date: "January 2027",
     version: "5.51",
     title: "Sharing Made Clearer",
     emoji: "\u{1F517}",

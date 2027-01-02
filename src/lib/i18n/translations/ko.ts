@@ -160,7 +160,7 @@ const ko: TranslationKeys = {
   hideFieldsTitle: "시청자에게 숨길 항목",
   hideFieldsCount: "{count}개 숨김",
   hideFieldsDesc: "나와 공동 작업자에게는 모든 내용이 보입니다. 다른 사람에게는 포켓몬과 기술이 보입니다. 여기서 선택한 항목과 저장한 모든 데미지 계산은 리포트를 보내기 전에 제거됩니다.",
-  hideFieldsRentalWarning: "렌탈 코드로 게임에서 팀 전체를 볼 수 있습니다. 이 항목을 계속 숨기려면 코드를 삭제하세요.",
+  hideFieldsRentalNote: "항목을 숨기는 동안 다른 사람에게는 렌탈 코드가 보이지 않습니다. 코드로 게임에서 팀 전체를 볼 수 있기 때문입니다.",
   hideFieldsSpreads: "EV / SP 배분",
   hideFieldsNature: "성격",
   hideFieldsItems: "지닌 아이템",

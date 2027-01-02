@@ -1068,7 +1068,9 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
         aria-roledescription="report slide"
         aria-label={`${slideLabels[currentSlide] ?? "Team report"}, slide ${currentSlide + 1} of ${totalSlides}`}
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
-        className="slide-content overflow-x-hidden min-h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:max-lg:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem)-1.25rem)] sm:overflow-y-auto sm:scrollbar-thin pt-4 sm:pt-6 pb-[calc(var(--slide-bar-height)+1rem)]"
+        // The text of a team stays out of PostHog and Clarity recordings.
+        data-clarity-mask="true"
+        className="ph-mask slide-content overflow-x-hidden min-h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:min-h-0 sm:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem))] sm:max-lg:h-[calc(100*var(--dvh)-var(--nav-height)-var(--bottom-nav-height,3.5rem)-1.25rem)] sm:overflow-y-auto sm:scrollbar-thin pt-4 sm:pt-6 pb-[calc(var(--slide-bar-height)+1rem)]"
         key={tournamentMode ? "tournament" : physicalSlide}
         style={tournamentMode ? undefined : { viewTransitionName: "slide" }}
       >
@@ -1413,7 +1415,8 @@ export default function HomePageClient({ preview, tournamentTeams, steps, about 
     {(isPdfPrinting || browserPrinting) && analysis && PrintableReport && createPortal(
       <div
         id="print-container"
-        className="fixed left-[-9999px] top-0 w-[210mm] print:static print:left-auto print:w-auto"
+        data-clarity-mask="true"
+        className="ph-mask fixed left-[-9999px] top-0 w-[210mm] print:static print:left-auto print:w-auto"
         aria-hidden="true"
         data-export-theme={exportTheme}
         style={printContainerStyle(printMode, exportTheme)}

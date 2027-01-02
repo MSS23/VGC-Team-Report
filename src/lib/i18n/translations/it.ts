@@ -160,7 +160,7 @@ const it: TranslationKeys = {
   hideFieldsTitle: "Nascondi campi agli spettatori",
   hideFieldsCount: "Nascosti: {count}",
   hideFieldsDesc: "Tu e i tuoi collaboratori vedete tutto. Gli altri vedono i tuoi Pokémon e le loro mosse. I campi che scegli qui vengono rimossi prima che il report sia inviato loro, e così anche tutti i calcoli salvati.",
-  hideFieldsRentalWarning: "Il tuo codice noleggio mostra ancora tutta la squadra nel gioco. Rimuovilo per tenere nascosti questi campi.",
+  hideFieldsRentalNote: "Gli altri non vedono il tuo codice noleggio finché ci sono campi nascosti, perché mostra tutta la squadra nel gioco.",
   hideFieldsSpreads: "Spread EV / SP",
   hideFieldsNature: "Natura",
   hideFieldsItems: "Strumenti",

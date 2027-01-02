@@ -160,7 +160,7 @@ const zh: TranslationKeys = {
   hideFieldsTitle: "对观众隐藏部分信息",
   hideFieldsCount: "已隐藏 {count} 项",
   hideFieldsDesc: "你和协作者可以看到全部内容。其他人可以看到你的宝可梦及其招式。你在这里选择的信息和所有已保存的伤害计算，都会在报告发送给他们之前移除。",
-  hideFieldsRentalWarning: "通过租赁码仍可在游戏中看到整支队伍。要隐藏这些信息，请删除租赁码。",
+  hideFieldsRentalNote: "隐藏信息期间，其他人看不到你的租赁码，因为通过它可以在游戏中看到整支队伍。",
   hideFieldsSpreads: "EV / SP 配置",
   hideFieldsNature: "性格",
   hideFieldsItems: "携带道具",

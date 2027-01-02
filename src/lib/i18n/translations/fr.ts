@@ -160,7 +160,7 @@ const fr: TranslationKeys = {
   hideFieldsTitle: "Masquer des champs aux spectateurs",
   hideFieldsCount: "Masqués : {count}",
   hideFieldsDesc: "Vous et vos collaborateurs voyez tout. Les autres voient vos Pokémon et leurs capacités. Les champs choisis ici sont retirés avant que le rapport leur soit envoyé, tout comme tous les calculs enregistrés.",
-  hideFieldsRentalWarning: "Votre code de location montre toujours toute l'équipe dans le jeu. Supprimez-le pour que ces champs restent masqués.",
+  hideFieldsRentalNote: "Les autres ne voient pas votre code de location tant que des champs sont masqués, car il montre toute l'équipe dans le jeu.",
   hideFieldsSpreads: "Spreads EV / SP",
   hideFieldsNature: "Nature",
   hideFieldsItems: "Objets tenus",
